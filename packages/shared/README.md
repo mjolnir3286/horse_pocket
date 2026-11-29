@@ -19,3 +19,18 @@ by each app's owner.
 
 When you add files, keep TypeScript compatible with Wad's stricter flags
 (`import type`, `verbatimModuleSyntax`, `erasableSyntaxOnly`).
+
+## Legal helpers (#47)
+
+Import legal page URLs and the first-visit notice from the package name:
+
+```ts
+import { legalPageUrl, mountLegalNotice } from '@hp/shared';
+
+mountLegalNotice({ portalBase: '/horse_pocket/' });
+const privacy = legalPageUrl('privacy', '../');
+```
+
+The acknowledgment is stored under `hp_legal_ack_v1`. It is Horse Pocket-wide,
+not an app prefix, and must not be cleared by an app's Reset plan.
+

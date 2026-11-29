@@ -1,8 +1,9 @@
 {
   "name": "shed",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
-  "description": "Shed — scan nutrition labels, do serving math, and log calories against a daily target",
+  "description": "Shed \u2014 scan nutrition labels, do serving math, and log calories against a daily target",
   "type": "module",
   "scripts": {
     "ocr-assets": "node scripts/copy-ocr-assets.mjs",

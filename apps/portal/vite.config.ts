@@ -45,6 +45,14 @@ export default defineConfig({
   plugins: [securityMeta()],
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        privacy: fileURLToPath(new URL('privacy/index.html', import.meta.url)),
+        terms: fileURLToPath(new URL('terms/index.html', import.meta.url)),
+        data: fileURLToPath(new URL('data/index.html', import.meta.url)),
+      },
+    },
   },
   server: {
     host: '0.0.0.0',

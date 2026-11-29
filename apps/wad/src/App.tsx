@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { mountLegalNotice } from '@hp/shared'
 import AboutModal from './components/AboutModal'
 import Header from './components/Header'
 import HelpModal from './components/HelpModal'
@@ -61,6 +62,10 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(null), 4200)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  useEffect(() => {
+    mountLegalNotice({ portalBase: '../' })
+  }, [])
 
   useEffect(() => {
     void registerServiceWorker()

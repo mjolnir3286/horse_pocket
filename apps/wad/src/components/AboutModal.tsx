@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { legalPageUrl } from '@hp/shared'
 
 interface AboutModalProps {
     open: boolean
@@ -139,6 +140,19 @@ export default function AboutModal({ open, onClose, restoreFocusRef }: AboutModa
                     </p>
                     <p className="text-[11px] text-gray-500 dark:text-neutral-400">
                         Everything stays on your device — nothing is sent to a server.
+                    </p>
+                    <p className="text-[11px] text-gray-500 dark:text-neutral-400 mt-3.5">
+                        <a href={legalPageUrl('terms', '../')} className="underline underline-offset-2">
+                            Terms of Use
+                        </a>
+                        {' · '}
+                        <a href={legalPageUrl('privacy', '../')} className="underline underline-offset-2">
+                            Privacy Policy
+                        </a>
+                        {' · '}
+                        <a href={legalPageUrl('data', '../')} className="underline underline-offset-2">
+                            Data Collection
+                        </a>
                     </p>
                 </div>
 

@@ -66,7 +66,7 @@ Each mini app should have a left SideMenu with:
 - Install, only if the app is a PWA (Couch, Wad, and Shed all are)
 - a Your Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
 
-Help is a sheet with collapsible sections and icons (see Couch's `HelpModal`). About has a short description, "Made by Kale G.", "Built with Grok Bot", and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
+Help is a sheet with collapsible sections and icons (see Couch's `HelpModal`). About has a short description, "Made by Kale G.", "Built with Grok Bot", links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
 
 There are no accounts. User data stays on the device. Couch, Wad, and Shed all store data in versioned `localStorage` keys (`*_v1`) and export a versioned JSON backup (`app`, `version: 1`, `exportedAt`). Wad's keys are `wad_budget_v1` and `wad_plan_v1`; older Wad backups without `plan` still import. Shed's keys are `shed_profile_v1`, `shed_foods_v1`, and `shed_log_v1`. When you add stored fields, use a new or bumped `_vN` key so old data is not silently broken.
 

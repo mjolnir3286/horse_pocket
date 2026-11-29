@@ -1,0 +1,184 @@
+# Contributing to Horse Pocket
+
+Thanks for considering a contribution. Horse Pocket is a set of free, local-only
+web apps. Please read this guide before you open an issue or pull request.
+
+By participating, you also agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Principles
+
+Every app, and every contribution, should stay true to these:
+
+- **Free.** No paid services, ads, upsells, or features that would force a paid
+  plan. Use free APIs and free tiers only.
+- **No accounts.** Do not add logins, identity providers, or user databases.
+- **No tracking.** Do not add analytics, advertising, or fingerprinting without
+  a documented project decision and a privacy-policy update.
+- **User data stays on the device.** Save data in the browser (or a later
+  on-device app). Do not send personal data to a server. A small network call
+  for public reference data (for example, a movie search) is allowed when it is
+  already established and documented. New network calls or services need
+  discussion first.
+- **Conservative, neutral design.** Follow the device light and dark setting
+  (`prefers-color-scheme`). Do not add a theme toggle unless the owner asks.
+  Keep wording short and plain. Reuse the existing chrome and theme tokens.
+- **Shared scaffold.** New UI chrome, storage helpers, and new apps should use
+  [`packages/shared`](packages/shared) and follow [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md).
+  A documented starter template is still being prepared (#23, #56).
+- **Shared export format.** When you add or change saved data, keep it
+  compatible with the project's backup pattern, and with the shared Horse
+  Pocket export format as it lands (#52).
+
+The repository owner has final say on what ships to the live site or a later
+store listing.
+
+## Where to start
+
+1. Look for an existing issue, or open one (use the bug or feature template).
+2. Wait for agreement on approach before starting a large change.
+3. Branch from the latest `origin/next` (not `main`).
+4. Open a small pull request that targets `next`.
+5. Keep the work on `next` until the owner approves a release batch. A merge
+   to `next` is not a live publish.
+
+Do not push to `main`. A push to `main` publishes the live site.
+
+## Branching
+
+This repo uses a trunk-style flow with a staging branch:
+
+| Branch | Role |
+| --- | --- |
+| `main` | Live site. Published once per approved release batch, by fast-forward from `next`. Never force-push. |
+| `next` | Staging and preview (#34, #55). Finished, standalone work lands here. |
+| Short-lived feature branches | Your work. Branch off the latest `origin/next`. |
+| `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
+
+After a batch is published, `main` is merged back into `next` (the daily
+Couch collector can commit to `main`).
+
+### Branch names
+
+Outside contributors should use:
+
+```text
+<type>/<issue#>-<short-slug>
+```
+
+Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`.
+
+Examples: `feat/59-statement-import`, `fix/22-watchlist-sort`,
+`docs/47-governance-docs`.
+
+Project bots may instead use the existing internal form
+`<bot>/<app>-<issue>-<slug>` (for example
+`wrok-dot/couch-22-watchlist-sort-filter`). Repo-wide bot work may omit the
+app or issue (`grok-bot/agents-md`). Both forms are fine. Either way, keep
+branches short-lived and targeted at `next`.
+
+## Commit messages
+
+Follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/),
+with an app or area scope, and reference the issue:
+
+```text
+feat(shed): add meal planner (#21)
+fix(couch): keep shows visible until episodes load (#9)
+docs(repo): add the contribution guide (#47, #56)
+```
+
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `shared`, `relay`, `ci`,
+`repo`. Use `repo` for repository-wide docs and tooling.
+
+Keep commits focused. History before this guide was more informal; new work
+should follow this format.
+
+## Pull requests
+
+- Target `next`, unless you are on a `feature/<name>` branch.
+- One issue per pull request, kept small enough to review.
+- Use the pull request template checklist.
+- Title and body: bot accounts start with `<Bot name>:` (for example
+  `Grok Bot:`). Human contributors do not need that prefix.
+- Tests and builds must pass locally. CI must be green.
+- At least one review is required. The repository owner approves what is
+  published to the live site.
+- Squash merge, using a Conventional Commits subject.
+- Check the `next` preview (or your local production build) before asking for
+  review.
+- Do not merge your own pull request, and do not push to `main`.
+
+If a pull request changes user-visible UI, include screenshots at 360px and
+1280px, in light and dark mode. Test those widths before you open the PR.
+
+## AI use
+
+AI-assisted contributions are welcome.
+
+- The human who opens the pull request is responsible for understanding,
+  testing, and the license of every change.
+- Disclose AI assistance in the pull request (the template has a checkbox).
+- Do not paste secrets, tokens, private keys, or other people's personal data
+  into an AI tool.
+- Do not submit AI-generated text or code that copies copyrighted material.
+- Bot accounts identify themselves: issue and pull request titles and bodies
+  start with `<Bot name>:`.
+
+## Versioning
+
+Each app, including the portal, has its own [Semantic Versioning](https://semver.org/)
+number in that app's `package.json`. Current apps are still in `0.x` (the
+public API may change). wad is `0.0.0` today and can be normalized when it is
+rebuilt (#58).
+
+- Record notable changes in that app's `CHANGELOG.md`, using
+  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+- Repo-wide and release-batch notes go in the root [`CHANGELOG.md`](CHANGELOG.md).
+- When an app's version is published, tag it as `<app>-v<version>`
+  (for example `couch-v1.2.0`, `portal-v0.2.0`).
+- When a release batch is published to `main`, also tag the batch
+  `batch-YYYY-MM-DD`, as planned in #34. Do not retag; bump the version and
+  add a new tag.
+- Move items out of `Unreleased` in the changelog when the version or batch
+  is tagged.
+
+## Testing
+
+- Add tests for logic you change or add (parsers, storage, sorting, and other
+  non-visual rules).
+- Run `npm test` in each app that has a test script (Couch and Shed today).
+- Run `npm run build` in every app you touch.
+- Portal and wad do not have automated tests yet; add them when you introduce
+  new logic, and treat manual light/dark and width checks as required.
+- The deploy workflow runs Couch and Shed tests before publishing. A failing
+  test should block the change.
+
+## Security
+
+- Never commit secrets, tokens, or personal data. The TMDB token and any
+  future Worker secrets live only as Cloudflare Worker secrets or
+  environment variables, never in the repo or a GitHub Pages build.
+- Do not log secrets.
+- If you need a new network host, say so in the pull request and add it to
+  that app's Content-Security-Policy only after it is approved. Test the
+  built site for CSP violations.
+- Keep `localStorage` keys and Cache Storage names prefixed per app
+  (`couch_`, `wad_`, `shed_`, and matching cache prefixes). Never call
+  `localStorage.clear()` or delete every cache. New keys must be covered by
+  **Reset app data** and by backup export/import.
+- Report vulnerabilities privately, as described in
+  [SECURITY.md](SECURITY.md). Do not open a public issue for a security
+  report.
+
+## License
+
+Contributions are offered under the [MIT License](LICENSE). Do not add code
+you do not have the right to license that way. Update [NOTICE](NOTICE) when
+you add a dependency or a third-party data source, and add any required
+in-app credit.
+
+## Questions
+
+Open a GitHub issue. Do not include personal data in a public issue. Internal
+bot workflow lives in [AGENTS.md](AGENTS.md) and [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md);
+this document is the source of truth for contribution standards.

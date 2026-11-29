@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to Shed are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Links to the Horse Pocket Terms of Use, Privacy Policy, and Data Collection
+  pages in About, plus the shared first-visit notice (#47).
+
+## [0.1.0]
+
+Current version when this changelog was added.

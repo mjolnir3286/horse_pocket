@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { SITE } from '../config/site';
 import { assetUrl } from '../lib/baseUrl';
+import { legalPageUrl } from '@hp/shared';
 import { safeHttpUrl } from '../lib/safeUrl';
 
 interface AboutModalProps {
@@ -146,6 +147,19 @@ export const AboutModal: React.FC<AboutModalProps> = ({ open, onClose, restoreFo
             JustWatch
           </a>
           .
+        </p>
+        <p className="about-fineprint">
+          Icons:{' '}
+          <a href={safeHttpUrl('https://lucide.dev') ?? undefined} target="_blank" rel="noopener noreferrer">
+            Lucide (ISC)
+          </a>
+        </p>
+        <p className="about-fineprint">
+          <a href={legalPageUrl('terms', SITE.portalUrl)}>Terms of Use</a>
+          {' · '}
+          <a href={legalPageUrl('privacy', SITE.portalUrl)}>Privacy Policy</a>
+          {' · '}
+          <a href={legalPageUrl('data', SITE.portalUrl)}>Data Collection</a>
         </p>
         <p className="about-disclaimer">{SITE.disclaimer}</p>
 

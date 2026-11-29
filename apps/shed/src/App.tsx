@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mountLegalNotice } from '@hp/shared';
 import { CalendarDays, Download, Menu, NotebookPen, PlusCircle, UserRound } from 'lucide-react';
 import { SITE } from './config/site';
 import { computeEnergy, type Profile } from './lib/energy';
@@ -92,6 +93,10 @@ export default function App() {
 
   useEffect(() => {
     void registerServiceWorker();
+  }, []);
+
+  useEffect(() => {
+    mountLegalNotice({ portalBase: SITE.portalUrl });
   }, []);
 
   useEffect(() => saveProfile(profile), [profile]);

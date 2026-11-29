@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { mountLegalNotice } from '@hp/shared';
 import { Bookmark, Download, Film, Layers, Menu, Rss, Search, X } from 'lucide-react';
 import { PlatformPage } from './components/PlatformPage';
 import { ResultCard } from './components/ResultCard';
@@ -240,10 +239,6 @@ export const App: React.FC = () => {
       checkingRef.current = false;
       setChecking(false);
     }
-  }, []);
-
-  useEffect(() => {
-    mountLegalNotice({ portalBase: SITE.portalUrl });
   }, []);
 
   useEffect(() => {

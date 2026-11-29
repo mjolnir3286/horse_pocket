@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { legalPageUrl } from '@hp/shared'
+import { legalPageUrl, SHARED_VERSION } from '@hp/shared'
 
 interface AboutModalProps {
     open: boolean
@@ -153,6 +153,9 @@ export default function AboutModal({ open, onClose, restoreFocusRef }: AboutModa
                         <a href={legalPageUrl('data', '../')} className="underline underline-offset-2">
                             Data Collection
                         </a>
+                    </p>
+                    <p className="text-[11px] text-gray-500 dark:text-neutral-400 mt-2">
+                        Shared library v{SHARED_VERSION}
                     </p>
                 </div>
 

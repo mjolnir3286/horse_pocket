@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Terms of Use, Privacy Policy, and Data Collection pages, linked from the
-  footer, plus a first-visit notice (#47).
+  footer, plus a first-visit notice on the portal only (#47).
+- Pins `@hp/shared` 0.1.0.
 
 ## [0.1.0]
 

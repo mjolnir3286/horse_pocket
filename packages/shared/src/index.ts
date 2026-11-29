@@ -6,6 +6,8 @@
  */
 export const SHARED_PACKAGE = '@hp/shared';
 
+export { SHARED_VERSION } from './version';
+
 export {
   LEGAL_ACK_KEY,
   LEGAL_PAGES,

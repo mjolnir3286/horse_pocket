@@ -24,7 +24,8 @@ Every app, and every contribution, should stay true to these:
   Keep wording short and plain. Reuse the existing chrome and theme tokens.
 - **Shared scaffold.** New UI chrome, storage helpers, and new apps should use
   [`packages/shared`](packages/shared) and follow [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md).
-  A documented starter template is still being prepared (#23, #56).
+  A documented starter template will come later (#23, #56), after more of
+  the scaffold and the wad rebuild have landed.
 - **Shared export format.** When you add or change saved data, keep it
   compatible with the project's backup pattern, and with the shared Horse
   Pocket export format as it lands (#52).
@@ -59,7 +60,9 @@ Couch collector can commit to `main`).
 
 ### Branch names
 
-Outside contributors should use:
+Two official forms are used. Both are short-lived and target `next`.
+
+**Contributors** use:
 
 ```text
 <type>/<issue#>-<short-slug>
@@ -70,11 +73,18 @@ Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`.
 Examples: `feat/59-statement-import`, `fix/22-watchlist-sort`,
 `docs/47-governance-docs`.
 
-Project bots may instead use the existing internal form
-`<bot>/<app>-<issue>-<slug>` (for example
-`wrok-dot/couch-22-watchlist-sort-filter`). Repo-wide bot work may omit the
-app or issue (`grok-bot/agents-md`). Both forms are fine. Either way, keep
-branches short-lived and targeted at `next`.
+**Project bots** use:
+
+```text
+<bot>/<app>-<issue>-<slug>
+```
+
+Example: `wrok-dot/couch-22-watchlist-sort-filter`. Repo-wide bot work may
+omit the app or issue (`grok-bot/agents-md`).
+
+Do not mix the two styles on one branch. Either form is accepted in review.
+A change that needs several pull requests may still use `feature/<name>`,
+as described above.
 
 ## Commit messages
 
@@ -141,6 +151,47 @@ rebuilt (#58).
   add a new tag.
 - Move items out of `Unreleased` in the changelog when the version or batch
   is tagged.
+
+### Shared library (`@hp/shared`)
+
+`packages/shared` has its own SemVer, changelog, and tags (`shared-vX.Y.Z`).
+There is no npm workspace and nothing is published to npm or GitHub Packages.
+GitHub Actions artifacts are not used either: they expire, and they are not a
+package registry.
+
+The current source lives in `packages/shared/src`. Released versions are
+frozen snapshots in `packages/shared/published/<version>/`. Each app pins the
+snapshot it uses with a `file:` dependency, for example:
+
+```json
+"@hp/shared": "file:../../packages/shared/published/0.1.0"
+```
+
+That pin is real: building an app uses only the snapshot it declared, so a
+newer shared change does not land in that app until it upgrades. Apps may
+stay on an older shared version. Breaking changes require a major bump
+(`1.x` to `2.0.0`, or a breaking `0.x` minor, called out in the changelog).
+
+Publishing `@hp/shared` to npm is an optional later step, not set up now.
+
+**To release a new shared version**
+
+1. Update `packages/shared/CHANGELOG.md` (move items out of `Unreleased`).
+2. Set the same new version in `packages/shared/package.json` and
+   `packages/shared/src/version.ts`.
+3. From `packages/shared`, run `npm run snapshot`. This writes
+   `published/<version>/`. Do not overwrite an already-shipped snapshot.
+4. Open a pull request to `next`. After the owner publishes a release batch
+   to `main`, tag `shared-v<version>` on that publish commit (for example
+   `shared-v0.2.0`). Do not retag.
+
+**To upgrade an app**
+
+1. Point that app's `@hp/shared` dependency at the new
+   `file:../../packages/shared/published/<version>` folder.
+2. Run `npm install` in the app so the lockfile updates.
+3. Adjust the app if the shared API changed, add a changelog entry, and
+   show the new `SHARED_VERSION` in About (it comes from the snapshot).
 
 ## Testing
 

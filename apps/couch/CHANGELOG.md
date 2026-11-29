@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Links to the Horse Pocket Terms of Use, Privacy Policy, and Data Collection
-  pages in About, plus the shared first-visit notice (#47).
+  pages in About (#47).
+- Pins `@hp/shared` 0.1.0 and shows that version in About.
 - Compact Lucide icon credit in About, to match Shed.
 
 ## [0.1.0]

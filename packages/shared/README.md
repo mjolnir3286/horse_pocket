@@ -34,3 +34,28 @@ const privacy = legalPageUrl('privacy', '../');
 The acknowledgment is stored under `hp_legal_ack_v1`. It is Horse Pocket-wide,
 not an app prefix, and must not be cleared by an app's Reset plan.
 
+## Versioning
+
+`@hp/shared` uses SemVer. The working source is this folder; frozen releases
+are copied into `published/<version>/` and tagged `shared-v<version>`.
+
+Apps do not alias this working tree. They pin a snapshot in `package.json`:
+
+```json
+"@hp/shared": "file:../../packages/shared/published/0.1.0"
+```
+
+After changing the pin, run `npm install` in that app. Apps may stay on an
+older snapshot until they are ready to upgrade. See
+[CONTRIBUTING.md](../../CONTRIBUTING.md) for the release and upgrade steps.
+
+Do not publish this package to npm or GitHub Packages unless the owner
+decides to later. Do not use GitHub Actions artifacts as a stand-in.
+
+The version string is exported as `SHARED_VERSION` and should appear in
+each app's About screen.
+
+```ts
+import { SHARED_VERSION, legalPageUrl, mountLegalNotice } from '@hp/shared';
+```
+

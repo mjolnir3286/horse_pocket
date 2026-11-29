@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { SITE } from '../config/site';
 import { assetUrl } from '../lib/baseUrl';
-import { legalPageUrl } from '@hp/shared';
+import { legalPageUrl, SHARED_VERSION } from '@hp/shared';
 import { safeHttpUrl } from '../lib/safeUrl';
 
 interface AboutModalProps {
@@ -161,6 +161,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ open, onClose, restoreFo
           {' · '}
           <a href={legalPageUrl('data', SITE.portalUrl)}>Data Collection</a>
         </p>
+        <p className="about-fineprint">Shared library v{SHARED_VERSION}</p>
         <p className="about-disclaimer">{SITE.disclaimer}</p>
 
         <div className="welcome-actions">

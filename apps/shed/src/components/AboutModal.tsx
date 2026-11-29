@@ -1,7 +1,7 @@
 import React, { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { SITE } from '../config/site';
-import { legalPageUrl } from '@hp/shared';
+import { legalPageUrl, SHARED_VERSION } from '@hp/shared';
 import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface AboutModalProps {
@@ -74,6 +74,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ open, onClose, restoreFo
           {' · '}
           <a href={legalPageUrl('data', SITE.portalUrl)}>Data Collection</a>
         </p>
+        <p className="about-fineprint">Shared library v{SHARED_VERSION}</p>
         <p className="about-disclaimer">{SITE.disclaimer}</p>
         <div className="sheet-actions">
           <button type="button" className="primary-btn" onClick={onClose}>

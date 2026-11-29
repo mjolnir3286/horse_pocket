@@ -13,5 +13,8 @@
   "devDependencies": {
     "typescript": "^5.8.3",
     "vite": "^8.1.7"
+  },
+  "dependencies": {
+    "@hp/shared": "file:../../packages/shared/published/0.1.0"
   }
 }

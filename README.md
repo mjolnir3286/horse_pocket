@@ -34,7 +34,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
 - `apps/shed/` — Shed PWA (`/horse_pocket/shed/`)
 - `apps/wad/` — wad PWA (`/horse_pocket/wad/`)
-- `packages/shared/` — shared source imported as `@hp/shared`
+- `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app and publishes one GitHub Pages site
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
 

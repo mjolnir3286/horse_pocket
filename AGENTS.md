@@ -4,6 +4,9 @@ Horse Pocket is Kale G.'s personal set of small, free, local-only web apps,
 served on GitHub Pages. There are no user accounts. This file is the short
 team guide: who owns what, how we branch, and how we ship.
 
+Public contribution standards (branch names, Conventional Commits,
+pull requests, AI use, and versioning) are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 For layout, design, icons, shared patterns, and how builds deploy, see
 [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md). The live site and local build
 commands are in the [README](README.md). CI is in

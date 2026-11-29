@@ -1,6 +1,7 @@
 import React, { useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { SITE } from '../config/site';
+import { legalPageUrl, SHARED_VERSION } from '@hp/shared';
 import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface AboutModalProps {
@@ -66,6 +67,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ open, onClose, restoreFo
           <br />
           {SITE.formulaNote}
         </p>
+        <p className="about-fineprint">
+          <a href={legalPageUrl('terms', SITE.portalUrl)}>Terms of Use</a>
+          {' · '}
+          <a href={legalPageUrl('privacy', SITE.portalUrl)}>Privacy Policy</a>
+          {' · '}
+          <a href={legalPageUrl('data', SITE.portalUrl)}>Data Collection</a>
+        </p>
+        <p className="about-fineprint">Shared library v{SHARED_VERSION}</p>
         <p className="about-disclaimer">{SITE.disclaimer}</p>
         <div className="sheet-actions">
           <button type="button" className="primary-btn" onClick={onClose}>

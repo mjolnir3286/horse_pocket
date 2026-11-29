@@ -33,18 +33,20 @@ const securityMeta = (): Plugin => ({
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
-const sharedSrc = fileURLToPath(new URL('../../packages/shared/src', import.meta.url));
 
 export default defineConfig({
   base: '/horse_pocket/',
-  resolve: {
-    alias: {
-      '@hp/shared': sharedSrc,
-    },
-  },
   plugins: [securityMeta()],
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        privacy: fileURLToPath(new URL('privacy/index.html', import.meta.url)),
+        terms: fileURLToPath(new URL('terms/index.html', import.meta.url)),
+        data: fileURLToPath(new URL('data/index.html', import.meta.url)),
+      },
+    },
   },
   server: {
     host: '0.0.0.0',

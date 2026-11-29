@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to the Horse Pocket portal are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Terms of Use, Privacy Policy, and Data Collection pages, linked from the
+  footer, plus a first-visit notice on the portal only (#47).
+- Pins `@hp/shared` 0.1.0.
+
+## [0.1.0]
+
+Current version when this changelog was added.

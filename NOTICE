@@ -1,0 +1,97 @@
+# NOTICE
+
+This repository is Horse Pocket, copyright 2026 mjolnir3286, licensed under
+the MIT License (see LICENSE).
+
+This file records third-party data sources and software that the apps use or
+bundle, and the credit those licenses or terms require. In-app credits stay
+compact in each app's About screen. This is an attribution audit as of
+28 November 2026 (#47). It is not legal advice.
+
+## Data sources and APIs
+
+### The Movie Database (TMDB) — Couch
+
+Couch uses the TMDB API for title search, details, images, recommendations,
+and where-to-watch information. Where-to-watch data is provided by JustWatch
+via TMDB.
+
+Required wording (already shown in Couch's About, with the TMDB logo):
+
+> This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+- TMDB: https://www.themoviedb.org
+- TMDB API terms: https://www.themoviedb.org/documentation/api/terms-of-use
+- JustWatch: https://www.justwatch.com
+
+Requests from the public site go through the couch-relay Cloudflare Worker so
+the TMDB token is never shipped in the app. See `apps/couch-relay/README.md`.
+
+### TVmaze — Couch
+
+Couch uses the TVmaze API for episode lists, follow alerts, and the Upcoming
+schedule. TVmaze data is licensed under Creative Commons Attribution-ShareAlike
+4.0 (CC BY-SA 4.0). Couch's About credits TVmaze and links the license.
+
+- TVmaze: https://www.tvmaze.com
+- API: https://www.tvmaze.com/api
+- License: https://creativecommons.org/licenses/by-sa/4.0/
+
+### Public RSS feeds — Couch Upcoming collector
+
+A scheduled GitHub Actions job reads public RSS feeds (currently Google News
+search feeds, Deadline, Variety, and TVLine) and public TVmaze data, then
+publishes a static Upcoming file with the site. That job does not use visitor
+data. Feed text and headlines belong to their publishers.
+
+### Tesseract.js — Shed
+
+Shed reads nutrition labels on the device with Tesseract.js (Apache License
+2.0) and the English trained data package `@tesseract.js-data/eng` (MIT).
+Shed's About credits Tesseract.js. The OCR worker, WASM cores, and English
+model are copied into the Shed build and are not loaded from a CDN.
+
+- Tesseract.js: https://github.com/naptha/tesseract.js (Apache-2.0)
+- `@tesseract.js-data/eng`: https://www.npmjs.com/package/@tesseract.js-data/eng (MIT)
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+- Tesseract OCR is a separate project originally developed at Hewlett-Packard
+  Laboratories and now maintained by Google and the Tesseract community.
+
+### Other bundled runtime libraries
+
+These libraries are bundled into one or more app builds. Unless noted, their
+terms are satisfied by this NOTICE and by copies of their licenses in the
+installed packages. Dev-only tools (Vite, TypeScript, ESLint, and similar) are
+not shipped in the public apps.
+
+| Library | Used in | License |
+| --- | --- | --- |
+| React and React DOM | Couch, Shed, wad | MIT |
+| lucide-react | Couch, Shed | ISC |
+| chrono-node | Couch | MIT |
+| fast-xml-parser | Couch (collector) | MIT |
+| recharts | wad | MIT |
+
+Shed's About also credits Lucide. Couch uses Lucide for icons as well; a
+compact credit is included in Couch's About.
+
+No copyleft licenses that would require this project's source to be licensed
+under something other than MIT were found in the direct runtime dependencies
+above. TVmaze's CC BY-SA 4.0 applies to TVmaze data, not to Horse Pocket's
+own source code.
+
+## Not currently used
+
+These sources were checked because they appear in project plans or earlier
+notes. They are not called by the apps today. If they are added, this file
+and the in-app credits must be updated first.
+
+- **USDA FoodData Central** — mentioned for possible future Shed food lookup.
+  Not integrated.
+- **Open Library** — mentioned for the planned Loft app (#19). Not integrated.
+
+## How to credit Horse Pocket
+
+If you reuse this project's source, keep the MIT copyright notice and
+permission text from LICENSE. A short credit such as "Includes work from
+Horse Pocket (MIT License)" is welcome but not required beyond what MIT asks.

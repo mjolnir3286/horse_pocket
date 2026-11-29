@@ -1,6 +1,7 @@
 {
   "name": "couch",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Couch \u2014 Streaming Where-to-Watch & New Episode Alerts PWA",
   "type": "module",
@@ -12,6 +13,7 @@
     "test": "tsx --test 'src/**/*.test.ts' 'collector/**/*.test.ts'"
   },
   "dependencies": {
+    "@hp/shared": "file:../../packages/shared/published/0.1.0",
     "chrono-node": "^2.10.3",
     "fast-xml-parser": "^5.12.1",
     "lucide-react": "^0.554.0",

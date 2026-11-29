@@ -1,37 +1,83 @@
 # Horse Pocket
 
-**Horse Pocket** is Kale G.’s personal mini-app portal, served on GitHub Pages at `https://mjolnir3286.github.io/horse_pocket/`.
+**Horse Pocket** is a free set of small web apps that run in your browser.
+There are no accounts, no ads, and no tracking. Your data stays on your device.
 
-All apps are static, client-side web apps with no user accounts or paid services. Couch uses one free Cloudflare Worker (`apps/couch-relay`) to keep its TMDB token out of the public site.
+Live site: [https://mjolnir3286.github.io/horse_pocket/](https://mjolnir3286.github.io/horse_pocket/)
 
 ## Apps
 
-| App | Path | Purpose | Stack |
-| --- | --- | --- | --- |
-| **Horse Pocket** | `/horse_pocket/` (`apps/portal`) | Neutral portal hub linking to each mini app | Vite 8, TypeScript |
-| **Couch** | `/horse_pocket/couch/` (`apps/couch`) | Movie and show search with US where-to-watch (TMDB / JustWatch via the relay), follows with new-episode alerts on open (TVmaze), hand-checked plan prices, TVmaze + RSS Upcoming feed | React 19, TypeScript, Vite 8 |
-| **Wad** | `/horse_pocket/wad/` (`apps/wad`) | Budget planner for take-home pay, taxes, expenses, savings goals, and CSV export/import (brought in from [`mjolnir3286/wad-app`](https://github.com/mjolnir3286/wad-app)) | React 19, TypeScript, Tailwind CSS, Recharts, Vite 8 |
+| App | What it does | Live link |
+| --- | --- | --- |
+| **Portal** | Hub for every Horse Pocket app | [Open](https://mjolnir3286.github.io/horse_pocket/) |
+| **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://mjolnir3286.github.io/horse_pocket/couch/) |
+| **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://mjolnir3286.github.io/horse_pocket/shed/) |
+| **wad** | Plan take-home pay, expenses, and savings goals, with local export and import | [Open](https://mjolnir3286.github.io/horse_pocket/wad/) |
 
-## Repository Layout
+Planned: **Loft** (a reading library) and **Tencryption** (a small game).
 
-- `apps/portal/` — Portal root page (`base: '/horse_pocket/'`)
-- `apps/couch/` — Couch where-to-watch PWA (`base: '/horse_pocket/couch/'`, app title configured in `apps/couch/src/config/site.ts`) and daily TVmaze/RSS collector (`apps/couch/collector/`)
-- `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB read requests for Couch and adds the secret token (`https://couch-relay.mjolnir3286.workers.dev`, see its README)
-- `apps/wad/` — Wad budget app (`base: '/horse_pocket/wad/'`)
-- `.github/workflows/deploy.yml` — Builds all three apps and publishes them into one GitHub Pages artifact (`www/` at root, `www/couch/`, `www/wad/`)
-- `.github/workflows/collect.yml` — Runs `npm run collect` in `apps/couch/` daily at `12:00 UTC` (7:00 AM America/New_York), updates `apps/couch/public/data/upcoming-releases.json` when changed, and triggers `deploy.yml`
+Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
+never ships in the public site. Everything else is a static GitHub Pages app.
 
-## Local Build & Preview
+## Principles
 
-Each app has its own `package.json` and `package-lock.json`:
+- Free, with no paid services
+- No accounts, ads, or tracking
+- User data stays on the device
+- Conservative, neutral design, in light and dark mode
+- Short, plain wording
+
+## Repository layout
+
+- `apps/portal/` — portal hub (`/horse_pocket/`)
+- `apps/couch/` — Couch PWA (`/horse_pocket/couch/`), plus the daily TVmaze/RSS collector in `apps/couch/collector/`
+- `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
+- `apps/shed/` — Shed PWA (`/horse_pocket/shed/`)
+- `apps/wad/` — wad PWA (`/horse_pocket/wad/`)
+- `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
+- `.github/workflows/deploy.yml` — builds every app and publishes one GitHub Pages site
+- `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
+
+Each app has its own `package.json` and lockfile. There is no root workspace.
+The `www/` folder is the Pages artifact, not a source tree.
+
+## Run and test locally
 
 ```bash
 # Portal
-cd apps/portal && npm ci && npm run build
+cd apps/portal && npm ci && npm run build && npm run dev
 
-# Couch (plus collector)
-cd apps/couch && npm ci && npm run collect && npm run build
+# Couch
+cd apps/couch && npm ci && npm test && npm run build && npm run dev
 
-# Wad
-cd apps/wad && npm ci && npm run build
+# Shed
+cd apps/shed && npm ci && npm test && npm run build && npm run dev
+
+# wad
+cd apps/wad && npm ci && npm run build && npm run dev
 ```
+
+Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
+`npm run collect` to refresh Upcoming data.
+
+## Docs and policies
+
+- [Contributing](CONTRIBUTING.md) — branching, commits, pull requests, AI use, and versioning
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [License](LICENSE) (MIT) and [third-party notices](NOTICE)
+- [Security policy](SECURITY.md)
+- Legal pages (on the live site, after the next approved publish): [Terms of Use](https://mjolnir3286.github.io/horse_pocket/terms/), [Privacy Policy](https://mjolnir3286.github.io/horse_pocket/privacy/), [Data Collection](https://mjolnir3286.github.io/horse_pocket/data/)
+- [AGENTS.md](AGENTS.md) and [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md) — project workflow and design patterns
+
+## Roadmap
+
+Open issues that shape upcoming work include the shared export format (#52),
+import menu (#53), QR device transfer (#54), a preview stage for contributions
+(#55), the contribution scaffold (#56), an Android app milestone (#57), and a
+wad rebuild plus statement import (#58, #59).
+
+## How to credit this project
+
+The source is MIT licensed. Keep the copyright notice and permission text from
+[LICENSE](LICENSE). A short credit is welcome; see [NOTICE](NOTICE) for
+third-party data and libraries you must also respect.

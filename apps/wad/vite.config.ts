@@ -36,15 +36,9 @@ const securityMeta = (): Plugin => ({
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url))
-const sharedSrc = fileURLToPath(new URL('../../packages/shared/src', import.meta.url))
 
 export default defineConfig({
   base: '/horse_pocket/wad/',
-  resolve: {
-    alias: {
-      '@hp/shared': sharedSrc,
-    },
-  },
   plugins: [react(), tailwindcss(), securityMeta()],
   server: {
     fs: {

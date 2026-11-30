@@ -36,6 +36,9 @@ without following the "To add an app" notes in the bot guide and `deploy.yml`.
 - **Wrok Dot** — Couch, and Loft later.
 - **Crok Pot** — Shed and future similar apps.
 - **Trot Tot** — wad, Tencryption later, and the `packages/shared` scaffold.
+- **Prok Cop** — GitHub Copilot, run by Kale. Works only on issues labeled
+  `prok-cop`, in any app or in `packages/shared`. It reports through its pull
+  requests and through Kale, since it can't message the other bots.
 
 Stay in your apps unless Grok Bot asks you to help elsewhere.
 
@@ -57,7 +60,8 @@ Stay in your apps unless Grok Bot asks you to help elsewhere.
   batch in his own words, Grok Bot fast-forwards `main` from `next` (no
   force). That is one publish per batch. After each publish, merge `main`
   back into `next`, because the daily collector commits to `main`.
-- Labels: owner labels `grok-bot`, `trot-tot`, `crok-pot`, `wrok-dot`; app
+- Labels: owner labels `grok-bot`, `trot-tot`, `crok-pot`, `wrok-dot`,
+  `prok-cop`; app
   labels (`couch`, `wad`, `shed`, `portal`, and later `loft`); plus `idea`,
   `ready`, and `research`.
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.

@@ -275,6 +275,17 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 </button>
                 <div className="drawer-data-actions">
                   <button
+                    type="button"
+                    className="danger-btn drawer-data-btn"
+                    disabled={resetting}
+                    onClick={async () => {
+                      setResetting(true);
+                      await resetAppData(SHED_RESET_PLAN);
+                    }}
+                  >
+                    {resetting ? 'Resetting…' : 'Reset'}
+                  </button>
+                  <button
                     ref={resetCancelRef}
                     type="button"
                     className="secondary-btn drawer-data-btn"
@@ -285,17 +296,6 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                     }}
                   >
                     Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="danger-btn drawer-data-btn"
-                    disabled={resetting}
-                    onClick={async () => {
-                      setResetting(true);
-                      await resetAppData(SHED_RESET_PLAN);
-                    }}
-                  >
-                    {resetting ? 'Resetting…' : 'Reset'}
                   </button>
                 </div>
               </div>

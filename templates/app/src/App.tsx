@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { House, Menu, Square } from 'lucide-react';
+import {
+  AboutSheet,
+  HelpSheet,
+  LegalNotice,
+  SideMenu,
+  TabBar,
+  acknowledgeLegalNotice,
+  createResetPlan,
+  hasAcknowledgedLegalNotice,
+  readStorage,
+  registerServiceWorker,
+  useInstallPrompt,
+  useMediaQuery,
+  writeStorage,
+  type TabDef,
+  type ValidBackup,
+} from '@hp/shared';
+import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { DATA_KEY, DATA_VERSION, EMPTY_DATA, NOTE_MAX_LENGTH, sanitizeData, type AppData } from './lib/data';
+
+type TabKey = 'home' | 'second';
+
+// Replace these placeholder tabs with your app's tabs.
+const TABS: readonly TabDef<TabKey>[] = [
+  { key: 'home', label: 'Home', icon: House },
+  { key: 'second', label: 'Second', icon: Square },
+];
+
+const HELP_SECTIONS = [
+  {
+    title: 'Getting started',
+    items: [{ label: 'Replace this', text: 'Describe what each part of the app does, in short plain sentences.' }],
+  },
+];
+
+const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
+
+export default function App() {
+  const [tab, setTab] = useState<TabKey>('home');
+  const [data, setData] = useState<AppData>(() => readStorage(DATA_KEY, sanitizeData, EMPTY_DATA));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const isPhone = useMediaQuery('(max-width: 767px)');
+  const { install, installed } = useInstallPrompt(SITE.name);
+
+  useEffect(() => {
+    void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const updateData = useCallback((next: AppData) => {
+    setData(next);
+    writeStorage(DATA_KEY, next);
+  }, []);
+
+  const menuProps = useMemo(
+    () => ({
+      exportData: () => ({ version: DATA_VERSION, data }),
+      // Only the shared checks have run. Check the version, then rebuild from known fields.
+      prepareImport: (backup: ValidBackup) => {
+        if (backup.dataVersion > DATA_VERSION) {
+          return { ok: false as const, error: `This backup is from a newer ${SITE.name}. Update the app and try again.` };
+        }
+        const next = sanitizeData(backup.data);
+        if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
+        return {
+          ok: true as const,
+          pending: {
+            summary: `This replaces your ${SITE.name} data on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
+            apply: () => updateData(next),
+          },
+        };
+      },
+    }),
+    [data, updateData]
+  );
+
+  return (
+    <div className="app-shell">
+      <div className="top-chrome">
+        <header className="app-header">
+          <div className="header-row">
+            <div className="header-left">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="menu-btn"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                aria-controls="app-menu"
+                onClick={() => setMenuOpen(true)}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+              <div className="brand-identity">
+                <h1 className="brand-title">{SITE.name}</h1>
+              </div>
+            </div>
+          </div>
+        </header>
+        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+      </div>
+
+      <main className="app-main">
+        {tab === 'home' ? (
+          <section className="view" aria-labelledby="home-title">
+            <h2 id="home-title" className="view-title">
+              Home
+            </h2>
+            <div className="card">
+              <label htmlFor="note">Example note (saved on this device; delete this when you add real data)</label>
+              <textarea
+                id="note"
+                className="field"
+                maxLength={NOTE_MAX_LENGTH}
+                value={data.note}
+                onChange={(e) => updateData({ note: e.target.value })}
+              />
+            </div>
+          </section>
+        ) : (
+          <section className="view" aria-labelledby="second-title">
+            <h2 id="second-title" className="view-title">
+              Second
+            </h2>
+            <p className="muted">Another empty tab.</p>
+          </section>
+        )}
+      </main>
+
+      <SideMenu
+        id="app-menu"
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onInstall={() => void install().then((result) => showToast(result.message))}
+        installed={installed}
+        dataNote="Your data is saved on this device only. Clearing browser data erases it, so export a backup now and then."
+        resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
+        resetPlan={RESET_PLAN}
+        {...menuProps}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro="Replace this with a short summary of what the app does. Everything is saved on this device only."
+        sections={HELP_SECTIONS}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.name}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        devNotice={SITE.devNotice}
+        credits={[...SITE.credits]}
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          details={LEGAL_DETAILS}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}

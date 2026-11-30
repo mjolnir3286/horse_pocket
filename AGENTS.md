@@ -73,6 +73,10 @@ Stay in your apps unless Grok Bot asks you to help elsewhere.
   open a PR against `next`; do not merge it yourself. Ready fixes, including
   ones from the nightly routine, collect on `next` and never publish on
   their own.
+- An issue assigned to you (your owner label is on it) authorizes the work
+  and opening a PR against `next` when it's done. You don't need to ask
+  first. The PR is the checkpoint where Kale and Grok Bot give feedback,
+  approve it or turn it down. Never merge your own PR.
 
 ## Kale's rules
 

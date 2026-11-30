@@ -1,0 +1,27 @@
+{
+  "name": "@hp/shared",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/theme.css": "./src/styles/theme.css",
+    "./styles/chrome.css": "./src/styles/chrome.css",
+    "./vite": {
+      "types": "./src/vite/securityMeta.d.mts",
+      "default": "./src/vite/securityMeta.mjs"
+    }
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "peerDependencies": {
+    "lucide-react": "^0.554.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "files": [
+    "src"
+  ]
+}

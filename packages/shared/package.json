@@ -1,16 +1,41 @@
 {
   "name": "@hp/shared",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./styles/theme.css": "./src/styles/theme.css",
+    "./styles/chrome.css": "./src/styles/chrome.css",
+    "./vite": {
+      "types": "./src/vite/securityMeta.d.mts",
+      "default": "./src/vite/securityMeta.mjs"
+    }
   },
   "files": [
     "src"
   ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "peerDependencies": {
+    "lucide-react": "^0.554.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
   "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
     "snapshot": "node scripts/snapshot.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "lucide-react": "^0.554.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "~6.0.2"
   }
 }

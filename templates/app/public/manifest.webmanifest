@@ -1,0 +1,19 @@
+{
+  "name": "My App",
+  "short_name": "My App",
+  "description": "Short description of my app.",
+  "start_url": "/horse_pocket/my-app/",
+  "scope": "/horse_pocket/my-app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "/horse_pocket/my-app/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

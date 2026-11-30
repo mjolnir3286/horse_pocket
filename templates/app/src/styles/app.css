@@ -1,0 +1,37 @@
+/*
+ * Your app's own styles. Colors and the app chrome come from @hp/shared (imported in main.tsx).
+ * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
+ */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.view-title {
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.field {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  resize: vertical;
+}

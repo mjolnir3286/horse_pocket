@@ -255,7 +255,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
             const episode = episodeLine(lead);
 
             return (
-              <article key={lead.id} className={`panel lead-card ${watched ? 'is-watched' : ''}`} style={{ marginBottom: 0 }}>
+              <article key={lead.id} className={`panel lead-card ${watched ? 'is-watched' : ''} ${lead.tvmaze?.showId != null ? 'is-tappable' : ''}`} style={{ marginBottom: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
@@ -346,7 +346,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
                       href={safeHttpUrl(lead.sourceUrl) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="pill-btn"
+                      className="pill-btn lead-article-link"
                       style={{ textDecoration: 'none', padding: '3px 9px', fontSize: '0.7rem' }}
                     >
                       Article <ExternalLink size={11} />

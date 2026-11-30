@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Changed
 
 - Plan day summary is one compact line (kcal, protein, carbs, fat) that expands

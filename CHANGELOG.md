@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-11-30] - 2026-11-30
+
+First tagged release batch.
+
 ### Added
 
 - MIT `LICENSE`, `NOTICE` (third-party attribution audit), `CONTRIBUTING.md`,
@@ -17,9 +21,25 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - Portal Terms of Use, Privacy Policy, and Data Collection pages, linked from
   the portal footer and each app's About menu, plus a first-visit notice on
   the portal only (#47).
-- SemVer, changelog, and frozen snapshots for `@hp/shared`, with each app
-  pinning a `file:` dependency.
+- SemVer, changelog, and frozen snapshots for `@hp/shared` 0.1.0 and 0.2.0,
+  with each app pinning a `file:` dependency. Live apps stay on 0.1.0.
+- Empty app template at `templates/app` (#56).
+- PR checks on every pull request into `next` (#34 item 1).
+- `SECURITY.md`, pinned GitHub Actions, tighter workflow permissions, and
+  private vulnerability reporting (#36).
+- A release-batch integrity rule in AGENTS.md and the team-lead playbook (#35).
+- Prok Cop listed as an owner in AGENTS.md (#63, #65).
 
-## Published batches
+### Changed
 
-Batch tags will be listed here when tagged releases from #34 begin.
+- Shed Plan day summary is one compact expandable line; the Left/Over calorie
+  number is gone (#43).
+- The whole Couch Upcoming card opens the title info; article and action
+  buttons still work on their own (#51).
+
+### Fixed
+
+- Shed Reset app data dialog shows Reset before Cancel, with focus still on
+  Cancel (#38).
+- The daily collector deploy now publishes the commit it just pushed, and
+  TVmaze lookups stop after repeated network failures (#33).

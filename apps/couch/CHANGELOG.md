@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The whole Upcoming card opens the title info, not just the title text. The
+  watched and watchlist buttons and the Article link still work on their own
+  (#51).
+
 ### Added
 
 - Links to the Horse Pocket Terms of Use, Privacy Policy, and Data Collection

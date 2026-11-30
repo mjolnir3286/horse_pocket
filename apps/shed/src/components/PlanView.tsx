@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ExternalLink, Plus, Target, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients } from '../lib/nutrition';
 import { MEALS, type FoodItem, type LogEntry, type Meal, type PlanEntry } from '../lib/storage';
@@ -14,7 +14,6 @@ import {
   weekDays,
 } from '../lib/dates';
 import { countOlderLogEntries, summarizeLogByDate, summarizePlanByDate } from '../lib/plan';
-import { MacroSummary } from './TodayView';
 import { PlanFoodModal } from './PlanFoodModal';
 
 interface PlanViewProps {
@@ -25,7 +24,6 @@ interface PlanViewProps {
   energy: EnergyResult | null;
   onOpenDay: (date: string) => void;
   onOpenAdd: () => void;
-  onOpenProfile: () => void;
   onAddPlanItem: (item: Omit<PlanEntry, 'id' | 'createdAt'>) => void;
   onDeletePlanItem: (item: PlanEntry) => void;
   onEatPlanItems: (items: PlanEntry[], targetDate: string) => void;
@@ -48,7 +46,6 @@ export const PlanView: React.FC<PlanViewProps> = ({
   energy,
   onOpenDay,
   onOpenAdd,
-  onOpenProfile,
   onAddPlanItem,
   onDeletePlanItem,
   onEatPlanItems,
@@ -56,6 +53,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
   const bounds = useMemo(() => planBounds(today), [today]);
   const [weekStart, setWeekStart] = useState<string>(() => bounds.currentWeekStart);
   const [selectedDate, setSelectedDate] = useState<string>(() => today);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [pickerMeal, setPickerMeal] = useState<Meal | null>(null);
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -82,17 +80,13 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
   const isPast = selectedDate < today;
   const isToday = selectedDate === today;
-  const isFuture = selectedDate > today;
   const target = energy?.target ?? null;
+  const isFuture = selectedDate > today;
 
   const logTotals = useMemo(() => sumNutrients(dayLogEntries.map((e) => e.nutrients)), [dayLogEntries]);
   const planTotals = useMemo(() => sumNutrients(dayPlanEntries.map((e) => e.nutrients)), [dayPlanEntries]);
 
-  const activeTotals = isFuture ? planTotals : logTotals;
-  const activeKcal = activeTotals.calories ?? 0;
-  const remaining = target != null ? target - activeKcal : null;
-  const progress = target ? Math.min(1, activeKcal / target) : 0;
-  const over = remaining != null && remaining < 0;
+  const shownTotals = isPast ? logTotals : planTotals;
 
   const shiftWeek = (deltaWeeks: number) => {
     const nextWeek = shiftDay(weekStart, deltaWeeks * 7);
@@ -302,47 +296,46 @@ export const PlanView: React.FC<PlanViewProps> = ({
         )}
       </div>
 
-      <section className="card summary-card" aria-label={isFuture ? 'Planned calories' : 'Logged calories'}>
-        <div className="summary-top">
-          <div>
-            <p className="summary-kicker">{isFuture ? 'Planned (not eaten)' : 'Eaten'}</p>
-            <p className="summary-big">
-              {fmt(activeKcal)} <span className="summary-unit">kcal</span>
-            </p>
-          </div>
-          {target != null ? (
-            <div className="summary-right">
-              <p className="summary-kicker">{over ? 'Over' : 'Left'}</p>
-              <p className={`summary-big ${over ? 'is-over' : ''}`}>{fmt(Math.abs(remaining!))}</p>
-              <p className="summary-target">of {fmt(target)} target</p>
+      <section className="card summary-card" aria-label={isPast ? 'Eaten' : 'Planned'}>
+        <button
+          type="button"
+          className="summary-toggle"
+          aria-expanded={summaryOpen}
+          aria-controls="plan-summary-more"
+          onClick={() => setSummaryOpen((v) => !v)}
+        >
+          <span className="summary-text">
+            <span className="summary-kicker">{isPast ? 'Eaten' : 'Planned'}</span>
+            <span className="summary-line">
+              {fmt(shownTotals.calories ?? 0)} kcal · P {fmt(shownTotals.protein, 1)} g · C {fmt(shownTotals.carbs, 1)} g · F{' '}
+              {fmt(shownTotals.fat, 1)} g
+            </span>
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${summaryOpen ? 'is-open' : ''}`} />
+        </button>
+        {summaryOpen && (
+          <dl id="plan-summary-more" className="summary-more">
+            <div>
+              <dt>Sodium</dt>
+              <dd>{fmt(shownTotals.sodium)} mg</dd>
             </div>
-          ) : (
-            <button type="button" className="secondary-btn" onClick={onOpenProfile}>
-              <Target size={15} aria-hidden="true" />
-              Set a target
-            </button>
-          )}
-        </div>
-        {target != null && (
-          <div
-            className={`progress ${isFuture ? 'is-planned' : ''} ${over ? 'is-over' : ''}`}
-            role="progressbar"
-            aria-label={isFuture ? 'Planned calories against target' : 'Calories eaten against target'}
-            aria-valuemin={0}
-            aria-valuemax={target}
-            aria-valuenow={Math.round(activeKcal)}
-          >
-            <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
-          </div>
-        )}
-        <MacroSummary totals={activeTotals} />
-        <p className="summary-extra">
-          Fiber {fmt(activeTotals.fiber, 1)} g · Sugars {fmt(activeTotals.sugar, 1)} g · Sodium {fmt(activeTotals.sodium)} mg
-        </p>
-        {isToday && dayPlanEntries.length > 0 && (
-          <p className="plan-today-note">
-            Planned for today: {fmt(planTotals.calories ?? 0)} kcal (not counted as eaten until logged).
-          </p>
+            <div>
+              <dt>Sugars</dt>
+              <dd>{fmt(shownTotals.sugar, 1)} g</dd>
+            </div>
+            <div>
+              <dt>Fiber</dt>
+              <dd>{fmt(shownTotals.fiber, 1)} g</dd>
+            </div>
+            <div>
+              <dt>Saturated fat</dt>
+              <dd>{fmt(shownTotals.satFat, 1)} g</dd>
+            </div>
+            <div>
+              <dt>Cholesterol</dt>
+              <dd>{fmt(shownTotals.cholesterol)} mg</dd>
+            </div>
+          </dl>
         )}
       </section>
 

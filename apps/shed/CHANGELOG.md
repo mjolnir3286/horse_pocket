@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Plan day summary is one compact line (kcal, protein, carbs, fat) that expands
+  in place. Past days show what was eaten. Today and future days show what is
+  planned. The Left/Over calorie number is gone from Plan (#43).
+
+### Fixed
+
+- Reset app data dialog now shows Reset before Cancel, like Couch and wad (#38).
+
 ### Added
 
 - Links to the Horse Pocket Terms of Use, Privacy Policy, and Data Collection

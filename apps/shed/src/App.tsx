@@ -347,7 +347,6 @@ export default function App() {
               goTab('today');
             }}
             onOpenAdd={() => goTab('add')}
-            onOpenProfile={() => goTab('profile')}
             onAddPlanItem={handleAddPlanItem}
             onDeletePlanItem={handleDeletePlanItem}
             onEatPlanItems={handleEatPlanItems}

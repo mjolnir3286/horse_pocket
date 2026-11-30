@@ -1,0 +1,54 @@
+name: PR checks
+
+# Runs on every pull request into next, so the check can be required by the
+# ruleset. Do not add a paths filter: a skipped required check blocks the merge.
+on:
+  pull_request:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test apps
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/portal/package-lock.json
+            apps/couch/package-lock.json
+            apps/wad/package-lock.json
+            apps/shed/package-lock.json
+      - name: Install and build portal
+        working-directory: apps/portal
+        run: |
+          npm ci
+          npm run build
+      - name: Install, test, and build Couch
+        working-directory: apps/couch
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Install and build Wad
+        working-directory: apps/wad
+        run: |
+          npm ci
+          npm run build
+      - name: Install, test, and build Shed
+        working-directory: apps/shed
+        run: |
+          npm ci
+          npm test
+          npm run build

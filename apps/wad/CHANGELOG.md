@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-11-30
+
 ### Added
 
 - Links to the Horse Pocket Terms of Use, Privacy Policy, and Data Collection

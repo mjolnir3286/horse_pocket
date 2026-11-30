@@ -1,20 +1,13 @@
 /**
- * Shared Horse Pocket helpers and UI.
+ * Shared Horse Pocket code for the apps (not the portal).
  *
- * Scaffold started in #23 stage 1. Legal page helpers and the first-visit
- * notice are exported for the portal and the apps (#47).
+ * core/   plain TypeScript: storage, reset, URLs, legal notice state, backups
+ * web/    browser helpers: downloads, service worker
+ * ui/     React hooks and components
  */
 export const SHARED_PACKAGE = '@hp/shared';
 
-export { SHARED_VERSION } from './version';
-
-export {
-  LEGAL_ACK_KEY,
-  LEGAL_PAGES,
-  LEGAL_PAGE_LABELS,
-  acknowledgeLegalNotice,
-  hasAcknowledgedLegalNotice,
-  legalPageUrl,
-  mountLegalNotice,
-} from './legal';
-export type { LegalPage, MountLegalNoticeOptions } from './legal';
+export { SHARED_VERSION } from './version.ts';
+export * from './core/index.ts';
+export * from './web/index.ts';
+export * from './ui/index.ts';

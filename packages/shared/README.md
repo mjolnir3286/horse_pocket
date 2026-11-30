@@ -1,61 +1,96 @@
 # `@hp/shared`
 
-Shared Horse Pocket source used by the portal, Couch, Wad, and Shed. It is
-plain TypeScript (and later CSS) that each app's Vite build bundles. There is
-no npm workspace and no publish step.
+Code the Horse Pocket apps (Couch, Wad, Shed, and later ones) pull in at build
+time. It is modules only, not an app. The portal does not use it.
 
-## How to import
+## Layout
 
-Each app maps `@hp/shared` with a Vite `resolve.alias` and TypeScript `paths`.
-Import from the package name:
+| Folder | What | Needs React |
+| --- | --- | --- |
+| `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
+| `src/web/` | Browser helpers: file download and read, service worker | no |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe | yes |
+| `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
+| `src/vite/` | `securityMeta` plugin (CSP and referrer meta tags) | no |
 
-```ts
-import { SHARED_PACKAGE } from '@hp/shared';
+Each app keeps its own copy of what is app-specific: its CSP host list, help text,
+storage keys, data shape, and extra CSS tokens.
+
+## Use it
+
+Pin a snapshot in the app's `package.json`:
+
+```json
+"@hp/shared": "file:../../packages/shared/published/0.2.0"
 ```
 
-Do not add a `file:` dependency or a root `workspaces` field. App adoption
-(moving SideMenu, backups, theme tokens, and so on) is later #23 work, opened
-by each app's owner.
+The app also needs `react`, `react-dom`, and `lucide-react` (shared lists them as
+peer dependencies). Because the snapshot is a symlink with no `node_modules`, tell Vite
+and TypeScript to use the app's own copies.
 
-When you add files, keep TypeScript compatible with Wad's stricter flags
-(`import type`, `verbatimModuleSyntax`, `erasableSyntaxOnly`).
-
-## Legal helpers (#47)
-
-Import legal page URLs and the first-visit notice from the package name:
+`vite.config.ts`:
 
 ```ts
-import { legalPageUrl, mountLegalNotice } from '@hp/shared';
+import { securityMeta } from '@hp/shared/vite';
 
-mountLegalNotice({ portalBase: '/horse_pocket/' });
-const privacy = legalPageUrl('privacy', '../');
+export default defineConfig({
+  resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
+  plugins: [react(), securityMeta({ csp: [/* this app's directives */] })],
+});
 ```
 
-The acknowledgment is stored under `hp_legal_ack_v1`. It is Horse Pocket-wide,
-not an app prefix, and must not be cleared by an app's Reset plan.
+`tsconfig.app.json` (inside `compilerOptions`):
+
+```json
+"baseUrl": ".",
+"paths": {
+  "react": ["./node_modules/@types/react"],
+  "react/*": ["./node_modules/@types/react/*"],
+  "react-dom": ["./node_modules/@types/react-dom"],
+  "lucide-react": ["./node_modules/lucide-react"]
+}
+```
+
+Import from the package name and the CSS subpaths:
+
+```ts
+import { SideMenu, createResetPlan, hasAcknowledgedLegalNotice } from '@hp/shared';
+import '@hp/shared/styles/theme.css';
+import '@hp/shared/styles/chrome.css';
+```
+
+Shared source uses `.ts` import extensions and compiles under Wad's strict flags
+(`verbatimModuleSyntax`, `erasableSyntaxOnly`). Keep it that way. Do not read
+`import.meta.env` here; take values (such as `base`) as parameters.
+
+## Rules shared code follows
+
+- **Legal notice is per app.** `LegalNotice` and `hasAcknowledgedLegalNotice(appId)` use
+  `<appId>_legal_ack_v1`. `createResetPlan` owns every `<appId>_*` key, so Reset app data
+  clears it. It is not part of a backup. Bump `LEGAL_TERMS_VERSION` when the legal pages change.
+- **Backups.** `{ format: 'horse-pocket-backup', version: 1, exportedAt, apps: { <appId>: { version, data } } }`.
+  An app reads and writes only its own section and rebuilds its data from known fields. Files over
+  5 MB are refused, `__proto__`, `constructor`, and `prototype` keys are rejected, and any URL
+  in imported data still goes through `safeHttpUrl`. Passwords are optional and never stored.
+- **No new hosts, no network calls, no secrets.**
+
+## Test
+
+```sh
+cd packages/shared
+npm install
+npm run typecheck
+npm test
+```
+
+`.github/workflows/shared.yml` runs both when `packages/shared/**` changes.
+The tests cover `core`; UI is checked by each app's build.
 
 ## Versioning
 
-`@hp/shared` uses SemVer. The working source is this folder; frozen releases
-are copied into `published/<version>/` and tagged `shared-v<version>`.
+SemVer. The working source is `src/`; frozen releases are copied to `published/<version>/`
+with `npm run snapshot` and tagged `shared-v<version>`. Apps pin one snapshot and upgrade
+when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together. See
+[CONTRIBUTING.md](../../CONTRIBUTING.md). Do not publish to npm or use Actions artifacts.
 
-Apps do not alias this working tree. They pin a snapshot in `package.json`:
-
-```json
-"@hp/shared": "file:../../packages/shared/published/0.1.0"
-```
-
-After changing the pin, run `npm install` in that app. Apps may stay on an
-older snapshot until they are ready to upgrade. See
-[CONTRIBUTING.md](../../CONTRIBUTING.md) for the release and upgrade steps.
-
-Do not publish this package to npm or GitHub Packages unless the owner
-decides to later. Do not use GitHub Actions artifacts as a stand-in.
-
-The version string is exported as `SHARED_VERSION` and should appear in
-each app's About screen.
-
-```ts
-import { SHARED_VERSION, legalPageUrl, mountLegalNotice } from '@hp/shared';
-```
-
+`SHARED_VERSION` is shown in each app's About sheet.

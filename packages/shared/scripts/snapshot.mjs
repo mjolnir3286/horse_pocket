@@ -34,7 +34,9 @@ const snapshotPkg = {
   private: true,
   license: pkg.license ?? 'MIT',
   type: 'module',
-  exports: { '.': './src/index.ts' },
+  exports: pkg.exports,
+  sideEffects: pkg.sideEffects,
+  peerDependencies: pkg.peerDependencies,
   files: ['src'],
 };
 writeFileSync(join(dest, 'package.json'), `${JSON.stringify(snapshotPkg, null, 2)}\n`);

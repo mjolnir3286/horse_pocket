@@ -26,6 +26,27 @@ const WEB_CHANNEL_MAP: Array<{ id: PlatformId; name: string; patterns: RegExp[] 
 
 const recentCallTimes: number[] = [];
 
+/** Stops TVmaze calls after a run of straight network failures, so an outage can't stretch the job. */
+export class FailureBreaker {
+  private straight = 0;
+  constructor(private readonly limit: number) {}
+
+  get open(): boolean {
+    return this.straight >= this.limit;
+  }
+
+  recordFailure(): void {
+    this.straight += 1;
+  }
+
+  recordSuccess(): void {
+    this.straight = 0;
+  }
+}
+
+export const NETWORK_FAILURE_LIMIT = 5;
+const networkBreaker = new FailureBreaker(NETWORK_FAILURE_LIMIT);
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -44,6 +65,9 @@ async function respectRateLimit() {
 }
 
 export async function tvmazeFetch(pathAndQuery: string, retries = 4): Promise<Response> {
+  if (networkBreaker.open) {
+    throw new Error(`TVmaze skipped after ${NETWORK_FAILURE_LIMIT} straight network failures`);
+  }
   await respectRateLimit();
   const url = pathAndQuery.startsWith('http') ? pathAndQuery : `${TVMAZE_BASE}${pathAndQuery}`;
   let res: Response;
@@ -56,12 +80,17 @@ export async function tvmazeFetch(pathAndQuery: string, retries = 4): Promise<Re
       signal: AbortSignal.timeout(15000),
     });
   } catch (err) {
-    if (retries > 0) {
+    networkBreaker.recordFailure();
+    if (networkBreaker.open) {
+      console.warn(`[tvmaze] ${NETWORK_FAILURE_LIMIT} straight network failures; skipping the rest of TVmaze this run`);
+    }
+    if (retries > 0 && !networkBreaker.open) {
       await sleep(1000 * (5 - retries));
       return tvmazeFetch(pathAndQuery, retries - 1);
     }
     throw err;
   }
+  networkBreaker.recordSuccess();
 
   if (res.status === 429) {
     const retryAfterHeader = res.headers.get('Retry-After');

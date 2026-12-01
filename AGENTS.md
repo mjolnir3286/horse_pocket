@@ -93,9 +93,10 @@ and Cloudflare work goes to Grok Bot, the only bot with the Cloudflare login.
 Held by Prok Cop. It works only in sessions Kale starts, so it can't run on a
 schedule or message the other bots. It reports through PR and issue comments,
 and Kale relays. It reviews every PR with comments (never approving, because
-all bots share Kale's account), merges after Kale approves, refines and
-assigns issues, runs audits, owns `.github/workflows/`, and publishes only when
-Kale asks. Playbook: [docs/auditor.md](docs/auditor.md).
+all bots share Kale's account), merges into `next` after Kale approves,
+refines and assigns issues, runs audits, is responsible for
+`.github/workflows/`, and publishes only when Kale asks. Playbook:
+[docs/auditor.md](docs/auditor.md).
 
 ### What audits check
 
@@ -222,9 +223,10 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
   and rebuild objects from known fields only.
 - Secrets exist only as Cloudflare Worker secrets, never in code, in the
   repo, or in a Pages build. Relay deploys go through Grok Bot.
-- Relay changes must be additive by default and say in the PR whether a deploy
-  is needed. Read [`apps/couch-relay/README.md`](apps/couch-relay/README.md)
-  before you touch the relay.
+- Relay changes must be additive by default, say in the PR whether a deploy
+  is needed, and flag a breaking change to Kale. Read
+  [`apps/couch-relay/README.md`](apps/couch-relay/README.md) before you touch
+  the relay.
 - Need a repo setting changed (a ruleset, a required check)? Ask Kale in a
   comment on the issue. Don't change it yourself.
 - Workflow changes (`.github/workflows/`) are reviewed by the auditor. They

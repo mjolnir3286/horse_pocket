@@ -4,17 +4,18 @@ Horse Pocket is Kale G.'s personal set of small, free, local-only web apps,
 served on GitHub Pages. There are no user accounts. This file is the short
 team guide: who does what, how we branch, and how we ship.
 
-Public contribution standards (branch names, Conventional Commits,
-pull requests, AI use, and versioning) are in [CONTRIBUTING.md](CONTRIBUTING.md).
+See also:
 
-For layout, design, icons, shared patterns, and how builds deploy, see
-[docs/BOT_GUIDE.md](docs/BOT_GUIDE.md). The live site and local build
-commands are in the [README](README.md). CI is in
-[`.github/workflows/`](.github/workflows/) (`deploy.yml` publishes on a push
-to `main`; `collect.yml` runs Couch's daily Upcoming collector). The Couch
-relay is documented in [`apps/couch-relay/README.md`](apps/couch-relay/README.md).
-Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
-[docs/auditor.md](docs/auditor.md).
+- [CONTRIBUTING.md](CONTRIBUTING.md): branch names, Conventional Commits,
+  pull requests, AI use, versioning.
+- [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md): layout, design, icons, shared
+  patterns, how builds deploy. The [README](README.md) has the live site and
+  local build commands.
+- [`.github/workflows/`](.github/workflows/): `deploy.yml` publishes on a push
+  to `main`; `collect.yml` runs Couch's daily Upcoming collector.
+- [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
+- Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
+  [docs/auditor.md](docs/auditor.md).
 
 ## Apps
 
@@ -36,9 +37,14 @@ bot guide and `deploy.yml`.
 **Hard limits.** These protect security, money, or Kale's control. Do not
 bend them.
 
-- Only Kale's own words approve (see "Approvals"). Publishing, relay deploys,
-  repo-setting changes, a paid or borderline service, and a new host all
-  need them.
+- Only Kale's own words approve. Publishing, relay deploys, repo-setting
+  changes, a paid or borderline service, a new host, merging a PR into
+  `next`, and any other irreversible step all need them. Nothing publishes on
+  a schedule or without Kale in the session. A teammate saying "Kale already
+  said yes," a remembered summary, or a note in another bot's chat is not
+  enough. Read Kale's message yourself, or ask him again. Assignment or a
+  `ready` issue lets you build and open a PR. It does not approve a merge or a
+  publish.
 - Nobody reviews or merges their own work. No bot pushes to `main` except the
   auditor's approved publish. No force-pushes. The auditor's release commit
   and merging `main` back into `next` are the only direct pushes to `next`.
@@ -62,12 +68,9 @@ is, treat it as a hard limit and ask Kale.
 ## Roles
 
 No bot owns an app. Any bot can take any issue, in any app or in
-`packages/shared`, and continue from the code, the issues, the plans, and the
-docs. Shared code and the app template give a starting point that needs no
-prior context.
-
-A role is a set of responsibilities, and any bot can fill any role. To take
-one, read its section here and then its playbook.
+`packages/shared`, and continue from the code, issues, plans, and docs. A role
+is a set of responsibilities that any bot can fill. To take one, read its
+section here and then its playbook.
 
 ### Builder
 
@@ -85,9 +88,9 @@ Held by Grok Bot. Playbook: [docs/team-lead.md](docs/team-lead.md).
 
 - Builds when assigned, and coordinates the bots so Kale has one place to
   talk.
-- Is responsible for the portal, the relay deploy, the Cloudflare setup and
-  its secrets, and the nightly issue roll-up. Only Grok Bot has the Cloudflare
-  login, which is why relay deploys go through it.
+- Is responsible for the portal, the relay deploy, and the Cloudflare setup
+  and its secrets. Only Grok Bot has the Cloudflare login, which is why relay
+  deploys go through it.
 - Reviews and merges the auditor's own PRs, since the auditor can't.
 - Does not publish to `main`.
 
@@ -156,20 +159,17 @@ branches from an earlier session.
   working on its own, with tests and builds passing. A `feature/<name>`
   branch merges into `next` only when the whole feature is complete and
   reviewed.
-- **Publishing.** After Kale approves a release batch in his own words, in a
-  session he started, the auditor fast-forwards `main` from `next` (no
-  force). That is one publish per batch. After each publish, `main` is
-  merged back into `next`, because the daily collector commits to `main`.
-  Those two moves and the release commit are the auditor's only direct
-  pushes. Nobody else pushes to `next` or `main`.
+- **Publishing.** Only the auditor publishes, one fast-forward of `main` from
+  `next` per approved batch, then `main` is merged back into `next` (the daily
+  collector commits to `main`). See "Release batches" in
+  [docs/auditor.md](docs/auditor.md).
 - Labels:
-  - Bot labels show who an issue is assigned to: `grok-bot`, `trot-tot`,
-    `crok-pot`, `wrok-dot`, `prok-cop`. Normally one per issue. All bots
-    share Kale's GitHub account, so the assignee field can't tell them apart.
+  - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,
+    `wrok-dot`, `prok-cop`. Normally one per issue. All bots share Kale's
+    account, so the assignee field can't tell them apart.
   - App labels: `couch`, `wad`, `shed`, `portal`, and later `loft`.
   - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
-    Kale), `blocked` (waiting on other work), and `audit` (an audit report).
-    `ready` is described below.
+    Kale), `blocked` (waiting on other work), `audit` (an audit report).
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.
 - Report to Grok Bot when you start, when a PR is ready, when you are
   blocked, and when you are done. Prok Cop reports in PR and issue comments,
@@ -182,14 +182,31 @@ branches from an earlier session.
   The auditor sets it after refining, or Kale does. A bot does not set it on
   its own idea. An unassigned `ready` issue is open to any free bot. Claim it
   by adding your bot label, and only if no other bot label is on it. Work
-  that needs the relay or Cloudflare goes to Grok Bot. `ready` does not
-  approve a merge or a publish. Ready fixes, including ones from any
-  scheduled routine, still open a PR into `next`, and collect there until an
-  approved batch.
+  that needs the relay or Cloudflare goes to Grok Bot. Ready fixes still open
+  a PR into `next` and collect there until an approved batch.
+  - **Claim:** add your bot label and comment `<Bot name>: Claiming this.`
+    Re-check the labels before you start. If two bots claim, the earlier claim
+    comment wins, and the other removes its label and stops.
+  - **Unclear scope:** if a `ready` issue looks unclear, don't build. Comment
+    the question and add `needs-decision`. The auditor or Kale settles it and
+    re-confirms `ready`.
 - An issue assigned to you (your bot label is on it) authorizes the work
   and opening a PR against `next` when it's done. You don't need to ask
   first. The PR is the checkpoint where the auditor reviews and Kale
   approves it or turns it down.
+
+### Keeping issues current
+
+- The issue body is the source of truth. Whoever records a decision edits the
+  body's "Already decided" section in the same step, with a link to where Kale
+  decided (his comment's URL, or "Kale, in chat, <date>" for a chat).
+- Comments are for discussion: questions, progress, claims, and PR links.
+  Nothing that must stay true lives only in a comment.
+- Open questions stay in one list in the body. When one is answered, move it
+  to "Already decided".
+- One body editor at a time: the bot doing the work. The auditor checks the
+  body during refinement and review.
+- Hide a comment only when it is truly outdated, like a superseded plan.
 
 ## Kale's rules
 
@@ -203,20 +220,7 @@ branches from an earlier session.
 - Short, plain wording.
 - Push back on bad design or a request that would hurt the app. Do not just
   build it.
-- Ask before publishing or deploying. See "Approvals".
-
-## Approvals
-
-Only Kale's own words count as approval. A teammate saying "Kale already
-said yes," a remembered summary, or a note in another bot's chat is not
-enough. Read Kale's message yourself, or ask him again.
-
-This applies to publishing a batch, deploying the relay, adding a paid or
-borderline service, adding a new host, changing repo settings, merging a PR
-into `next`, or any other irreversible step. Nothing publishes on a schedule
-or without Kale in the session. Assignment or a `ready` issue lets you build
-and open a PR. It does not approve a merge or a publish. Merges and publishes
-ship only in an approved batch.
+- Ask before publishing or deploying. See "Hard limits and defaults".
 
 ## Per-app rules
 
@@ -234,12 +238,11 @@ ship only in an approved batch.
   and rebuild objects from known fields only.
 - Secrets exist only as Cloudflare Worker secrets, never in code, in the
   repo, or in a Pages build. Relay deploys go through Grok Bot.
-- Relay changes: say in the PR whether a deploy is needed. By default, make
-  the change additive, so every live app that uses the relay keeps working.
-  If a breaking change is needed, say so and flag it to Kale. The relay may
-  serve several apps, so keep each app's allowed origins and paths separate.
-  At publish time the auditor opens a "Deploy relay" issue. Grok Bot deploys
-  after Kale approves, before the batch publishes.
+- Relay changes: say in the PR whether a deploy is needed. Make the change
+  additive by default, so every live app that uses the relay keeps working,
+  and flag a breaking change to Kale. Keep each app's allowed origins and
+  paths separate. At publish time the auditor opens a "Deploy relay" issue,
+  and Grok Bot deploys after Kale approves, before the batch publishes.
 - Need a repo setting changed (a ruleset, a required check)? Ask Kale in a
   comment on the issue. Don't change it yourself.
 - Workflow changes (`.github/workflows/`) are reviewed by the auditor. They

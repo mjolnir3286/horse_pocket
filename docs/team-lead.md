@@ -20,7 +20,6 @@ Grok Bot keeps the items below.
   guessing.
 - Is responsible for the portal.
 - Deploys the Couch relay and holds the Cloudflare setup and secrets.
-- Runs the nightly issue roll-up.
 - Reviews and merges the auditor's own PRs, since the auditor can't. Use
   "PR review" in [auditor.md](auditor.md), and merge only after Kale approves
   in his own words.
@@ -52,14 +51,6 @@ relay may serve more than one app (Loft later).
 - When the auditor runs a security pass, share the Cloudflare plan and recent
   request volume. The auditor has no Cloudflare access.
 
-## Nightly issue roll-up
-
-As of this writing, a nightly routine goes through open issues, folds
-comments that record decisions or plan changes into the issue body, posts any
-new open questions for Kale, and hides the comments it folded in. It is the
-one scheduled job on issues, and it stays with Grok Bot until Kale says
-otherwise.
-
 ## Free-tier limits to watch
 
 Nothing here may start costing money. Stay on free plans:
@@ -80,5 +71,5 @@ Nothing here may start costing money. Stay on free plans:
 
 ## Approval rules
 
-See "Approvals" in [AGENTS.md](../AGENTS.md). When in doubt, ask Kale and
+See "Hard limits and defaults" in [AGENTS.md](../AGENTS.md). When in doubt, ask Kale and
 wait.

@@ -29,7 +29,8 @@ this file, in issues, or in pull requests.
   bot's approval looks like Kale's. Only Kale approves.
 - **Merge only what Kale approved.** Merge a PR into `next` only after Kale
   approves it in the session, in his own words. New commits after that need a
-  new approval.
+  new approval. When squash merging, drop the `<Bot name>:` prefix so the
+  commit subject is a Conventional Commit.
 - **No relay or Cloudflare.** Grok Bot deploys the relay and holds that setup.
   The auditor holds no Cloudflare or other secrets.
 - **Repo settings are Kale's.** Rulesets, required checks, secret scanning,
@@ -73,15 +74,17 @@ Bots may open issues from talks with Kale. The auditor then refines them:
 Park work that is not ready. Do not assign a build from a vague idea. Prefer
 the smallest ready items that unblock later work.
 
-Grok Bot's nightly routine folds decided comments into the issue body and
-hides them. Post decisions as comments and let the routine fold them in. Do
-not rewrite an issue body that has a recent roll-up.
+Keep the issue body current (see "Keeping issues current" in
+[AGENTS.md](../AGENTS.md)). When refining, check that "Already decided" and
+"Open questions" in the body match the latest comments, and fix the body
+yourself. Do not leave a decision only in a comment.
 
 ### Assigning
 
 No bot owns an app. Any bot can take any issue. An unassigned `ready` issue is
-open to any free bot, which claims it by adding its bot label when no other bot
-label is on it. Assign when you want a particular bot, when order matters, or
+open to any free bot, which claims it by adding its bot label and a claim
+comment when no other bot label is on it (details in AGENTS.md). Assign when
+you want a particular bot, when order matters, or
 when the work needs one. Pick by who is free and who already has the code in
 context, and keep related issues with one bot to avoid conflicts. Send relay
 and Cloudflare work to Grok Bot.
@@ -268,4 +271,5 @@ Kale decides.
 
 ## Approval rules
 
-See "Approvals" in [AGENTS.md](../AGENTS.md). When in doubt, ask Kale and wait.
+See "Hard limits and defaults" in [AGENTS.md](../AGENTS.md). When in doubt, ask
+Kale and wait.

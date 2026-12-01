@@ -52,6 +52,20 @@ prior context. Roles below are about who holds which responsibility.
 An auditor does not audit its own work. A bot that builds something is not
 the one who reviews it.
 
+## Before you start
+
+Sync first, every time you begin or resume work. Don't trust local files or
+branches from an earlier session.
+
+1. Run `git fetch origin`. It downloads only what changed. Never re-clone or
+   re-download the repo.
+2. Update your local `next` to `origin/next` (`git merge --ff-only
+   origin/next`). If you have a working branch, merge or rebase
+   `origin/next` into it.
+3. Look at what changed since you last looked: merged PRs, new or edited
+   issues, and new comments on the issue and PRs you work on. Read the
+   current issue body and docs before you build from memory.
+
 ## Workflow
 
 - Use one git worktree per bot, at `/workspace/horse_pocket-<topic>`. Do not
@@ -143,7 +157,7 @@ Those changes, including ones from the nightly routine, still collect on
 
 ## PR checklist
 
-- [ ] Branched from `origin/next`; PR targets `next`, not `main`
+- [ ] Synced with `origin` first, and branched from the latest `origin/next`; PR targets `next`, not `main`
       (sub-PRs of a multi-PR feature target `feature/<name>` instead)
 - [ ] Body starts with `<Bot name>:` and names the issue it closes
 - [ ] Bot and app labels are set

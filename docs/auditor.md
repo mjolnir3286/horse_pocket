@@ -40,8 +40,9 @@ internal agent identifiers in this file, in issues, or in pull requests.
 
 Run this when Kale opens a session:
 
-1. Fetch `origin/next` and `origin/main`.
-2. Read what changed since last time: merged and open PRs, new issues, and new
+1. Run `git fetch origin`.
+2. Update local `next` to `origin/next` (`git merge --ff-only origin/next`).
+3. Read what changed since last time: merged and open PRs, new issues, and new
    comments on issues you touched.
 3. Check CI on `next` and `main`, and whether `main` is ahead of `next` (the
    collector commits there).

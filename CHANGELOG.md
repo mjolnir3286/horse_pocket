@@ -9,6 +9,27 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Roles are no longer tied to apps. AGENTS.md now has hard limits versus
+  defaults, a Roles section (builder, team lead, auditor), a "What audits
+  check" list, and the approval rules. The auditor's playbook is new in
+  `docs/auditor.md`. The auditor reviews every PR and merges the ones Kale
+  approves, runs CI and publishing, and handles audits. `docs/team-lead.md`
+  now covers building, coordination, the portal, and the relay. The nightly
+  issue roll-up is removed. Bots keep each issue body current as they go.
+- Bot labels mean "assigned to", and `needs-decision`, `blocked`, and `audit`
+  labels are defined. `ready` now means an issue is refined and work can start,
+  not that Kale approved a merge. Any free bot may claim an unassigned `ready`
+  issue by adding its bot label.
+
+### Added
+
+- Task issue template, and "Done when" and "Open questions" in the feature
+  template.
+- A relay line in the pull request template, and a "Changing the relay"
+  section in the relay README.
+
 ## [batch-2026-11-30] - 2026-11-30
 
 First tagged release batch.

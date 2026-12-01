@@ -41,7 +41,7 @@ Follow the checklist in [AGENTS.md](../../AGENTS.md) and
 - Flag any new host. Do not add it to the CSP silently.
 - Bump `<app>-shell-vN` in `public/sw.js` when shipped files change.
 - Legal wording is reviewed for what the app actually stores (for example PHI).
-- Grok Bot wires the app into `deploy.yml` and the portal.
+- The auditor wires the app into `deploy.yml`, and Grok Bot adds it to the portal.
 
 See [packages/shared/README.md](../../packages/shared/README.md) for the
 shared API and the `resolve.dedupe` / `paths` setup, and

@@ -62,3 +62,13 @@ npx wrangler deploy
 
 Free plan only: 100,000 requests/day. When the limit is reached, requests fail until the next day; nothing
 is billed unless the account is upgraded on purpose.
+
+## Changing the relay
+
+Several apps may use this relay, so a change must not break any live one.
+
+- **Additive by default.** Existing apps keep working. If a breaking change is needed, flag it to Kale.
+- **Keep each app's allowed origins and paths separate.** Add a new app's entries without widening another's.
+- **Say in the PR** whether a deploy is needed, and which apps use the changed behavior.
+- **Deploy order.** At publish time the auditor opens a "Deploy relay" issue for Grok Bot. Grok Bot deploys after Kale approves, before the batch publishes.
+- **Free plan only.** The 100,000 requests/day cap is shared by every app.

@@ -19,6 +19,7 @@ Closes #
 - [ ] Screenshots attached for user-visible UI changes
 - [ ] Service worker cache bumped if shipped files changed
 - [ ] New storage keys are prefixed and covered by Reset app data and backup export/import
+- [ ] Relay change called out: deploy needed, and compatible with every live app that uses it
 - [ ] `NOTICE` and in-app credits updated if I added a dependency or data source
 
 ## AI assistance

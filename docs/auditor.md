@@ -61,8 +61,10 @@ Bots may open issues from talks with Kale. The auditor then refines them:
   or L (cross-app, a new app, or several weeks). Rank by effort, not by
   excitement.
 - **Labels.** One app label (or none for repo-wide), plus `idea`, `ready`,
-  `research`, `needs-decision`, or `blocked` as they fit. `ready` is Kale's
-  pre-approval of a minor change. Do not add it on your own.
+  `research`, `needs-decision`, or `blocked` as they fit. `ready` means work
+  can start: "Done when" is clear, there are no open questions, and no plan is
+  needed first. Set it once an issue meets that bar. It is not an approval to
+  merge or publish. Where it matters, link Kale's words that settled the scope.
 - **Open questions.** Collect them for Kale in one note, each with a
   recommended answer. Use `needs-decision` while waiting. Use `blocked` and
   name the blocker when something else has to land first.
@@ -77,9 +79,12 @@ not rewrite an issue body that has a recent roll-up.
 
 ### Assigning
 
-No bot owns an app. Any bot can take any issue. Pick by who is free and who
-already has the code in context, and keep related issues with one bot to avoid
-conflicts. Send relay and Cloudflare work to Grok Bot.
+No bot owns an app. Any bot can take any issue. An unassigned `ready` issue is
+open to any free bot, which claims it by adding its bot label when no other bot
+label is on it. Assign when you want a particular bot, when order matters, or
+when the work needs one. Pick by who is free and who already has the code in
+context, and keep related issues with one bot to avoid conflicts. Send relay
+and Cloudflare work to Grok Bot.
 
 All bots share one GitHub account, so the assignee field cannot tell them
 apart. The assignment is the bot label on the issue (`grok-bot`, `wrok-dot`,

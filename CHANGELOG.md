@@ -19,12 +19,15 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   now covers building, coordination, the portal, the relay, and the nightly
   roll-up.
 - Bot labels mean "assigned to", and `needs-decision`, `blocked`, and `audit`
-  labels are defined.
+  labels are defined. `ready` now means an issue is refined and work can start,
+  not that Kale approved a merge. Any free bot may claim an unassigned `ready`
+  issue by adding its bot label.
 
 ### Added
 
 - Task issue template, and "Done when" and "Open questions" in the feature
   template.
+- A relay line in the pull request template.
 
 ## [batch-2026-11-30] - 2026-11-30
 

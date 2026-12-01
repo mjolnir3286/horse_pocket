@@ -40,10 +40,13 @@ bend them.
   repo-setting changes, a paid or borderline service, and a new host all
   need them.
 - Nobody reviews or merges their own work. No bot pushes to `main` except the
-  auditor's approved publish.
+  auditor's approved publish. No force-pushes. The auditor's release commit
+  and merging `main` back into `next` are the only direct pushes to `next`.
 - Nothing that costs money, no scraping, no ads or tracking.
 - Secrets live only as Cloudflare Worker secrets. The relay and Cloudflare go
   through Grok Bot.
+- No personal data in commits, issues, or PRs. Commits use the GitHub noreply
+  address.
 - The security rules in "Per-app rules" (CSP hosts, storage prefixes, Reset
   and backup coverage, import hardening).
 - Licenses and credit: dependency licenses fit the MIT `LICENSE`, `NOTICE` and
@@ -111,9 +114,8 @@ An audit pass and the auditor's PR comments check these. Build to them.
 
 - **Cohesion.** Shared code is used instead of copies. Apps follow the same
   patterns. Docs, the changelog, and `templates/app` still match the code.
-- **Security.** No secrets or personal data. Import hardening, CSP hosts,
-  Reset and backup coverage, and storage prefixes hold (see "Per-app rules").
-  Workflows use least privilege and pinned actions.
+- **Security.** No secrets or personal data, and the security rules in
+  "Per-app rules" hold. Workflows use least privilege and pinned actions.
 - **Attribution and licenses.** Dependency licenses fit the MIT `LICENSE`.
   `NOTICE` and the About credits cover every new dependency or data source.
   No copied code without credit. AI assistance is stated in the PR. If a
@@ -167,6 +169,7 @@ branches from an earlier session.
   - App labels: `couch`, `wad`, `shed`, `portal`, and later `loft`.
   - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
     Kale), `blocked` (waiting on other work), and `audit` (an audit report).
+    `ready` is described below.
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.
 - Report to Grok Bot when you start, when a PR is ready, when you are
   blocked, and when you are done. Prok Cop reports in PR and issue comments,
@@ -174,9 +177,15 @@ branches from an earlier session.
 - New ideas become GitHub issues (label `idea` plus an app label). The
   auditor refines them with the issue templates, labels them, and assigns
   them. Do not start a large build off a chat-only idea.
-- The `ready` label means the work is minor and already pre-approved. Still
-  open a PR against `next`. Ready fixes, including ones from any scheduled
-  routine, collect on `next` and never publish on their own.
+- **`ready` means work can start.** The issue is refined and decided: "Done
+  when" is clear, there are no open questions, and no plan is needed first.
+  The auditor sets it after refining, or Kale does. A bot does not set it on
+  its own idea. An unassigned `ready` issue is open to any free bot. Claim it
+  by adding your bot label, and only if no other bot label is on it. Work
+  that needs the relay or Cloudflare goes to Grok Bot. `ready` does not
+  approve a merge or a publish. Ready fixes, including ones from any
+  scheduled routine, still open a PR into `next`, and collect there until an
+  approved batch.
 - An issue assigned to you (your bot label is on it) authorizes the work
   and opening a PR against `next` when it's done. You don't need to ask
   first. The PR is the checkpoint where the auditor reviews and Kale
@@ -205,9 +214,9 @@ enough. Read Kale's message yourself, or ask him again.
 This applies to publishing a batch, deploying the relay, adding a paid or
 borderline service, adding a new host, changing repo settings, merging a PR
 into `next`, or any other irreversible step. Nothing publishes on a schedule
-or without Kale in the session. The `ready` label is pre-approval for that
-issue's minor scope. Those changes still collect on `next` and ship only in an
-approved batch.
+or without Kale in the session. Assignment or a `ready` issue lets you build
+and open a PR. It does not approve a merge or a publish. Merges and publishes
+ship only in an approved batch.
 
 ## Per-app rules
 
@@ -229,6 +238,10 @@ approved batch.
   the change additive, so every live app that uses the relay keeps working.
   If a breaking change is needed, say so and flag it to Kale. The relay may
   serve several apps, so keep each app's allowed origins and paths separate.
+  At publish time the auditor opens a "Deploy relay" issue. Grok Bot deploys
+  after Kale approves, before the batch publishes.
+- Need a repo setting changed (a ruleset, a required check)? Ask Kale in a
+  comment on the issue. Don't change it yourself.
 - Workflow changes (`.github/workflows/`) are reviewed by the auditor. They
   don't run on a schedule until they reach `main`.
 - Run that app's tests (when it has them) and `npm run build` before every
@@ -236,19 +249,16 @@ approved batch.
 
 ## PR checklist
 
-- [ ] Synced with `origin` first, and branched from the latest `origin/next`; PR targets `next`, not `main`
+Fill in `.github/PULL_REQUEST_TEMPLATE.md`. It covers tests and builds,
+the 360px and 1280px check, hosts and CSP, storage keys, the cache bump, the
+relay, and credits. As a bot, also:
+
+- [ ] Synced with `origin` first, and branched from the latest `origin/next`
       (sub-PRs of a multi-PR feature target `feature/<name>` instead)
-- [ ] Body starts with `<Bot name>:` and names the issue. Closing keywords
-      don't close it on a merge into `next`. The auditor closes it after the
-      publish.
+- [ ] Title and body start with `<Bot name>:`, and the body names the issue.
+      Closing keywords don't close it on a merge into `next`. The auditor
+      closes it after the publish.
 - [ ] Bot and app labels are set
-- [ ] Tests and build passed locally
-- [ ] Service worker cache bumped if shipped files changed
-- [ ] New hosts called out, and added to the app CSP only if approved
-- [ ] New storage keys are prefixed and covered by Reset app data and backup
 - [ ] Import hardening is unchanged or extended (5 MB cap, unsafe keys,
       `safeHttpUrl`, rebuild from known fields)
-- [ ] Relay change called out: deploy needed, and compatible with every live
-      app that uses it
-- [ ] No secrets or personal data in the diff
 - [ ] No merge and no push to `main`

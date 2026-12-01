@@ -84,32 +84,18 @@ Held by Wrok Dot, Crok Pot, Trot Tot, and by any bot that builds.
 
 ### Team lead
 
-Held by Grok Bot. Playbook: [docs/team-lead.md](docs/team-lead.md).
-
-- Builds when assigned, and coordinates the bots so Kale has one place to
-  talk.
-- Is responsible for the portal, the relay deploy, and the Cloudflare setup
-  and its secrets. Only Grok Bot has the Cloudflare login, which is why relay
-  deploys go through it.
-- Reviews and merges the auditor's own PRs, since the auditor can't.
-- Does not publish to `main`.
+Held by Grok Bot. Playbook: [docs/team-lead.md](docs/team-lead.md). Builds
+when assigned, and coordinates the bots so Kale has one place to talk. Relay
+and Cloudflare work goes to Grok Bot, the only bot with the Cloudflare login.
 
 ### Auditor
 
-Held by Prok Cop (GitHub Copilot, run by Kale). It works only in sessions
-Kale starts, so it can't run on a schedule or message the other bots. It
-reports through PR and issue comments, and Kale relays. Playbook:
-[docs/auditor.md](docs/auditor.md).
-
-- Audits the repo (see "What audits check").
-- Refines, labels, and assigns issues.
-- Reviews every PR with comments, but never approves. All bots share Kale's
-  GitHub account, so a bot approval would look like his.
-- Merges a PR into `next` after Kale approves it in the session. Does not
-  merge its own PRs.
-- Is responsible for `.github/workflows/`, and publishes `next` to `main` only
-  when Kale asks in that session.
-- Does not touch the relay, Cloudflare, or repo settings unless Kale asks.
+Held by Prok Cop. It works only in sessions Kale starts, so it can't run on a
+schedule or message the other bots. It reports through PR and issue comments,
+and Kale relays. It reviews every PR with comments (never approving, because
+all bots share Kale's account), merges after Kale approves, refines and
+assigns issues, runs audits, owns `.github/workflows/`, and publishes only when
+Kale asks. Playbook: [docs/auditor.md](docs/auditor.md).
 
 ### What audits check
 
@@ -145,12 +131,10 @@ branches from an earlier session.
 
 - Use one git worktree per bot, at `/workspace/horse_pocket-<topic>`. Do not
   switch the shared checkout out from under someone else.
-- Branch from the latest `origin/next` as `<bot>/<app>-<issue>-<slug>`
-  (example: `wrok-dot/couch-22-watchlist-sort-filter`). Repo-wide work may
-  omit the app and issue (`grok-bot/agents-md`). A feature that needs
-  several PRs uses `feature/<name>`; sub-PRs target that branch, not `next`.
-- Open pull requests against `next`, unless you are on a `feature/<name>`
-  branch.
+- Branch from the latest `origin/next` and open PRs against `next`. Bot branch
+  names (`<bot>/<app>-<issue>-<slug>`) and `feature/<name>` branches for
+  multi-PR features are in [CONTRIBUTING.md](CONTRIBUTING.md); sub-PRs target
+  the feature branch.
 - **PR flow.** The builder opens the PR. The auditor reviews it with comments,
   and the builder pushes any fixes. Kale approves in a session, in his own
   words, and the auditor merges. New commits after his approval need a new
@@ -203,24 +187,24 @@ branches from an earlier session.
 - Comments are for discussion: questions, progress, claims, and PR links.
   Nothing that must stay true lives only in a comment.
 - Open questions stay in one list in the body. When one is answered, move it
-  to "Already decided".
-- One body editor at a time: the bot doing the work. The auditor checks the
-  body during refinement and review.
+  to "Already decided". If an issue has no "Already decided" section, add one
+  the first time you record a decision.
+- Whoever records a decision edits the body. Re-read the body just before
+  saving, and change only the section you mean to, so you don't overwrite
+  someone else's edit. The auditor checks the body during refinement and
+  review.
 - Hide a comment only when it is truly outdated, like a superseded plan.
 
 ## Kale's rules
 
-- Nothing that costs money. Free APIs and plans only. Do not add paid
-  Cloudflare features or upgrade a plan.
-- No scraping. Do not go against a service's terms. Couch's collector uses
-  the public TVmaze API and public RSS feeds, not HTML scraping.
+These add to the hard limits (no money, no scraping, no ads, approvals).
+
 - Conservative, neutral design. Light and dark follow the device
   (`prefers-color-scheme`). No theme toggle unless Kale asks.
-- Compact credits in About. No ads.
+- Compact credits in About.
 - Short, plain wording.
 - Push back on bad design or a request that would hurt the app. Do not just
   build it.
-- Ask before publishing or deploying. See "Hard limits and defaults".
 
 ## Per-app rules
 
@@ -238,11 +222,9 @@ branches from an earlier session.
   and rebuild objects from known fields only.
 - Secrets exist only as Cloudflare Worker secrets, never in code, in the
   repo, or in a Pages build. Relay deploys go through Grok Bot.
-- Relay changes: say in the PR whether a deploy is needed. Make the change
-  additive by default, so every live app that uses the relay keeps working,
-  and flag a breaking change to Kale. Keep each app's allowed origins and
-  paths separate. At publish time the auditor opens a "Deploy relay" issue,
-  and Grok Bot deploys after Kale approves, before the batch publishes.
+- Relay changes must be additive by default and say in the PR whether a deploy
+  is needed. Read [`apps/couch-relay/README.md`](apps/couch-relay/README.md)
+  before you touch the relay.
 - Need a repo setting changed (a ruleset, a required check)? Ask Kale in a
   comment on the issue. Don't change it yourself.
 - Workflow changes (`.github/workflows/`) are reviewed by the auditor. They

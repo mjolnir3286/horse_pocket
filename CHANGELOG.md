@@ -11,11 +11,13 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
-- Roles are no longer tied to apps. AGENTS.md now has a Roles section
-  (builder, team lead, auditor), a "What audits check" list, and an Approvals
-  section. The auditor's playbook is new in `docs/auditor.md`.
-  `docs/team-lead.md` now covers building, merging into `next`, and the relay.
-  Security audits, CI, and publishing moved to the auditor.
+- Roles are no longer tied to apps. AGENTS.md now has hard limits versus
+  defaults, a Roles section (builder, team lead, auditor), a "What audits
+  check" list, and an Approvals section. The auditor's playbook is new in
+  `docs/auditor.md`. The auditor reviews every PR and merges the ones Kale
+  approves, runs CI and publishing, and handles audits. `docs/team-lead.md`
+  now covers building, coordination, the portal, the relay, and the nightly
+  roll-up.
 - Bot labels mean "assigned to", and `needs-decision`, `blocked`, and `audit`
   labels are defined.
 

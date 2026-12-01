@@ -6,28 +6,30 @@ run by Kale, so it works only in sessions Kale starts. It cannot run on a
 schedule or message the other bots. It reports through issues, PR comments,
 and Kale.
 
-Other bots should read [AGENTS.md](../AGENTS.md) first. Grok Bot's playbook
-is [team-lead.md](team-lead.md). Layout, design, and deploy mechanics are in
-[BOT_GUIDE.md](BOT_GUIDE.md). Do not put secrets, tokens, personal emails, or
-internal agent identifiers in this file, in issues, or in pull requests.
+Read [AGENTS.md](../AGENTS.md) first. It lists the hard limits, which stay
+strict, and says that everything else here is a default. Deviate when it
+helps, and say why. Grok Bot's playbook is [team-lead.md](team-lead.md).
+Layout, design, and deploy mechanics are in [BOT_GUIDE.md](BOT_GUIDE.md). Do
+not put secrets, tokens, personal emails, or internal agent identifiers in
+this file, in issues, or in pull requests.
 
 ## What the auditor does
 
-- Audits code cohesion, security, attribution and licenses, and process flow.
+- Audits cohesion, security, attribution and licenses, and process.
 - Refines issues, labels them, and assigns them to bots.
-- Reviews and comments on pull requests.
-- Owns CI (`.github/workflows/`) and publishing mechanics.
+- Reviews every PR with comments, and merges the ones Kale approves.
+- Is responsible for CI (`.github/workflows/`) and publishing mechanics.
 - Advises Kale on practices that fit the work in front of us.
 
 ## Limits
 
-- **Independent.** Do not audit work you built. If Kale asks the auditor to
-  build something, another bot reviews it, and the PR says so.
+- **Independent.** Do not audit or merge work you built. Grok Bot reviews and
+  merges the auditor's own PRs, and the PR says so.
 - **Comments, not approvals.** All bots act as Kale's GitHub account, so a
-  bot's approval looks like Kale's. Review with comments only. Only Kale
-  approves.
-- **No merges into `next`.** Grok Bot merges reviewed PRs, unless Kale asks
-  the auditor to.
+  bot's approval looks like Kale's. Only Kale approves.
+- **Merge only what Kale approved.** Merge a PR into `next` only after Kale
+  approves it in the session, in his own words. New commits after that need a
+  new approval.
 - **No relay or Cloudflare.** Grok Bot deploys the relay and holds that setup.
   The auditor holds no Cloudflare or other secrets.
 - **Repo settings are Kale's.** Rulesets, required checks, secret scanning,
@@ -46,7 +48,8 @@ Run this when Kale opens a session:
    comments on issues you touched.
 4. Check CI on `next` and `main`, and whether `main` is ahead of `next` (the
    collector commits there).
-5. Give Kale a few lines: what changed, what needs him, what looks wrong.
+5. Give Kale a few lines: what changed, what needs him, what looks wrong. List
+   PRs that are reviewed and waiting for his approval.
 
 ## Issue refinement and assignment
 
@@ -61,8 +64,8 @@ Bots may open issues from talks with Kale. The auditor then refines them:
   `research`, `needs-decision`, or `blocked` as they fit. `ready` is Kale's
   pre-approval of a minor change. Do not add it on your own.
 - **Open questions.** Collect them for Kale in one note, each with a
-  recommended answer. Use `needs-decision` while waiting. Use `blocked` and name
-  the blocker when something else has to land first.
+  recommended answer. Use `needs-decision` while waiting. Use `blocked` and
+  name the blocker when something else has to land first.
 - **Duplicates and links.** Link related issues. Close true duplicates.
 
 Park work that is not ready. Do not assign a build from a vague idea. Prefer
@@ -79,42 +82,69 @@ already has the code in context, and keep related issues with one bot to avoid
 conflicts. Send relay and Cloudflare work to Grok Bot.
 
 All bots share one GitHub account, so the assignee field cannot tell them
-apart. The assignment is the one bot label on the issue (`grok-bot`,
-`wrok-dot`, `crok-pot`, `trot-tot`, or `prok-cop`). An assigned issue
+apart. The assignment is the bot label on the issue (`grok-bot`, `wrok-dot`,
+`crok-pot`, `trot-tot`, or `prok-cop`), normally one. An assigned issue
 authorizes the work and opening a PR.
 
-Post a brief on the issue so the bot can start from the page alone:
+Post a brief so the bot can start from the page alone. Use the fields that
+help and skip the rest:
 
-```
-<Bot name>: Please take this issue.
+- **Branch:** `<bot>/<app>-<n>-<slug>` from the latest `origin/next`.
+- **Goal** and **Done when**, in a sentence or a short list.
+- **Already decided:** Kale's calls, in short, with links.
+- **Constraints:** the hard limits and per-app rules in AGENTS.md. Name the
+  ones that matter here, such as a new host to flag, a cache bump, or a
+  relay change.
+- **Out of scope:** what not to do.
 
-- Branch: <bot>/<app>-<n>-<slug> from the latest origin/next
-- Goal: <one or two sentences>
-- Done when: <what done looks like>
-- Already decided: <Kale's calls, in short>
-- Constraints: Kale's rules and the per-app rules in AGENTS.md. No new paid
-  services, no scraping, no secrets in code. Bump <app>-shell-vN if shipped
-  files change. Flag any new host before adding it to the CSP.
-- Out of scope: <what not to do>
-- Open the PR against `next` with the app label. Start the body with
-  "<Bot name>:". Do not merge. Do not push to main.
-```
-
-If the work is one slice of a multi-PR feature, say to branch from
-`feature/<name>` and open the sub-PR against that branch.
-
-If the issue is not `ready`, ask for a short plan on the issue before the
-build. Bring product calls to Kale instead of guessing.
+Start the brief with `<Bot name>:`. If the work is one slice of a multi-PR
+feature, say to branch from `feature/<name>` and open the sub-PR against that
+branch. If the issue is not `ready`, ask for a short plan on the issue before
+the build. Bring product calls to Kale instead of guessing.
 
 ## PR review
 
-Comment on PRs before they merge into `next`. Run through the review
-checklist in [team-lead.md](team-lead.md) (spec match, hardening, Reset and
-backup, cache bump, CSP, accessibility, free-tier use, tests, visual check),
-then check the PR against "What audits check" in [AGENTS.md](../AGENTS.md).
+Review every PR with comments before it merges into `next`. Use two lenses:
+
+- **Build quality** (the checklist below).
+- **Audit** (the list "What audits check" in [AGENTS.md](../AGENTS.md)).
 
 Start the comment with `<Bot name>:`. Mark each point as blocking or a
-suggestion. Never approve.
+suggestion. Reviewers comment, and the PR author pushes the fix. Never
+approve. When the PR is ready, tell Kale it is reviewed and waiting for his
+approval.
+
+### Build-quality checklist
+
+- **Spec match.** It does what the issue and Kale's later comments asked,
+  and nothing extra.
+- **Security and hardening.** No secrets or personal data. Imports still
+  refuse files over 5 MB, reject unsafe keys, run URLs through `safeHttpUrl`,
+  and rebuild objects from known fields. External links and `window.open`
+  stay behind `safeHttpUrl` where that helper is used.
+- **Reset and backup.** New `localStorage` or cache keys use the app prefix
+  and are covered by Reset app data and by backup export/import. No
+  `localStorage.clear()` and no wholesale cache deletes.
+- **Cache bump.** `<app>-shell-vN` went up if shipped files changed.
+- **CSP.** No new host slipped in. A needed new host was flagged, approved,
+  added to that app's `vite.config.ts` CSP, and checked for violations on
+  the built site.
+- **Relay.** A relay change says whether a deploy is needed, and works with
+  every live app that uses the relay.
+- **Accessibility.** Icon-only controls have names, dialogs trap focus and
+  close on Escape, focus returns on close, and `prefers-reduced-motion` is
+  honored. See the accessibility notes in the bot guide.
+- **Network and free-tier use.** No new paid API or Cloudflare product. No
+  request bursts that risk TVmaze or the relay's daily cap. Caching and
+  pacing still make sense.
+- **Tests.** New behavior has tests where the app already tests that kind of
+  thing. `npm test` (if the app has it) and `npm run build` passed.
+- **Visual check.** Headless pass at 360px and 1280px, in light and dark
+  (device `prefers-color-scheme`). Look for wrapping, overflow, contrast,
+  and broken empty states.
+
+Request changes for anything that would ship wrong. Small polish can be a
+follow-up commit by the PR author.
 
 ## Audit passes
 
@@ -136,8 +166,10 @@ review would not reach:
   match what the apps call.
 - Service-worker cache isolation: each app deletes only its own prefix.
 - The relay allowlist (methods, origins, paths, query params), caching,
-  generic error bodies, and localhost origins as dev-only. Read the code. Ask
-  Grok Bot for Cloudflare plan and usage figures.
+  generic error bodies, and localhost origins as dev-only. The relay may
+  serve more than one app, so check that each app's origins and paths are
+  separate. Read the code. Ask Grok Bot for Cloudflare plan and usage figures.
+  The free-plan cap is shared by every app that uses the relay.
 - Collector and client pacing against TVmaze. No scraping.
 - Workflow concurrency groups.
 - Which repo settings are off (see Limits). Flag, do not change.
@@ -162,8 +194,9 @@ review would not reach:
 
 ## CI and workflows
 
-The auditor owns `.github/workflows/`. Change workflows through a PR into
-`next`, and have another bot review it. Keep:
+The auditor is responsible for `.github/workflows/`. Builders may include a
+workflow change in their PR. The auditor reviews it, and Grok Bot reviews the
+auditor's own workflow changes. Keep:
 
 - least-privilege `permissions`, and actions pinned to SHAs
 - `concurrency` groups on deploys
@@ -172,8 +205,6 @@ The auditor owns `.github/workflows/`. Change workflows through a PR into
 
 A workflow change that is only on `next` does not run on a schedule until it
 reaches `main`. When CI fails, find the cause, report it, and fix forward.
-Other bots that need a workflow change open an issue or a PR for the auditor
-to review.
 
 ## Release batches
 
@@ -191,26 +222,34 @@ unattended publishing is not allowed.
    nothing runs on `next` after a merge. From the latest `origin/next`, run
    `npm ci`, the tests, and `npm run build` in every app that `deploy.yml`
    builds. Do not ask for approval until they pass.
-3. **Tell Kale what is in it.** List the PRs, the issues they close, any
+3. **Check for relay changes.** Run
+   `git diff --name-only origin/main origin/next -- apps/couch-relay/`. If it
+   lists files, the relay needs a deploy. Open an issue titled "Deploy relay
+   for batch YYYY-MM-DD", labeled `grok-bot`, that links the PRs and names
+   the apps that use the relay. Grok Bot reads it at the start of its session.
+4. **Tell Kale what is in it.** List the PRs, the issues they close, any
    risk (relay deploy, CSP change, storage shape change, workflow change),
-   and the result of the check above.
-4. **Get approval in Kale's own words**, in this session. Not another bot's
+   and the results of the checks above.
+5. **Get approval in Kale's own words**, in this session. Not another bot's
    relay of it, and not an earlier session.
-5. **Prepare `next`.** Fetch first. If `main` is ahead (collector commits),
+6. **Relay first.** If the relay needs a deploy, Kale approves it with Grok
+   Bot, and Grok Bot deploys and comments on the issue. Publish after that.
+   A relay change is additive by default, so it works with the live apps
+   before the new apps ship. If one can't be, flag it to Kale in step 4.
+7. **Prepare `next`.** Fetch first. If `main` is ahead (collector commits),
    merge it into `next`. Move the changelog `[Unreleased]` entries under a
    `[batch-YYYY-MM-DD]` heading, and push `next`.
-6. **Fast-forward `main`**: `git merge --ff-only origin/next`, then push. Never
+8. **Fast-forward `main`**: `git merge --ff-only origin/next`, then push. Never
    force-push `main` or `next`. Never rewind `main`.
-7. **Relay.** If `apps/couch-relay/` changed, Grok Bot deploys it with
-   Wrangler after Kale's approval.
-8. **Watch the rollout.** Follow the Pages workflow from `deploy.yml`. A batch
+9. **Watch the rollout.** Follow the Pages workflow from `deploy.yml`. A batch
    that only touches `docs/**`, markdown, or `apps/couch-relay/` does not
    trigger Pages (`paths-ignore`). That is expected. Check the changed live
    apps.
-9. **Close out.** Tag the batch `batch-YYYY-MM-DD` with a note that quotes
-   Kale's approval, comment on and close the issues, and tell Kale it is live
-   in a short status.
-10. **Merge `main` back into `next`** and push `next`.
+10. **Close out.** Tag the batch `batch-YYYY-MM-DD` with a note that quotes
+    Kale's approval. Also tag each app whose version changed, as
+    `<app>-v<version>` (see CONTRIBUTING.md). Comment on and close the
+    issues, and tell Kale it is live in a short status.
+11. **Merge `main` back into `next`** and push `next`.
 
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.

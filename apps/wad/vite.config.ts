@@ -1,12 +1,11 @@
-import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { helpMd, securityMeta } from '@hp/shared/vite';
 
 /**
- * Security policy for the built site. GitHub Pages can't send custom headers, so this is a
- * <meta> CSP plus a referrer policy, added at build time only (the dev server's hot reload
- * needs inline scripts). wad makes no network calls; everything is local.
+ * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
+ * approval first. Wad makes no network calls: it allows only the app's own files.
  */
 const CSP = [
   "default-src 'self'",
@@ -20,29 +19,18 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-].join('; ')
-const REFERRER = 'same-origin'
+];
 
-const securityMeta = (): Plugin => ({
-  name: 'horse-pocket-security-meta',
-  apply: 'build',
-  transformIndexHtml: () => [
-    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
-    { tag: 'meta', attrs: { name: 'referrer', content: REFERRER }, injectTo: 'head-prepend' },
-  ],
-})
-
-// https://vite.dev/config/
-
-const appRoot = fileURLToPath(new URL('.', import.meta.url))
-const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url))
+const appRoot = fileURLToPath(new URL('.', import.meta.url));
+const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
 
 export default defineConfig({
+  // Must match BASE_PATH in src/config/site.ts.
   base: '/horse_pocket/wad/',
-  plugins: [react(), tailwindcss(), securityMeta()],
-  server: {
-    fs: {
-      allow: [appRoot, sharedRoot],
-    },
-  },
-})
+  // The shared snapshot is a symlink with no node_modules of its own.
+  resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
+  // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
+  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['Wallet', 'Landmark', 'Receipt', 'TrendingUp'] })],
+  build: { outDir: 'dist' },
+  server: { fs: { allow: [appRoot, sharedRoot] } },
+});

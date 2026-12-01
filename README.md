@@ -12,7 +12,7 @@ Live site: [https://mjolnir3286.github.io/horse_pocket/](https://mjolnir3286.git
 | **Portal** | Hub for every Horse Pocket app | [Open](https://mjolnir3286.github.io/horse_pocket/) |
 | **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://mjolnir3286.github.io/horse_pocket/couch/) |
 | **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://mjolnir3286.github.io/horse_pocket/shed/) |
-| **wad** | Plan take-home pay, expenses, and savings goals, with local export and import | [Open](https://mjolnir3286.github.io/horse_pocket/wad/) |
+| **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://mjolnir3286.github.io/horse_pocket/wad/) |
 
 Planned: **Loft** (a reading library) and **Tencryption** (a small game).
 
@@ -33,7 +33,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/couch/` — Couch PWA (`/horse_pocket/couch/`), plus the daily TVmaze/RSS collector in `apps/couch/collector/`
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
 - `apps/shed/` — Shed PWA (`/horse_pocket/shed/`)
-- `apps/wad/` — wad PWA (`/horse_pocket/wad/`)
+- `apps/wad/` — Wad PWA (`/horse_pocket/wad/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app and publishes one GitHub Pages site
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
@@ -53,8 +53,8 @@ cd apps/couch && npm ci && npm test && npm run build && npm run dev
 # Shed
 cd apps/shed && npm ci && npm test && npm run build && npm run dev
 
-# wad
-cd apps/wad && npm ci && npm run build && npm run dev
+# Wad
+cd apps/wad && npm ci && npm test && npm run build && npm run dev
 ```
 
 Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
@@ -73,8 +73,8 @@ Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
 
 Open issues that shape upcoming work include the shared export format (#52),
 import menu (#53), QR device transfer (#54), a preview stage for contributions
-(#55), the contribution scaffold (#56), an Android app milestone (#57), and a
-wad rebuild plus statement import (#58, #59).
+(#55), the contribution scaffold (#56), an Android app milestone (#57), and
+statement import for Wad (#59).
 
 ## How to credit this project
 

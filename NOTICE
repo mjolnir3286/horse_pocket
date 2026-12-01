@@ -66,14 +66,14 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, wad | MIT |
-| lucide-react | Couch, Shed | ISC |
+| React and React DOM | Couch, Shed, Wad | MIT |
+| lucide-react | Couch, Shed, Wad | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
-| recharts | wad | MIT |
+| recharts | Wad | MIT |
 
-Shed's About also credits Lucide. Couch uses Lucide for icons as well; a
-compact credit is included in Couch's About.
+Shed's and Wad's About also credit Lucide and Recharts as needed. Couch uses
+Lucide for icons as well; a compact credit is included in Couch's About.
 
 No copyleft licenses that would require this project's source to be licensed
 under something other than MIT were found in the direct runtime dependencies

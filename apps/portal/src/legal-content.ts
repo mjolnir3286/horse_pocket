@@ -41,7 +41,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <ul>
   <li><strong>Couch</strong> may save your watchlist, follows, watched titles, service choices, and similar preferences.</li>
   <li><strong>Shed</strong> may save your calorie profile, foods, meal plan, daily log, and any journal notes you type, including medication notes.</li>
-  <li><strong>wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
+  <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing your browser data, or using a different browser or device, also removes it. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -51,8 +51,8 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         html: `<p>Shed is a personal logging tool. It is not a medical device and it does not give medical or nutrition advice. If you write health-related notes, including medications, those notes are stored only on your device. We do not receive them. Talk to a doctor or registered dietitian before making health changes.</p>`,
       },
       {
-        heading: 'Finance data in wad',
-        html: `<p>wad is a personal budgeting tool. It is not tax, investment, or financial advice. Figures you enter or import from a file stay on your device. We do not receive them.</p>`,
+        heading: 'Finance data in Wad',
+        html: `<p>Wad is a personal budgeting tool. It is not tax, investment, or financial advice. Figures you enter or import from a file stay on your device. We do not receive them.</p>`,
       },
       {
         heading: 'What leaves your device',
@@ -61,7 +61,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Couch</strong> asks <a href="${tmdb}">The Movie Database (TMDB)</a> for title, image, and where-to-watch data through our small couch-relay Worker. It also asks <a href="${tvmaze}">TVmaze</a> for episode and schedule data. Those requests can include search terms and title identifiers. Your watchlist and notes are not uploaded.</li>
   <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data and public RSS feeds; it does not use your device data.</li>
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device. It does not upload photos or log entries.</li>
-  <li><strong>wad</strong> does not call an external data API. File imports are read on your device.</li>
+  <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
 </ul>
 <p>The apps are hosted on GitHub Pages. The couch-relay Worker runs on Cloudflare. Those providers may process technical request data, such as IP address and browser type, under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
 <p>The relay sees the request path and query (for example, a search term) and the site origin. It adds our TMDB token, returns TMDB's public data, and may cache those public responses for a short time. It does not store your lists, notes, or an account profile, and we do not use it to identify you.</p>`,
@@ -91,7 +91,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
     updated: UPDATED,
     sections: [
       {
-        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, wad, and any related services we publish, such as the couch-relay Worker.</p>
+        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, and any related services we publish, such as the couch-relay Worker.</p>
 <p>By using Horse Pocket, you agree to these terms and to the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
@@ -111,7 +111,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'No professional advice',
-        html: `<p>Shed's estimates and any health or medication notes you keep are for general personal use, not medical or nutrition advice. wad's figures are for general personal budgeting, not tax, investment, or financial advice. You are responsible for how you use the information.</p>`,
+        html: `<p>Shed's estimates and any health or medication notes you keep are for general personal use, not medical or nutrition advice. Wad's figures are for general personal budgeting, not tax, investment, or financial advice. You are responsible for how you use the information.</p>`,
       },
       {
         heading: 'Third-party content',
@@ -182,11 +182,11 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <p>Shed is not medical advice. See the <a href="${privacy}">Privacy Policy</a> and Shed's About page.</p>`,
       },
       {
-        heading: 'wad',
-        html: `<p><strong>Stores on your device:</strong> income, tax, expense, and plan figures, plus any file you import (such as a CSV) after it is read on your device.</p>
+        heading: 'Wad',
+        html: `<p><strong>Stores on your device:</strong> income, tax, expense, and plan figures, plus any backup file you import after it is read on your device.</p>
 <p><strong>Sends:</strong> page and app-file requests to GitHub Pages. No bank or payroll connections.</p>
-<p><strong>Does not send:</strong> your budget data or imported statements.</p>
-<p>wad is not tax or financial advice. See the <a href="${privacy}">Privacy Policy</a>.</p>`,
+<p><strong>Does not send:</strong> your budget data or imported backups.</p>
+<p>Wad is not tax or financial advice. See the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
         heading: 'couch-relay',

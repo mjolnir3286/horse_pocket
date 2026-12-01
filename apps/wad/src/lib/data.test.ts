@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DATA_KEY, MAX_ROWS, MAX_YEARS, emptyData, sanitizeData } from './data.ts';
+
+const income = { id: 'a', name: 'Job', category: 'Payroll', amount: 10, timeframe: 'hourly', hoursPerWeek: 40 };
+
+test('storage key uses the wad_ prefix', () => {
+  assert.ok(DATA_KEY.startsWith('wad_'));
+});
+
+test('sanitizeData refuses non-objects and rebuilds known fields only', () => {
+  assert.equal(sanitizeData(null), null);
+  assert.equal(sanitizeData([]), null);
+  const raw = JSON.parse('{"__proto__":{"x":1},"constructor":{"y":1},"evil":1,"incomeRows":[{"id":"a","name":"Job","category":"Payroll","amount":10,"timeframe":"hourly","hoursPerWeek":40,"extra":1}]}');
+  const data = sanitizeData(raw);
+  assert.deepEqual(data?.incomeRows, [income]);
+  assert.equal(Object.hasOwn(data as object, 'evil'), false);
+  assert.equal(Object.hasOwn(data as object, 'constructor'), false);
+});
+
+test('sanitizeData falls back to defaults for missing lists and bad values', () => {
+  const data = sanitizeData({ timeframe: 'hourly', taxes: 'x', expenses: [{ id: 'e', name: 5, type: 'Bill', amount: 1 }] });
+  assert.equal(data?.timeframe, 'monthly');
+  assert.deepEqual(data?.taxes.map((t) => t.name), emptyData().taxes.map((t) => t.name));
+  assert.deepEqual(data?.expenses, []);
+});
+
+test('sanitizeData drops bad rows and fixes odd values', () => {
+  const data = sanitizeData({
+    incomeRows: [
+      { ...income, category: 'Bogus' },
+      { ...income, id: 'b', category: 'Tips', timeframe: 'hourly', amount: -5, name: 'n'.repeat(80) },
+    ],
+    expenses: [{ id: 'e', name: 'Rent', type: '<script>', amount: 500 }],
+  });
+  assert.equal(data?.incomeRows.length, 1);
+  assert.equal(data?.incomeRows[0].timeframe, 'monthly');
+  assert.equal(data?.incomeRows[0].amount, 0);
+  assert.equal(data?.incomeRows[0].name.length, 50);
+  assert.equal(data?.expenses[0].type, 'Other');
+});
+
+test('sanitizeData caps rows and plan years', () => {
+  const many = Array.from({ length: MAX_ROWS + 20 }, (_, i) => ({ id: String(i), name: 'x', mode: 'dollar', value: 1 }));
+  const data = sanitizeData({ taxes: many, plan: { compoundInterest: { years: 1e9, compFreq: 'bad' } } });
+  assert.equal(data?.taxes.length, MAX_ROWS);
+  assert.equal(data?.plan.compoundInterest.years, MAX_YEARS);
+  assert.equal(data?.plan.compoundInterest.compFreq, 'monthly');
+});

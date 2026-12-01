@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to wad are documented in this file.
+All notable changes to Wad are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
@@ -13,6 +13,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Windows batch-file injection in build tooling). Nothing shipped changes
   (#76). The lockfile's own version now matches `package.json` (0.0.1).
 
+## [0.1.0]
+
+Rebuilt from the app template on `@hp/shared` 0.3.0 (#58, #74). Old saved data,
+backups, and CSV files are not carried over.
+
+### Changed
+
+- The app is named Wad. The URL and the `wad_` and `wad-` storage and cache
+  prefixes stay lowercase.
+- Four tabs (Income, Taxes, Expenses, Plan) at every width. The desktop
+  "Budget" view that showed all three budget sections together is gone.
+- Colors, header, menu, About, legal notice, and install button come from the
+  shared theme and components, so Wad follows the device light or dark setting
+  like Couch and Shed.
+- Budget and plan are saved together in one key, `wad_data_v1`. Loading and
+  importing rebuild everything from known fields and cap rows (500) and years
+  (100).
+- Backups use the shared `horse-pocket-backup` format, with an optional
+  password. Tailwind is replaced by plain CSS on the shared tokens.
+- The "built with" credit is now the shared default, and About credits
+  Recharts and Lucide.
+
+### Added
+
+- A Help sheet, written in `HELP.md`.
+- Unit tests for the data model, the budget math, and the plan calculators
+  (`npm test`).
+
+### Removed
+
+- CSV export and import.
+- The old `wad_budget_v1` and `wad_plan_v1` keys are no longer read. Reset app
+  data still clears them, because it clears every `wad_` key.
+
 ## [0.0.1] - 2026-11-30
 
 ### Added
@@ -23,5 +57,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.0.0]
 
-Current version when this changelog was added. The package version can be
-normalized when wad is rebuilt (#58).
+Current version when this changelog was added.

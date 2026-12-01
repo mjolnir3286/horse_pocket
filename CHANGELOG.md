@@ -11,6 +11,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
+- Wad is rebuilt on `@hp/shared` and the app template (#58, #74): see
+  `apps/wad/CHANGELOG.md`. The deploy and PR-check workflows now run Wad's
+  tests, and the README, bot guide, NOTICE, and portal text match the new Wad.
 - Roles are no longer tied to apps. AGENTS.md now has hard limits versus
   defaults, a Roles section (builder, team lead, auditor), a "What audits
   check" list, and the approval rules. The auditor's playbook is new in

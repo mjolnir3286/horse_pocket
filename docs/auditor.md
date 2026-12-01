@@ -187,24 +187,30 @@ unattended publishing is not allowed.
 1. **Confirm the batch.** Nothing on `next` is half-done. Multi-PR features
    stay on their `feature/<name>` branch until complete. Ready fixes ride
    along but never publish alone.
-2. **Tell Kale what is in it.** List the PRs, the issues they close, and any
-   risk: relay deploy, CSP change, storage shape change, workflow change.
-3. **Get approval in Kale's own words**, in this session. Not another bot's
+2. **Check the combined `next`.** PR checks test each PR on its own, and
+   nothing runs on `next` after a merge. From the latest `origin/next`, run
+   `npm ci`, the tests, and `npm run build` in every app that `deploy.yml`
+   builds. Do not ask for approval until they pass.
+3. **Tell Kale what is in it.** List the PRs, the issues they close, any
+   risk (relay deploy, CSP change, storage shape change, workflow change),
+   and the result of the check above.
+4. **Get approval in Kale's own words**, in this session. Not another bot's
    relay of it, and not an earlier session.
-4. **Prepare `next`.** Fetch first. If `main` is ahead (collector commits),
+5. **Prepare `next`.** Fetch first. If `main` is ahead (collector commits),
    merge it into `next`. Move the changelog `[Unreleased]` entries under a
    `[batch-YYYY-MM-DD]` heading, and push `next`.
-5. **Fast-forward `main`**: `git merge --ff-only origin/next`, then push. Never
+6. **Fast-forward `main`**: `git merge --ff-only origin/next`, then push. Never
    force-push `main` or `next`. Never rewind `main`.
-6. **Relay.** If `apps/couch-relay/` changed, Grok Bot deploys it with
+7. **Relay.** If `apps/couch-relay/` changed, Grok Bot deploys it with
    Wrangler after Kale's approval.
-7. **Watch the rollout.** Follow the Pages workflow from `deploy.yml`. A batch
+8. **Watch the rollout.** Follow the Pages workflow from `deploy.yml`. A batch
    that only touches `docs/**`, markdown, or `apps/couch-relay/` does not
    trigger Pages (`paths-ignore`). That is expected. Check the changed live
    apps.
-8. **Close out.** Tag the batch `batch-YYYY-MM-DD`, comment on and close the
-   issues, and tell Kale it is live in a short status.
-9. **Merge `main` back into `next`** and push `next`.
+9. **Close out.** Tag the batch `batch-YYYY-MM-DD` with a note that quotes
+   Kale's approval, comment on and close the issues, and tell Kale it is live
+   in a short status.
+10. **Merge `main` back into `next`** and push `next`.
 
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.

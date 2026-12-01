@@ -14,6 +14,12 @@ labels: [idea]
 **Why it helps**
 
 
+**Done when**
+<!-- What would show it works. A short list is fine. -->
+
+**Open questions**
+<!-- Anything Kale needs to decide. Add a recommended answer if you have one. -->
+
 **Notes**
 <!-- Stay consistent with the project principles: free, no accounts, no ads, no tracking, and user data stays on the device. -->
 

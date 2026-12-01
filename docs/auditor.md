@@ -44,9 +44,9 @@ Run this when Kale opens a session:
 2. Update local `next` to `origin/next` (`git merge --ff-only origin/next`).
 3. Read what changed since last time: merged and open PRs, new issues, and new
    comments on issues you touched.
-3. Check CI on `next` and `main`, and whether `main` is ahead of `next` (the
+4. Check CI on `next` and `main`, and whether `main` is ahead of `next` (the
    collector commits there).
-4. Give Kale a few lines: what changed, what needs him, what looks wrong.
+5. Give Kale a few lines: what changed, what needs him, what looks wrong.
 
 ## Issue refinement and assignment
 

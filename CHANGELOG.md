@@ -22,7 +22,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   labels are defined. `ready` now means an issue is refined and work can start,
   not that Kale approved a merge. Any free bot may claim an unassigned `ready`
   issue by adding its bot label.
-
+- The "PR checks" workflow now also runs on every push to `next`, one run per
+  commit, so the combined result of merged PRs is tested (#71). The auditor can
+  use a green run on the exact commit instead of a manual rebuild before a
+  publish.
 ### Added
 
 - Task issue template, and "Done when" and "Open questions" in the feature

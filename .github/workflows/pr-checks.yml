@@ -1,17 +1,22 @@
 name: PR checks
 
 # Runs on every pull request into next, so the check can be required by the
-# ruleset. Do not add a paths filter: a skipped required check blocks the merge.
+# ruleset, and again on every push to next, so the combined result of merged
+# PRs is tested. Do not add a paths filter: a skipped required check blocks the merge.
 on:
   pull_request:
+    branches: [next]
+  push:
     branches: [next]
 
 permissions:
   contents: read
 
+# A new push to a PR cancels that PR's older run. Pushes to next each keep their
+# own run (keyed on the commit), so a failure points at the merge that caused it.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: pr-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:

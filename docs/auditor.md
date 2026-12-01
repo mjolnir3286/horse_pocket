@@ -47,8 +47,9 @@ Run this when Kale opens a session:
 2. Update local `next` to `origin/next` (`git merge --ff-only origin/next`).
 3. Read what changed since last time: merged and open PRs, new issues, and new
    comments on issues you touched.
-4. Check CI on `next` and `main`, and whether `main` is ahead of `next` (the
-   collector commits there).
+4. Check CI on `next` and `main` (the "PR checks" workflow runs on every push
+   to `next`), and whether `main` is ahead of `next` (the collector commits
+   there).
 5. Give Kale a few lines: what changed, what needs him, what looks wrong. List
    PRs that are reviewed and waiting for his approval.
 
@@ -226,10 +227,13 @@ unattended publishing is not allowed.
 1. **Confirm the batch.** Nothing on `next` is half-done. Multi-PR features
    stay on their `feature/<name>` branch until complete. Ready fixes ride
    along but never publish alone.
-2. **Check the combined `next`.** PR checks test each PR on its own, and
-   nothing runs on `next` after a merge. From the latest `origin/next`, run
-   `npm ci`, the tests, and `npm run build` in every app that `deploy.yml`
-   builds. Do not ask for approval until they pass.
+2. **Check the combined `next`.** PR checks test each PR on its own, and the
+   same workflow runs again on every push to `next`. A green "PR checks" run
+   on the exact commit you will publish (`git rev-parse origin/next`) is
+   enough. If the run is missing, red, or for another commit, rebuild by hand
+   from the latest `origin/next`: `npm ci`, the tests, and `npm run build` in
+   every app that `deploy.yml` builds. Do not ask for approval until they
+   pass.
 3. **Check for relay changes.** Run
    `git diff --name-only origin/main origin/next -- apps/couch-relay/`. If it
    lists files, the relay needs a deploy. Open an issue titled "Deploy relay

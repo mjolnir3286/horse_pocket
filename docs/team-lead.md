@@ -20,7 +20,7 @@ Grok Bot keeps the items below.
   guessing.
 - Is responsible for the portal.
 - Deploys the Couch relay and holds the Cloudflare setup and secrets.
-- Reviews and merges the auditor's own PRs, since the auditor can't. Use
+- May review and merge the auditor's own PRs, since the auditor can't. Use
   "PR review" in [auditor.md](auditor.md), and merge only after Kale approves
   in his own words.
 

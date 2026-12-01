@@ -139,7 +139,8 @@ branches from an earlier session.
 - **PR flow.** The builder opens the PR. The auditor reviews it with comments,
   and the builder pushes any fixes. Kale approves in a session, in his own
   words, and the auditor merges. New commits after his approval need a new
-  approval. Grok Bot reviews and merges the auditor's own PRs.
+  approval. Any bot other than the author, or Kale, reviews and merges the
+  auditor's own PRs.
 - Only finished, standalone work merges into `next`. Each PR leaves every app
   working on its own, with tests and builds passing. A `feature/<name>`
   branch merges into `next` only when the whole feature is complete and

@@ -23,8 +23,8 @@ this file, in issues, or in pull requests.
 
 ## Limits
 
-- **Independent.** Do not audit or merge work you built. Grok Bot reviews and
-  merges the auditor's own PRs, and the PR says so.
+- **Independent.** Do not audit or merge work you built. Any other bot, or Kale,
+  reviews and merges the auditor's own PRs, and the PR says so.
 - **Comments, not approvals.** All bots act as Kale's GitHub account, so a
   bot's approval looks like Kale's. Only Kale approves.
 - **Merge only what Kale approved.** Merge a PR into `next` only after Kale
@@ -204,8 +204,8 @@ review would not reach:
 ## CI and workflows
 
 The auditor is responsible for `.github/workflows/`. Builders may include a
-workflow change in their PR. The auditor reviews it, and Grok Bot reviews the
-auditor's own workflow changes. Keep:
+workflow change in their PR. The auditor reviews it, and another bot reviews
+the auditor's own workflow changes. Keep:
 
 - least-privilege `permissions`, and actions pinned to SHAs
 - `concurrency` groups on deploys

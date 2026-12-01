@@ -29,7 +29,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - Docs and workflow tidy-up from the 2026-12-01 audit (#76): CONTRIBUTING no
   longer points to a `next` preview that does not exist and now says the
   auditor reviews every PR, the PR template's preview hint matches, and
-  `shared.yml` has a concurrency group like `pr-checks.yml`.
+  `shared.yml` has a concurrency group like `pr-checks.yml`. The docs no longer
+  name Grok Bot as the only reviewer of the auditor's own PRs: any other bot,
+  or Kale, can review and merge them.
 
 ### Added
 

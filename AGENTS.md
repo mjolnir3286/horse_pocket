@@ -90,7 +90,7 @@ branches from an earlier session.
     `crok-pot`, `wrok-dot`, `prok-cop`. Use one per issue. All bots share
     Kale's GitHub account, so the assignee field can't tell them apart.
   - App labels: `couch`, `wad`, `shed`, `portal`, and later `loft`.
-  - Status labels: `idea`, `ready`, `research`, `needs-kale` (waiting on
+  - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
     Kale), `blocked` (waiting on other work), and `audit` (an audit report).
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.
 - Report to Grok Bot when you start, when a PR is ready, when you are

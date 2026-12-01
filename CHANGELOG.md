@@ -15,7 +15,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   repo auditor role (new `docs/auditor.md`), and an Approvals section.
   `docs/team-lead.md` now covers building, merging into `next`, and the relay.
   Security audits, CI, and publishing moved to the auditor.
-- Bot labels mean "assigned to", and `needs-kale`, `blocked`, and `audit`
+- Bot labels mean "assigned to", and `needs-decision`, `blocked`, and `audit`
   labels are defined.
 
 ### Added

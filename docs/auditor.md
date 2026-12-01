@@ -58,10 +58,10 @@ Bots may open issues from talks with Kale. The auditor then refines them:
   or L (cross-app, a new app, or several weeks). Rank by effort, not by
   excitement.
 - **Labels.** One app label (or none for repo-wide), plus `idea`, `ready`,
-  `research`, `needs-kale`, or `blocked` as they fit. `ready` is Kale's
+  `research`, `needs-decision`, or `blocked` as they fit. `ready` is Kale's
   pre-approval of a minor change. Do not add it on your own.
 - **Open questions.** Collect them for Kale in one note, each with a
-  recommended answer. Use `needs-kale` while waiting. Use `blocked` and name
+  recommended answer. Use `needs-decision` while waiting. Use `blocked` and name
   the blocker when something else has to land first.
 - **Duplicates and links.** Link related issues. Close true duplicates.
 

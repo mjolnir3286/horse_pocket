@@ -39,6 +39,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   template.
 - A relay line in the pull request template, and a "Changing the relay"
   section in the relay README.
+- Shared 0.3.0 builds each app's Help from a `HELP.md` (`helpMd` plugin,
+  #72). `templates/app` uses it, and the pull request template asks for
+  `HELP.md` to be updated when user-facing behavior changes.
 
 ## [batch-2026-11-30] - 2026-11-30
 

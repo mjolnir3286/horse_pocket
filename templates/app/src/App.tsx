@@ -18,6 +18,7 @@ import {
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { HELP } from './config/help';
 import { DATA_KEY, DATA_VERSION, EMPTY_DATA, NOTE_MAX_LENGTH, sanitizeData, type AppData } from './lib/data';
 
 type TabKey = 'home' | 'second';
@@ -26,13 +27,6 @@ type TabKey = 'home' | 'second';
 const TABS: readonly TabDef<TabKey>[] = [
   { key: 'home', label: 'Home', icon: House },
   { key: 'second', label: 'Second', icon: Square },
-];
-
-const HELP_SECTIONS = [
-  {
-    title: 'Getting started',
-    items: [{ label: 'Replace this', text: 'Describe what each part of the app does, in short plain sentences.' }],
-  },
 ];
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
@@ -163,8 +157,8 @@ export default function App() {
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
-        intro="Replace this with a short summary of what the app does. Everything is saved on this device only."
-        sections={HELP_SECTIONS}
+        intro={HELP.intro}
+        sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
       <AboutSheet

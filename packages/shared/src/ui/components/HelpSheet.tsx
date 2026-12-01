@@ -4,7 +4,7 @@ import { ModalSheet } from './ModalSheet.tsx';
 
 export interface HelpItem {
   label: string;
-  text: string;
+  text: ReactNode;
   icon?: ReactNode;
 }
 

@@ -4,6 +4,7 @@ export * from './hooks/useInstallPrompt.ts';
 export * from './hooks/useTabSwipe.ts';
 export * from './components/ModalSheet.tsx';
 export * from './components/HelpSheet.tsx';
+export * from './help.ts';
 export * from './components/AboutSheet.tsx';
 export * from './components/SideMenu.tsx';
 export * from './components/TabBar.tsx';

@@ -9,4 +9,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Starter shell from `templates/app`, pinned to `@hp/shared` 0.2.0.
+- Starter shell from `templates/app`, pinned to `@hp/shared` 0.3.0.
+- `HELP.md`, built into the Help sheet by the shared `helpMd` plugin (#72).

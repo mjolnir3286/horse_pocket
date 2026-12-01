@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Updated the dev dependency `cross-spawn` to clear a critical advisory (a
+  Windows batch-file injection in build tooling). Nothing shipped changes
+  (#76). The lockfile's own version now matches `package.json` (0.0.1).
+
 ## [0.0.1] - 2026-11-30
 
 ### Added

@@ -179,3 +179,16 @@ function preferDate(prev: UpcomingReleaseLead, next: UpcomingReleaseLead): strin
   if (prev.datePrecision === 'exact' && prev.parsedDateIso) return prev.parsedDateIso;
   return next.parsedDateIso ?? prev.parsedDateIso ?? null;
 }
+
+/** Plain text from feed HTML. `&amp;` is decoded last so `&amp;lt;` stays literal text instead of becoming `<`. */
+export function stripHtml(input: string): string {
+  return input
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

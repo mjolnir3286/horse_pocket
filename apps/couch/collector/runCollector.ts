@@ -16,6 +16,7 @@ import {
   isEnglishOrMissing,
   normalizeTitle,
   splitMultiTitle,
+  stripHtml,
   tightNameMatch,
 } from './titleUtils';
 import { fetchTvMazeScheduleLeads, lookupTvMazeShow, TVMAZE_USER_AGENT, type TvMazeLookup } from './tvmazeClient';
@@ -89,18 +90,6 @@ const VAGUE_DATE_REGEX =
 
 const EXPLICIT_MONTH_REGEX =
   /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
-
-function stripHtml(input: string): string {
-  return input
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 function cleanHeadline(raw: string): string {
   // Strip Google News trailing " - Publisher Name"

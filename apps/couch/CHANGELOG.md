@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Upcoming collector decodes `&amp;` last when cleaning feed text, so
+  `&amp;lt;` stays literal text instead of becoming `<` (code-scanning alert,
+  #76). The collector is not shipped to browsers.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed

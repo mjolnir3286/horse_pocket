@@ -39,6 +39,9 @@ Publishing `next` to `main` is the auditor's job, after Kale approves
 
 ### Review checklist
 
+These are the build-quality checks. The auditor's cohesion, attribution, and
+process checks are under "What audits check" in [AGENTS.md](../AGENTS.md).
+
 - **Spec match.** It does what the issue and Kale's later comments asked,
   and nothing extra.
 - **Security and hardening.** No secrets or personal data. Imports still

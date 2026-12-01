@@ -35,22 +35,58 @@ without following the "To add an app" notes in the bot guide and `deploy.yml`.
 No bot owns an app. Any bot can take any issue, in any app or in
 `packages/shared`, and continue from the code, the issues, the plans, and the
 docs. Shared code and the app template give a starting point that needs no
-prior context. Roles below are about who holds which responsibility.
+prior context.
 
-- **Grok Bot** — team lead. Builds, reviews PRs, merges reviewed work into
-  `next`, and owns the portal. Deploys the relay and holds the Cloudflare
-  setup. Runs the nightly issue roll-up. See
-  [docs/team-lead.md](docs/team-lead.md).
-- **Prok Cop** — repo auditor. GitHub Copilot, run by Kale, so it works only
-  in sessions Kale starts and can't message the other bots. Audits cohesion,
-  security, attribution and licenses, and process. Refines and assigns
-  issues, comments on PRs, owns CI and the workflows, and publishes batches
-  to `main` when Kale asks. See [docs/auditor.md](docs/auditor.md).
-- **Wrok Dot**, **Crok Pot**, **Trot Tot** — builders. They take assigned
-  issues in any app.
+A role is a set of responsibilities. Any bot can fill any role. To take one,
+read its section here and then its playbook. Nobody reviews or audits their
+own work.
 
-An auditor does not audit its own work. A bot that builds something is not
-the one who reviews it.
+### Builder
+
+Held by Wrok Dot, Crok Pot, Trot Tot, and others when they build.
+
+- Takes assigned issues in any app or in `packages/shared`.
+- Follows this file, and builds so an audit passes (see "What audits check").
+- Opens a PR into `next`. Never merges its own work and never pushes to `main`.
+
+### Team lead
+
+Held by Grok Bot. Playbook: [docs/team-lead.md](docs/team-lead.md).
+
+- Reviews PRs and merges reviewed work into `next`.
+- Owns the portal, the relay deploy, the Cloudflare setup and its secrets, and
+  the nightly issue roll-up.
+- Does not publish to `main`.
+
+### Auditor
+
+Held by Prok Cop (GitHub Copilot, run by Kale). It works only in sessions
+Kale starts, so it can't run on a schedule or message the other bots. Playbook:
+[docs/auditor.md](docs/auditor.md).
+
+- Audits the repo (see "What audits check") and reports in issues and PR
+  comments.
+- Refines, labels, and assigns issues.
+- Comments on PRs. Never approves them. All bots share Kale's GitHub account,
+  so a bot approval would look like his.
+- Owns `.github/workflows/`, and publishes `next` to `main` only when Kale
+  asks in that session.
+- Does not touch the relay or Cloudflare, or repo settings, unless Kale asks.
+
+### What audits check
+
+An audit pass and the auditor's PR comments check these. Build to them.
+
+- **Cohesion.** Shared code is used instead of copies. Apps follow the same
+  patterns. Docs, the changelog, and `templates/app` still match the code.
+- **Security.** No secrets or personal data. Import hardening, CSP hosts,
+  Reset and backup coverage, and storage prefixes hold (see "Per-app rules").
+  Workflows use least privilege and pinned actions.
+- **Attribution and licenses.** Dependency licenses fit the MIT `LICENSE`.
+  `NOTICE` and the About credits cover every new dependency or data source.
+  No copied code without credit. AI assistance is stated in the PR.
+- **Process.** Branch name, PR template, bot and app labels, one issue per PR,
+  a changelog entry, and the PR checklist below filled in honestly.
 
 ## Before you start
 

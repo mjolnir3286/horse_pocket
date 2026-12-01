@@ -111,15 +111,7 @@ build. Bring product calls to Kale instead of guessing.
 Comment on PRs before they merge into `next`. Run through the review
 checklist in [team-lead.md](team-lead.md) (spec match, hardening, Reset and
 backup, cache bump, CSP, accessibility, free-tier use, tests, visual check),
-then add the audit view:
-
-- **Cohesion.** Shared code used instead of a copy. Same patterns across apps.
-  Docs, changelog, and template still match the code.
-- **Attribution and licenses.** A new dependency's license fits the MIT
-  license. `NOTICE` and the About credits are updated. No copied code without
-  credit. AI assistance is stated in the PR.
-- **Process.** Branch name, PR template, bot and app labels, one issue per PR,
-  changelog entry.
+then check the PR against "What audits check" in [AGENTS.md](../AGENTS.md).
 
 Start the comment with `<Bot name>:`. Mark each point as blocking or a
 suggestion. Never approve.
@@ -131,6 +123,10 @@ auth-adjacent code, and after a large batch. Record the result in one issue
 labeled `audit`, with decisions and anything Kale must do in GitHub settings.
 Never paste secrets or tokens.
 
+Check everything in "What audits check" in [AGENTS.md](../AGENTS.md) across
+the whole repo, not one PR. A pass also covers these items, which a single PR
+review would not reach:
+
 **Security**
 
 - The tree and git history for secrets, tokens, keys, and personal info.
@@ -138,13 +134,12 @@ Never paste secrets or tokens.
   only dev tooling is affected.
 - CSP and referrer policy still inject at build time, and host allowlists
   match what the apps call.
-- Backup import hardening, Reset app data coverage, and service-worker cache
-  isolation (each app deletes only its own prefix).
+- Service-worker cache isolation: each app deletes only its own prefix.
 - The relay allowlist (methods, origins, paths, query params), caching,
   generic error bodies, and localhost origins as dev-only. Read the code. Ask
   Grok Bot for Cloudflare plan and usage figures.
 - Collector and client pacing against TVmaze. No scraping.
-- Workflows: least-privilege permissions, pinned actions, concurrency groups.
+- Workflow concurrency groups.
 - Which repo settings are off (see Limits). Flag, do not change.
 
 **Cohesion**
@@ -152,12 +147,11 @@ Never paste secrets or tokens.
 - Code copied across apps that belongs in `@hp/shared`, and apps drifting
   from the shared patterns.
 - `templates/app` still matches how the apps are built.
-- Docs that no longer match the code.
 
 **Attribution and licenses**
 
-- `LICENSE` and `NOTICE` current. Dependency licenses fit MIT.
-- About credits match `NOTICE` and each data source's terms.
+- `LICENSE` and `NOTICE` current, and About credits match `NOTICE` and each
+  data source's terms.
 - Third-party code, icons, and fonts have credit and a compatible license.
 
 **Process flow**

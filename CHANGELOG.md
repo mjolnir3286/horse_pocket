@@ -27,7 +27,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 - Task issue template, and "Done when" and "Open questions" in the feature
   template.
-- A relay line in the pull request template.
+- A relay line in the pull request template, and a "Changing the relay"
+  section in the relay README.
 
 ## [batch-2026-11-30] - 2026-11-30
 

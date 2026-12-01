@@ -32,4 +32,4 @@ Notes:
 
 ## Preview
 
-<!-- How you checked this on a local production build or the next preview. -->
+<!-- How you checked this on a local production build. -->

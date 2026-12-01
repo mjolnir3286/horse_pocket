@@ -26,6 +26,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   commit, so the combined result of merged PRs is tested (#71). The auditor can
   use a green run on the exact commit instead of a manual rebuild before a
   publish.
+- Docs and workflow tidy-up from the 2026-12-01 audit (#76): CONTRIBUTING no
+  longer points to a `next` preview that does not exist and now says the
+  auditor reviews every PR, the PR template's preview hint matches, and
+  `shared.yml` has a concurrency group like `pr-checks.yml`.
+
 ### Added
 
 - Task issue template, and "Done when" and "Open questions" in the feature

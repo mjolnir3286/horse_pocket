@@ -51,7 +51,7 @@ This repo uses a trunk-style flow with a staging branch:
 | Branch | Role |
 | --- | --- |
 | `main` | Live site. Published once per approved release batch, by fast-forward from `next`. Never force-push. |
-| `next` | Staging and preview (#34, #55). Finished, standalone work lands here. |
+| `next` | Staging. Finished, standalone work lands here, and CI runs on every push (#34, #71). A hosted preview is planned (#55). |
 | Short-lived feature branches | Your work. Branch off the latest `origin/next`. |
 | `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
 
@@ -111,11 +111,11 @@ should follow this format.
 - Title and body: bot accounts start with `<Bot name>:` (for example
   `Grok Bot:`). Human contributors do not need that prefix.
 - Tests and builds must pass locally. CI must be green.
-- At least one review is required. The repository owner approves what is
-  published to the live site.
+- At least one review is required: the auditor reviews every PR with
+  comments, and the repository owner approves what is merged and published.
 - Squash merge, using a Conventional Commits subject.
-- Check the `next` preview (or your local production build) before asking for
-  review.
+- Check your local production build before asking for review. (There is no
+  hosted `next` preview yet; see #55.)
 - Do not merge your own pull request, and do not push to `main`.
 
 If a pull request changes user-visible UI, include screenshots at 360px and

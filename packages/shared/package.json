@@ -1,6 +1,6 @@
 {
   "name": "@hp/shared",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,8 +9,11 @@
     "./styles/theme.css": "./src/styles/theme.css",
     "./styles/chrome.css": "./src/styles/chrome.css",
     "./vite": {
-      "types": "./src/vite/securityMeta.d.mts",
-      "default": "./src/vite/securityMeta.mjs"
+      "types": "./src/vite/index.d.mts",
+      "default": "./src/vite/index.mjs"
+    },
+    "./virtual-help": {
+      "types": "./src/vite/virtual-help.d.ts"
     }
   },
   "files": [

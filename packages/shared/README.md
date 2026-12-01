@@ -11,7 +11,7 @@ time. It is modules only, not an app. The portal does not use it.
 | `src/web/` | Browser helpers: file download and read, service worker | no |
 | `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
-| `src/vite/` | `securityMeta` plugin (CSP and referrer meta tags) | no |
+| `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins | no |
 
 Each app keeps its own copy of what is app-specific: its CSP host list, help text,
 storage keys, data shape, and extra CSS tokens.
@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.2.0"
+"@hp/shared": "file:../../packages/shared/published/0.3.0"
 ```
 
 The app also needs `react`, `react-dom`, and `lucide-react` (shared lists them as
@@ -62,6 +62,48 @@ import '@hp/shared/styles/chrome.css';
 Shared source uses `.ts` import extensions and compiles under Wad's strict flags
 (`verbatimModuleSyntax`, `erasableSyntaxOnly`). Keep it that way. Do not read
 `import.meta.env` here; take values (such as `base`) as parameters.
+
+## Help from `HELP.md`
+
+Each app keeps its in-app Help in a `HELP.md` at the app root. The `helpMd` plugin reads it at
+build time and the `virtual:hp-help` module gives the app plain data (strings and icon names,
+never HTML) for `HelpSheet`.
+
+```md
+One intro paragraph.
+
+## Section title
+
+- [Camera] **Label**: What it does, in a short plain sentence. Use `inline code` if needed.
+  A long item can continue on indented lines.
+- **Label**: The icon in square brackets is optional.
+```
+
+Rules: one intro paragraph, then `##` sections (no `#` title), each with at least one item, and
+every item needs `**Label**: text`. Section titles and item labels must be unique. Raw HTML,
+unclosed backticks, or an icon name the app did not list fail the build with the line number.
+
+`vite.config.ts`:
+
+```ts
+import { helpMd, securityMeta } from '@hp/shared/vite';
+
+plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['House', 'Square'] })],
+```
+
+In the app, add `/// <reference types="@hp/shared/virtual-help" />` to `src/vite-env.d.ts`, then:
+
+```tsx
+import help from 'virtual:hp-help';
+import { House, Square } from 'lucide-react';
+import { HelpSheet, resolveHelp } from '@hp/shared';
+
+const HELP = resolveHelp(help, { House: <House size={18} />, Square: <Square size={18} /> });
+// <HelpSheet appName={SITE.name} intro={HELP.intro} sections={HELP.sections} ... />
+```
+
+Keep the icon names in `vite.config.ts` and the map in sync. `resolveHelp` also throws on an
+unknown name, so a mismatch shows up on the first run.
 
 ## Rules shared code follows
 

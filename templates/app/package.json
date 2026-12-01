@@ -12,7 +12,7 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.2.0",
+    "@hp/shared": "file:../../packages/shared/published/0.3.0",
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

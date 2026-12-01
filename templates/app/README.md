@@ -5,12 +5,16 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.2.0`). The portal is not involved.
+(`packages/shared/published/0.3.0`). The portal is not involved.
 
 ## What you get
 
 - Vite, React 19 and TypeScript, set up like the other apps.
 - Header, side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
+- Help is written in `HELP.md` (an intro, `##` sections, and `- **Label**: text`
+  items, with an optional `[Icon]`). The `helpMd` plugin turns it into data at
+  build time, and a bad file fails the build. Icon names live in
+  `vite.config.ts` and `src/config/help.tsx`. See the shared README.
 - A per-app legal notice (`<app>_legal_ack_v1`). **Reset app data** clears it.
   It is left out of backups.
 - Reset and backup export/import wired up, with import rebuilt from known
@@ -30,7 +34,7 @@ It uses `@hp/shared` through a pinned snapshot
    - `index.html` titles and the storage key in `src/lib/data.ts`
 3. Add PNG icons if the app should be installable on all platforms.
 4. Run `npm install`, `npm test`, and `npm run build`.
-5. Replace the placeholder data model, tabs, Help text, and legal details.
+5. Replace the placeholder data model, tabs, `HELP.md`, and legal details.
 
 ## Before the PR
 

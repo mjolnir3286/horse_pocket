@@ -11,6 +11,23 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- `@hp/shared/vite`: `helpMd` plugin and `parseHelp`. An app keeps its in-app Help in a
+  `HELP.md` and imports it as `virtual:hp-help` (data only, no HTML). The build fails on raw
+  HTML, an item without a label, a missing intro, a duplicate title or label, or an unknown
+  icon name (#72).
+- `ui`: `resolveHelp` turns that data and an icon map into the props `HelpSheet` takes, and
+  shows `` `inline code` `` as code.
+- `@hp/shared/virtual-help`: types for `virtual:hp-help`.
+
+### Changed
+
+- `HelpItem.text` is a `ReactNode` instead of a `string`. Existing string values still work.
+- `@hp/shared/vite` now points at `src/vite/index.mjs`, which exports `securityMeta` and `helpMd`.
+
 ## [0.2.0] - 2026-11-30
 
 Shared code for the apps (not the portal). No app has adopted it yet (#23).

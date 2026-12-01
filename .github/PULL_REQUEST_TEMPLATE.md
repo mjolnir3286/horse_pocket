@@ -17,6 +17,7 @@ Closes #
 - [ ] No new network calls, hosts, or services without discussion (and CSP updated if a host was approved)
 - [ ] Accessibility basics: labels on icon-only controls, focus management, Escape-to-close, keyboard use
 - [ ] Screenshots attached for user-visible UI changes
+- [ ] `HELP.md` updated if user-facing behavior changed
 - [ ] Service worker cache bumped if shipped files changed
 - [ ] New storage keys are prefixed and covered by Reset app data and backup export/import
 - [ ] Relay change called out: deploy needed, and compatible with every live app that uses it

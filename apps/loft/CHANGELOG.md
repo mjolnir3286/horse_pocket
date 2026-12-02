@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 Loft 0.3.0: Loft works and looks like Couch, for books (#108).
 
 ### Added

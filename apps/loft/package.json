@@ -9,7 +9,8 @@
     "dev": "vite --host 0.0.0.0 --port 4181",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4181",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+    "collect": "node --experimental-strip-types collector/runCollector.ts",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts collector/*.test.ts"
   },
   "dependencies": {
     "@hp/shared": "file:../../packages/shared/published/0.3.0",

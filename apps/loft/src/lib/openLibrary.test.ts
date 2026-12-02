@@ -14,6 +14,7 @@ import {
   recentBooksUrl,
   searchUrl,
   subjectSearchUrl,
+  authorNames,
   titleAndAuthor,
   trendingUrl,
   workUrl,
@@ -27,7 +28,7 @@ test('every request URL is on openlibrary.org over https', () => {
     searchUrl('title', 'dune'),
     searchUrl('author', 'herbert'),
     authorSearchUrl('herbert'),
-    trendingUrl('weekly'),
+    trendingUrl(),
     subjectSearchUrl('Science Fiction'),
     recentBooksUrl(2026),
     authorsWorksUrl(['OL79034A'], 2026),
@@ -38,6 +39,7 @@ test('every request URL is on openlibrary.org over https', () => {
     const parsed = new URL(u);
     assert.equal(parsed.origin, 'https://openlibrary.org', u);
   }
+  assert.equal(new URL(trendingUrl()).pathname, '/trending/weekly.json');
 });
 
 test('search modes map to q, title, and author; an ISBN goes through q', () => {
@@ -128,7 +130,16 @@ test('deriveFormats only claims formats the data lists', () => {
   assert.deepEqual(deriveFormats(['Unknown binding'], 'no_ebook'), []);
 });
 
-test('titleAndAuthor is what Copy title and author puts on the clipboard', () => {
+test('titleAndAuthor joins up to three authors', () => {
   assert.equal(titleAndAuthor({ title: 'Dune', authors: [{ key: null, name: 'Frank Herbert' }] }), 'Dune by Frank Herbert');
   assert.equal(titleAndAuthor({ title: 'Anon', authors: [] }), 'Anon');
+});
+
+test('authorNames copies every author, not a shortened list', () => {
+  assert.equal(authorNames([]), '');
+  assert.equal(authorNames([{ name: '  ' }, { name: 'Ada' }]), 'Ada');
+  assert.equal(
+    authorNames([{ name: 'One' }, { name: 'Two' }, { name: 'Three' }, { name: 'Four' }]),
+    'One, Two, Three, Four'
+  );
 });

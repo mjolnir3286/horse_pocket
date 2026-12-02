@@ -4,7 +4,7 @@
  * Items with no usable date always sort last, and ties fall back to title.
  */
 import { type Book, type BookFormat, type FollowedAuthor, type LibraryItem, type Shelf } from './books.ts';
-import type { PopularPeriod, SearchMode } from './openLibrary.ts';
+import type { SearchMode } from './openLibrary.ts';
 
 export interface SortOption<K extends string> {
   value: K;
@@ -80,22 +80,16 @@ export const SEARCH_MODES: ReadonlyArray<ChipOption<SearchMode>> = [
   { value: 'author', label: 'Author' },
 ];
 
-export const POPULAR_PERIODS: ReadonlyArray<ChipOption<PopularPeriod>> = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-];
-
 export interface LoftView {
   readlist: { sort: ReadlistSort; shelf: ShelfFilter; minRating: RatingFilter; author: string; format: FormatFilter; hideRead: boolean };
-  discover: { sort: DiscoverSort; mode: SearchMode; hideOnList: boolean; format: FormatFilter; period: PopularPeriod };
+  discover: { sort: DiscoverSort; mode: SearchMode; hideOnList: boolean; format: FormatFilter };
   upcoming: { sort: UpcomingSort; followedOnly: boolean; seriesOnly: boolean; hideOnList: boolean };
   authors: { sort: AuthorSort };
 }
 
 export const DEFAULT_VIEW: LoftView = {
   readlist: { sort: 'added', shelf: 'all', minRating: 0, author: '', format: 'any', hideRead: false },
-  discover: { sort: 'relevance', mode: 'all', hideOnList: false, format: 'any', period: 'weekly' },
+  discover: { sort: 'relevance', mode: 'all', hideOnList: false, format: 'any' },
   upcoming: { sort: 'soonest', followedOnly: false, seriesOnly: false, hideOnList: false },
   authors: { sort: 'nameAz' },
 };
@@ -127,7 +121,6 @@ export function sanitizeView(raw: unknown): LoftView {
       mode: pick(SEARCH_MODES, dc.mode, d.discover.mode),
       hideOnList: bool(dc.hideOnList, d.discover.hideOnList),
       format: pick(FORMAT_FILTERS, dc.format, d.discover.format),
-      period: pick(POPULAR_PERIODS, dc.period, d.discover.period),
     },
     upcoming: {
       sort: pick(UPCOMING_SORTS, up.sort, d.upcoming.sort),

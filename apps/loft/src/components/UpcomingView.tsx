@@ -14,19 +14,21 @@ interface Props {
   follows: readonly FollowedAuthor[];
   recent: Load;
   followedWorks: Load;
+  /** False until the daily lists file has loaded or failed, so Upcoming does not call Open Library early. */
+  listsReady: boolean;
   onLoadRecent: () => void;
   onLoadFollowed: () => void;
   onOpen: (b: Book) => void;
   onQuickAdd: (b: Book) => void;
 }
 
-export function UpcomingView({ view, setView, library, follows, recent, followedWorks, onLoadRecent, onLoadFollowed, onOpen, onQuickAdd }: Props) {
+export function UpcomingView({ view, setView, library, follows, recent, followedWorks, listsReady, onLoadRecent, onLoadFollowed, onOpen, onQuickAdd }: Props) {
   const source = view.followedOnly ? followedWorks : recent;
   useEffect(() => {
     if (view.followedOnly) {
       if (followedWorks.status === 'idle' && follows.length > 0) onLoadFollowed();
-    } else if (recent.status === 'idle') onLoadRecent();
-  }, [view.followedOnly, followedWorks.status, recent.status, follows.length, onLoadFollowed, onLoadRecent]);
+    } else if (listsReady && recent.status === 'idle') onLoadRecent();
+  }, [view.followedOnly, followedWorks.status, recent.status, follows.length, listsReady, onLoadFollowed, onLoadRecent]);
 
   const year = new Date().getFullYear();
   const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);

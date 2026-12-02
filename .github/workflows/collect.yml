@@ -1,4 +1,4 @@
-name: Collect release leads
+name: Collect daily data
 
 on:
   schedule:
@@ -28,23 +28,44 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/couch/package-lock.json
-      - name: Install and collect
+          cache-dependency-path: |
+            apps/couch/package-lock.json
+            apps/loft/package-lock.json
+      - name: Install and collect Couch
         working-directory: apps/couch
         run: |
           npm ci
           npm run collect
-      - name: Commit updated leads
+      - name: Install and collect Loft lists
+        working-directory: apps/loft
+        # A Loft failure must not throw away a good Couch collect. The Loft script
+        # itself keeps the last good file when Open Library does not answer.
+        continue-on-error: true
+        run: |
+          npm ci
+          npm run collect
+      - name: Commit updated data
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps/couch/public/data/upcoming-releases.json
+          if [ -f apps/loft/public/data/open-library-lists.json ]; then
+            git add apps/loft/public/data/open-library-lists.json
+          fi
           if git diff --cached --quiet; then
             echo "committed=false" >> "$GITHUB_OUTPUT"
             echo "No collector changes"
           else
-            git commit -m "chore: update upcoming-releases.json from daily collector"
+            names="$(git diff --cached --name-only)"
+            if printf '%s\n' "$names" | grep -q 'apps/loft/' && ! printf '%s\n' "$names" | grep -q 'apps/couch/'; then
+              msg="chore: update Loft open-library-lists.json from daily collector"
+            elif printf '%s\n' "$names" | grep -q 'apps/couch/' && ! printf '%s\n' "$names" | grep -q 'apps/loft/'; then
+              msg="chore: update upcoming-releases.json from daily collector"
+            else
+              msg="chore: update daily collector data"
+            fi
+            git commit -m "$msg"
             git push
             echo "committed=true" >> "$GITHUB_OUTPUT"
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

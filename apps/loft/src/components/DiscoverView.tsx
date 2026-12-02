@@ -1,26 +1,28 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Plus, Search, UserCheck, UserPlus, X } from 'lucide-react';
+import { Search, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorSearchUrl, parseAuthorSearch, parseSearchResponse, parseTrendingResponse, searchUrl, trendingUrl, type AuthorHit } from '../lib/openLibrary';
-import { DEFAULT_VIEW, DISCOVER_SORTS, FORMAT_FILTERS, POPULAR_PERIODS, SEARCH_MODES, applyDiscoverView, parseSort, type LoftView } from '../lib/views';
+import { freshBooks, popularFromFile, type LoftListsFile } from '../lib/prebuilt';
+import { DEFAULT_VIEW, DISCOVER_SORTS, FORMAT_FILTERS, SEARCH_MODES, applyDiscoverView, parseSort, type LoftView } from '../lib/views';
 import { BookCard, BookRow } from './BookItems';
 import { ChipGroup, SortSelect, Toggle, ViewControls } from './ViewControls';
 
 interface Props {
   view: LoftView['discover'];
   setView: (v: LoftView['discover']) => void;
+  /** Undefined while the daily file is loading. Null when it is missing or unreadable. */
+  listsFile: LoftListsFile | null | undefined;
   library: readonly LibraryItem[];
   follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
   onQuickAdd: (b: Book) => void;
   onToggleFollow: (a: { key: string; name: string }) => void;
-  onManualAdd: (title: string) => void;
 }
 
 type Load<T> = { status: 'idle' | 'loading' | 'done' | 'error'; data: T; error?: string };
 
-export function DiscoverView({ view, setView, library, follows, onOpen, onQuickAdd, onToggleFollow, onManualAdd }: Props) {
+export function DiscoverView({ view, setView, listsFile, library, follows, onOpen, onQuickAdd, onToggleFollow }: Props) {
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState<{ q: string; mode: typeof view.mode } | null>(null);
   const [results, setResults] = useState<Load<Book[]>>({ status: 'idle', data: [] });
@@ -32,18 +34,24 @@ export function DiscoverView({ view, setView, library, follows, onOpen, onQuickA
   const onList = useMemo(() => new Set(byKey.keys()), [byKey]);
   const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
 
-  // Popular row: only when there is no search, loaded once per period and cached for an hour.
+  // Popular row: the weekly list from the daily file, or one live read when that file is missing or stale.
+  const fileBooks = listsFile && popularFromFile(listsFile) === 'file' ? freshBooks(listsFile.popular) : null;
   useEffect(() => {
-    if (submitted) return;
+    if (submitted || listsFile === undefined) return;
+    const fromFile = listsFile && popularFromFile(listsFile) === 'file' ? freshBooks(listsFile.popular) : null;
+    if (fromFile) {
+      setPopular({ status: 'done', data: fromFile });
+      return;
+    }
     const ctrl = new AbortController();
-    setPopular((p) => ({ status: 'loading', data: p.data }));
-    getJson(trendingUrl(view.period), TTL.trending, parseTrendingResponse, ctrl.signal)
+    setPopular({ status: 'loading', data: [] });
+    getJson(trendingUrl(), TTL.trending, parseTrendingResponse, ctrl.signal)
       .then((data) => setPopular({ status: 'done', data }))
       .catch((e: unknown) => {
         if (!isAbort(e)) setPopular({ status: 'error', data: [], error: errorMessage(e) });
       });
     return () => ctrl.abort();
-  }, [view.period, submitted]);
+  }, [submitted, listsFile]);
 
   // Search on submit only. A new search aborts the one in flight.
   useEffect(() => {
@@ -128,21 +136,17 @@ export function DiscoverView({ view, setView, library, follows, onOpen, onQuickA
           <div className="section-heading">
             <h3>Popular on Open Library</h3>
           </div>
-          <ChipGroup label="Popular period" options={POPULAR_PERIODS} value={view.period} onChange={(period) => setView({ ...view, period })} />
-          {popular.status === 'error' ? (
-            <div className="panel empty-panel">{popular.error}</div>
-          ) : popular.status === 'loading' && popular.data.length === 0 ? (
+          {listsFile === undefined || (!fileBooks && popular.status === 'loading' && popular.data.length === 0) || (!fileBooks && popular.status === 'idle') ? (
             <div className="panel empty-panel">Loading…</div>
+          ) : !fileBooks && popular.status === 'error' ? (
+            <div className="panel empty-panel">{popular.error}</div>
           ) : (
             <div className="book-grid" role="list" aria-label="Popular books">
-              {popular.data.map((b) => (
+              {(fileBooks ?? popular.data).map((b) => (
                 <BookCard key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} onQuickAdd={onQuickAdd} />
               ))}
             </div>
           )}
-          <button type="button" className="text-btn manual-link" onClick={() => onManualAdd('')}>
-            <Plus size={14} aria-hidden="true" /> Add a book yourself
-          </button>
         </>
       ) : (
         <>
@@ -182,23 +186,13 @@ export function DiscoverView({ view, setView, library, follows, onOpen, onQuickA
           ) : results.status === 'error' ? (
             <div className="panel empty-panel">{results.error}</div>
           ) : visible.length === 0 ? (
-            <div className="panel empty-panel">
-              {results.data.length === 0 ? 'No books found.' : 'No books match these filters.'}
-              <button type="button" className="text-btn" onClick={() => onManualAdd(submitted.q)}>
-                <Plus size={14} aria-hidden="true" /> Add a book yourself
-              </button>
-            </div>
+            <div className="panel empty-panel">{results.data.length === 0 ? 'No books found.' : 'No books match these filters.'}</div>
           ) : (
-            <>
-              <div className="book-list" role="list" aria-label="Search results">
-                {visible.map((b) => (
-                  <BookRow key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} />
-                ))}
-              </div>
-              <button type="button" className="text-btn manual-link" onClick={() => onManualAdd(submitted.q)}>
-                <Plus size={14} aria-hidden="true" /> Not here? Add a book yourself
-              </button>
-            </>
+            <div className="book-list" role="list" aria-label="Search results">
+              {visible.map((b) => (
+                <BookRow key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} />
+              ))}
+            </div>
           )}
         </>
       )}

@@ -54,16 +54,31 @@ data. Feed text and headlines belong to their publishers.
 
 ### Open Library — Loft
 
-Loft uses Open Library's public JSON APIs (search, trending, author search,
-and works) and its Covers API, called directly from the browser with no key or
-account. Open Library is a project of the Internet Archive; its catalog is
+Loft uses Open Library's public JSON APIs (search, author search, works, and
+trending when the daily file is missing or stale) and its Covers API, called
+directly from the browser with no key or account. Open Library is a project of the Internet Archive; its catalog is
 volunteer-edited. Loft's About credits Open Library and the Internet Archive
 with a link. Covers are requested by cover id, as the Covers API asks, and
 requests are paced and cached. Most covers redirect to archive.org and
 *.us.archive.org; Loft's CSP allows those hosts in img-src only.
 
+The daily collector also publishes a small static file with the site
+(`apps/loft/public/data/open-library-lists.json`): recent books and the weekly
+Popular list. That file includes a file-level `attribution` field crediting
+Open Library and linking the developers' licensing note. It stores numeric
+cover ids only. Cover images are still loaded from the Covers API and are not
+copied into the repository. One run makes two paced requests and keeps the
+last good file when a fetch fails.
+
+Open Library's catalog was dedicated to the public domain by the libraries that
+contributed it, and Open Library asks contributors to use CC0. The Internet
+Archive says it asserts no new copyright over the database, and that some
+contributions may still carry other rights. The file-level credit points at
+that licensing note rather than claiming a single license for every record.
+
 - Open Library: https://openlibrary.org
 - API docs: https://openlibrary.org/developers/api
+- Licensing: https://openlibrary.org/developers/licensing
 - Covers API: https://openlibrary.org/dev/docs/api/covers
 
 ### Tesseract.js — Shed

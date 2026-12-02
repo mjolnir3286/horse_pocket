@@ -20,10 +20,10 @@ export const SITE = {
     { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
   ],
   creditsNote:
-    'Open Library is a free, crowd-edited catalog, so dates, covers, and series can be missing or wrong. Searches, popular lists, and covers are loaded from Open Library; your lists are not sent anywhere.',
+    'Open Library is a free, crowd-edited catalog, so dates, covers, and series can be missing or wrong. Searches, author pages, and covers are loaded from Open Library. The shared Upcoming list and the weekly Popular list are prepared once a day from the same catalog. Your lists are not sent anywhere.',
   disclaimer: 'Loft is for personal reading lists. Book details come from Open Library and may be incomplete.',
 } as const;
 
 /** Shown on the first-visit notice. */
 export const LEGAL_DETAILS =
-  'Loft saves your Readlist, ratings, notes, and followed authors on this device only. Searches and cover images are requested from Open Library, which sees those requests.';
+  'Loft saves your Readlist, ratings, notes, and followed authors on this device only. Searches, book details, and cover images are requested from Open Library, which sees those requests. The shared Upcoming list and the weekly Popular list are loaded with the app.';

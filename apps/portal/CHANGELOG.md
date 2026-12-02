@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Privacy and Data Collection note that Loft's shared Upcoming list and weekly Popular list are published with the site, and Open Library is asked when that file is missing or out of date (#98).
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

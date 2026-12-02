@@ -17,11 +17,14 @@ import {
   type Units,
 } from '../lib/energy';
 import { SITE } from '../config/site';
+import { fromUnit, MAX_GOAL_FL_OZ, toUnit, unitLabel, type WaterSettings, type WaterUnit } from '../lib/water';
 import { Segmented } from './Segmented';
 
 interface ProfileViewProps {
   profile: Profile;
   onChange: (p: Profile) => void;
+  waterSettings: WaterSettings;
+  onWaterSettingsChange: (s: WaterSettings) => void;
 }
 
 const toNum = (s: string): number | null => {
@@ -31,8 +34,21 @@ const toNum = (s: string): number | null => {
 const show = (n: number | null, digits = 0): string =>
   n == null ? '' : String(Math.round(n * 10 ** digits) / 10 ** digits);
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, waterSettings, onWaterSettingsChange }) => {
   const imperial = profile.units === 'imperial';
+  const [waterGoal, setWaterGoal] = useState(
+    waterSettings.goalFlOz == null ? '' : show(toUnit(waterSettings.goalFlOz, waterSettings.unit), 2)
+  );
+  const updateWater = (patch: Partial<WaterSettings>) => onWaterSettingsChange({ ...waterSettings, ...patch });
+  const setWaterUnit = (unit: WaterUnit) => {
+    updateWater({ unit });
+    setWaterGoal(waterSettings.goalFlOz == null ? '' : show(toUnit(waterSettings.goalFlOz, unit), 2));
+  };
+  const onWaterGoal = (text: string) => {
+    setWaterGoal(text);
+    const n = toNum(text);
+    updateWater({ goalFlOz: n != null && n > 0 ? Math.min(MAX_GOAL_FL_OZ, fromUnit(n, waterSettings.unit)) : null });
+  };
   // Text state so people can type freely; synced into the profile as numbers.
   const [age, setAge] = useState(show(profile.age));
   const [heightCm, setHeightCm] = useState(show(profile.heightCm));
@@ -249,6 +265,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange }) =
           <p className="muted">Enter your age, height, and weight to see your target.</p>
         )}
         <p className="disclaimer">{SITE.disclaimer}</p>
+      </section>
+
+      <section className="card form-card" aria-labelledby="profile-water">
+        <h3 id="profile-water" className="card-title">
+          Water
+        </h3>
+        <label className="check-field">
+          <input type="checkbox" checked={waterSettings.show} onChange={(e) => updateWater({ show: e.target.checked })} />
+          <span>Show the water counter on Today</span>
+        </label>
+        <Segmented<WaterUnit>
+          label="Water unit"
+          value={waterSettings.unit}
+          onChange={setWaterUnit}
+          options={[
+            { value: 'cups', label: 'Cups' },
+            { value: 'floz', label: 'fl oz' },
+          ]}
+        />
+        <label className="field">
+          <span className="field-label">Daily goal ({unitLabel(waterSettings.unit)}, optional)</span>
+          <input
+            className="input"
+            inputMode="decimal"
+            placeholder={waterSettings.unit === 'cups' ? 'e.g. 8' : 'e.g. 64'}
+            value={waterGoal}
+            onChange={(e) => onWaterGoal(e.target.value)}
+          />
+        </label>
+        <p className="muted">One tap is 1 cup, or 4 fl oz. A cup is 8 fl oz. Water does not change your calories.</p>
       </section>
     </div>
   );

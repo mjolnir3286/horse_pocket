@@ -104,6 +104,7 @@
   .view > .plan-section-full,
   .view > .plan-retention-note,
   .view > .summary-card,
+  .view > .water-card,
   .view > .scan-card,
   .view > .empty-card {
     grid-column: 1 / -1;
@@ -313,6 +314,45 @@
   margin: 10px 0 0;
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+/* ---------- Water ---------- */
+.water-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.water-toggle {
+  flex: 1;
+  min-width: 0;
+}
+
+.water-note {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.check-field input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.check-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .meal-head {

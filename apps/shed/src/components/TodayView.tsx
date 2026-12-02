@@ -4,12 +4,17 @@ import type { EnergyResult } from '../lib/energy';
 import { sumNutrients, type Nutrients } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
 import { dayKey, formatDay, shiftDay } from '../lib/dates';
+import type { WaterSettings } from '../lib/water';
+import { WaterCard } from './WaterCard';
 
 interface TodayViewProps {
   date: string;
   onDateChange: (date: string) => void;
   entries: LogEntry[];
   energy: EnergyResult | null;
+  water: { settings: WaterSettings; flOz: number };
+  onWaterAdjust: (deltaFlOz: number) => void;
+  onWaterToggleCollapsed: () => void;
   onAddToMeal: (meal: Meal) => void;
   onDelete: (entry: LogEntry) => void;
   onCopyToToday: (entry: LogEntry) => void;
@@ -50,6 +55,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onDateChange,
   entries,
   energy,
+  water,
+  onWaterAdjust,
+  onWaterToggleCollapsed,
   onAddToMeal,
   onDelete,
   onCopyToToday,
@@ -127,6 +135,10 @@ export const TodayView: React.FC<TodayViewProps> = ({
           Fiber {fmt(totals.fiber, 1)} g · Sugars {fmt(totals.sugar, 1)} g · Sodium {fmt(totals.sodium)} mg
         </p>
       </section>
+
+      {water.settings.show && (
+        <WaterCard settings={water.settings} flOz={water.flOz} onAdjust={onWaterAdjust} onToggleCollapsed={onWaterToggleCollapsed} />
+      )}
 
       {MEALS.map((meal) => {
         const list = entries.filter((e) => e.meal === meal.key);

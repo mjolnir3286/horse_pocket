@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- A water counter on Today (#84, from #42). Plus and minus change the day's
+  water by 1 cup, or 4 fl oz. Pick cups or fl oz, set an optional daily goal,
+  or hide the counter in Profile. With a goal, the card shows progress and
+  collapses to one row. Water is saved with the day, included in backup and
+  export, cleared by Reset, and never changes calories.
+- A Water section in Help.
+
 ## [0.3.0] - 2026-12-02
 
 Moved onto the app template and `@hp/shared` 0.3.0 (#84, #75). Features and

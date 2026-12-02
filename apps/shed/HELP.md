@@ -1,0 +1,57 @@
+Shed reads nutrition labels and keeps a simple calorie log. Everything is saved on this device only.
+
+## Tabs
+
+- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target and a protein, carbs, and fat summary. Use the arrows to look at other days.
+- [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
+- [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in Today.
+- [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target.
+
+## Plan & history
+
+- [CalendarDays] **Week navigation**: Move week by week from the last 60 days up to the current week plus 4 weeks ahead. Today and past days show what you logged; future days show what you planned (not eaten).
+- [Utensils] **Four meal slots**: Each day has Breakfast, Lunch, Dinner, and Snacks. Add saved foods with a serving or gram amount to plan ahead.
+- [Check] **I ate this**: Tap I ate this on a planned meal or item to copy it into your log. The plan stays unchanged, and only the log counts as eaten.
+- [Clock] **60-day history**: The calendar shows past days from the last 60 days. Older log entries are never deleted silently. They stay saved on this device and in JSON backups until you reset app data.
+
+## Scanning a label
+
+- [Camera] **Take photo**: Opens the camera with a frame to line the label up in. Shed checks the picture while you aim and only reads what’s inside the frame.
+- [ImageUp] **Choose photo**: Pick a photo you already took. If the camera is blocked or your device has none, Take photo opens your camera app or file picker instead.
+- [Keyboard] **Check the numbers**: Reading happens on your device and can misread digits, especially a “g” as a “9”. Fields Shed is unsure about are highlighted. Everything stays editable, and you can type a label in by hand.
+- [Download] **First scan**: The first scan downloads the label reader (about 7 MB) from this site. After that it’s cached and works offline.
+
+## Getting a good scan
+
+- [Frame] **Fill the frame**: Lay the package flat and line up the top of the Nutrition Facts label with the frame, from the title down past Calories. Curved packages read better if you flatten the label with a finger.
+- [SunMedium] **Light**: Use bright, even light. If Shed says it’s too dark, move closer to a light or turn on the flashlight button when your phone has one.
+- [Lightbulb] **Glare**: Shiny wrappers reflect light and hide numbers. Tilt the package a little until the bright spot moves off the label.
+- [Hand] **Hold steady**: Hold still until the frame turns green and the hint says “Looks good”. If it says blurry, move back a little so the camera can focus. You can still take the photo anytime, but it may not read well.
+- [Camera] **Camera access**: The camera only runs while the scan screen is open, and pictures stay on your device. If you said no to camera access, turn it back on in your browser’s site settings.
+
+## Amounts and targets
+
+- [Scale] **Servings or grams**: Enter how many servings you ate, or the weight in grams if the label lists a serving weight like “(55g)”. Shed scales every nutrient to match.
+- [Target] **Daily target**: Shed estimates your resting burn (BMR) with the Mifflin-St Jeor equation, multiplies by your activity level for maintenance (TDEE), then applies your goal. Loss targets are capped at 25% below maintenance and never go under 1,200 (women) or 1,500 (men) calories.
+
+## Symbols and terms
+
+- [Plus] **Plus button**: On Today it adds food to that meal. On Plan it adds a planned food to that meal.
+- [CopyPlus] **Add to today**: On a logged entry, copies it into today's log under the meal that fits the time of day.
+- [Trash2] **Trash can**: Removes that entry, planned item, or saved food. Removing a saved food does not change your log or plans.
+- [Check] **Check mark**: Marks a planned item as eaten. It copies the item into your log and leaves the plan as it was.
+- [TriangleAlert] **Warning triangle**: Something may affect a scan, such as a dark or blurry picture. The numbers can still be edited.
+- [CircleCheck] **Green check**: The camera frame looks good and a photo should read well.
+- [Flashlight] **Flashlight**: Turns the phone's light on while scanning, on phones that have one.
+- [Info] **Info note**: Explains why your daily target is not the plain maintenance number, such as the loss cap or the minimum.
+- **kcal**: Kilocalories, the "Calories" on a food label.
+- **Serving**: One serving as the label defines it. Nutrient numbers on a label are per serving.
+- **BMR and TDEE**: BMR is calories your body burns at rest. TDEE is BMR scaled for how active you are, which is your maintenance level.
+- **Protein, carbs, fat**: The three macros. The share bar on Today shows what percent of calories came from each.
+- **Planned and eaten**: Planned items are meals you set ahead of time. Eaten items are the ones in your log, and only those count toward your day.
+
+## Install and your data
+
+- [Download] **Install**: Use Install in the menu or your browser’s “Add to Home Screen” option to open Shed like an app.
+- [FileDown] **Backups**: Everything is saved on this device only. Use Export in the menu to keep a backup, and Import to restore it here or on another device.
+- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, and log on this device and starts fresh. Export first to keep a copy.

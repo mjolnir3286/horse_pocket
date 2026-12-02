@@ -1,6 +1,6 @@
-import { BASE_URL } from './baseUrl';
+import { createResetPlan } from '@hp/shared';
+import { APP_ID, BASE_PATH } from '../config/site';
 import { OCR_IDB_CACHE_PATH } from './ocr';
-import type { ResetPlan } from './resetAppData';
 
 /**
  * Tesseract keeps the English model in IndexedDB ("keyval-store" / "keyval"). Delete only
@@ -32,9 +32,4 @@ async function clearOcrModelCache(): Promise<void> {
   });
 }
 
-export const SHED_RESET_PLAN: ResetPlan = {
-  ownsKey: (key) => key.startsWith('shed_'),
-  cachePrefix: 'shed-',
-  basePath: BASE_URL,
-  extra: clearOcrModelCache,
-};
+export const SHED_RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH, extra: clearOcrModelCache });

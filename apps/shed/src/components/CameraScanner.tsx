@@ -13,7 +13,7 @@ import {
   type Rect,
   type ScanIssue,
 } from '../lib/frameAnalysis';
-import { useFocusTrap } from '../lib/useFocusTrap';
+import { useFocusTrap } from '@hp/shared';
 
 export type CameraProblem = 'denied' | 'none' | 'busy' | 'other';
 

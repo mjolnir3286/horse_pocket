@@ -1,4 +1,11 @@
 /** Site title, credits, and maker info. */
+
+/** Lowercase, no spaces. Prefix for storage keys (`shed_*`) and caches (`shed-*`). Must match PREFIX in public/sw.js. */
+export const APP_ID = 'shed';
+
+/** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
+export const BASE_PATH = '/horse_pocket/shed/';
+
 export const SITE = {
   name: 'Shed',
   description:
@@ -7,9 +14,7 @@ export const SITE = {
   portalUrl: '../',
   makerName: 'Kale G.',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
-  builtWith: 'Built with Grok Bot',
-  devNotice:
-    'These apps are in active development, so expect occasional bugs and changes.',
+  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [
     { text: 'Label reading: Tesseract.js (Apache 2.0)', url: 'https://github.com/naptha/tesseract.js' },
     { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
@@ -18,3 +23,7 @@ export const SITE = {
   disclaimer:
     'Shed gives estimates for general information, not medical or nutrition advice. Talk to a doctor or registered dietitian before big changes, especially if you are pregnant, under 18, or have a health condition.',
 } as const;
+
+/** Shown on the first-visit notice. */
+export const LEGAL_DETAILS =
+  'Shed saves your profile, saved foods, meal plans, and food log on this device only. It reads labels on your device and does not send photos or data anywhere. It is not medical or nutrition advice.';

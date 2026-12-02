@@ -1,9 +1,9 @@
 {
   "name": "shed",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "private": true,
-  "description": "Shed \u2014 scan nutrition labels, do serving math, and log calories against a daily target",
+  "description": "Shed — scan nutrition labels, do serving math, and log calories against a daily target",
   "type": "module",
   "scripts": {
     "ocr-assets": "node scripts/copy-ocr-assets.mjs",
@@ -13,7 +13,7 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.1.0",
+    "@hp/shared": "file:../../packages/shared/published/0.3.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",

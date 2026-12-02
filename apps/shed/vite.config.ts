@@ -1,11 +1,12 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { helpMd, securityMeta } from '@hp/shared/vite';
 
 /**
- * Security policy for the built site. GitHub Pages can't send custom headers, so this is a
- * <meta> CSP plus a referrer policy, added at build time only (the dev server's hot reload
- * needs inline scripts). Shed runs OCR locally: Tesseract's WASM needs 'wasm-unsafe-eval'; camera frames and photos use blob:/mediastream:.
+ * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
+ * approval first. Shed runs label reading (OCR) on the device: Tesseract's WebAssembly needs
+ * 'wasm-unsafe-eval', and camera frames and photos use blob: and mediastream:. It makes no network calls.
  */
 const CSP = [
   "default-src 'self'",
@@ -20,37 +21,48 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-].join('; ');
-const REFERRER = 'same-origin';
-
-const securityMeta = (): Plugin => ({
-  name: 'horse-pocket-security-meta',
-  apply: 'build',
-  transformIndexHtml: () => [
-    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
-    { tag: 'meta', attrs: { name: 'referrer', content: REFERRER }, injectTo: 'head-prepend' },
-  ],
-});
-
+];
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
 
+// HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
+const HELP_ICON_NAMES = [
+  'CalendarDays',
+  'Camera',
+  'Check',
+  'CircleCheck',
+  'Clock',
+  'CopyPlus',
+  'Download',
+  'FileDown',
+  'Flashlight',
+  'Frame',
+  'Hand',
+  'ImageUp',
+  'Info',
+  'Keyboard',
+  'Lightbulb',
+  'NotebookPen',
+  'Plus',
+  'PlusCircle',
+  'RotateCcw',
+  'Scale',
+  'SunMedium',
+  'Target',
+  'Trash2',
+  'TriangleAlert',
+  'UserRound',
+  'Utensils',
+];
+
 export default defineConfig({
+  // Must match BASE_PATH in src/config/site.ts.
   base: '/horse_pocket/shed/',
-  plugins: [react(), securityMeta()],
-  build: {
-    outDir: 'dist',
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 4175,
-    fs: {
-      allow: [appRoot, sharedRoot],
-    },
-  },
-  preview: {
-    host: '0.0.0.0',
-    port: 4175,
-  },
+  // The shared snapshot is a symlink with no node_modules of its own.
+  resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
+  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: HELP_ICON_NAMES })],
+  build: { outDir: 'dist' },
+  server: { host: '0.0.0.0', port: 4175, fs: { allow: [appRoot, sharedRoot] } },
+  preview: { host: '0.0.0.0', port: 4175 },
 });

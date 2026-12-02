@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Download, Menu, NotebookPen, PlusCircle, UserRound } from 'lucide-react';
-import { SITE } from './config/site';
+import {
+  AboutSheet,
+  HelpSheet,
+  LegalNotice,
+  SideMenu,
+  TabBar,
+  acknowledgeLegalNotice,
+  hasAcknowledgedLegalNotice,
+  registerServiceWorker,
+  useInstallPrompt,
+  useMediaQuery,
+  type TabDef,
+  type ValidBackup,
+} from '@hp/shared';
+import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { HELP } from './config/help';
 import { computeEnergy, type Profile } from './lib/energy';
 import {
   loadFoods,
@@ -20,13 +35,10 @@ import {
   type Meal,
   type PlanEntry,
 } from './lib/storage';
-import { backupFilename, buildBackup, downloadJsonFile, parseBackup } from './lib/backup';
+import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
+import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay } from './lib/dates';
-import { registerServiceWorker, useInstallPrompt } from './lib/pwa';
 import { ShedMark } from './components/ShedMark';
-import { SideMenu, type PendingImport } from './components/SideMenu';
-import { HelpModal } from './components/HelpModal';
-import { AboutModal } from './components/AboutModal';
 import { TodayView } from './components/TodayView';
 import { AddView, type AddPayload } from './components/AddView';
 import { PlanView } from './components/PlanView';
@@ -34,7 +46,7 @@ import { ProfileView } from './components/ProfileView';
 
 type Tab = 'today' | 'add' | 'plan' | 'profile';
 
-const TABS: { key: Tab; label: string; icon: typeof NotebookPen }[] = [
+const TABS: readonly TabDef<Tab>[] = [
   { key: 'today', label: 'Today', icon: NotebookPen },
   { key: 'add', label: 'Add', icon: PlusCircle },
   { key: 'plan', label: 'Plan', icon: CalendarDays },
@@ -85,13 +97,15 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+  const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.name);
 
   useEffect(() => {
-    void registerServiceWorker();
+    void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
   }, []);
 
   useEffect(() => saveProfile(profile), [profile]);
@@ -230,27 +244,33 @@ export default function App() {
     }
   };
 
-  const handleExport = () => {
-    downloadJsonFile(buildBackup(profile, foods, log, plan), backupFilename());
-  };
-
-  const validateImport = (raw: string): { ok: true; pending: PendingImport } | { ok: false; error: string } => {
-    const res = parseBackup(raw);
-    if (!res.ok) return res;
-    return {
-      ok: true,
-      pending: {
-        summary: res.summary,
-        apply: () => {
-          setProfile(res.backup.profile);
-          setFoods(res.backup.foods);
-          setLog(res.backup.log);
-          setPlan(res.backup.plan ?? []);
-          setDataVersion((v) => v + 1);
-        },
+  const menuProps = useMemo(
+    () => ({
+      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan } }),
+      // Only the shared checks have run. Check the version, then rebuild from known fields.
+      prepareImport: (backup: ValidBackup) => {
+        if (backup.dataVersion > DATA_VERSION) {
+          return { ok: false as const, error: `This backup is from a newer ${SITE.name}. Update the app and try again.` };
+        }
+        const next = readShedData(backup.data);
+        if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
+        return {
+          ok: true as const,
+          pending: {
+            summary: importSummary(next, backup.exportedAt),
+            apply: () => {
+              setProfile(next.profile);
+              setFoods(next.foods);
+              setLog(next.log);
+              setPlan(next.plan);
+              setDataVersion((v) => v + 1);
+            },
+          },
+        };
       },
-    };
-  };
+    }),
+    [profile, foods, log, plan]
+  );
 
   const handleInstall = async () => {
     const res = await install();
@@ -298,22 +318,7 @@ export default function App() {
           </div>
         </header>
 
-        <nav className="primary-nav" aria-label="Primary navigation">
-          <div className="primary-nav-inner">
-            {TABS.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                className={`nav-tab ${tab === key ? 'active' : ''}`}
-                aria-current={tab === key ? 'page' : undefined}
-                onClick={() => goTab(key)}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
+        <TabBar tabs={TABS} active={tab} onChange={goTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">
@@ -360,15 +365,59 @@ export default function App() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        brand={
+          <span className="shed-mark">
+            <ShedMark />
+          </span>
+        }
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
-        onInstall={handleInstall}
+        onInstall={() => void handleInstall()}
         installed={installed}
-        onExport={handleExport}
-        onValidateImport={validateImport}
+        dataNote="Your profile, saved foods, meal plans, and log are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        resetDescription={`This erases your profile, saved foods, meal plans, and log in ${SITE.name} on this device, then reloads.`}
+        resetPlan={SHED_RESET_PLAN}
+        {...menuProps}
       />
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} restoreFocusRef={menuButtonRef} />
-      <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} restoreFocusRef={menuButtonRef} />
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro={HELP.intro}
+        sections={HELP.sections}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.name}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        devNotice={SITE.devNotice}
+        credits={[...SITE.credits]}
+        creditsNote={SITE.formulaNote}
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
+
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          details={LEGAL_DETAILS}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
+        />
+      )}
     </div>
   );
 }

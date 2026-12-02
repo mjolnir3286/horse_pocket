@@ -14,6 +14,7 @@ import {
   recentBooksUrl,
   searchUrl,
   subjectSearchUrl,
+  authorNames,
   titleAndAuthor,
   trendingUrl,
   workUrl,
@@ -129,7 +130,16 @@ test('deriveFormats only claims formats the data lists', () => {
   assert.deepEqual(deriveFormats(['Unknown binding'], 'no_ebook'), []);
 });
 
-test('titleAndAuthor is what Copy title and author puts on the clipboard', () => {
+test('titleAndAuthor joins up to three authors', () => {
   assert.equal(titleAndAuthor({ title: 'Dune', authors: [{ key: null, name: 'Frank Herbert' }] }), 'Dune by Frank Herbert');
   assert.equal(titleAndAuthor({ title: 'Anon', authors: [] }), 'Anon');
+});
+
+test('authorNames copies every author, not a shortened list', () => {
+  assert.equal(authorNames([]), '');
+  assert.equal(authorNames([{ name: '  ' }, { name: 'Ada' }]), 'Ada');
+  assert.equal(
+    authorNames([{ name: 'One' }, { name: 'Two' }, { name: 'Three' }, { name: 'Four' }]),
+    'One, Two, Three, Four'
+  );
 });

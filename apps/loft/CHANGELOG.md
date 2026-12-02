@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Service worker shell cache is `loft-shell-v2`. The daily lists file has its own cache (`loft-lists-v1`) and is rechecked within six hours, so a new collect is not stuck in the shell (#98).
 - Discover's Popular row is the weekly list only. The Daily and Monthly choices are gone. A saved view that still names a period is ignored, and the weekly list is shown (#98).
-- A book's Open Library description starts closed. Tap Description to read the full text. Shelf, rating, notes, authors, and Copy stay on screen (#103).
+- A book's Open Library description starts closed. Tap Description to read the full text (#103).
+- Copy icons beside the title and the author replace the Copy title and author button. The title icon copies the title. The author icon copies every author (#103).
 
 ## [0.1.0] - 2026-12-02
 

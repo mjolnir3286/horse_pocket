@@ -12,7 +12,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [Search] **Search**: Type and press Enter. Choose **All**, **Title**, or **Author**. An ISBN works in any mode.
 - [UserRound] **Find an author**: In **Author** mode, matching authors show above the books, with a **Follow** button.
 - [Plus] **Add a book yourself**: If a book isn't found, tap **Add a book yourself** and type the title and author.
-- [Copy] **Copy title and author**: In a book's details. Loft doesn't link to stores or libraries.
+- [Copy] **Copy title or author**: Small buttons beside the title and the author in a book's details. The title button copies the title. The author button copies every author. Loft doesn't link to stores or libraries.
 - **Description**: In a book's details, when Open Library has one. It starts closed. Tap **Description** to read the full text.
 
 ## Sort and filter

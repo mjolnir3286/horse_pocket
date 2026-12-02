@@ -11,6 +11,10 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+### Added
+
+- `ModalSheet` takes an optional `titleAside` rendered immediately after the title. Omitting it leaves the header markup as it was. The `0.3.0` snapshot includes this so an app can use it without a new shared release (#103).
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

@@ -8,6 +8,11 @@ export interface ModalSheetProps {
   /** Small label above the title, such as "Help". */
   kicker: ReactNode;
   title: string;
+  /**
+   * Optional control rendered immediately after the title. Omit it and the header markup
+   * stays the same, so other apps are unchanged.
+   */
+  titleAside?: ReactNode;
   closeLabel: string;
   /** Short lead-in paragraph, also used as the dialog description. */
   intro?: ReactNode;
@@ -24,6 +29,7 @@ export function ModalSheet({
   onClose,
   kicker,
   title,
+  titleAside,
   closeLabel,
   intro,
   className,
@@ -54,9 +60,18 @@ export function ModalSheet({
         <div className="sheet-header">
           <div>
             <p className="sheet-kicker">{kicker}</p>
-            <h2 id={titleId} className="sheet-title">
-              {title}
-            </h2>
+            {titleAside ? (
+              <div className="sheet-title-row">
+                <h2 id={titleId} className="sheet-title">
+                  {title}
+                </h2>
+                {titleAside}
+              </div>
+            ) : (
+              <h2 id={titleId} className="sheet-title">
+                {title}
+              </h2>
+            )}
           </div>
           <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label={closeLabel} onClick={onClose}>
             <X size={16} aria-hidden="true" />

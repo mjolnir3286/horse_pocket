@@ -6,7 +6,7 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  icon: 'couch' | 'wad' | 'shed';
+  icon: 'couch' | 'wad' | 'shed' | 'loft';
 }
 
 export const PORTAL_META = {
@@ -58,5 +58,16 @@ export const PORTAL_APPS: readonly PortalApp[] = [
       'Scan nutrition labels on your device, work out what you ate, and log calories against a daily target.',
     cta: 'Open Shed',
     icon: 'shed',
+  },
+  {
+    id: 'loft',
+    name: 'Loft',
+    path: 'loft/',
+    blurb: 'What to read',
+    category: 'Books & Reading',
+    description:
+      'Find books, keep a Readlist, follow authors, and see new releases. Catalog data comes from Open Library.',
+    cta: 'Open Loft',
+    icon: 'loft',
   },
 ];

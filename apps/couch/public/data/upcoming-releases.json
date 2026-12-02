@@ -1,5 +1,9 @@
 {
   "generatedAt": "2026-12-01T12:11:36.468Z",
+  "attribution": {
+    "tvmaze": "Show data from TVmaze (https://www.tvmaze.com), licensed CC BY-SA",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
   "feedsPolled": [
     {
       "name": "TVmaze web schedule (global)",

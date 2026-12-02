@@ -25,12 +25,12 @@ See also:
 | Couch | `apps/couch/` | `/horse_pocket/couch/` |
 | Wad | `apps/wad/` | `/horse_pocket/wad/` |
 | Shed | `apps/shed/` | `/horse_pocket/shed/` |
+| Loft | `apps/loft/` | `/horse_pocket/loft/` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in
-`templates/app`. Planned: **Loft** (issue #19) and **Tencryption** (issue
-#20). Do not add a new app without following the "To add an app" notes in the
-bot guide and `deploy.yml`.
+`templates/app`. Do not add a new app without following the "To add an app"
+notes in the bot guide and `deploy.yml`.
 
 ## Hard limits and defaults
 
@@ -153,7 +153,7 @@ branches from an earlier session.
   - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,
     `wrok-dot`, `prok-cop`. Normally one per issue. All bots share Kale's
     account, so the assignee field can't tell them apart.
-  - App labels: `couch`, `wad`, `shed`, `portal`, and later `loft`.
+  - App labels: `couch`, `wad`, `shed`, `loft`, `portal`.
   - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
     Kale), `blocked` (waiting on other work), `audit` (an audit report).
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.
@@ -216,7 +216,7 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
   that lists allowed hosts. Flag any new host; do not add one silently.
   Test the built site for CSP violations.
 - `localStorage` and Cache Storage stay under the app's prefix (`couch_`,
-  `wad_`, `shed_`, and the matching cache prefixes). New keys must be
+  `wad_`, `shed_`, `loft_`, and the matching cache prefixes). New keys must be
   covered by **Reset app data** and by backup export/import. Never call
   `localStorage.clear()` or delete every cache.
 - Backup import hardening: refuse files over 5 MB, reject unsafe keys

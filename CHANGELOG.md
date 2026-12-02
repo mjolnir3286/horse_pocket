@@ -16,12 +16,21 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   Couch use is under both. Needs a relay deploy: see
   `apps/couch-relay/README.md`.
 - Loft, a new book app (#19), built from the app template on `@hp/shared` 0.3.0:
-  see `apps/loft/CHANGELOG.md`. Not yet in the deploy workflow or the portal.
+  see `apps/loft/CHANGELOG.md`. It is wired into `deploy.yml`, `pr-checks.yml`,
+  and the portal (tile, legal pages, and credits).
 - Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
 - Shed lets you edit a logged food (#84, #45): see `apps/shed/CHANGELOG.md`.
 
 ### Changed
 
+- Couch's TMDB credit uses the official API Terms sentence, the Upcoming
+  collector file carries a TVmaze CC BY-SA attribution field, NOTICE drops
+  the stale "Loft not used" note and records that TVmaze does not name a
+  CC BY-SA version, and the portal legal pages name Loft's storage keys
+  and cover hosts.
+- Docs list only the live apps (portal, Couch, Shed, Wad, and Loft). Mentions
+  of planned or unbuilt apps, including Tencryption and an Android app
+  milestone, are removed from the README and AGENTS.md.
 - Shed's Plan tab is forward-only, and History asks "Did you eat these?" about
   the last planned day (#46): see `apps/shed/CHANGELOG.md`.
 - Shed's Today tab is now History, with a week strip and a date jump back to

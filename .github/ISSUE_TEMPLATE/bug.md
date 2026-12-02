@@ -6,7 +6,7 @@ labels: []
 ---
 
 **App**
-<!-- portal, Couch, Shed, wad, or other -->
+<!-- portal, Couch, Shed, Wad, Loft, or other -->
 
 **What happened**
 

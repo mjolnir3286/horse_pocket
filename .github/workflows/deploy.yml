@@ -44,6 +44,7 @@ jobs:
             apps/couch/package-lock.json
             apps/wad/package-lock.json
             apps/shed/package-lock.json
+            apps/loft/package-lock.json
       - name: Install and build portal
         working-directory: apps/portal
         run: |
@@ -67,14 +68,21 @@ jobs:
           npm ci
           npm test
           npm run build
+      - name: Install, test, and build Loft
+        working-directory: apps/loft
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: Assemble GitHub Pages site
         run: |
           rm -rf www
-          mkdir -p www/couch www/wad www/shed
+          mkdir -p www/couch www/wad www/shed www/loft
           cp -r apps/portal/dist/. www/
           cp -r apps/couch/dist/. www/couch/
           cp -r apps/wad/dist/. www/wad/
           cp -r apps/shed/dist/. www/shed/
+          cp -r apps/loft/dist/. www/loft/
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload artifact

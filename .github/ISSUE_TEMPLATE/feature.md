@@ -6,7 +6,7 @@ labels: [idea]
 ---
 
 **App**
-<!-- portal, Couch, Shed, wad, a new app, or the repo itself -->
+<!-- portal, Couch, Shed, Wad, Loft, a new app, or the repo itself -->
 
 **The idea**
 

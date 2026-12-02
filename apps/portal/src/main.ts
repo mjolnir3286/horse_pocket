@@ -18,6 +18,9 @@ function renderTileIcon(kind: PortalApp['icon']): string {
     return `<img class="app-tile-img" src="${appUrl('couch-icon.png')}" alt="" width="68" height="68" />`;
   }
   if (kind === 'shed') return shedIconSvg;
+  if (kind === 'loft') {
+    return `<img class="app-tile-img" src="${appUrl('loft-icon.png')}" alt="" width="68" height="68" />`;
+  }
   return `<img class="app-tile-img" src="${appUrl('wad-icon.png')}" alt="" width="68" height="68" />`;
 }
 

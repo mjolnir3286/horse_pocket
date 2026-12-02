@@ -7,6 +7,11 @@ import { CACHE_KEY } from './books.ts';
 import { cacheGet, cacheSet, type CacheStore } from './cache.ts';
 
 export const MIN_GAP_MS = 1000;
+/** Tests only: shortens the pause between requests. */
+let minGapMs = MIN_GAP_MS;
+export function setMinGapForTests(ms: number): void {
+  minGapMs = ms;
+}
 
 export const TTL = {
   search: 30 * 60 * 1000,
@@ -43,11 +48,14 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 
 export class OpenLibraryError extends Error {}
 
-/** Waits its turn in the queue, then fetches JSON. An aborted request gives up its turn. */
+/**
+ * Waits its turn in the queue, then fetches JSON. An aborted request gives up its turn.
+ * Pacing is per tab: every open Loft tab keeps its own queue.
+ */
 function pacedFetch(url: string, signal?: AbortSignal): Promise<unknown> {
   const run = async () => {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const wait = lastStart + MIN_GAP_MS - Date.now();
+    const wait = lastStart + minGapMs - Date.now();
     if (wait > 0) await sleep(wait, signal);
     lastStart = Date.now();
     const res = await fetch(url, { signal, credentials: 'omit', headers: { Accept: 'application/json' } });
@@ -59,27 +67,84 @@ function pacedFetch(url: string, signal?: AbortSignal): Promise<unknown> {
   return p;
 }
 
-const inflight = new Map<string, Promise<unknown>>();
+interface Shared {
+  promise: Promise<unknown>;
+  ctrl: AbortController;
+  /** Callers still waiting on this request. */
+  waiters: number;
+}
+
+const inflight = new Map<string, Shared>();
+
+const abortError = () => new DOMException('Aborted', 'AbortError');
 
 /**
  * Cached GET. `parse` turns the raw JSON into what is cached and returned, so the cache never holds
  * more than Loft uses.
+ *
+ * Callers asking for the same URL share one request. That request runs on its own AbortController and
+ * is aborted only when every caller waiting on it has aborted. A caller rejects with an AbortError only
+ * when its own signal aborts; the others still get the data.
  */
-export async function getJson<T>(url: string, ttlMs: number, parse: (json: unknown) => T, signal?: AbortSignal): Promise<T> {
+export function getJson<T>(url: string, ttlMs: number, parse: (json: unknown) => T, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) return Promise.reject(abortError());
   const hit = cacheGet<T>(store(), CACHE_KEY, url);
-  if (hit !== undefined) return hit;
-  let pending = inflight.get(url) as Promise<T> | undefined;
-  if (!pending) {
-    pending = pacedFetch(url, signal)
-      .then((json) => {
-        const value = parse(json);
-        cacheSet(store(), CACHE_KEY, url, value, ttlMs);
-        return value;
-      })
-      .finally(() => inflight.delete(url));
-    inflight.set(url, pending);
+  if (hit !== undefined) return Promise.resolve(hit);
+
+  let shared = inflight.get(url);
+  if (!shared) {
+    const ctrl = new AbortController();
+    const created: Shared = {
+      ctrl,
+      waiters: 0,
+      promise: pacedFetch(url, ctrl.signal)
+        .then((json) => {
+          const value = parse(json);
+          cacheSet(store(), CACHE_KEY, url, value, ttlMs);
+          return value;
+        })
+        .finally(() => {
+          if (inflight.get(url) === created) inflight.delete(url);
+        }),
+    };
+    created.promise.catch(() => undefined); // each caller handles its own result
+    inflight.set(url, created);
+    shared = created;
   }
-  return pending;
+  const request = shared;
+  request.waiters++;
+
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const finish = () => {
+      settled = true;
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      finish();
+      request.waiters--;
+      if (request.waiters === 0) {
+        // Nobody is waiting any more. Stop the request, and don't let a new caller join it.
+        if (inflight.get(url) === request) inflight.delete(url);
+        request.ctrl.abort();
+      }
+      reject(abortError());
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    request.promise.then(
+      (value) => {
+        if (settled) return;
+        finish();
+        resolve(value as T);
+      },
+      (error: unknown) => {
+        if (settled) return;
+        finish();
+        reject(error);
+      }
+    );
+  });
 }
 
 export function isAbort(e: unknown): boolean {

@@ -13,13 +13,13 @@ import {
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
-  writeStorage,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import {
+  CACHE_KEY,
   DATA_VERSION,
   FOLLOWS_KEY,
   LIBRARY_KEY,
@@ -38,6 +38,7 @@ import {
 } from './lib/books';
 import { TTL, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
+import { saveWithRetry } from './lib/save';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -110,21 +111,51 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const saveLibrary = useCallback((next: LibraryItem[]) => {
-    setLibrary(next);
-    if (!writeStorage(LIBRARY_KEY, next)) showToast('Couldn’t save on this device. Storage may be full or blocked.');
-  }, [showToast]);
-  const saveFollows = useCallback((next: FollowedAuthor[]) => {
-    setFollows(next);
-    writeStorage(FOLLOWS_KEY, next);
-  }, []);
-  const setView = useCallback(<K extends keyof LoftView>(key: K, value: LoftView[K]) => {
-    setViewState((prev) => {
-      const next = sanitizeView({ ...prev, [key]: value });
-      writeStorage(VIEW_KEY, next);
-      return next;
-    });
-  }, []);
+  /**
+   * Saves to localStorage. If that fails, the Open Library cache (which shares the quota) is cleared and
+   * the save is tried once more. On a final failure a toast says so.
+   */
+  const persist = useCallback(
+    (key: string, value: unknown) => {
+      let storage: Storage | undefined;
+      try {
+        storage = window.localStorage;
+      } catch {
+        storage = undefined;
+      }
+      const ok = saveWithRetry(storage, key, value, CACHE_KEY);
+      if (!ok) showToast('Couldn’t save on this device. Storage may be full or blocked.');
+      return ok;
+    },
+    [showToast]
+  );
+  const saveLibrary = useCallback(
+    (next: LibraryItem[]) => {
+      setLibrary(next);
+      persist(LIBRARY_KEY, next);
+    },
+    [persist]
+  );
+  const saveFollows = useCallback(
+    (next: FollowedAuthor[]) => {
+      setFollows(next);
+      persist(FOLLOWS_KEY, next);
+    },
+    [persist]
+  );
+  const viewRef = useRef(view);
+  const saveView = useCallback(
+    (next: LoftView) => {
+      viewRef.current = next;
+      setViewState(next);
+      persist(VIEW_KEY, next);
+    },
+    [persist]
+  );
+  const setView = useCallback(
+    <K extends keyof LoftView>(key: K, value: LoftView[K]) => saveView(sanitizeView({ ...viewRef.current, [key]: value })),
+    [saveView]
+  );
 
   const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
 
@@ -192,15 +223,13 @@ export default function App() {
             apply: () => {
               saveLibrary(next.library);
               saveFollows(next.follows);
-              const v = sanitizeView(next.view);
-              setViewState(v);
-              writeStorage(VIEW_KEY, v);
+              saveView(sanitizeView(next.view));
             },
           },
         };
       },
     }),
-    [library, follows, view, saveLibrary, saveFollows]
+    [library, follows, view, saveLibrary, saveFollows, saveView]
   );
 
   const detailSaved = detailKey ? byKey.get(detailKey) : undefined;

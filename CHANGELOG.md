@@ -15,6 +15,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   seconds and 150 per minute, with a short `429` when a limit is hit. Normal
   Couch use is under both. Needs a relay deploy: see
   `apps/couch-relay/README.md`.
+- Loft, a new book app (#19), built from the app template on `@hp/shared` 0.3.0:
+  see `apps/loft/CHANGELOG.md`. Not yet in the deploy workflow or the portal.
 - Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
 - Shed lets you edit a logged food (#84, #45): see `apps/shed/CHANGELOG.md`.
 

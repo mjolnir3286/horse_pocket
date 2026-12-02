@@ -44,6 +44,20 @@ search feeds, Deadline, Variety, and TVLine) and public TVmaze data, then
 publishes a static Upcoming file with the site. That job does not use visitor
 data. Feed text and headlines belong to their publishers.
 
+### Open Library — Loft
+
+Loft uses Open Library's public JSON APIs (search, trending, author search,
+and works) and its Covers API, called directly from the browser with no key or
+account. Open Library is a project of the Internet Archive; its catalog is
+volunteer-edited. Loft's About credits Open Library and the Internet Archive
+with a link. Covers are requested by cover id, as the Covers API asks, and
+requests are paced and cached. Most covers redirect to archive.org and
+*.us.archive.org; Loft's CSP allows those hosts in img-src only.
+
+- Open Library: https://openlibrary.org
+- API docs: https://openlibrary.org/developers/api
+- Covers API: https://openlibrary.org/dev/docs/api/covers
+
 ### Tesseract.js — Shed
 
 Shed reads nutrition labels on the device with Tesseract.js (Apache License

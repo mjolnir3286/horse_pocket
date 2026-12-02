@@ -1,0 +1,41 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { helpMd, securityMeta } from '@hp/shared/vite';
+
+/**
+ * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
+ * approval first. Loft calls Open Library's public JSON APIs directly (no relay, no key) and shows
+ * covers from its Covers API. Most covers redirect to the Internet Archive, so img-src also
+ * allows archive.org and *.us.archive.org (approved in #19). connect-src stays openlibrary.org only.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.us.archive.org",
+  "connect-src 'self' https://openlibrary.org",
+  "font-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+];
+
+const appRoot = fileURLToPath(new URL('.', import.meta.url));
+const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
+
+// HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
+const HELP_ICON_NAMES = ['BookMarked', 'CalendarClock', 'Compass', 'Copy', 'Info', 'Lightbulb', 'Plus', 'Search', 'SlidersHorizontal', 'Star', 'UserRound'];
+
+export default defineConfig({
+  // Must match BASE_PATH in src/config/site.ts.
+  base: '/horse_pocket/loft/',
+  // The shared snapshot is a symlink with no node_modules of its own.
+  resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
+  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: HELP_ICON_NAMES })],
+  build: { outDir: 'dist' },
+  server: { host: '0.0.0.0', port: 4181, fs: { allow: [appRoot, sharedRoot] } },
+  preview: { host: '0.0.0.0', port: 4181 },
+});

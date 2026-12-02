@@ -1,0 +1,28 @@
+{
+ "numFound": 101,
+ "start": 0,
+ "numFoundExact": true,
+ "docs": [
+  {
+   "birth_date": "1872",
+   "key": "OL1758387A",
+   "name": "Frank Herbert Hayward",
+   "top_work": "The lesson in appreciation: An Essay On The Pedagogics Of Beauty",
+   "work_count": 21
+  },
+  {
+   "birth_date": "1878",
+   "key": "OL1861350A",
+   "name": "Simonds, Frank Herbert",
+   "top_work": "History of the World War",
+   "work_count": 19
+  },
+  {
+   "birth_date": "8 October 1920",
+   "key": "OL79034A",
+   "name": "Frank Herbert",
+   "top_work": "Dune",
+   "work_count": 141
+  }
+ ]
+}

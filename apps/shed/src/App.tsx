@@ -22,6 +22,7 @@ import {
   loadLog,
   loadPlan,
   loadProfile,
+  loadWater,
   logEntryFromPlan,
   MEALS,
   mealForNow,
@@ -30,11 +31,13 @@ import {
   saveLog,
   savePlan,
   saveProfile,
+  saveWater,
   type FoodItem,
   type LogEntry,
   type Meal,
   type PlanEntry,
 } from './lib/storage';
+import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay } from './lib/dates';
@@ -90,6 +93,7 @@ export default function App() {
   const [foods, setFoods] = useState<FoodItem[]>(loadFoods);
   const [log, setLog] = useState<LogEntry[]>(loadLog);
   const [plan, setPlan] = useState<PlanEntry[]>(loadPlan);
+  const [water, setWater] = useState<WaterData>(loadWater);
   const [today, setToday] = useState<string>(() => dayKey());
   const [date, setDate] = useState<string>(() => dayKey());
   const [meal, setMeal] = useState<Meal>(mealForNow());
@@ -112,6 +116,7 @@ export default function App() {
   useEffect(() => saveFoods(foods), [foods]);
   useEffect(() => saveLog(log), [log]);
   useEffect(() => savePlan(plan), [plan]);
+  useEffect(() => saveWater(water), [water]);
   useEffect(() => {
     try {
       sessionStorage.setItem(TAB_STORAGE, tab);
@@ -244,9 +249,15 @@ export default function App() {
     }
   };
 
+  const handleWaterAdjust = (deltaFlOz: number) => {
+    setWater((w) => ({ ...w, days: adjustWater(w.days, date, deltaFlOz) }));
+  };
+
+  const handleWaterSettings = (settings: WaterSettings) => setWater((w) => ({ ...w, settings }));
+
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan } }),
+      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan, water } }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -263,13 +274,14 @@ export default function App() {
               setFoods(next.foods);
               setLog(next.log);
               setPlan(next.plan);
+              setWater(next.water);
               setDataVersion((v) => v + 1);
             },
           },
         };
       },
     }),
-    [profile, foods, log, plan]
+    [profile, foods, log, plan, water]
   );
 
   const handleInstall = async () => {
@@ -328,6 +340,9 @@ export default function App() {
             onDateChange={setDate}
             entries={dayEntries}
             energy={energy}
+            water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
+            onWaterAdjust={handleWaterAdjust}
+            onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
             onAddToMeal={(m) => {
               setMeal(m);
               goTab('add');
@@ -357,7 +372,15 @@ export default function App() {
             onEatPlanItems={handleEatPlanItems}
           />
         )}
-        {tab === 'profile' && <ProfileView key={dataVersion} profile={profile} onChange={setProfile} />}
+        {tab === 'profile' && (
+          <ProfileView
+            key={dataVersion}
+            profile={profile}
+            onChange={setProfile}
+            waterSettings={water.settings}
+            onWaterSettingsChange={handleWaterSettings}
+          />
+        )}
       </main>
 
       <SideMenu
@@ -378,8 +401,8 @@ export default function App() {
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your profile, saved foods, meal plans, and log are saved on this device only. Clearing browser data erases them, so export a backup now and then."
-        resetDescription={`This erases your profile, saved foods, meal plans, and log in ${SITE.name} on this device, then reloads.`}
+        dataNote="Your profile, saved foods, meal plans, log, and water are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        resetDescription={`This erases your profile, saved foods, meal plans, log, and water in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
       />

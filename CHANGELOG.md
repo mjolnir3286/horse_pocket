@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
+
 ### Changed
 
 - Shed is moved onto `@hp/shared` 0.3.0 and the app template (#84, #75): see

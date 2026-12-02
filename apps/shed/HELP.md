@@ -2,10 +2,17 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Tabs
 
-- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target and a protein, carbs, and fat summary. Use the arrows to look at other days.
+- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Use the arrows to look at other days.
 - [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
 - [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in Today.
-- [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target.
+- [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
+
+## Water
+
+- [Droplets] **Water counter**: A small card on Today counts the water you drink that day. Use the arrows to count for another day.
+- [Plus] **Add and remove**: Tap plus to add 1 cup (or 4 fl oz if you chose fl oz). Tap minus to take one away. A cup is 8 fl oz.
+- [Target] **Daily goal**: Set an optional goal in Profile. With a goal, the card shows your progress and can be collapsed to one row.
+- [Info] **Settings**: Profile lets you choose cups or fl oz, set the goal, or hide the counter. Water never changes your calorie numbers.
 
 ## Plan & history
 
@@ -36,7 +43,8 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Symbols and terms
 
-- [Plus] **Plus button**: On Today it adds food to that meal. On Plan it adds a planned food to that meal.
+- [Plus] **Plus button**: On Today it adds food to that meal, or one cup of water on the water card. On Plan it adds a planned food to that meal.
+- [Minus] **Minus button**: On the water card, takes one cup (or 4 fl oz) away.
 - [CopyPlus] **Add to today**: On a logged entry, copies it into today's log under the meal that fits the time of day.
 - [Trash2] **Trash can**: Removes that entry, planned item, or saved food. Removing a saved food does not change your log or plans.
 - [Check] **Check mark**: Marks a planned item as eaten. It copies the item into your log and leaves the plan as it was.
@@ -54,4 +62,4 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 - [Download] **Install**: Use Install in the menu or your browser’s “Add to Home Screen” option to open Shed like an app.
 - [FileDown] **Backups**: Everything is saved on this device only. Use Export in the menu to keep a backup, and Import to restore it here or on another device.
-- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, and log on this device and starts fresh. Export first to keep a copy.
+- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, and water on this device and starts fresh. Export first to keep a copy.

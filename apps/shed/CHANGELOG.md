@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Changed
+
+- The Today tab is now History (#46). It opens on today, and you can go back
+  to your first logged day: step week by week, tap a day in the week strip, or
+  use the calendar button to jump to any day. Only the week and day you are
+  looking at are worked out, so a long log stays quick. The strip replaces the
+  previous and next day arrows, and adds about 110px of height on phones.
+  Old `#today` and `#history` links open the History tab.
+- Plan's "Open in Today" is now "Open in History". The Plan tab itself is
+  unchanged for now.
 ## [0.5.0] - 2026-12-02
 
 ### Added

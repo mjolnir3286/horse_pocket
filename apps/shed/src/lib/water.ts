@@ -10,7 +10,7 @@ export interface WaterSettings {
   unit: WaterUnit;
   /** Daily goal in fl oz, or null for none. */
   goalFlOz: number | null;
-  /** Show the counter on Today. */
+  /** Show the counter on History. */
   show: boolean;
   /** Collapsed to one row. */
   collapsed: boolean;

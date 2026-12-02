@@ -1,15 +1,23 @@
 import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, CopyPlus, Plus, Target, Trash2 } from 'lucide-react';
+import { CopyPlus, Plus, Target, Trash2 } from 'lucide-react';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients, type Nutrients } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
-import { dayKey, formatDay, shiftDay } from '../lib/dates';
+import { formatDay, formatLongDay } from '../lib/dates';
+import type { HistoryBounds } from '../lib/history';
+import type { DaySummary } from '../lib/plan';
 import type { WaterSettings } from '../lib/water';
+import { HistoryStrip } from './HistoryStrip';
 import { WaterCard } from './WaterCard';
 
-interface TodayViewProps {
+interface HistoryViewProps {
+  today: string;
   date: string;
   onDateChange: (date: string) => void;
+  onStepWeek: (deltaWeeks: number) => void;
+  bounds: HistoryBounds;
+  /** Totals for the days of the shown week only. */
+  weekSummaries: Map<string, DaySummary>;
   entries: LogEntry[];
   energy: EnergyResult | null;
   water: { settings: WaterSettings; flOz: number };
@@ -51,9 +59,13 @@ export function MacroSummary({ totals }: { totals: Nutrients }) {
   );
 }
 
-export const TodayView: React.FC<TodayViewProps> = ({
+export const HistoryView: React.FC<HistoryViewProps> = ({
+  today,
   date,
   onDateChange,
+  onStepWeek,
+  bounds,
+  weekSummaries,
   entries,
   energy,
   water,
@@ -65,7 +77,6 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onCopyToToday,
   onOpenProfile,
 }) => {
-  const today = dayKey();
   const isToday = date === today;
   const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
   const eaten = totals.calories ?? 0;
@@ -76,27 +87,21 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   return (
     <div className="view">
-      <div className="day-nav">
-        <button type="button" className="secondary-btn icon-btn" aria-label="Previous day" onClick={() => onDateChange(shiftDay(date, -1))}>
-          <ChevronLeft size={18} aria-hidden="true" />
-        </button>
+      <HistoryStrip
+        today={today}
+        date={date}
+        bounds={bounds}
+        summaries={weekSummaries}
+        target={target}
+        onSelect={onDateChange}
+        onStepWeek={onStepWeek}
+      />
+
+      <div className="history-day-head">
         <h2 className="day-title" aria-live="polite">
           {formatDay(date, today)}
         </h2>
-        <button
-          type="button"
-          className="secondary-btn icon-btn"
-          aria-label="Next day"
-          disabled={isToday}
-          onClick={() => onDateChange(shiftDay(date, 1))}
-        >
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-        {!isToday && (
-          <button type="button" className="secondary-btn day-today-btn" onClick={() => onDateChange(today)}>
-            Today
-          </button>
-        )}
+        {formatDay(date, today) !== formatLongDay(date, today) && <span className="muted small">{formatLongDay(date, today)}</span>}
       </div>
 
       <section className="card summary-card" aria-label="Calories">

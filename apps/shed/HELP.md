@@ -2,14 +2,14 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Tabs
 
-- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Use the arrows to look at other days. Tap a logged food to edit it.
+- [History] **History**: Your log for any day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Step week by week, tap a day, or use the calendar button to jump to any day back to your first entry. Tap a logged food to edit it.
 - [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
-- [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in Today.
+- [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in History.
 - [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
 
 ## Water
 
-- [Droplets] **Water counter**: A small card on Today counts the water you drink that day. Use the arrows to count for another day.
+- [Droplets] **Water counter**: A small card on History counts the water you drink that day. Use the History week strip to count for another day.
 - [Plus] **Add and remove**: Tap plus to add 1 cup (or 4 fl oz if you chose fl oz). Tap minus to take one away. A cup is 8 fl oz.
 - [Target] **Daily goal**: Set an optional goal in Profile. With a goal, the card shows your progress and can be collapsed to one row.
 - [Info] **Settings**: Profile lets you choose cups or fl oz, set the goal, or hide the counter. Water never changes your calorie numbers.
@@ -43,10 +43,10 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Symbols and terms
 
-- [Plus] **Plus button**: On Today it adds food to that meal, or one cup of water on the water card. On Plan it adds a planned food to that meal.
+- [Plus] **Plus button**: On History it adds food to that meal, or one cup of water on the water card. On Plan it adds a planned food to that meal.
 - [Minus] **Minus button**: On the water card, takes one cup (or 4 fl oz) away.
 - [CopyPlus] **Add to today**: On a logged entry, copies it into today's log under the meal that fits the time of day.
-- **Edit a logged food**: Tap its name on Today. You can change the name, amount, nutrient totals, meal, and day. The numbers are totals for what you ate, and saved foods are not changed.
+- **Edit a logged food**: Tap its name on History. You can change the name, amount, nutrient totals, meal, and day. The numbers are totals for what you ate, and saved foods are not changed.
 - [Trash2] **Trash can**: Removes that entry, planned item, or saved food. Removing a saved food does not change your log or plans.
 - [Check] **Check mark**: Marks a planned item as eaten. It copies the item into your log and leaves the plan as it was.
 - [TriangleAlert] **Warning triangle**: Something may affect a scan, such as a dark or blurry picture. The numbers can still be edited.
@@ -56,7 +56,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - **kcal**: Kilocalories, the "Calories" on a food label.
 - **Serving**: One serving as the label defines it. Nutrient numbers on a label are per serving.
 - **BMR and TDEE**: BMR is calories your body burns at rest. TDEE is BMR scaled for how active you are, which is your maintenance level.
-- **Protein, carbs, fat**: The three macros. The share bar on Today shows what percent of calories came from each.
+- **Protein, carbs, fat**: The three macros. The share bar on History shows what percent of calories came from each.
 - **Planned and eaten**: Planned items are meals you set ahead of time. Eaten items are the ones in your log, and only those count toward your day.
 
 ## Install and your data

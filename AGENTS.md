@@ -129,6 +129,8 @@ branches from an earlier session.
 3. Look at what changed since you last looked: merged PRs, new or edited
    issues, and new comments on the issue and PRs you work on. Read the
    current issue body and docs before you build from memory.
+4. Read [docs/principles.md](docs/principles.md), so open choices follow how
+   Kale decides.
 
 ## Workflow
 

@@ -37,7 +37,7 @@ them (#109). Shed is the first app on it. Nothing in 0.3.0 or 0.4.0 changed.
   Helpers: `ocrCachePath`, `ocrAssetPaths`, `ocrStatusText`, `fitWithin`, `stretchRange`.
 - `@hp/shared/ocr-assets`: `copyOcrAssets({ appRoot })` copies the Tesseract worker, WebAssembly cores, and
   the language model into the app's `public/ocr/`, so they are served from the app and never from a CDN.
-  The app's CSP needs `worker-src 'self'` and `'wasm-unsafe-eval'`, and no new host.
+  The app's CSP needs `'wasm-unsafe-eval'` and a `worker-src` that allows the app itself, and no new host. Shed uses `worker-src 'self' blob:`. The reader loads the worker from the app (`workerBlobURL: false`), so `'self'` is what it needs. Shed keeps `blob:` because it has not been checked in a browser whether it can go.
 
 ### Not included
 

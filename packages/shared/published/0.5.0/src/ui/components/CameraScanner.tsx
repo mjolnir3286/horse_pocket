@@ -57,15 +57,21 @@ export const DEFAULT_CAMERA_TEXT: CameraText = {
 
 export interface CameraScannerProps {
   onClose: () => void;
-  /** Called with the photo cropped to the frame plus a margin, and the open issue if the checks hadn't passed. */
+  /**
+   * Called with the photo cropped to the frame plus a margin, and the open issue if the checks hadn't passed.
+   * Close or unmount the camera here: `capturing` stays true afterward, so the shutter stays disabled.
+   */
   onCapture: (photo: Blob, issue: ScanIssue | null) => void;
-  /** Camera couldn't start. The dialog stays open with fallback buttons. */
+  /**
+   * Camera couldn't start. The dialog stays open with fallback buttons.
+   * Read once, when the camera starts (the start effect runs once per mount).
+   */
   onUnavailable: (problem: CameraProblem) => void;
   /** Fallback buttons: these must run inside the click so the file picker is allowed to open. */
   onUseCameraApp: () => void;
   onChoosePhoto: () => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
-  /** Limits for the light, glare, movement, and focus checks. */
+  /** Limits for the light, glare, movement, and focus checks. Read once when the camera starts; later changes are ignored until it reopens. */
   thresholds: ScanThresholds;
   /** Plain-language hint for each issue, plus `starting`. */
   hints: ScanHints;

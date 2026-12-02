@@ -6,8 +6,8 @@
  * chunk and resolves it from the app's `node_modules`. The worker, the
  * WebAssembly core, and the language model are copied into the app's
  * `public/ocr/` by `copyOcrAssets` (`@hp/shared/ocr-assets`) and served from
- * the app itself, never from a CDN. The app's CSP needs `worker-src 'self'`
- * and `'wasm-unsafe-eval'`, and no extra host.
+ * the app itself, never from a CDN. The app's CSP needs `'wasm-unsafe-eval'`
+ * and a `worker-src` that allows `'self'` (the worker is loaded from the app, `workerBlobURL: false`), and no extra host.
  *
  * Browser only (canvas, `createImageBitmap`). Pure helpers are exported for tests.
  */

@@ -230,6 +230,10 @@ Shared has no limits or hint wording of its own. The app passes them in.
 />
 ```
 
+Close or unmount `CameraScanner` in `onCapture`. After a capture its `capturing` state stays true (the shutter stays disabled),
+so leaving it open leaves a dead camera. `thresholds` and `onUnavailable` are read once, when the camera starts; changing them
+later has no effect until the camera is reopened.
+
 `checkScanConfig({ thresholds, frameAspect, capturePad })` returns a list of problems (empty is fine); use it in
 a test. `@hp/shared/frame-analysis` exports the pure checks for tests run with `node --test`.
 
@@ -253,5 +257,7 @@ copyOcrAssets({ appRoot: new URL('..', import.meta.url).pathname });
 ```
 
 The app needs `tesseract.js` and `@tesseract.js-data/eng` as dependencies, and its CSP needs
-`worker-src 'self'` and `'wasm-unsafe-eval'`. Assets come from the app itself, never a CDN. The app's Reset app data
+`'wasm-unsafe-eval'` and a `worker-src` that allows the app (`'self'`). Shed uses `worker-src 'self' blob:`. The reader
+loads the worker from the app (`workerBlobURL: false`), so `'self'` is what it needs; Shed keeps `blob:` because nobody has checked in a
+browser that it can go. Assets come from the app itself, never a CDN. The app's Reset app data
 must delete the reader's IndexedDB model entry (`reader.cachePath`, see Shed's `src/lib/reset.ts`).

@@ -29,7 +29,7 @@ const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
 
 // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
-const HELP_ICON_NAMES = ['BookMarked', 'CalendarClock', 'Compass', 'Copy', 'Info', 'Lightbulb', 'Plus', 'Search', 'SlidersHorizontal', 'Star', 'UserRound'];
+const HELP_ICON_NAMES = ['BookMarked', 'Bookmark', 'CalendarClock', 'Check', 'Compass', 'Copy', 'EyeOff', 'Info', 'Lightbulb', 'Plus', 'Search', 'SlidersHorizontal', 'Star', 'UserPlus', 'UserRound'];
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.

@@ -1,38 +1,32 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import type { Book, LibraryItem } from '../lib/books';
+import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } from '@hp/shared';
+import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorsWorksUrl, parseSearchResponse, subjectSearchUrl } from '../lib/openLibrary';
 import { planReadNext, rankReadNext, type Suggestion } from '../lib/readNext';
-import {
-  DEFAULT_VIEW,
-  FORMAT_FILTERS,
-  RATING_FILTERS,
-  READLIST_SORTS,
-  SHELF_FILTERS,
-  applyReadlistView,
-  parseSort,
-  readlistAuthors,
-  type LoftView,
-} from '../lib/views';
+import { READLIST_FILTERS, READLIST_SORTS, readlistQuery, type LoftView } from '../lib/views';
 import { BookCard, BookRow } from './BookItems';
-import { ChipGroup, SortSelect, Toggle, ViewControls } from './ViewControls';
+import { HideFinishedToggle, type MarkerProps } from './Markers';
 
-interface Props {
+interface Props extends MarkerProps {
   view: LoftView['readlist'];
   setView: (v: LoftView['readlist']) => void;
+  hideFinished: boolean;
+  onHideFinishedChange: (hide: boolean) => void;
+  /** Header search text. Filters this list on the device as you type. */
+  query: string;
   library: readonly LibraryItem[];
+  follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
-  onQuickAdd: (b: Book) => void;
-  onManualAdd: () => void;
+  onAdd: () => void;
 }
 
 /** Read Next: collapsed until tapped, then loads a few paced, cached searches. */
-function ReadNext({ library, onOpen, onQuickAdd }: Pick<Props, 'library' | 'onOpen' | 'onQuickAdd'>) {
+function ReadNext({ library, onOpen, ...markers }: Pick<Props, 'library' | 'onOpen' | 'byKey' | 'onToggleReadlist' | 'onToggleFinished'>) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'done' | 'error'; items: Suggestion[]; error?: string }>({ status: 'idle', items: [] });
-  const readCount = library.filter((b) => b.shelf === 'read').length;
-  const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
+  const readCount = library.filter((b) => b.finished).length;
 
   const load = async () => {
     const plan = planReadNext(library);
@@ -71,11 +65,11 @@ function ReadNext({ library, onOpen, onQuickAdd }: Pick<Props, 'library' | 'onOp
       >
         {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
         <span className="panel-title">Read Next</span>
-        <span className="section-meta">From your Read books</span>
+        <span className="section-meta">From your finished books</span>
       </button>
       {open &&
         (readCount === 0 ? (
-          <p className="muted small">Mark a few books as Read to get ideas here.</p>
+          <p className="muted small">Mark a few books Finished to get ideas here.</p>
         ) : state.status === 'loading' ? (
           <p className="muted small">Finding ideas…</p>
         ) : state.status === 'error' ? (
@@ -85,7 +79,7 @@ function ReadNext({ library, onOpen, onQuickAdd }: Pick<Props, 'library' | 'onOp
         ) : (
           <div className="book-row-scroll" role="list" aria-label="Read Next ideas">
             {state.items.map((s) => (
-              <BookCard key={s.book.key} book={s.book} saved={byKey.get(s.book.key)} note={s.because} onOpen={onOpen} onQuickAdd={onQuickAdd} />
+              <BookCard key={s.book.key} book={s.book} note={s.because} onOpen={onOpen} {...markers} />
             ))}
           </div>
         ))}
@@ -93,67 +87,59 @@ function ReadNext({ library, onOpen, onQuickAdd }: Pick<Props, 'library' | 'onOp
   );
 }
 
-export function ReadlistView({ view, setView, library, onOpen, onQuickAdd, onManualAdd }: Props) {
-  const visible = applyReadlistView(library, view);
-  const authors = useMemo(() => readlistAuthors(library), [library]);
-  const counts = { toRead: library.filter((b) => b.shelf === 'toRead').length, read: library.filter((b) => b.shelf === 'read').length };
-  const activeFilters = (view.minRating ? 1 : 0) + (view.author ? 1 : 0) + (view.format !== 'any' ? 1 : 0) + (view.hideRead ? 1 : 0);
+export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onAdd, ...markers }: Props) {
+  const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
+  const visible = useMemo(() => applyListQuery(library, readlistQuery(view, hideFinished, followed, query)), [library, view, hideFinished, followed, query]);
+  const finishedCount = library.filter((b) => b.finished).length;
+  // What the chips alone would show, to tell "all finished" apart from "no matches".
+  const chipCount = useMemo(() => applyListQuery(library, readlistQuery(view, false, followed, '')).length, [library, view, followed]);
 
   return (
     <section className="view" aria-labelledby="readlist-title">
-      <ReadNext library={library} onOpen={onOpen} onQuickAdd={onQuickAdd} />
-      <div className="section-heading">
-        <h2 id="readlist-title">Your Readlist</h2>
-        <span className="section-meta">
-          {counts.toRead} to read • {counts.read} read
-        </span>
+      <ReadNext library={library} onOpen={onOpen} {...markers} />
+      <div className="section-heading readlist-heading">
+        <div className="readlist-heading-text">
+          <h2 id="readlist-title">Your Readlist</h2>
+          <span className="section-meta">
+            {library.length} {library.length === 1 ? 'book' : 'books'} • {finishedCount} finished
+          </span>
+        </div>
+        <button type="button" className="secondary-btn icon-btn" aria-label="Add a book" title="Add a book" onClick={onAdd}>
+          <Plus size={16} aria-hidden="true" />
+        </button>
       </div>
       {library.length > 0 && (
-        <ViewControls
-          leading={<ChipGroup label="Shelf" options={SHELF_FILTERS} value={view.shelf} onChange={(shelf) => setView({ ...view, shelf })} />}
-          sort={<SortSelect options={READLIST_SORTS} value={view.sort} onChange={(raw) => setView({ ...view, sort: parseSort(READLIST_SORTS, raw, DEFAULT_VIEW.readlist.sort) })} />}
-          activeCount={activeFilters}
-          filters={
-            <>
-              <Toggle label="Hide read" checked={view.hideRead} onChange={(hideRead) => setView({ ...view, hideRead })} />
-              <ChipGroup label="Rating" options={RATING_FILTERS} value={view.minRating} onChange={(minRating) => setView({ ...view, minRating })} />
-              <ChipGroup label="Format" options={FORMAT_FILTERS} value={view.format} onChange={(format) => setView({ ...view, format })} />
-              {authors.length > 0 && (
-                <label className="author-filter">
-                  <span className="section-meta">Author</span>
-                  <select className="sort-select" value={authors.includes(view.author) ? view.author : ''} onChange={(e) => setView({ ...view, author: e.target.value })}>
-                    <option value="">All authors</option>
-                    {authors.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </>
-          }
+        <ListControls
+          filters={<FilterChips label="Filter Readlist" options={READLIST_FILTERS} value={view.filter} onChange={(filter) => setView({ ...view, filter })} />}
+          sort={<SortSelect options={READLIST_SORTS} value={view.sort} onChange={(sort) => setView({ ...view, sort })} />}
+          extra={<HideFinishedToggle hidden={hideFinished} onChange={onHideFinishedChange} />}
         />
       )}
       {library.length === 0 ? (
-        <div className="panel empty-panel">Nothing here yet. Find a book in Discover and add it to To Read or Read.</div>
-      ) : visible.length === 0 ? (
+        <div className="panel empty-panel">Nothing here yet. Find a book in Discover, or tap + to add one.</div>
+      ) : visible.length > 0 ? (
+        <div className="book-list" role="list" aria-label="Readlist">
+          {visible.map((b) => (
+            <BookRow key={b.key} book={b} onOpen={onOpen} {...markers} />
+          ))}
+        </div>
+      ) : query.trim() ? (
+        <EmptyMatches listName="Readlist" />
+      ) : chipCount === 0 ? (
         <div className="panel empty-panel">
-          No books match.
-          <button type="button" className="text-btn" onClick={() => setView({ ...DEFAULT_VIEW.readlist, sort: view.sort })}>
-            Clear filters
+          {view.filter === 'followed' ? 'No books by authors you follow.' : 'No rated books yet.'}
+          <button type="button" className="text-btn" onClick={() => setView({ ...view, filter: 'all' })}>
+            Show all
           </button>
         </div>
       ) : (
-        <div className="book-list" role="list" aria-label="Readlist">
-          {visible.map((b) => (
-            <BookRow key={b.key} book={b} saved={b} onOpen={onOpen} />
-          ))}
+        <div className="panel empty-panel">
+          Everything here is finished.
+          <button type="button" className="text-btn" onClick={() => onHideFinishedChange(false)}>
+            Show finished
+          </button>
         </div>
       )}
-      <button type="button" className="text-btn manual-link" onClick={onManualAdd}>
-        <Plus size={14} aria-hidden="true" /> Add a book yourself
-      </button>
     </section>
   );
 }

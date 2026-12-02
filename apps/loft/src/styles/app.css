@@ -24,34 +24,10 @@
 .section-meta { font-size: 0.76rem; color: var(--text-muted); }
 .detail-section-label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin: 14px 0 6px; }
 
-/* Search */
-.search-row { display: flex; gap: 8px; margin-top: 4px; }
-.search-box { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
-.search-icon { position: absolute; left: 14px; color: var(--text-soft); pointer-events: none; }
-.search-input {
-  width: 100%; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong);
-  border-radius: var(--radius); padding: 12px 38px 12px 42px; font-size: 0.95rem; outline: none;
-}
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-.search-clear {
-  position: absolute; right: 8px; background: transparent; border: none; color: var(--text-muted);
-  cursor: pointer; padding: 6px; display: grid; place-items: center;
-}
-
-/* Chips, sort, filters */
-.chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
-.chip-scroll::-webkit-scrollbar { display: none; }
-.filter-chip {
-  flex-shrink: 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--bg-elevated); color: var(--text-muted); font-size: 0.78rem; font-weight: 500; cursor: pointer;
-}
-.filter-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+/* Filter row: shared ListControls, FilterChips, and SortSelect (@hp/shared 0.4.0), plus Loft's toggles */
 .filter-chip:focus-visible,
-.sort-select:focus-visible,
 .control-btn:focus-visible,
-.round-btn:focus-visible,
-.seg-btn:focus-visible,
+.marker-btn:focus-visible,
 .star-btn:focus-visible,
 .text-btn:focus-visible,
 .book-row-main:focus-visible,
@@ -61,32 +37,36 @@
 .copy-icon-btn:focus-visible {
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
 }
-.view-controls { display: flex; flex-direction: column; gap: 8px; }
-.view-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.view-controls-left { min-width: 0; flex: 1 1 auto; }
-.view-controls-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.sort-control { display: inline-flex; align-items: center; gap: 8px; }
-.sort-select {
-  appearance: none; height: 34px; background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong);
-  border-radius: 8px; padding: 0 28px 0 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
-  max-width: 100%;
-}
+.hp-list-controls { margin: 0; }
 .control-btn {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box; padding: 0 11px; border-radius: var(--radius-sm);
   border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); font-size: 0.8rem; font-weight: 600; cursor: pointer;
 }
-.control-btn.active { border-color: var(--accent); color: var(--text); }
-.filter-panel {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card);
+.control-btn:hover { background: var(--subtle-fill); }
+.control-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+/* Like Couch: on narrow screens the eye and bookmark toggles show only their icons. */
+@media (max-width: 520px) {
+  .hp-list-controls .control-btn-label, .discover-controls .control-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .hp-list-controls .control-btn, .discover-controls .control-btn { width: 34px; padding: 0; justify-content: center; gap: 0; }
 }
-.filter-panel .chip-scroll { max-width: 100%; }
-.author-filter { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
-@media (max-width: 519px) {
-  .sort-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.discover-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.discover-controls .hp-chip-scroll { flex: 1 1 auto; }
+.results-heading { align-items: center; }
+.results-heading-right { display: inline-flex; align-items: center; gap: 8px; }
+.row-heading { display: inline-flex; align-items: center; gap: 6px; }
+.discover-hint { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+.fineprint.center { text-align: center; }
+
+/* Readlist and Finished markers (like Couch's bookmark and Watched check). 36px to see, 44px to tap. */
+.card-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.marker-btn {
+  position: relative; flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--bg-elevated); color: var(--text-muted); display: grid; place-items: center; cursor: pointer; padding: 0;
 }
+.marker-btn::before { content: ''; position: absolute; inset: -4px; }
+.readlist-btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-bright); }
+.finished-btn.is-on { background: var(--success-soft, var(--accent-soft)); border-color: var(--success); color: var(--success); }
+.finished-tag { font-weight: 650; color: var(--success); }
 
 /* Covers */
 .cover {
@@ -108,11 +88,14 @@
 .book-card-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .book-card-title { font-size: 0.82rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .round-btn {
-  flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border-strong);
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--border-strong);
   background: var(--bg-elevated); color: var(--text-muted); display: grid; place-items: center; cursor: pointer;
 }
-.round-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-bright); }
-.book-card-add { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.round-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.book-card-markers { position: absolute; top: 4px; right: 4px; gap: 4px; }
+.book-card-markers .marker-btn { width: 32px; height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.book-card-markers .marker-btn::before { inset: -6px; }
+.book-card.is-finished .book-card-cover { opacity: 0.72; }
 
 /* List rows (search results, Readlist, Authors) */
 .book-list { display: flex; flex-direction: column; gap: 8px; }
@@ -128,10 +111,8 @@
 .thumb { width: 40px; height: 58px; border-radius: 6px; flex-shrink: 0; font-size: 0.66rem; }
 .book-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .book-row-title { font-weight: 650; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.book-row.is-read .thumb { opacity: 0.75; }
+.book-row.is-finished .thumb { opacity: 0.72; }
 .tag-line { display: flex; gap: 6px; align-items: center; }
-.shelf-tag { font-weight: 650; color: var(--text-muted); }
-.shelf-tag.read { color: var(--success); }
 .new-badge {
   display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 700;
   background: var(--accent); color: var(--accent-on); vertical-align: 2px;
@@ -144,7 +125,10 @@
   color: var(--text-muted); font-size: 0.78rem; cursor: pointer; padding: 4px 6px;
 }
 .text-btn:hover { color: var(--text); }
-.manual-link { align-self: flex-start; }
+
+/* Readlist heading with Shed's Plus button */
+.readlist-heading { align-items: center; }
+.readlist-heading-text { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
 
 /* Authors found in search */
 .author-hits { display: flex; flex-direction: column; gap: 8px; }
@@ -152,7 +136,6 @@
 .author-hit-text { display: flex; flex-direction: column; min-width: 0; }
 .follow-btn { display: inline-flex; align-items: center; gap: 6px; }
 .follow-btn.on { border-color: var(--accent); }
-.author-follow-list { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Read Next */
 .read-next-toggle {
@@ -172,8 +155,11 @@
   background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .copy-icon-btn:hover { color: var(--text); background: var(--subtle-fill); }
-.detail-author-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.detail-author-line .muted { min-width: 0; flex: 1; }
+/* The follow and copy icons sit right after the name; the name does not stretch. */
+.detail-author-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0; min-width: 0; }
+.detail-author { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.detail-author .muted { min-width: 0; overflow-wrap: anywhere; }
+.follow-icon-btn.is-on { color: var(--accent-bright); }
 .detail-head { display: flex; gap: 14px; align-items: flex-start; }
 .detail-cover { width: 84px; height: 126px; border-radius: var(--radius-sm); border: 1px solid var(--border); flex-shrink: 0; }
 .detail-facts { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -190,13 +176,11 @@
 .detail-description .detail-overview { margin-top: 2px; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .detail-actions button { display: inline-flex; align-items: center; gap: 6px; }
-.segmented { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.seg-btn {
-  padding: 8px 16px; background: var(--bg-elevated); color: var(--text-muted); border: none; border-right: 1px solid var(--border);
-  font-size: 0.84rem; font-weight: 600; cursor: pointer;
-}
-.seg-btn:last-child { border-right: none; }
-.seg-btn.active { background: var(--accent-soft); color: var(--text); }
+.readlist-action.is-on { background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
+.finished-action.is-on { border-color: var(--success); color: var(--success); }
+.confirm-panel { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+.confirm-panel p { margin: 0; }
+.confirm-panel .detail-actions { margin-top: 10px; }
 .rating-row { display: flex; align-items: center; gap: 2px; }
 .star-btn {
   width: 36px; height: 36px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--border-strong);
@@ -210,12 +194,19 @@
 .field { min-height: 88px; resize: vertical; }
 .field:focus, .text-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
-/* Manual add */
+/* Add a Book by Title or ISBN# */
 .manual-form { display: flex; flex-direction: column; gap: 6px; }
 .manual-form label { font-size: 0.78rem; font-weight: 650; color: var(--text-muted); margin-top: 6px; }
-.manual-form .segmented { align-self: flex-start; margin-top: 10px; }
-.manual-form .primary-btn { margin-top: 12px; align-self: flex-start; }
+.text-field.is-invalid { border-color: var(--danger-text); }
+.field-hint { margin: 0; font-size: 0.74rem; color: var(--text-muted); }
+.field-hint.danger-text { color: var(--danger-text); }
+.add-markers { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
+.add-marker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; }
+.form-actions { display: flex; gap: 10px; margin-top: 14px; }
 .form-error { color: var(--danger-text); font-size: 0.8rem; margin: 4px 0 0; }
+/* The add card and the remove confirm have their own buttons, so the sheet's bottom Close is hidden (the X stays). */
+.add-book-sheet > .sheet-actions, .confirm-sheet > .sheet-actions { display: none; }
+.confirm-sheet .detail-actions { margin-top: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }

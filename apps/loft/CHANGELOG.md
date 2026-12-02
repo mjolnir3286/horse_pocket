@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Loft 0.3.0: Loft works and looks like Couch, for books (#108).
+
+### Added
+
+- Readlist and Finished markers on every book, like Couch's Watchlist bookmark and Watched check. They are separate: the bookmark adds or removes a book, and marking a book Finished also puts it on the Readlist.
+- A Finished eye in the filter row on the Readlist, Discover, and Upcoming, like Couch's Hide watched. Finished books are hidden by default, and the choice is saved.
+- A **+** button at the top of the Readlist, in Shed's style, opens **Add a Book by Title or ISBN#** with ISBN, Title, Author, and Published Year, Readlist and Finished markers, and Add and Cancel.
+- ISBN check on the add card: ISBN-10 and ISBN-13 check digits, with hyphens, spaces, and X allowed. A valid ISBN is saved on books you enter. It is looked up on Open Library once, after a pause in typing or on blur, to fill an empty title, author, and year. Lookups use the paced queue, can be aborted, are remembered for the session, and are cached for seven days.
+- Header search from `@hp/shared` 0.4.0. On the Readlist, Upcoming, and Authors it filters the list as you type. On Discover it searches Open Library when submitted.
+- Upcoming has a **Readlist only** bookmark toggle, like Couch's Watchlist only.
+
+### Changed
+
+- Loft moves from `@hp/shared` 0.3.0 to 0.4.0 and uses its `HeaderSearch`, `FilterChips`, `SortSelect`, `ListControls`, `EmptyMatches`, and `applyListQuery`.
+- Saved data is version 2. Each Readlist book has a Finished marker instead of a To Read or Read shelf. Saved books are migrated in place under `loft_library_v1` on first load: To Read becomes Readlist only, and Read becomes Readlist plus Finished, keeping when it was read. Older backups import the same way. Saved views are mapped to the new controls.
+- Turning a book's Readlist marker off removes it. When it has a rating or notes, Loft asks first. The **Remove from Readlist** button at the bottom of the book card is gone.
+- Toasts use marker wording, such as "Added “Dune” to your Readlist." and "Marked “Dune” finished.", instead of "Added to To Read." and "Added to Read."
+- Readlist chips are All, Followed authors, and Rated. Readlist sorts are Recently added, Title, Author, Newest, Oldest, Your rating, and Recently finished.
+- Upcoming chips are All, Followed authors, and Series, with the sort menu, the Finished eye, and Readlist only beside them.
+- Discover's chips choose where to search (All, Title, Author). Results have a sort menu. The Popular row is now **Popular this week**.
+- On the book card, a small follow icon sits right after each author's name (person-plus to follow, person-check when following, with its own label and a toast). The author copy icon sits right after the names instead of at the far edge. Readlist and Finished buttons replace the shelf switch. Rating and notes stay.
+- Read Next is based on Finished books.
+- Service worker caches are `loft-shell-v3` and `loft-assets-v2`.
+
+### Removed
+
+- The Filters panel: the format, minimum rating, and author filters, and Hide books on my Readlist. The header search finds an author, **Rated** replaces the minimum rating, and the Finished eye and Readlist only replace Hide books on my Readlist. Open Library's format data was too sparse to filter on reliably.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

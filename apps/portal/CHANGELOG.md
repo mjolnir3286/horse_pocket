@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Portal 0.3.2. Privacy and Data Collection say Loft's Readlist has Finished marks, and that Loft looks up a valid ISBN typed in its add card on Open Library (#108).
+
 ## [0.3.1] - 2026-12-02
 
 ### Changed

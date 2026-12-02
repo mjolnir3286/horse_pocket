@@ -1,37 +1,57 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Search, UserCheck, UserPlus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, TrendingUp, UserCheck, UserPlus } from 'lucide-react';
+import { FilterChips, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorSearchUrl, parseAuthorSearch, parseSearchResponse, parseTrendingResponse, searchUrl, trendingUrl, type AuthorHit } from '../lib/openLibrary';
 import { freshBooks, popularFromFile, type LoftListsFile } from '../lib/prebuilt';
-import { DEFAULT_VIEW, DISCOVER_SORTS, FORMAT_FILTERS, SEARCH_MODES, applyDiscoverView, parseSort, type LoftView } from '../lib/views';
+import { DISCOVER_SORTS, SEARCH_MODES, discoverQuery, type LoftView } from '../lib/views';
 import { BookCard, BookRow } from './BookItems';
-import { ChipGroup, SortSelect, Toggle, ViewControls } from './ViewControls';
+import { HideFinishedToggle, type MarkerProps } from './Markers';
 
-interface Props {
+interface Props extends MarkerProps {
   view: LoftView['discover'];
   setView: (v: LoftView['discover']) => void;
+  hideFinished: boolean;
+  onHideFinishedChange: (hide: boolean) => void;
+  /** The search submitted from the header field, or null for the Discover home. */
+  submitted: { q: string; nonce: number } | null;
+  onSearchingChange: (busy: boolean) => void;
   /** Undefined while the daily file is loading. Null when it is missing or unreadable. */
   listsFile: LoftListsFile | null | undefined;
   library: readonly LibraryItem[];
   follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
-  onQuickAdd: (b: Book) => void;
   onToggleFollow: (a: { key: string; name: string }) => void;
 }
 
 type Load<T> = { status: 'idle' | 'loading' | 'done' | 'error'; data: T; error?: string };
 
-export function DiscoverView({ view, setView, listsFile, library, follows, onOpen, onQuickAdd, onToggleFollow }: Props) {
-  const [input, setInput] = useState('');
-  const [submitted, setSubmitted] = useState<{ q: string; mode: typeof view.mode } | null>(null);
+/**
+ * Discover, like Couch's: the header field searches Open Library when submitted, the chips choose where
+ * to look (instead of Couch's Shows / Movies), and the Finished eye hides finished books. With no search,
+ * the weekly Popular row shows.
+ */
+export function DiscoverView({
+  view,
+  setView,
+  hideFinished,
+  onHideFinishedChange,
+  submitted,
+  onSearchingChange,
+  listsFile,
+  library,
+  follows,
+  onOpen,
+  onToggleFollow,
+  ...markers
+}: Props) {
   const [results, setResults] = useState<Load<Book[]>>({ status: 'idle', data: [] });
   const [authors, setAuthors] = useState<AuthorHit[]>([]);
   const [popular, setPopular] = useState<Load<Book[]>>({ status: 'idle', data: [] });
   const ctrlRef = useRef<AbortController | null>(null);
 
-  const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
-  const onList = useMemo(() => new Set(byKey.keys()), [byKey]);
+  const finished = useMemo(() => new Set(library.filter((b) => b.finished).map((b) => b.key)), [library]);
   const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
 
   // Popular row: the weekly list from the daily file, or one live read when that file is missing or stale.
@@ -53,100 +73,87 @@ export function DiscoverView({ view, setView, listsFile, library, follows, onOpe
     return () => ctrl.abort();
   }, [submitted, listsFile]);
 
-  // Search on submit only. A new search aborts the one in flight.
+  // Search on submit only, and again when the chips change where to look. A new search aborts the one in flight.
   useEffect(() => {
-    if (!submitted) return;
     ctrlRef.current?.abort();
+    if (!submitted) {
+      setResults({ status: 'idle', data: [] });
+      setAuthors([]);
+      onSearchingChange(false);
+      return;
+    }
     const ctrl = new AbortController();
     ctrlRef.current = ctrl;
-    const url = searchUrl(submitted.mode, submitted.q);
+    const url = searchUrl(view.mode, submitted.q);
     if (!url) return;
     setResults({ status: 'loading', data: [] });
     setAuthors([]);
+    onSearchingChange(true);
     getJson(url, TTL.search, parseSearchResponse, ctrl.signal)
       .then((data) => setResults({ status: 'done', data }))
       .catch((e: unknown) => {
         if (!isAbort(e)) setResults({ status: 'error', data: [], error: errorMessage(e) });
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) onSearchingChange(false);
       });
-    const aUrl = submitted.mode === 'author' ? authorSearchUrl(submitted.q) : null;
+    const aUrl = view.mode === 'author' ? authorSearchUrl(submitted.q) : null;
     if (aUrl) {
       getJson(aUrl, TTL.search, parseAuthorSearch, ctrl.signal)
         .then(setAuthors)
         .catch(() => setAuthors([]));
     }
-    return () => ctrl.abort();
-  }, [submitted]);
+    return () => {
+      ctrl.abort();
+      onSearchingChange(false);
+    };
+  }, [submitted, view.mode, onSearchingChange]);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = input.trim();
-    setSubmitted(q ? { q, mode: view.mode } : null);
-  };
-
-  const visible = applyDiscoverView(results.data, view, onList);
-  const activeFilters = (view.hideOnList ? 1 : 0) + (view.format !== 'any' ? 1 : 0);
+  const visible = useMemo(() => applyListQuery(results.data, discoverQuery(view, hideFinished, finished)), [results.data, view, hideFinished, finished]);
+  const popularBooks = useMemo(
+    () => applyListQuery(fileBooks ?? popular.data, discoverQuery({ ...view, sort: 'relevance' }, hideFinished, finished)),
+    [fileBooks, popular.data, view, hideFinished, finished]
+  );
 
   return (
     <section className="view" aria-labelledby="discover-title">
       <h2 id="discover-title" className="sr-only">
         Discover
       </h2>
-      <form className="search-row" role="search" onSubmit={submit}>
-        <div className="search-box">
-          <Search size={17} className="search-icon" aria-hidden="true" />
-          <input
-            type="search"
-            className="search-input"
-            placeholder={view.mode === 'author' ? 'Search authors' : view.mode === 'title' ? 'Search titles' : 'Search books or ISBN'}
-            aria-label="Search Open Library"
-            enterKeyHint="search"
-            value={input}
-            maxLength={200}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          {input && (
-            <button
-              type="button"
-              className="search-clear"
-              aria-label="Clear search"
-              onClick={() => {
-                setInput('');
-                setSubmitted(null);
-                ctrlRef.current?.abort();
-                setResults({ status: 'idle', data: [] });
-              }}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </form>
-      <ChipGroup
-        label="Search in"
-        options={SEARCH_MODES}
-        value={view.mode}
-        onChange={(mode) => {
-          setView({ ...view, mode });
-          if (submitted) setSubmitted({ q: submitted.q, mode });
-        }}
-      />
+      <div className="discover-controls">
+        <FilterChips label="Search in" options={SEARCH_MODES} value={view.mode} onChange={(mode) => setView({ ...view, mode })} />
+        <HideFinishedToggle hidden={hideFinished} onChange={onHideFinishedChange} />
+      </div>
 
       {!submitted ? (
         <>
           <div className="section-heading">
-            <h3>Popular on Open Library</h3>
+            <h3 className="row-heading">
+              <TrendingUp size={16} aria-hidden="true" /> Popular this week
+            </h3>
           </div>
-          {listsFile === undefined || (!fileBooks && popular.status === 'loading' && popular.data.length === 0) || (!fileBooks && popular.status === 'idle') ? (
+          {listsFile === undefined || (!fileBooks && (popular.status === 'loading' || popular.status === 'idle')) ? (
             <div className="panel empty-panel">Loading…</div>
           ) : !fileBooks && popular.status === 'error' ? (
             <div className="panel empty-panel">{popular.error}</div>
+          ) : popularBooks.length === 0 ? (
+            <div className="panel empty-panel">
+              You’ve finished everything here.
+              <button type="button" className="text-btn" onClick={() => onHideFinishedChange(false)}>
+                Show finished
+              </button>
+            </div>
           ) : (
-            <div className="book-grid" role="list" aria-label="Popular books">
-              {(fileBooks ?? popular.data).map((b) => (
-                <BookCard key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} onQuickAdd={onQuickAdd} />
+            <div className="book-grid" role="list" aria-label="Popular books this week">
+              {popularBooks.map((b) => (
+                <BookCard key={b.key} book={b} onOpen={onOpen} {...markers} />
               ))}
             </div>
           )}
+          <p className="discover-hint">
+            <Search size={14} aria-hidden="true" />
+            <span>Search Open Library from the field above by title, author, or ISBN.</span>
+          </p>
         </>
       ) : (
         <>
@@ -162,7 +169,13 @@ export function DiscoverView({ view, setView, listsFile, library, follows, onOpe
                         {[a.birthDate ? `b. ${a.birthDate}` : null, a.workCount !== null ? `${a.workCount} works` : null, a.topWork].filter(Boolean).join(' • ')}
                       </span>
                     </span>
-                    <button type="button" className={`secondary-btn follow-btn ${followed.has(a.key) ? 'on' : ''}`} aria-pressed={followed.has(a.key)} onClick={() => onToggleFollow(a)}>
+                    <button
+                      type="button"
+                      className={`secondary-btn follow-btn ${followed.has(a.key) ? 'on' : ''}`}
+                      aria-pressed={followed.has(a.key)}
+                      aria-label={followed.has(a.key) ? `Unfollow ${a.name}` : `Follow ${a.name}`}
+                      onClick={() => onToggleFollow(a)}
+                    >
                       {followed.has(a.key) ? <UserCheck size={15} aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />}
                       {followed.has(a.key) ? 'Following' : 'Follow'}
                     </button>
@@ -171,31 +184,38 @@ export function DiscoverView({ view, setView, listsFile, library, follows, onOpe
               </div>
             </div>
           )}
-          <ViewControls
-            sort={<SortSelect options={DISCOVER_SORTS} value={view.sort} onChange={(raw) => setView({ ...view, sort: parseSort(DISCOVER_SORTS, raw, DEFAULT_VIEW.discover.sort) })} />}
-            activeCount={activeFilters}
-            filters={
-              <>
-                <ChipGroup label="Format" options={FORMAT_FILTERS} value={view.format} onChange={(format) => setView({ ...view, format })} />
-                <Toggle label="Hide books on my Readlist" checked={view.hideOnList} onChange={(hideOnList) => setView({ ...view, hideOnList })} />
-              </>
-            }
-          />
+          <div className="section-heading results-heading">
+            <h3>Books</h3>
+            <div className="results-heading-right">
+              <span className="section-meta">{results.status === 'loading' ? 'Searching…' : `${visible.length} results`}</span>
+              <SortSelect options={DISCOVER_SORTS} value={view.sort} onChange={(sort) => setView({ ...view, sort })} />
+            </div>
+          </div>
           {results.status === 'loading' ? (
             <div className="panel empty-panel">Searching…</div>
           ) : results.status === 'error' ? (
             <div className="panel empty-panel">{results.error}</div>
           ) : visible.length === 0 ? (
-            <div className="panel empty-panel">{results.data.length === 0 ? 'No books found.' : 'No books match these filters.'}</div>
+            results.data.length === 0 ? (
+              <div className="panel empty-panel">No matches. Check the spelling or try another title, author, or ISBN.</div>
+            ) : (
+              <div className="panel empty-panel">
+                Every match is a book you’ve finished.
+                <button type="button" className="text-btn" onClick={() => onHideFinishedChange(false)}>
+                  Show finished
+                </button>
+              </div>
+            )
           ) : (
             <div className="book-list" role="list" aria-label="Search results">
               {visible.map((b) => (
-                <BookRow key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} />
+                <BookRow key={b.key} book={b} onOpen={onOpen} {...markers} />
               ))}
             </div>
           )}
         </>
       )}
+      <p className="fineprint center">Book data and covers by Open Library.</p>
     </section>
   );
 }

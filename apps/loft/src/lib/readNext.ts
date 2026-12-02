@@ -1,5 +1,5 @@
 /**
- * Read Next: suggestions from the books on the Read shelf. Open Library has no recommendations
+ * Read Next: suggestions from the books marked Finished. Open Library has no recommendations
  * endpoint, so Loft asks for other works by the same authors and books that share the top subjects,
  * then ranks them by overlap. Subjects are crowd-edited, so results are rough. Pure TypeScript.
  */
@@ -38,9 +38,9 @@ export interface ReadNextPlan {
   subjects: string[];
 }
 
-/** Which authors and subjects to ask about: the most common ones on the Read shelf. */
+/** Which authors and subjects to ask about: the most common ones among Finished books. */
 export function planReadNext(library: readonly LibraryItem[]): ReadNextPlan {
-  const read = library.filter((b) => b.shelf === 'read');
+  const read = library.filter((b) => b.finished);
   const authorKeys = topCounts(
     read.flatMap((b) => b.authors.map((a) => a.key).filter((k): k is string => k !== null)),
     READ_NEXT_AUTHORS
@@ -62,7 +62,7 @@ export interface Suggestion {
  */
 export function rankReadNext(library: readonly LibraryItem[], candidates: readonly Book[], max = READ_NEXT_MAX): Suggestion[] {
   const onList = new Set(library.map((b) => b.key));
-  const read = library.filter((b) => b.shelf === 'read');
+  const read = library.filter((b) => b.finished);
   const readAuthors = new Map<string, string>();
   for (const b of read) for (const a of b.authors) if (a.key) readAuthors.set(a.key, a.name);
   const readSubjects = new Set(read.flatMap((b) => b.subjects.filter(isUsefulSubject).map((s) => s.toLowerCase())));

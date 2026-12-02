@@ -1,51 +1,59 @@
 /**
- * Sort and filter for Loft's tabs, modeled on Couch's watchlistView.ts and adapted to books.
- * It lives in Loft for now and can move to packages/shared later. Choices are saved in VIEW_KEY.
+ * Sort and filter for Loft's tabs, modeled on Couch's watchlistView.ts and adapted to books and authors.
+ * Each tab builds a `ListQuery` for `applyListQuery` from `@hp/shared` 0.4.0: filters first, then the
+ * header search (as you type, on the device), then the sort. Choices are saved in VIEW_KEY.
  * Items with no usable date always sort last, and ties fall back to title.
+ * Only type imports from `@hp/shared` here, so `node --test` can run this file.
  */
-import { type Book, type BookFormat, type FollowedAuthor, type LibraryItem, type Shelf } from './books.ts';
+import type { ChipOption, ListQuery, SortOption } from '@hp/shared';
+import { type Book, type FollowedAuthor, type LibraryItem } from './books.ts';
 import type { SearchMode } from './openLibrary.ts';
 
-export interface SortOption<K extends string> {
-  value: K;
-  label: string;
-  shortLabel: string;
-}
+export type { ChipOption, SortOption };
 
-export interface ChipOption<V extends string> {
-  value: V;
-  label: string;
-}
-
-export type ReadlistSort = 'added' | 'title' | 'author' | 'rating' | 'recentlyRead';
+export type ReadlistSort = 'added' | 'title' | 'author' | 'yearNewest' | 'yearOldest' | 'rating' | 'recentlyFinished';
+export type ReadlistFilter = 'all' | 'followed' | 'rated';
 export type DiscoverSort = 'relevance' | 'title' | 'author' | 'yearNewest' | 'yearOldest';
 export type UpcomingSort = 'soonest' | 'latest' | 'title' | 'author';
+export type UpcomingFilter = 'all' | 'followed' | 'series';
 export type AuthorSort = 'nameAz' | 'nameZa' | 'lastRelease';
-export type ShelfFilter = 'all' | Shelf;
-export type FormatFilter = 'any' | BookFormat;
-export type RatingFilter = 0 | 3 | 4 | 5;
 
 export const READLIST_SORTS: ReadonlyArray<SortOption<ReadlistSort>> = [
-  { value: 'added', label: 'Date added', shortLabel: 'Added' },
-  { value: 'title', label: 'Title A–Z', shortLabel: 'Title' },
+  { value: 'added', label: 'Recently added', shortLabel: 'Recent' },
+  { value: 'title', label: 'Title A–Z', shortLabel: 'Title A–Z' },
   { value: 'author', label: 'Author A–Z', shortLabel: 'Author' },
-  { value: 'rating', label: 'Rating', shortLabel: 'Rating' },
-  { value: 'recentlyRead', label: 'Recently read', shortLabel: 'Read' },
+  { value: 'yearNewest', label: 'Newest to oldest', shortLabel: 'Newest' },
+  { value: 'yearOldest', label: 'Oldest to newest', shortLabel: 'Oldest' },
+  { value: 'rating', label: 'Your rating', shortLabel: 'Rating' },
+  { value: 'recentlyFinished', label: 'Recently finished', shortLabel: 'Finished' },
+];
+
+/** Readlist chips, in the slot where Couch's Watchlist has All / Shows / Movies. */
+export const READLIST_FILTERS: ReadonlyArray<ChipOption<ReadlistFilter>> = [
+  { value: 'all', label: 'All' },
+  { value: 'followed', label: 'Followed authors' },
+  { value: 'rated', label: 'Rated' },
 ];
 
 export const DISCOVER_SORTS: ReadonlyArray<SortOption<DiscoverSort>> = [
-  { value: 'relevance', label: 'Relevance', shortLabel: 'Relevance' },
-  { value: 'title', label: 'Title A–Z', shortLabel: 'Title' },
+  { value: 'relevance', label: 'Best match', shortLabel: 'Best' },
+  { value: 'title', label: 'Title A–Z', shortLabel: 'Title A–Z' },
   { value: 'author', label: 'Author A–Z', shortLabel: 'Author' },
-  { value: 'yearNewest', label: 'Year, newest', shortLabel: 'Newest' },
-  { value: 'yearOldest', label: 'Year, oldest', shortLabel: 'Oldest' },
+  { value: 'yearNewest', label: 'Newest to oldest', shortLabel: 'Newest' },
+  { value: 'yearOldest', label: 'Oldest to newest', shortLabel: 'Oldest' },
 ];
 
 export const UPCOMING_SORTS: ReadonlyArray<SortOption<UpcomingSort>> = [
   { value: 'soonest', label: 'Soonest', shortLabel: 'Soonest' },
   { value: 'latest', label: 'Latest', shortLabel: 'Latest' },
-  { value: 'title', label: 'Title A–Z', shortLabel: 'Title' },
+  { value: 'title', label: 'Title A–Z', shortLabel: 'Title A–Z' },
   { value: 'author', label: 'Author A–Z', shortLabel: 'Author' },
+];
+
+export const UPCOMING_FILTERS: ReadonlyArray<ChipOption<UpcomingFilter>> = [
+  { value: 'all', label: 'All' },
+  { value: 'followed', label: 'Followed authors' },
+  { value: 'series', label: 'Series' },
 ];
 
 export const AUTHOR_SORTS: ReadonlyArray<SortOption<AuthorSort>> = [
@@ -54,26 +62,7 @@ export const AUTHOR_SORTS: ReadonlyArray<SortOption<AuthorSort>> = [
   { value: 'lastRelease', label: 'Last release', shortLabel: 'Last release' },
 ];
 
-export const SHELF_FILTERS: ReadonlyArray<ChipOption<ShelfFilter>> = [
-  { value: 'all', label: 'All' },
-  { value: 'toRead', label: 'To Read' },
-  { value: 'read', label: 'Read' },
-];
-
-export const FORMAT_FILTERS: ReadonlyArray<ChipOption<FormatFilter>> = [
-  { value: 'any', label: 'Any format' },
-  { value: 'print', label: 'Print' },
-  { value: 'ebook', label: 'Ebook' },
-  { value: 'audio', label: 'Audiobook' },
-];
-
-export const RATING_FILTERS: ReadonlyArray<{ value: RatingFilter; label: string }> = [
-  { value: 0, label: 'Any rating' },
-  { value: 3, label: '3+' },
-  { value: 4, label: '4+' },
-  { value: 5, label: '5' },
-];
-
+/** Discover's chips choose what an online search looks in. */
 export const SEARCH_MODES: ReadonlyArray<ChipOption<SearchMode>> = [
   { value: 'all', label: 'All' },
   { value: 'title', label: 'Title' },
@@ -81,17 +70,20 @@ export const SEARCH_MODES: ReadonlyArray<ChipOption<SearchMode>> = [
 ];
 
 export interface LoftView {
-  readlist: { sort: ReadlistSort; shelf: ShelfFilter; minRating: RatingFilter; author: string; format: FormatFilter; hideRead: boolean };
-  discover: { sort: DiscoverSort; mode: SearchMode; hideOnList: boolean; format: FormatFilter };
-  upcoming: { sort: UpcomingSort; followedOnly: boolean; seriesOnly: boolean; hideOnList: boolean };
+  readlist: { sort: ReadlistSort; filter: ReadlistFilter };
+  discover: { sort: DiscoverSort; mode: SearchMode };
+  upcoming: { sort: UpcomingSort; filter: UpcomingFilter; readlistOnly: boolean };
   authors: { sort: AuthorSort };
+  /** The Finished eye, shared by Readlist, Discover, and Upcoming like Couch's Hide watched. On by default. */
+  hideFinished: boolean;
 }
 
 export const DEFAULT_VIEW: LoftView = {
-  readlist: { sort: 'added', shelf: 'all', minRating: 0, author: '', format: 'any', hideRead: false },
-  discover: { sort: 'relevance', mode: 'all', hideOnList: false, format: 'any' },
-  upcoming: { sort: 'soonest', followedOnly: false, seriesOnly: false, hideOnList: false },
+  readlist: { sort: 'added', filter: 'all' },
+  discover: { sort: 'relevance', mode: 'all' },
+  upcoming: { sort: 'soonest', filter: 'all', readlistOnly: false },
   authors: { sort: 'nameAz' },
+  hideFinished: true,
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -99,7 +91,12 @@ const pick = <V>(options: ReadonlyArray<{ value: V }>, v: unknown, fallback: V):
   options.some((o) => o.value === v) ? (v as V) : fallback;
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
-/** Rebuilds the saved view from known values only. Anything unknown falls back to the default. */
+/**
+ * Rebuilds the saved view from known values only. Anything unknown falls back to the default.
+ * Saved views from Loft 0.2 (shelf chips, Hide read, Followed only, Series only) are mapped to the new
+ * controls: the Read shelf chip shows Finished books, To Read or Hide read hides them, a minimum rating
+ * becomes Rated, and Followed only or Series only becomes that Upcoming chip.
+ */
 export function sanitizeView(raw: unknown): LoftView {
   const r = isRecord(raw) ? raw : {};
   const rl = isRecord(r.readlist) ? r.readlist : {};
@@ -107,34 +104,26 @@ export function sanitizeView(raw: unknown): LoftView {
   const up = isRecord(r.upcoming) ? r.upcoming : {};
   const au = isRecord(r.authors) ? r.authors : {};
   const d = DEFAULT_VIEW;
+  const legacyHide = rl.shelf === 'read' ? false : rl.shelf === 'toRead' || rl.hideRead === true ? true : d.hideFinished;
+  const legacyReadlistFilter: ReadlistFilter = typeof rl.minRating === 'number' && rl.minRating > 0 ? 'rated' : d.readlist.filter;
+  const legacyUpcomingFilter: UpcomingFilter = up.followedOnly === true ? 'followed' : up.seriesOnly === true ? 'series' : d.upcoming.filter;
   return {
     readlist: {
-      sort: pick(READLIST_SORTS, rl.sort, d.readlist.sort),
-      shelf: pick(SHELF_FILTERS, rl.shelf, d.readlist.shelf),
-      minRating: pick(RATING_FILTERS, rl.minRating, d.readlist.minRating),
-      author: typeof rl.author === 'string' ? rl.author.slice(0, 200) : '',
-      format: pick(FORMAT_FILTERS, rl.format, d.readlist.format),
-      hideRead: bool(rl.hideRead, d.readlist.hideRead),
+      sort: pick(READLIST_SORTS, rl.sort === 'recentlyRead' ? 'recentlyFinished' : rl.sort, d.readlist.sort),
+      filter: pick(READLIST_FILTERS, rl.filter, legacyReadlistFilter),
     },
     discover: {
       sort: pick(DISCOVER_SORTS, dc.sort, d.discover.sort),
       mode: pick(SEARCH_MODES, dc.mode, d.discover.mode),
-      hideOnList: bool(dc.hideOnList, d.discover.hideOnList),
-      format: pick(FORMAT_FILTERS, dc.format, d.discover.format),
     },
     upcoming: {
       sort: pick(UPCOMING_SORTS, up.sort, d.upcoming.sort),
-      followedOnly: bool(up.followedOnly, d.upcoming.followedOnly),
-      seriesOnly: bool(up.seriesOnly, d.upcoming.seriesOnly),
-      hideOnList: bool(up.hideOnList, d.upcoming.hideOnList),
+      filter: pick(UPCOMING_FILTERS, up.filter, legacyUpcomingFilter),
+      readlistOnly: bool(up.readlistOnly, d.upcoming.readlistOnly),
     },
     authors: { sort: pick(AUTHOR_SORTS, au.sort, d.authors.sort) },
+    hideFinished: bool(r.hideFinished, legacyHide),
   };
-}
-
-/** For a select's onChange: accept a known key, otherwise keep the default. */
-export function parseSort<K extends string>(options: ReadonlyArray<SortOption<K>>, value: unknown, fallback: K): K {
-  return pick(options, value, fallback);
 }
 
 // ---- comparers ----
@@ -181,47 +170,50 @@ const ms = (iso: string | null | undefined): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/** What the header search matches on book lists: the title and every author name. */
+export const bookText = (b: Book): string[] => [b.title, ...b.authors.map((a) => a.name)];
+
+const byAuthorFollowed = (followed: ReadonlySet<string>) => (b: Book) => b.authors.some((a) => a.key !== null && followed.has(a.key));
+
 export function compareReadlist(a: LibraryItem, b: LibraryItem, sort: ReadlistSort): number {
   switch (sort) {
     case 'title':
       return byTitle(a, b);
     case 'author':
       return byAuthor(a, b);
+    case 'yearNewest':
+      return nullsLast(a, b, a.year, b.year, true);
+    case 'yearOldest':
+      return nullsLast(a, b, a.year, b.year, false);
     case 'rating':
       return nullsLast(a, b, a.rating, b.rating, true);
-    case 'recentlyRead':
-      return nullsLast(a, b, a.shelf === 'read' ? ms(a.readAt) : null, b.shelf === 'read' ? ms(b.readAt) : null, true);
+    case 'recentlyFinished':
+      return nullsLast(a, b, a.finished ? ms(a.readAt) : null, b.finished ? ms(b.readAt) : null, true);
     case 'added':
     default:
       return nullsLast(a, b, ms(a.addedAt), ms(b.addedAt), true);
   }
 }
 
-function formatOk(book: Book, format: FormatFilter): boolean {
-  return format === 'any' || book.formats.includes(format);
+/** Readlist: chip filter, then Hide finished, then the header search, then the sort. */
+export function readlistQuery(
+  v: LoftView['readlist'],
+  hideFinished: boolean,
+  followed: ReadonlySet<string>,
+  query: string
+): ListQuery<LibraryItem> {
+  const filters: ((b: LibraryItem) => boolean)[] = [];
+  if (v.filter === 'followed') filters.push(byAuthorFollowed(followed));
+  if (v.filter === 'rated') filters.push((b) => b.rating !== null);
+  if (hideFinished) filters.push((b) => !b.finished);
+  return { query, textOf: bookText, filters, compare: (a, b) => compareReadlist(a, b, v.sort) };
 }
 
-export function readlistAuthors(items: readonly LibraryItem[]): string[] {
-  const names = new Set<string>();
-  for (const b of items) for (const a of b.authors) names.add(a.name);
-  return [...names].sort(collator);
-}
-
-export function applyReadlistView(items: readonly LibraryItem[], v: LoftView['readlist']): LibraryItem[] {
-  return items
-    .filter((b) => v.shelf === 'all' || b.shelf === v.shelf)
-    .filter((b) => !(v.hideRead && b.shelf === 'read'))
-    .filter((b) => v.minRating === 0 || (b.rating !== null && b.rating >= v.minRating))
-    .filter((b) => !v.author || b.authors.some((a) => a.name === v.author))
-    .filter((b) => formatOk(b, v.format))
-    .sort((a, b) => compareReadlist(a, b, v.sort));
-}
-
-/** Discover keeps Open Library's relevance order unless another sort is chosen. */
-export function applyDiscoverView(books: readonly Book[], v: LoftView['discover'], onList: ReadonlySet<string>): Book[] {
-  const list = books.filter((b) => !(v.hideOnList && onList.has(b.key))).filter((b) => formatOk(b, v.format));
-  if (v.sort === 'relevance') return list;
-  return [...list].sort((a, b) => {
+/** Discover results keep Open Library's order unless another sort is chosen. Hide finished applies. */
+export function discoverQuery(v: LoftView['discover'], hideFinished: boolean, finished: ReadonlySet<string>): ListQuery<Book> {
+  const filters = hideFinished ? [(b: Book) => !finished.has(b.key)] : [];
+  if (v.sort === 'relevance') return { filters };
+  const compare = (a: Book, b: Book) => {
     switch (v.sort) {
       case 'title':
         return byTitle(a, b);
@@ -233,7 +225,8 @@ export function applyDiscoverView(books: readonly Book[], v: LoftView['discover'
       default:
         return nullsLast(a, b, a.year, b.year, false);
     }
-  });
+  };
+  return { filters, compare };
 }
 
 /**
@@ -249,18 +242,20 @@ export function compareUpcoming(a: Book, b: Book, sort: UpcomingSort, thisYear: 
   return nullsLast(a, b, rank(a.year), rank(b.year), false);
 }
 
-export function applyUpcomingView(
-  books: readonly Book[],
+/** Upcoming: chip filter, Readlist only, Hide finished, then the header search, then the sort. */
+export function upcomingQuery(
   v: LoftView['upcoming'],
-  followed: ReadonlySet<string>,
-  onList: ReadonlySet<string>,
+  hideFinished: boolean,
+  sets: { followed: ReadonlySet<string>; onList: ReadonlySet<string>; finished: ReadonlySet<string> },
+  query: string,
   thisYear: number
-): Book[] {
-  return books
-    .filter((b) => !v.followedOnly || b.authors.some((a) => a.key !== null && followed.has(a.key)))
-    .filter((b) => !v.seriesOnly || b.series !== null)
-    .filter((b) => !(v.hideOnList && onList.has(b.key)))
-    .sort((a, b) => compareUpcoming(a, b, v.sort, thisYear));
+): ListQuery<Book> {
+  const filters: ((b: Book) => boolean)[] = [];
+  if (v.filter === 'followed') filters.push(byAuthorFollowed(sets.followed));
+  if (v.filter === 'series') filters.push((b) => b.series !== null);
+  if (v.readlistOnly) filters.push((b) => sets.onList.has(b.key));
+  if (hideFinished) filters.push((b) => !sets.finished.has(b.key));
+  return { query, textOf: bookText, filters, compare: (a, b) => compareUpcoming(a, b, v.sort, thisYear) };
 }
 
 // ---- Authors ----
@@ -335,4 +330,7 @@ export function sortAuthorRows(rows: readonly AuthorRow[], sort: AuthorSort): Au
   // New releases always show on top, keeping the chosen order within each group.
   return [...sorted.filter((r) => r.isNew), ...sorted.filter((r) => !r.isNew)];
 }
+
+/** The Authors tab's header search matches the author's name and their latest title. */
+export const authorRowText = (r: AuthorRow): (string | null)[] => [r.follow.name, r.latest?.title ?? null];
 

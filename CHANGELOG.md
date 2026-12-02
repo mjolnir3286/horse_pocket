@@ -9,6 +9,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Loft 0.3.0 works and looks like Couch for books (#108): Readlist and Finished markers, a Finished eye that hides finished books by default, an Add button with an ISBN-checking add card, and Couch-style Readlist, Discover, Upcoming, and book card. Loft is the first app on `@hp/shared` 0.4.0's header search, sort menu, and filter chips. Saved Readlists and older backups are migrated in place. See `apps/loft/CHANGELOG.md`.
+- Portal 0.3.2: the privacy text mentions Loft's Finished marks and ISBN lookups (#108).
+
 ## [batch-2026-12-02d] - 2026-12-02
 
 Shed 0.7.1 moves its camera and label reading onto `@hp/shared` 0.5.0 with no change in how scanning works. Loft is not wired to the shared camera yet (#104).

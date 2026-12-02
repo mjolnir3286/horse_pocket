@@ -1,15 +1,16 @@
 /**
- * Backup import end to end: the shared reader (format, unsafe keys) from the pinned 0.3.0 snapshot,
+ * Backup import end to end: the shared reader (format, unsafe keys) from the pinned 0.4.0 snapshot,
  * then Loft's own rebuild from known fields. The 5 MB cap is enforced by the shared file reader
  * before parsing; this checks Loft uses the same limit.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.3.0/src/core/backup/format.ts';
-import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.3.0/src/core/backup/safety.ts';
-import { DATA_VERSION, importSummary, readLoftData } from './books.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.4.0/src/core/backup/format.ts';
+import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.4.0/src/core/backup/safety.ts';
+import { DATA_VERSION, cleanLibrary, importSummary, readLoftData } from './books.ts';
 import { sanitizeView } from './views.ts';
 
+/** A version 1 (Loft 0.2) Readlist item, on the Read shelf. */
 const dune = {
   key: '/works/OL893414W',
   title: 'Dune',
@@ -30,17 +31,43 @@ const dune = {
   readAt: '2026-11-02T00:00:00.000Z',
 };
 
-test('a Loft backup round-trips through the shared format', () => {
-  const file = JSON.stringify(buildBackup('loft', DATA_VERSION, { library: [dune], follows: [{ key: 'OL79034A', name: 'Frank Herbert', followedAt: '2026-11-01T00:00:00.000Z', seenLatestKey: null }], view: { readlist: { sort: 'title' } } }));
+test('a version 1 Loft backup imports and migrates: Read becomes Readlist plus Finished, keeping readAt', () => {
+  const file = JSON.stringify(
+    buildBackup('loft', 1, {
+      library: [dune, { ...dune, key: '/works/OL2W', title: 'Dune Messiah', shelf: 'toRead', rating: null, notes: '', readAt: null }],
+      follows: [{ key: 'OL79034A', name: 'Frank Herbert', followedAt: '2026-11-01T00:00:00.000Z', seenLatestKey: null }],
+      view: { readlist: { sort: 'recentlyRead', shelf: 'read' } },
+    })
+  );
   const r = readBackup(file, 'loft', 'Loft');
   assert.equal(r.ok, true);
   if (!r.ok) return;
+  assert.ok(r.dataVersion <= DATA_VERSION, 'older backups are accepted');
   const data = readLoftData(r.data);
   assert.ok(data);
-  assert.deepEqual(data.library[0], dune);
+  const { shelf: _shelf, shelfChangedAt: _changed, ...rest } = dune;
+  assert.deepEqual(data.library[0], { ...rest, finished: true });
+  assert.equal(data.library[1].finished, false);
+  assert.equal(data.library[1].readAt, null);
   assert.equal(data.follows.length, 1);
-  assert.equal(sanitizeView(data.view).readlist.sort, 'title');
-  assert.match(importSummary(data, r.exportedAt), /1 book \(1 read\) and 1 followed author/);
+  const view = sanitizeView(data.view);
+  assert.equal(view.readlist.sort, 'recentlyFinished');
+  assert.equal(view.hideFinished, false, 'someone who was looking at the Read shelf keeps seeing finished books');
+  assert.match(importSummary(data, r.exportedAt), /2 books \(1 finished\) and 1 followed author/);
+});
+
+test('a version 2 Loft backup round-trips through the shared format', () => {
+  const library = cleanLibrary([dune]);
+  const file = JSON.stringify(buildBackup('loft', DATA_VERSION, { library, follows: [], view: { readlist: { sort: 'title', filter: 'rated' }, hideFinished: true } }));
+  const r = readBackup(file, 'loft', 'Loft');
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.equal(r.dataVersion, DATA_VERSION);
+  const data = readLoftData(r.data);
+  assert.deepEqual(data?.library, library);
+  const view = sanitizeView(data?.view);
+  assert.deepEqual(view.readlist, { sort: 'title', filter: 'rated' });
+  assert.equal(view.hideFinished, true);
 });
 
 test('unsafe keys are refused before Loft sees the data', () => {

@@ -1,15 +1,20 @@
 import { useEffect, useMemo } from 'react';
+import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { errorMessage } from '../lib/client';
-import { DEFAULT_VIEW, UPCOMING_SORTS, applyUpcomingView, parseSort, type LoftView } from '../lib/views';
+import { UPCOMING_FILTERS, UPCOMING_SORTS, upcomingQuery, type LoftView } from '../lib/views';
 import { BookCard } from './BookItems';
-import { SortSelect, Toggle, ViewControls } from './ViewControls';
+import { HideFinishedToggle, ReadlistOnlyToggle, type MarkerProps } from './Markers';
 
 type Load = { status: 'idle' | 'loading' | 'done' | 'error'; data: Book[]; error?: unknown };
 
-interface Props {
+interface Props extends MarkerProps {
   view: LoftView['upcoming'];
   setView: (v: LoftView['upcoming']) => void;
+  hideFinished: boolean;
+  onHideFinishedChange: (hide: boolean) => void;
+  /** Header search text. Filters the loaded list on the device as you type. */
+  query: string;
   library: readonly LibraryItem[];
   follows: readonly FollowedAuthor[];
   recent: Load;
@@ -19,53 +24,85 @@ interface Props {
   onLoadRecent: () => void;
   onLoadFollowed: () => void;
   onOpen: (b: Book) => void;
-  onQuickAdd: (b: Book) => void;
 }
 
-export function UpcomingView({ view, setView, library, follows, recent, followedWorks, listsReady, onLoadRecent, onLoadFollowed, onOpen, onQuickAdd }: Props) {
-  const source = view.followedOnly ? followedWorks : recent;
+/** Upcoming, like Couch's: chips, sort, the Finished eye, and Readlist only above a list of new books. */
+export function UpcomingView({
+  view,
+  setView,
+  hideFinished,
+  onHideFinishedChange,
+  query,
+  library,
+  follows,
+  recent,
+  followedWorks,
+  listsReady,
+  onLoadRecent,
+  onLoadFollowed,
+  onOpen,
+  ...markers
+}: Props) {
+  const followedMode = view.filter === 'followed';
+  const source = followedMode ? followedWorks : recent;
   useEffect(() => {
-    if (view.followedOnly) {
+    if (followedMode) {
       if (followedWorks.status === 'idle' && follows.length > 0) onLoadFollowed();
     } else if (listsReady && recent.status === 'idle') onLoadRecent();
-  }, [view.followedOnly, followedWorks.status, recent.status, follows.length, listsReady, onLoadFollowed, onLoadRecent]);
+  }, [followedMode, followedWorks.status, recent.status, follows.length, listsReady, onLoadFollowed, onLoadRecent]);
 
   const year = new Date().getFullYear();
-  const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
-  const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
+  const sets = useMemo(
+    () => ({
+      followed: new Set(follows.map((f) => f.key)),
+      onList: new Set(library.map((b) => b.key)),
+      finished: new Set(library.filter((b) => b.finished).map((b) => b.key)),
+    }),
+    [follows, library]
+  );
   // Followed-authors mode shows only recent work (last year onward), like the Authors badge.
-  const pool = view.followedOnly ? source.data.filter((b) => b.year !== null && b.year >= year - 1) : source.data;
-  const visible = applyUpcomingView(pool, view, followed, new Set(byKey.keys()), year);
-  const activeFilters = (view.seriesOnly ? 1 : 0) + (view.hideOnList ? 1 : 0);
+  const pool = useMemo(() => (followedMode ? source.data.filter((b) => b.year !== null && b.year >= year - 1) : source.data), [followedMode, source.data, year]);
+  const visible = useMemo(() => applyListQuery(pool, upcomingQuery(view, hideFinished, sets, query, year)), [pool, view, hideFinished, sets, query, year]);
 
   return (
     <section className="view" aria-labelledby="upcoming-title">
       <div className="section-heading">
-        <h2 id="upcoming-title">{view.followedOnly ? 'New from authors you follow' : 'Recent and newly listed books'}</h2>
+        <h2 id="upcoming-title">{followedMode ? 'New from authors you follow' : 'Recent and newly listed books'}</h2>
       </div>
-      <ViewControls
-        leading={<Toggle label="Followed authors only" checked={view.followedOnly} onChange={(followedOnly) => setView({ ...view, followedOnly })} />}
-        sort={<SortSelect options={UPCOMING_SORTS} value={view.sort} onChange={(raw) => setView({ ...view, sort: parseSort(UPCOMING_SORTS, raw, DEFAULT_VIEW.upcoming.sort) })} />}
-        activeCount={activeFilters}
-        filters={
+      <ListControls
+        filters={<FilterChips label="Filter Upcoming" options={UPCOMING_FILTERS} value={view.filter} onChange={(filter) => setView({ ...view, filter })} />}
+        sort={<SortSelect options={UPCOMING_SORTS} value={view.sort} onChange={(sort) => setView({ ...view, sort })} />}
+        extra={
           <>
-            <Toggle label="Series only" checked={view.seriesOnly} onChange={(seriesOnly) => setView({ ...view, seriesOnly })} />
-            <Toggle label="Hide books on my Readlist" checked={view.hideOnList} onChange={(hideOnList) => setView({ ...view, hideOnList })} />
+            <HideFinishedToggle hidden={hideFinished} onChange={onHideFinishedChange} />
+            <ReadlistOnlyToggle on={view.readlistOnly} onChange={(readlistOnly) => setView({ ...view, readlistOnly })} />
           </>
         }
       />
-      {view.followedOnly && follows.length === 0 ? (
-        <div className="panel empty-panel">You don't follow any authors yet. Follow one from a book's details or the Discover tab.</div>
+      <div className="section-meta">{source.status === 'done' ? `${visible.length} shown` : '\u00a0'}</div>
+      {followedMode && follows.length === 0 ? (
+        <div className="panel empty-panel">You don’t follow any authors yet. Tap the follow icon next to an author’s name on a book.</div>
       ) : source.status === 'loading' || source.status === 'idle' ? (
         <div className="panel empty-panel">Loading…</div>
       ) : source.status === 'error' ? (
         <div className="panel empty-panel">{errorMessage(source.error)}</div>
       ) : visible.length === 0 ? (
-        <div className="panel empty-panel">{view.seriesOnly ? 'No series books here. Open Library often has no series data.' : 'Nothing new here right now.'}</div>
+        query.trim() ? (
+          <EmptyMatches listName="Upcoming list" />
+        ) : (
+          <div className="panel empty-panel">
+            {view.filter === 'series' ? 'No series books here. Open Library often has no series data.' : 'Nothing matches these filters right now.'}
+            {(view.readlistOnly || view.filter !== 'all') && (
+              <button type="button" className="text-btn" onClick={() => setView({ ...view, filter: 'all', readlistOnly: false })}>
+                Show all
+              </button>
+            )}
+          </div>
+        )
       ) : (
         <div className="book-grid" role="list" aria-label="Upcoming books">
           {visible.map((b) => (
-            <BookCard key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} onQuickAdd={onQuickAdd} />
+            <BookCard key={b.key} book={b} onOpen={onOpen} {...markers} />
           ))}
         </div>
       )}

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { UserMinus } from 'lucide-react';
+import { EmptyMatches, ListControls, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { errorMessage, isAbort } from '../lib/client';
-import { AUTHOR_SORTS, DEFAULT_VIEW, buildAuthorRows, parseSort, sortAuthorRows, type LoftView } from '../lib/views';
+import { AUTHOR_SORTS, authorRowText, buildAuthorRows, sortAuthorRows, type LoftView } from '../lib/views';
 import { Cover } from './Cover';
-import { SortSelect, ViewControls } from './ViewControls';
 
 interface Props {
   view: LoftView['authors'];
   setView: (v: LoftView['authors']) => void;
+  /** Header search text. Filters followed authors by name on the device as you type. */
+  query: string;
   follows: readonly FollowedAuthor[];
   library: readonly LibraryItem[];
   latest: { status: 'idle' | 'loading' | 'done' | 'error'; map: ReadonlyMap<string, Book>; error?: unknown };
@@ -18,13 +20,14 @@ interface Props {
   onUnfollow: (authorKey: string) => void;
 }
 
-export function AuthorsView({ view, setView, follows, library, latest, onLoad, onOpen, onMarkSeen, onUnfollow }: Props) {
+export function AuthorsView({ view, setView, query, follows, library, latest, onLoad, onOpen, onMarkSeen, onUnfollow }: Props) {
   const [confirm, setConfirm] = useState<string | null>(null);
   useEffect(() => {
     if (latest.status === 'idle' && follows.length > 0) onLoad();
   }, [latest.status, follows.length, onLoad]);
   const year = new Date().getFullYear();
   const rows = useMemo(() => sortAuthorRows(buildAuthorRows(follows, latest.map, library, year), view.sort), [follows, latest.map, library, year, view.sort]);
+  const shown = useMemo(() => applyListQuery(rows, { query, textOf: authorRowText }), [rows, query]);
   const newCount = rows.filter((r) => r.isNew).length;
 
   return (
@@ -34,13 +37,14 @@ export function AuthorsView({ view, setView, follows, library, latest, onLoad, o
         <span className="section-meta">{newCount > 0 ? `${newCount} with a new release` : `${follows.length} followed`}</span>
       </div>
       {follows.length === 0 ? (
-        <div className="panel empty-panel">No authors yet. Open a book, or search in Author mode on Discover, and tap Follow.</div>
+        <div className="panel empty-panel">No authors yet. Open a book and tap the follow icon next to the author’s name, or search by Author on Discover.</div>
       ) : (
         <>
-          <ViewControls sort={<SortSelect options={AUTHOR_SORTS} value={view.sort} onChange={(raw) => setView({ sort: parseSort(AUTHOR_SORTS, raw, DEFAULT_VIEW.authors.sort) })} />} />
+          <ListControls sort={<SortSelect options={AUTHOR_SORTS} value={view.sort} onChange={(sort) => setView({ sort })} />} />
           {latest.status === 'error' && !isAbort(latest.error) && <p className="muted small">{errorMessage(latest.error)}</p>}
+          {shown.length === 0 && <EmptyMatches listName="followed authors" />}
           <div className="book-list" role="list" aria-label="Followed authors">
-            {rows.map(({ follow, latest: book, isNew, onListCount }) => (
+            {shown.map(({ follow, latest: book, isNew, onListCount }) => (
               <div key={follow.key} className="book-row" role="listitem">
                 <button
                   type="button"

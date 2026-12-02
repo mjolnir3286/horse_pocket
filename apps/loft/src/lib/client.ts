@@ -19,6 +19,8 @@ export const TTL = {
   upcoming: 6 * 60 * 60 * 1000,
   work: 24 * 60 * 60 * 1000,
   readNext: 24 * 60 * 60 * 1000,
+  /** ISBN lookups from the add card. Catalog records for an ISBN rarely change. */
+  isbn: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
 function store(): CacheStore | undefined {

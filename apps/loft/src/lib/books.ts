@@ -6,7 +6,7 @@
  */
 
 export const APP_PREFIX = 'loft_';
-/** The Readlist (To Read and Read shelves). */
+/** The Readlist. Each book has a Finished marker (data version 2; version 1 used To Read and Read shelves). */
 export const LIBRARY_KEY = 'loft_library_v1';
 /** Followed authors. */
 export const FOLLOWS_KEY = 'loft_follows_v1';
@@ -15,8 +15,12 @@ export const VIEW_KEY = 'loft_view_v1';
 /** Open Library response cache with expiry times. Not part of a backup. */
 export const CACHE_KEY = 'loft_cache_v1';
 
-/** Loft's own data version, written into backups. Bump it when the shape changes. */
-export const DATA_VERSION = 1;
+/**
+ * Loft's own data version, written into backups. Bump it when the shape changes.
+ * 2: `shelf` ('toRead' | 'read') became the Finished marker (`finished`). The storage key did not change;
+ * older saved data and backups are migrated when they are read (see cleanLibraryItem).
+ */
+export const DATA_VERSION = 2;
 
 export const LIMITS = {
   title: 300,
@@ -30,7 +34,8 @@ export const LIMITS = {
   follows: 500,
 } as const;
 
-export type Shelf = 'toRead' | 'read';
+/** Version 1 shelves. Only read when migrating older saved data or backups. */
+type LegacyShelf = 'toRead' | 'read';
 export type BookFormat = 'print' | 'ebook' | 'audio';
 export const BOOK_FORMATS: readonly BookFormat[] = ['print', 'ebook', 'audio'];
 
@@ -55,15 +60,18 @@ export interface Book {
   series: string | null;
 }
 
+/**
+ * A book on the Readlist. Being in the library is the Readlist marker, like a title on Couch's
+ * Watchlist. `finished` is the separate Finished marker, like Couch's Watched.
+ */
 export interface LibraryItem extends Book {
-  shelf: Shelf;
+  finished: boolean;
   /** 1 to 5, or null when unrated. */
   rating: number | null;
   notes: string;
   addedAt: string;
   updatedAt: string;
-  shelfChangedAt: string;
-  /** When the book moved to Read. Null on the To Read shelf. */
+  /** When the book was marked Finished. Null when it isn't. Kept from version 1's Read shelf. */
   readAt: string | null;
 }
 
@@ -180,24 +188,36 @@ export function cleanBook(raw: unknown): Book | null {
   };
 }
 
+/**
+ * Version 1 items have `shelf` instead of `finished`. `toRead` becomes Readlist only, and `read`
+ * becomes Readlist plus Finished, keeping `readAt` (or the time it moved shelves when that is missing).
+ */
+function finishedFrom(raw: Record<string, unknown>): boolean {
+  if (typeof raw.finished === 'boolean') return raw.finished;
+  return (raw.shelf as LegacyShelf | undefined) === 'read';
+}
+
 export function cleanLibraryItem(raw: unknown, now: Date = new Date()): LibraryItem | null {
   const book = cleanBook(raw);
   if (!book || !isRecord(raw)) return null;
-  const shelf: Shelf = raw.shelf === 'read' ? 'read' : 'toRead';
+  const finished = finishedFrom(raw);
   const rating = typeof raw.rating === 'number' && Number.isInteger(raw.rating) && raw.rating >= 1 && raw.rating <= 5 ? raw.rating : null;
   const fallback = now.toISOString();
   const addedAt = cleanTimestamp(raw.addedAt) ?? fallback;
-  const shelfChangedAt = cleanTimestamp(raw.shelfChangedAt) ?? addedAt;
   return {
     ...book,
-    shelf,
+    finished,
     rating,
     notes: cleanNotes(raw.notes),
     addedAt,
     updatedAt: cleanTimestamp(raw.updatedAt) ?? addedAt,
-    shelfChangedAt,
-    readAt: shelf === 'read' ? cleanTimestamp(raw.readAt) ?? shelfChangedAt : null,
+    readAt: finished ? cleanTimestamp(raw.readAt) ?? cleanTimestamp(raw.shelfChangedAt) ?? addedAt : null,
   };
+}
+
+/** True when saved library data is still in the version 1 shape, so the app writes the migrated list back once. */
+export function libraryNeedsMigration(raw: unknown): boolean {
+  return Array.isArray(raw) && raw.some((item) => isRecord(item) && (typeof item.finished !== 'boolean' || 'shelf' in item || 'shelfChangedAt' in item));
 }
 
 function cleanList<T extends { key: string }>(raw: unknown, clean: (item: unknown) => T | null, cap: number): T[] {
@@ -242,8 +262,8 @@ export function newLocalKey(random: () => number = Math.random): string {
   return `local:${id}`;
 }
 
-/** Builds a manual entry from the add form. Returns null without a title. */
-export function manualBook(input: { title: string; author: string; year: string }, key: string = newLocalKey()): Book | null {
+/** Builds a manual entry from the add card. Returns null without a title. A valid ISBN is kept. */
+export function manualBook(input: { title: string; author: string; year: string; isbn?: string | null }, key: string = newLocalKey()): Book | null {
   const title = cleanText(input.title, LIMITS.title);
   if (!title) return null;
   const author = cleanText(input.author, LIMITS.author);
@@ -254,34 +274,49 @@ export function manualBook(input: { title: string; author: string; year: string 
     year: cleanYear(input.year),
     coverId: null,
     editionKey: null,
-    isbn: null,
+    isbn: cleanIsbn(input.isbn ?? null),
     formats: [],
     subjects: [],
     series: null,
   };
 }
 
-/** Adds or moves a book to a shelf, keeping rating and notes when it was already there. */
-export function placeOnShelf(library: readonly LibraryItem[], book: Book, shelf: Shelf, now: Date = new Date()): LibraryItem[] {
+const newItem = (book: Book, finished: boolean, ts: string): LibraryItem => ({
+  ...book,
+  finished,
+  rating: null,
+  notes: '',
+  addedAt: ts,
+  updatedAt: ts,
+  readAt: finished ? ts : null,
+});
+
+/**
+ * The Readlist marker, like Couch's Watchlist bookmark. On adds the book (not Finished). Off removes it,
+ * with its Finished mark, rating, and notes; ask first when `hasPersonalData` is true.
+ */
+export function setOnReadlist(library: readonly LibraryItem[], book: Book, on: boolean, now: Date = new Date()): LibraryItem[] {
+  const existing = library.some((b) => b.key === book.key);
+  if (!on) return existing ? library.filter((b) => b.key !== book.key) : [...library];
+  if (existing) return [...library];
+  return [newItem(book, false, now.toISOString()), ...library].slice(0, LIMITS.library);
+}
+
+/**
+ * The Finished marker, like Couch's Watched check. Marking Finished also puts the book on the Readlist.
+ * Unmarking keeps it on the Readlist with its rating and notes.
+ */
+export function setFinished(library: readonly LibraryItem[], book: Book, finished: boolean, now: Date = new Date()): LibraryItem[] {
   const ts = now.toISOString();
   const existing = library.find((b) => b.key === book.key);
-  if (existing) {
-    if (existing.shelf === shelf) return [...library];
-    return library.map((b) =>
-      b.key === book.key ? { ...b, shelf, shelfChangedAt: ts, updatedAt: ts, readAt: shelf === 'read' ? ts : null } : b
-    );
-  }
-  const item: LibraryItem = {
-    ...book,
-    shelf,
-    rating: null,
-    notes: '',
-    addedAt: ts,
-    updatedAt: ts,
-    shelfChangedAt: ts,
-    readAt: shelf === 'read' ? ts : null,
-  };
-  return [item, ...library].slice(0, LIMITS.library);
+  if (!existing) return finished ? [newItem(book, true, ts), ...library].slice(0, LIMITS.library) : [...library];
+  if (existing.finished === finished) return [...library];
+  return library.map((b) => (b.key === book.key ? { ...b, finished, updatedAt: ts, readAt: finished ? ts : null } : b));
+}
+
+/** A rating or notes would be lost by removing this book, so the app asks first. */
+export function hasPersonalData(item: Pick<LibraryItem, 'rating' | 'notes'> | undefined): boolean {
+  return !!item && (item.rating !== null || item.notes.trim() !== '');
 }
 
 export function updateItem(
@@ -331,10 +366,10 @@ export function readLoftData(raw: unknown): LoftBackupData | null {
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function importSummary(data: LoftBackupData, exportedAt: string): string {
-  const read = data.library.filter((b) => b.shelf === 'read').length;
+  const finished = data.library.filter((b) => b.finished).length;
   const parsed = exportedAt ? new Date(exportedAt) : null;
   const when = parsed && !Number.isNaN(parsed.getTime()) ? ` from ${parsed.toLocaleDateString()}` : '';
-  return `Backup${when}: ${count(data.library.length, 'book', 'books')} (${read} read) and ${count(
+  return `Backup${when}: ${count(data.library.length, 'book', 'books')} (${finished} finished) and ${count(
     data.follows.length,
     'followed author',
     'followed authors'

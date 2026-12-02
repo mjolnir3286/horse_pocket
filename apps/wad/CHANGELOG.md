@@ -7,13 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Security
-
-- Updated the dev dependency `cross-spawn` to clear a critical advisory (a
-  Windows batch-file injection in build tooling). Nothing shipped changes
-  (#76). The lockfile's own version now matches `package.json` (0.0.1).
-
-## [0.1.0]
+## [0.1.0] - 2026-12-02
 
 Rebuilt from the app template on `@hp/shared` 0.3.0 (#58, #74). Old saved data,
 backups, and CSV files are not carried over.
@@ -46,6 +40,12 @@ backups, and CSV files are not carried over.
 - CSV export and import.
 - The old `wad_budget_v1` and `wad_plan_v1` keys are no longer read. Reset app
   data still clears them, because it clears every `wad_` key.
+
+### Security
+
+- Updated the dev dependency `cross-spawn` to clear a critical advisory (a
+  Windows batch-file injection in build tooling). Nothing shipped changes
+  (#76).
 
 ## [0.0.1] - 2026-11-30
 

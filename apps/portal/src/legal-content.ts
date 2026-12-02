@@ -1,7 +1,7 @@
 import type { LegalPage } from '@hp/shared';
 import { legalPageUrl } from '@hp/shared';
 
-const UPDATED = '30 November 2026';
+const UPDATED = '2 December 2026';
 
 export interface LegalDocument {
   id: LegalPage;

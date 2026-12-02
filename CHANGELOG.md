@@ -9,6 +9,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-02] - 2026-12-02
+
+Wad is rebuilt on the shared package and the app template, and the repo's
+roles and checks are updated.
+
 ### Changed
 
 - Wad is rebuilt on `@hp/shared` and the app template (#58, #74): see

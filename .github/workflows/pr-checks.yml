@@ -35,6 +35,9 @@ jobs:
             apps/couch/package-lock.json
             apps/wad/package-lock.json
             apps/shed/package-lock.json
+      - name: Test relay
+        working-directory: apps/couch-relay
+        run: npm test
       - name: Install and build portal
         working-directory: apps/portal
         run: |

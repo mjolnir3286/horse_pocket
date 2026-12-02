@@ -248,7 +248,7 @@ async function run(path, env, opts) {
   return res;
 }
 
-describe('edge cache for shared list endpoints', () => {
+describe('edge cache', () => {
   it('only exports functions, because a Worker module cannot export plain values', () => {
     for (const [name, value] of Object.entries(workerModule)) {
       assert.ok(name === 'default' || typeof value === 'function', `${name} is not a function`);
@@ -267,6 +267,7 @@ describe('edge cache for shared list endpoints', () => {
       const first = await run(path, env);
       assert.equal(first.status, 200);
       assert.equal(first.headers.get('X-Relay-Cache'), 'MISS');
+      assert.equal(first.headers.get('Cache-Control'), 'public, max-age=14400');
       assert.equal(upstreamCalls, 1);
       assert.equal(cache.puts.length, 1);
       assert.equal(cache.puts[0].cacheControl, 'public, max-age=14400');
@@ -317,32 +318,36 @@ describe('edge cache for shared list endpoints', () => {
     assert.equal(res.headers.get('Access-Control-Expose-Headers'), 'X-Relay-Cache');
   });
 
-  it('never stores search, title details, watch providers, external ids, seasons, recommendations or configuration', async () => {
+  it('caches every other allowed route, with a 1-hour TTL for search and 24 hours for the rest', async () => {
     const env = { TMDB_TOKEN: 't' };
-    const paths = [
-      '/tmdb/search/multi?query=dune',
-      '/tmdb/search/movie?query=dune',
-      '/tmdb/search/tv?query=dune',
-      '/tmdb/movie/438631',
-      '/tmdb/tv/1399?append_to_response=watch/providers',
-      '/tmdb/movie/438631/watch/providers',
-      '/tmdb/tv/1399/watch/providers',
-      '/tmdb/tv/1399/season/1/watch/providers',
-      '/tmdb/tv/1399/external_ids',
-      '/tmdb/movie/438631/recommendations',
-      '/tmdb/configuration',
+    const cases = [
+      ['/tmdb/search/multi?query=dune', 3600],
+      ['/tmdb/search/movie?query=dune', 3600],
+      ['/tmdb/search/tv?query=dune', 3600],
+      ['/tmdb/movie/438631', 86400],
+      ['/tmdb/tv/1399?append_to_response=watch/providers', 86400],
+      ['/tmdb/movie/438631/watch/providers', 86400],
+      ['/tmdb/tv/1399/watch/providers', 86400],
+      ['/tmdb/tv/1399/season/1/watch/providers', 86400],
+      ['/tmdb/tv/1399/external_ids', 86400],
+      ['/tmdb/movie/438631/recommendations', 86400],
+      ['/tmdb/tv/1399/recommendations', 86400],
+      ['/tmdb/configuration', 86400],
     ];
-    for (const path of paths) {
+    for (const [path, ttl] of cases) {
+      cache.puts.length = 0;
+      const before = upstreamCalls;
       const first = await run(path, env);
       const second = await run(path, env);
       assert.equal(first.status, 200, path);
-      assert.equal(first.headers.get('X-Relay-Cache'), 'BYPASS', path);
-      assert.equal(second.headers.get('X-Relay-Cache'), 'BYPASS', path);
-      assert.equal(first.headers.get('Cache-Control').startsWith('private,'), true, path);
+      assert.equal(first.headers.get('X-Relay-Cache'), 'MISS', path);
+      assert.equal(first.headers.get('Cache-Control'), `public, max-age=${ttl}`, path);
+      assert.equal(second.headers.get('X-Relay-Cache'), 'HIT', path);
+      assert.equal(await second.text(), '{"ok":true}', path);
+      assert.equal(upstreamCalls, before + 1, path);
+      assert.equal(cache.puts.length, 1, path);
+      assert.equal(cache.puts[0].cacheControl, `public, max-age=${ttl}`, path);
     }
-    assert.equal(upstreamCalls, paths.length * 2);
-    assert.equal(cache.puts.length, 0);
-    assert.equal(cache.matches.length, 0);
   });
 
   it('does not cache any error from TMDB', async () => {

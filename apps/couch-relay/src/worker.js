@@ -10,11 +10,10 @@
  *   only when the ALLOW_LOCAL_ORIGINS var is "true" (local dev; off by default and in production).
  *   Requests without an allowed Origin are refused with 403.
  * - Adds `Authorization: Bearer <TMDB_TOKEN>` (Worker secret) server-side.
- * - Edge cache (Workers Cache API, free, per data center): ONLY the shared, non-personal list endpoints that
- *   Couch's Discover and Platforms rows use (/discover/{movie|tv} and /trending/.../week) are kept for 4 hours,
- *   so only the first request in a window reaches TMDB. Search, title details, watch providers, external ids,
- *   recommendations and configuration are never stored in the relay's cache. Errors are never cached.
- *   Browsers may still reuse a response for the max-age below ("private" for everything that is not edge cached).
+ * - Edge cache (Workers Cache API, free, per data center): every allowed route is stored, so only the first
+ *   request in a window reaches TMDB. Discover and trending are kept for 4 hours; search for 1 hour; title
+ *   details, recommendations, external ids, watch providers (including season providers), and configuration
+ *   for 24 hours. Errors are never cached. The Cache-Control max-age matches the edge TTL.
  * - Discover and trending have their own strict parameter rules (see ROUTE_PARAMS).
  * - Per-client rate limit (Workers Rate Limiting bindings RATE_BURST and RATE_SUSTAINED, free plan),
  *   checked once for every request that passes the Origin check, before routing and before the cache lookup.
@@ -27,24 +26,21 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const PROD_ORIGIN = 'https://mjolnir3286.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-// [path regex, browser max-age seconds, edge cache?]
-// Only shared, non-personal list endpoints are edge cached. Search, title details, watch providers (JustWatch
-// data that must stay live), external ids, recommendations and configuration are passed straight through.
+// [path regex, edge and browser cache seconds]
+// Every allowed route is stored in the Workers Cache API (free, per data center). Errors are never cached.
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
 const ROUTES = [
-  [/^\/search\/(multi|movie|tv)$/, 1800, false],
-  [/^\/(movie|tv)\/\d{1,9}$/, 86400, false],
-  [/^\/(movie|tv)\/\d{1,9}\/watch\/providers$/, 86400, false],
-  [/^\/tv\/\d{1,9}\/external_ids$/, 86400, false],
-  [/^\/tv\/\d{1,9}\/season\/\d{1,3}\/watch\/providers$/, 86400, false],
-  [/^\/(movie|tv)\/\d{1,9}\/recommendations$/, 86400, false],
-  [/^\/discover\/(movie|tv)$/, 86400, true],
-  [/^\/trending\/(all|movie|tv)\/week$/, 86400, true],
-  [/^\/configuration$/, 86400, false],
+  [/^\/search\/(multi|movie|tv)$/, 1 * HOUR],
+  [/^\/(movie|tv)\/\d{1,9}$/, DAY],
+  [/^\/(movie|tv)\/\d{1,9}\/watch\/providers$/, DAY],
+  [/^\/tv\/\d{1,9}\/external_ids$/, DAY],
+  [/^\/tv\/\d{1,9}\/season\/\d{1,3}\/watch\/providers$/, DAY],
+  [/^\/(movie|tv)\/\d{1,9}\/recommendations$/, DAY],
+  [/^\/discover\/(movie|tv)$/, 4 * HOUR],
+  [/^\/trending\/(all|movie|tv)\/week$/, 4 * HOUR],
+  [/^\/configuration$/, DAY],
 ];
-
-// How long the relay keeps a Discover or trending answer. The Cache API is per data center and free.
-// (Not exported: a Worker module may only export handlers, classes and functions.)
-const EDGE_TTL_SECONDS = 4 * 60 * 60;
 
 const ALLOWED_PARAMS = new Set([
   'query',
@@ -144,7 +140,7 @@ function corsHeaders(origin) {
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
-    // Lets Couch (and a person debugging) read HIT, MISS or BYPASS. It says nothing sensitive.
+    // Lets Couch (and a person debugging) read HIT or MISS. It says nothing sensitive.
     'Access-Control-Expose-Headers': 'X-Relay-Cache',
     Vary: 'Origin',
   };
@@ -213,7 +209,6 @@ export default {
     const route = ROUTES.find(([re]) => re.test(tmdbPath));
     if (!route) return jsonError(404, 'Endpoint not allowed', origin);
     const ttl = route[1];
-    const edge = route[2] === true;
 
     if (!env.TMDB_TOKEN) return jsonError(503, 'Relay not configured', origin);
 
@@ -221,21 +216,19 @@ export default {
     const qs = query.toString();
     const upstreamUrl = `${TMDB_BASE}${tmdbPath}${qs ? `?${qs}` : ''}`;
 
-    // Only edge-cacheable routes touch the cache. The key is the normalized path plus the sanitized query
-    // (never the token, never the Origin), so equivalent requests share one entry.
-    const cacheKey = edge ? new Request(`https://couch-relay.cache/tmdb${tmdbPath}?${qs}`, { method: 'GET' }) : null;
-    const cache = edge ? caches.default : null;
+    // The key is the normalized path plus the sanitized query (never the token, never the Origin),
+    // so equivalent requests share one entry.
+    const cacheKey = new Request(`https://couch-relay.cache/tmdb${tmdbPath}?${qs}`, { method: 'GET' });
+    const cache = caches.default;
     let cached = null;
-    if (cache) {
-      try {
-        cached = await cache.match(cacheKey);
-      } catch {
-        cached = null;
-      }
+    try {
+      cached = await cache.match(cacheKey);
+    } catch {
+      cached = null;
     }
 
     let body;
-    let cacheState = edge ? 'MISS' : 'BYPASS';
+    let cacheState = 'MISS';
     if (cached && cached.status === 200) {
       body = await cached.text();
       cacheState = 'HIT';
@@ -259,24 +252,21 @@ export default {
       body = await upstream.text();
       const isJson = (upstream.headers.get('Content-Type') || '').includes('application/json');
       if (!isJson) return jsonError(502, 'Unexpected upstream response', origin);
-      if (cache) {
-        const toCache = new Response(body, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': `public, max-age=${EDGE_TTL_SECONDS}`,
-          },
-        });
-        ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined));
-      }
+      const toCache = new Response(body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': `public, max-age=${ttl}`,
+        },
+      });
+      ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined));
     }
 
     return new Response(body, {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        // "private" keeps anything that is not edge cached out of shared caches.
-        'Cache-Control': `${edge ? 'public' : 'private'}, max-age=${ttl}`,
+        'Cache-Control': `public, max-age=${ttl}`,
         'X-Relay-Cache': cacheState,
         ...corsHeaders(origin),
       },

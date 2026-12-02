@@ -36,25 +36,26 @@ Live at `https://couch-relay.mjolnir3286.workers.dev`.
 
 ## Edge cache
 
-Only the shared, non-personal lists behind Couch's Discover and Platforms rows are stored in the relay, and
-only for 4 hours, using the Workers Cache API (`caches.default`). It is free, and it is per data center, so each
-Cloudflare location asks TMDB once per window, not once overall.
+Every allowed route is stored in the Workers Cache API (`caches.default`). It is free, and it is per data
+center, so each Cloudflare location asks TMDB once per window, not once overall. TMDB's terms allow this
+caching, and the windows are well inside their six-month limit on stored data. Nothing is written to a public
+file.
 
 | Route | Edge cache | Why |
 | --- | --- | --- |
-| `/discover/{movie\|tv}`, `/trending/{all\|movie\|tv}/week` | 4 hours | Same for every visitor, changes slowly. |
-| Search, title details, watch providers, season providers, external ids, recommendations, configuration | Never | Per-title or per-query. Watch provider data comes from JustWatch and stays live. |
+| `/discover/{movie\|tv}`, `/trending/{all\|movie\|tv}/week` | 4 hours | Same for every visitor; these are Couch's Discover and Platforms rows. |
+| `/search/{multi\|movie\|tv}` | 1 hour | Search results change more often than a title page. |
+| Title details, recommendations, external ids, `/configuration` | 24 hours | Change slowly. |
+| Watch providers and season providers | 24 hours | A title usually stays on a service for months, and TMDB's JustWatch data is refreshed about once a day. |
 
 - **Key:** the normalized TMDB path plus the sanitized query. Never the token or the Origin. Query order does
   not matter.
-- **Never cached:** errors, non-JSON answers, or anything from a route not listed as cached.
+- **Never cached:** errors or non-JSON answers.
 - **Order:** Origin check, then rate limit, then cache lookup, so a limited client never reads the cache.
-- **`X-Relay-Cache`:** `HIT`, `MISS` (fetched from TMDB and stored), or `BYPASS` (route is not cached). It is
-  exposed to browsers through CORS and says nothing sensitive.
-- **Browser `Cache-Control`:** `public` for cached routes and `private` for the rest, with the same max-age
-  as before (30 minutes for search, 24 hours for the others). Couch also keeps its own 24-hour local cache.
-- **TMDB terms:** this keeps TMDB data inside Cloudflare's cache for hours, not in a public file, and well
-  inside TMDB's six-month limit on stored data.
+- **`X-Relay-Cache`:** `HIT` or `MISS` (fetched from TMDB and stored). It is exposed to browsers through CORS
+  and says nothing sensitive.
+- **`Cache-Control`:** `public`, with a max-age that matches the edge TTL. Couch also keeps its own 24-hour
+  local cache.
 
 The `Origin` check stops other websites from using the relay from visitors' browsers. A script outside a
 browser can fake an `Origin` header, so this is a fence, not a lock: the worst case is someone using up the

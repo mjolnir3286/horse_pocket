@@ -23,16 +23,15 @@ Nothing in the apps changes, so nothing needs publishing for it.
   invocation logs off). Free: Cloudflare Observability allows 0.5 GB/day on the
   free plan and stops ingesting past it. Nothing is billed.
 - `X-Relay-Cache` is now exposed to browsers through CORS
-  (`Access-Control-Expose-Headers`). Its value is `HIT`, `MISS`, or `BYPASS`.
+  (`Access-Control-Expose-Headers`). Its value is `HIT` or `MISS`.
 
 ### Changed
 
-- Edge caching (#93) is limited to shared, non-personal list endpoints:
-  `/discover/{movie|tv}` and `/trending/{all|movie|tv}/week`, kept for 4 hours
-  in the Workers Cache API (free, per data center). Search, title details,
-  watch providers (JustWatch data), external ids, season providers,
-  recommendations, and configuration are no longer stored in the relay's cache
-  and always go to TMDB. Before this, the relay cached every allowed route.
+- Edge caching (#93) now covers every allowed route, with shorter, stated
+  windows: Discover and trending for 4 hours, search for 1 hour, and title
+  details, recommendations, external ids, watch providers (including season
+  providers), and configuration for 24 hours. The Workers Cache API is free
+  and per data center. Cache-Control max-age matches the edge TTL. Search was
+  previously cached for 30 minutes; the rest were already cached for 24 hours.
 - Cache keys are the normalized TMDB path plus the sanitized query, never the
   token or Origin. Errors and non-JSON answers are never cached.
-- Responses for routes that are not edge cached say `Cache-Control: private`.

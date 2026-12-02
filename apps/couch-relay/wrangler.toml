@@ -25,3 +25,17 @@ namespace_id = "8102"
   [ratelimits.simple]
   limit = 150
   period = 60
+
+# Workers Logs (free: Cloudflare Observability allows 0.5 GB/day on the free plan and simply stops
+# ingesting past it; nothing is billed). Every request is eligible (sampling rate 1). Invocation logs are off,
+# so the only events are the relay's own console.warn (a blocked request) and console.error (a limiter that
+# threw), which keeps volume far below the allowance even at the 100,000 requests/day cap. Logs never hold
+# the token or an IP address. Keep 7 days of history at most.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = false

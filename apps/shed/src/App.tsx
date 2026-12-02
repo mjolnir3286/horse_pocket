@@ -41,6 +41,7 @@ import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay, startOfWeek } from './lib/dates';
+import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
 import { HistoryView } from './components/HistoryView';
@@ -152,6 +153,15 @@ export default function App() {
   const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
+  const pendingPlan = useMemo(() => {
+    const day = pendingPlanDay(plan, today);
+    return day ? { day, items: pendingPlanItems(plan, day) } : null;
+  }, [plan, today]);
+
+  // Plans from before the last planned day are dropped without a prompt.
+  useEffect(() => {
+    setPlan((list) => dropOlderThanPending(list, today));
+  }, [plan, today]);
 
   const goTab = (next: Tab) => {
     setTab(next);
@@ -248,6 +258,21 @@ export default function App() {
       const mealLabel = MEALS.find((m) => m.key === items[0].meal)?.label.toLowerCase() ?? 'meal';
       showToast(`Logged ${items.length} ${mealLabel} items to ${dayLabel}.`);
     }
+  };
+
+  const handleLogPendingPlan = (items: PlanEntry[]) => {
+    if (!pendingPlan || items.length === 0) return;
+    const ids = new Set(items.map((i) => i.id));
+    const now = new Date();
+    setLog((l) => [...l, ...items.map((item) => logEntryFromPlan(item, pendingPlan.day, now))]);
+    setPlan((list) => list.filter((e) => !ids.has(e.id)));
+    const dayLabel = formatDay(pendingPlan.day, today);
+    showToast(items.length === 1 ? `Logged ${items[0].name} to ${dayLabel}.` : `Logged ${items.length} items to ${dayLabel}.`);
+  };
+
+  const handleDismissPendingPlan = () => {
+    setPlan((list) => dropPastPlans(list, today));
+    showToast('Removed the unlogged plan.');
   };
 
   const handleWaterAdjust = (deltaFlOz: number) => {
@@ -359,6 +384,9 @@ export default function App() {
             onDelete={handleDeleteEntry}
             onCopyToToday={handleCopyToToday}
             onOpenProfile={() => goTab('profile')}
+            pendingPlan={pendingPlan}
+            onLogPendingPlan={handleLogPendingPlan}
+            onDismissPendingPlan={handleDismissPendingPlan}
           />
         )}
         {tab === 'add' && (

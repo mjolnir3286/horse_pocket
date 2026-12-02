@@ -16,6 +16,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
+- Shed's Plan tab is forward-only, and History asks "Did you eat these?" about
+  the last planned day (#46): see `apps/shed/CHANGELOG.md`.
 - Shed's Today tab is now History, with a week strip and a date jump back to
   the first logged day (#46): see `apps/shed/CHANGELOG.md`.
 - Shed's camera frame is bigger, and the saved photo keeps a small margin

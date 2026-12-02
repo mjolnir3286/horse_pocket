@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Changed
+
+- Plan only looks ahead now (#46). It runs from today to 4 weeks ahead, and
+  each day shows what you planned. Past days are in History, and Plan no
+  longer has the 60-day limit or the logged-meals view.
+- When a planned day has passed, History asks "Did you eat these?" for the most
+  recent one, with Log and Dismiss. Log adds the meal to that day. Dismiss
+  removes what is left. Plans from before that day are removed without asking.
+  A few days away from the app does not skip the question. Your log is never
+  touched.
+
 ## [0.6.0] - 2026-12-02
 
 ### Changed

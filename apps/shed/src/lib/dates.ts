@@ -1,4 +1,3 @@
-export const HISTORY_DAYS = 60;
 export const PLAN_WEEKS_AHEAD = 4;
 
 /** Local calendar day as YYYY-MM-DD (not UTC, so late-night meals land on the right day). */
@@ -39,15 +38,14 @@ export interface PlanBounds {
   maxWeekStart: string;
 }
 
-/** Calendar navigation bounds: 60 days inclusive of today, through current week + 4 weeks ahead. */
+/** Plan calendar bounds: from today through the current week + 4 weeks ahead. Past days live in History. */
 export function planBounds(today: string = dayKey()): PlanBounds {
-  const minDay = shiftDay(today, -(HISTORY_DAYS - 1));
   const currentWeekStart = startOfWeek(today);
   const maxWeekStart = shiftDay(currentWeekStart, PLAN_WEEKS_AHEAD * 7);
   return {
-    minDay,
+    minDay: today,
     maxDay: shiftDay(maxWeekStart, 6),
-    minWeekStart: startOfWeek(minDay),
+    minWeekStart: currentWeekStart,
     currentWeekStart,
     maxWeekStart,
   };

@@ -15,8 +15,6 @@ Live site: [https://mjolnir3286.github.io/horse_pocket/](https://mjolnir3286.git
 | **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://mjolnir3286.github.io/horse_pocket/wad/) |
 | **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://mjolnir3286.github.io/horse_pocket/loft/) |
 
-Planned: **Tencryption** (a small game).
-
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
 
@@ -78,8 +76,7 @@ Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
 
 Open issues that shape upcoming work include the shared export format (#52),
 import menu (#53), QR device transfer (#54), a preview stage for contributions
-(#55), the contribution scaffold (#56), an Android app milestone (#57), and
-statement import for Wad (#59).
+(#55), the contribution scaffold (#56), and statement import for Wad (#59).
 
 ## How to credit this project
 

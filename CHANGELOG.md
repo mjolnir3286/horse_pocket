@@ -23,6 +23,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
+- Couch's TMDB credit uses the official API Terms sentence, the Upcoming
+  collector file carries a TVmaze CC BY-SA attribution field, NOTICE drops
+  the stale "Loft not used" note and records that TVmaze does not name a
+  CC BY-SA version, and the portal legal pages name Loft's storage keys
+  and cover hosts.
+- Docs list only the live apps (portal, Couch, Shed, Wad, and Loft). Mentions
+  of planned or unbuilt apps, including Tencryption and an Android app
+  milestone, are removed from the README and AGENTS.md.
 - Shed's Plan tab is forward-only, and History asks "Did you eat these?" about
   the last planned day (#46): see `apps/shed/CHANGELOG.md`.
 - Shed's Today tab is now History, with a week strip and a date jump back to

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as chrono from 'chrono-node';
 import { XMLParser } from 'fast-xml-parser';
-import type { CollectorOutput, UpcomingReleaseLead } from '../src/types/collector';
+import { COLLECTOR_ATTRIBUTION, type CollectorOutput, type UpcomingReleaseLead } from '../src/types/collector';
 import type { PlatformId } from '../src/types/streaming';
 import {
   computeAvailabilityStatus,
@@ -448,6 +448,7 @@ async function run() {
 
   const output: CollectorOutput = {
     generatedAt: nowIso,
+    attribution: COLLECTOR_ATTRIBUTION,
     feedsPolled,
     totalRawItems,
     totalLeads: allLeads.length,

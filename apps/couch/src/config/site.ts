@@ -22,7 +22,7 @@ export const SITE = {
   ],
   tvmazeLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   tmdb: {
-    notice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+    notice: 'This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.',
     url: 'https://www.themoviedb.org',
   },
   disclaimer: 'Couch isn’t affiliated with any streaming platform or data source.',

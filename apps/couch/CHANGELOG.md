@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The About TMDB notice now uses the official API Terms sentence: "This
+  application uses TMDB and the TMDB APIs but is not endorsed, certified,
+  or otherwise approved by TMDB."
+- The published Upcoming file includes a file-level TVmaze attribution
+  and CC BY-SA license field. Older files without it still load.
+
 ## [0.3.0] - 2026-12-02
 
 Moved onto the app template and `@hp/shared` 0.3.0 (#86). Features, saved

@@ -6,7 +6,8 @@ the MIT License (see LICENSE).
 This file records third-party data sources and software that the apps use or
 bundle, and the credit those licenses or terms require. In-app credits stay
 compact in each app's About screen. This is an attribution audit as of
-28 November 2026 (#47). It is not legal advice.
+28 November 2026 (#47), with credit wording updated 1 December 2026.
+It is not legal advice.
 
 ## Data sources and APIs
 
@@ -16,12 +17,13 @@ Couch uses the TMDB API for title search, details, images, recommendations,
 and where-to-watch information. Where-to-watch data is provided by JustWatch
 via TMDB.
 
-Required wording (already shown in Couch's About, with the TMDB logo):
+Required wording (already shown in Couch's About, with the TMDB logo),
+taken from the TMDB API Terms of Use:
 
-> This product uses the TMDB API but is not endorsed or certified by TMDB.
+> This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 
 - TMDB: https://www.themoviedb.org
-- TMDB API terms: https://www.themoviedb.org/documentation/api/terms-of-use
+- TMDB API terms: https://www.themoviedb.org/api-terms-of-use
 - JustWatch: https://www.justwatch.com
 
 Requests from the public site go through the couch-relay Cloudflare Worker so
@@ -30,8 +32,14 @@ the TMDB token is never shipped in the app. See `apps/couch-relay/README.md`.
 ### TVmaze — Couch
 
 Couch uses the TVmaze API for episode lists, follow alerts, and the Upcoming
-schedule. TVmaze data is licensed under Creative Commons Attribution-ShareAlike
-4.0 (CC BY-SA 4.0). Couch's About credits TVmaze and links the license.
+schedule. TVmaze licenses that data under Creative Commons Attribution-ShareAlike
+(CC BY-SA). The API page does not name a version, so this project assumes
+CC BY-SA 4.0. Couch's About credits TVmaze and links the 4.0 license.
+
+The daily Upcoming collector publishes a static file with the site
+(`apps/couch/public/data/upcoming-releases.json`). That file includes a
+file-level `attribution` field crediting TVmaze and linking CC BY-SA 4.0.
+Individual leads also keep their source URLs.
 
 - TVmaze: https://www.tvmaze.com
 - API: https://www.tvmaze.com/api
@@ -92,8 +100,8 @@ app's About.
 
 No copyleft licenses that would require this project's source to be licensed
 under something other than MIT were found in the direct runtime dependencies
-above. TVmaze's CC BY-SA 4.0 applies to TVmaze data, not to Horse Pocket's
-own source code.
+above. TVmaze's CC BY-SA license (assumed 4.0; see above) applies to TVmaze
+data, not to Horse Pocket's own source code.
 
 ## Not currently used
 

@@ -25,6 +25,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - Shed is moved onto `@hp/shared` 0.3.0 and the app template (#84, #75): see
   `apps/shed/CHANGELOG.md`. It gets a Help sheet, the shared backup format, and
   a first-use legal notice.
+- Couch is moved onto `@hp/shared` 0.3.0 and the app template (#86, #73): see
+  `apps/couch/CHANGELOG.md`. It gets the shared menu, Help (`HELP.md`), About,
+  backup format, reset, and a first-use legal notice. Its build output is now
+  `dist/`, so `deploy.yml` copies from there. No relay change.
 
 ## [batch-2026-12-02] - 2026-12-02
 

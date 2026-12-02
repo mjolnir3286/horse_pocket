@@ -1,0 +1,34 @@
+Couch helps you find where to watch and keep up with new episodes. Everything is saved on this device only.
+
+## Tabs
+
+- [Rss] **Upcoming**: Browse new releases, then filter by platform or date.
+- [Film] **Discover**: Browse what’s popular on your services, or search any title to see where it streams, plays free, or is for rent or purchase in the US.
+- [Bookmark] **Watchlist**: Titles you’ve saved, with sort and All/Shows/Movies filters. Titles added before this update sort by title at the bottom of Recently added. Couch checks for new episodes when you open this tab.
+- [Layers] **Platforms**: Check the services you have. Tap one to see what’s popular there and a link to its site.
+
+## Tips
+
+- [SquareCheck] **My services**: Check your services on the Platforms tab. Discover shows a Popular row for each, Upcoming starts filtered to them (Platforms: Mine), and where-to-watch lists them first with a check.
+- [Check] **Watched**: Tap the check on a title to mark it watched, including on Popular rows, More like this, and Watch Next. For a show, that marks every aired episode and adds it to your Watchlist. Marking one episode only affects that episode.
+- [BellRing] **New episodes**: A watched mark means you’re caught up as of then. New episodes show as unwatched, and Hide watched leaves them visible.
+- [Eye] **Hide watched**: The eye hides titles you’re caught up on in Upcoming, Discover, and Watchlist. A show with new unwatched episodes stays visible.
+- [Bookmark] **Filters**: Upcoming marks rough or missing dates as Unconfirmed. The bookmark next to the eye shows only titles on your Watchlist.
+- [Sparkles] **Watch Next**: Tap the heading on the Watchlist tab for suggestions based on what you’ve watched. It never lists a title you’re already caught up on. They refresh about once a day.
+- [Sparkles] **More like this**: Open any title and tap More like this for similar shows or movies.
+- [ArrowLeftRight] **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
+- [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.
+- [Backup] **Back up**: In the menu under Your Data, Export saves a file and Import restores it, replacing what’s saved now.
+- [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
+- [Download] **Install**: Use Install in the header or the menu, or your browser’s “Add to Home screen” option.
+
+## Symbols and terms
+
+- [Bookmark] **Bookmark**: Adds a title to your Watchlist. A filled bookmark with a check means it’s already on your Watchlist; tap it again to remove it.
+- [Check] **Check mark**: Marks a title or episode watched. Tap it again to unmark.
+- [CheckCircle2] **Watched**: In a title’s details, a filled circle means you’ve marked it watched.
+- [BellRing] **Bell**: Episode alerts. On the Watchlist tab it shows whether notifications are on for this device.
+- [RefreshCw] **Check now**: On the Watchlist tab, checks your shows for new episodes right away.
+- [TrendingUp] **Trending and Popular**: Rows of titles that are popular this week, overall or on one service.
+- **Unconfirmed**: An Upcoming date that is rough or missing, so it may change.
+- **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts new-episode alerts, or your saved titles when there are no alerts.

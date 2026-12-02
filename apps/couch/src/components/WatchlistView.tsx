@@ -4,7 +4,7 @@ import type { NewEpisodeAlert } from '../types/streaming';
 import type { NotificationSupportState } from '../services/notifications';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useMediaQuery } from '@hp/shared';
 import {
   applyWatchlistView,
   parseWatchlistSortKey,

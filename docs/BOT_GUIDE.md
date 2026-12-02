@@ -8,21 +8,21 @@ when the patterns change.
 ## Layout
 
 - `apps/portal/` — hub at `/horse_pocket/` (Vite 8). Tiles live in `src/apps.ts`.
-- `apps/couch/` — movies and shows PWA at `/horse_pocket/couch/` (React 19, Vite 8). Title and credits are in `src/config/site.ts`. The daily collector is in `collector/`.
+- `apps/couch/` — movies and shows PWA at `/horse_pocket/couch/` (React 19, Vite 8). Title and credits are in `src/config/site.ts`; Help is `HELP.md`. Built from the app template on `@hp/shared` 0.3.0: the menu, About, Help, legal notice, backup, reset, and install come from the shared package, while the tab bar stays Couch's own so it can show count badges. The daily collector is in `collector/`.
 - `apps/wad/` — Wad budget PWA at `/horse_pocket/wad/` (React 19, Recharts, Vite 8), built from the app template on `@hp/shared`. Title and credits are in `src/config/site.ts`; Help is `HELP.md`. Pure logic (`src/lib/`: data model and sanitizer, income/tax/expense math, plan calculators) has unit tests (`npm test`). Auto-saves one versioned `localStorage` key (`wad_data_v1`).
 - `apps/shed/` — nutrition label scanner and calorie log PWA at `/horse_pocket/shed/` (React 19, Vite 8). Title and credits are in `src/config/site.ts`. Label reading uses Tesseract.js on-device; `scripts/copy-ocr-assets.mjs` copies its worker, WASM cores, and English model into `public/ocr/` (gitignored) on every dev/build, so nothing loads from a CDN. Take photo opens a live camera (`src/components/CameraScanner.tsx`) with a label-shaped frame and on-device light, glare, movement, and focus hints; it crops to the frame plus a 10% margin before reading (the hint checks use the frame alone) and falls back to the file inputs when there's no camera or access is denied. Tune the hint limits only in `src/config/scanThresholds.ts`. Parser, target math, and the frame checks (`src/lib/frameAnalysis.ts`) have unit tests (`npm test`). The History tab (formerly Today) shows one day and its week strip at a time and has no limit on how far back it goes; `src/lib/history.ts` indexes the log by date so a long log stays quick. The Plan tab is forward-only (today through 4 weeks ahead); `src/lib/plan.ts` finds the last past planned day, History asks about it (`PlanPrompt.tsx`), and anything unlogged is then removed. Shed is built from the app template on `@hp/shared` 0.3.0: the menu, About, Help (`HELP.md`), legal notice, backup, reset, and install come from the shared package. `public/sw.js` + `public/manifest.webmanifest` are Shed's PWA setup.
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads so the token never ships in the public site (`https://couch-relay.mjolnir3286.workers.dev`).
 - `.github/workflows/deploy.yml` — builds the four apps and publishes one GitHub Pages artifact.
 - `.github/workflows/collect.yml` — runs Couch's collector daily at 12:00 UTC (7:00 AM America/New_York), commits `apps/couch/public/data/upcoming-releases.json` when it changes, then calls deploy.
 
-Each app has its own `package.json` and lockfile. Vite bases are `/horse_pocket/`, `/horse_pocket/couch/`, `/horse_pocket/wad/`, and `/horse_pocket/shed/`. Build output: portal `dist/`, Couch `www/`, Wad `dist/`, Shed `dist/`. Those folders are gitignored.
+Each app has its own `package.json` and lockfile. Vite bases are `/horse_pocket/`, `/horse_pocket/couch/`, `/horse_pocket/wad/`, and `/horse_pocket/shed/`. Build output: `dist/` in every app. Those folders are gitignored.
 
 ## Build and deploy
 
 A push to `main` (or a manual / `workflow_call` run) deploys. The workflow uses Node 22, runs `npm ci && npm run build` in each app, then assembles:
 
 - `apps/portal/dist/` → `www/`
-- `apps/couch/www/` → `www/couch/`
+- `apps/couch/dist/` → `www/couch/`
 - `apps/wad/dist/` → `www/wad/`
 - `apps/shed/dist/` → `www/shed/`
 
@@ -34,7 +34,7 @@ The relay is deployed separately with `npx wrangler deploy` from `apps/couch-rel
 
 ## Design
 
-Keep the look conservative and neutral. Follow the device light and dark setting (`prefers-color-scheme`); do not add a theme toggle unless the user asks. No ad banners (leftover unused `.ad-*` CSS in Couch is not an invitation to bring them back). Keep credits compact in About, in fine print.
+Keep the look conservative and neutral. Follow the device light and dark setting (`prefers-color-scheme`); do not add a theme toggle unless the user asks. No ad banners. Keep credits compact in About, in fine print.
 
 Use a 768px breakpoint. On phones, put primary tabs at the bottom, with a sideways swipe on the tab bar only (no wraparound); on wider screens, put a tab bar under the header. Couch, Wad, and Shed all do this. Wad has four tabs (Income, Taxes, Expenses, Plan) at every width.
 
@@ -65,11 +65,11 @@ Each mini app should have a left SideMenu with:
 - Install, only if the app is a PWA (Couch, Wad, and Shed all are)
 - a Your Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
 
-Help is a sheet with collapsible sections and icons (see Couch's `HelpModal`). About has a short description, "Made by Kale G.", "Built with Grok Bot", links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
+Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Kale G.", the shared "built with" line, links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
 
-There are no accounts. User data stays on the device. Couch, Wad, and Shed all store data in versioned `localStorage` keys (`*_v1`) and export a versioned JSON backup (`app`, `version: 1`, `exportedAt`; Wad and Shed use the shared `horse-pocket-backup` format). Wad's key is `wad_data_v1` (budget and plan together). Shed's keys are `shed_profile_v1`, `shed_foods_v1`, `shed_log_v1`, `shed_plan_v1`, and `shed_water_v1`. When you add stored fields, use a new or bumped `_vN` key so old data is not silently broken.
+There are no accounts. User data stays on the device. Couch, Wad, and Shed all store data in versioned `localStorage` keys (`*_v1`) and export a versioned JSON backup in the shared `horse-pocket-backup` format. Older single-app files (`app`, `version: 1`, `exportedAt`) still import. Wad's key is `wad_data_v1` (budget and plan together). Shed's keys are `shed_profile_v1`, `shed_foods_v1`, `shed_log_v1`, `shed_plan_v1`, and `shed_water_v1`. When you add stored fields, use a new or bumped `_vN` key so old data is not silently broken.
 
-All apps share one origin (`mjolnir3286.github.io`), so storage and caches are shared too. Prefix every `localStorage`/`sessionStorage` key and Cache Storage name with the app's name (`couch_`/`couch-`, `wad_`/`wad-`, `shed_`/`shed-`), and only delete your own prefix in a service worker's `activate` step. Never call `localStorage.clear()` or delete every cache. Each app's menu has **Reset app data** (Wad and Shed build their plan with `createResetPlan` from `@hp/shared`; Couch uses `src/lib/resetAppData.ts`), which clears only that app's keys, caches, and service worker; add any new non-prefixed key to that app's reset plan. Bump the app's `sw.js` cache version when cached files change.
+All apps share one origin (`mjolnir3286.github.io`), so storage and caches are shared too. Prefix every `localStorage`/`sessionStorage` key and Cache Storage name with the app's name (`couch_`/`couch-`, `wad_`/`wad-`, `shed_`/`shed-`), and only delete your own prefix in a service worker's `activate` step. Never call `localStorage.clear()` or delete every cache. Each app's menu has **Reset app data** (every app builds its plan with `createResetPlan` from `@hp/shared`; Couch adds its legacy `horse_pocket_*` keys), which clears only that app's keys, caches, and service worker; add any new non-prefixed key to that app's reset plan. Bump the app's `sw.js` cache version when cached files change.
 
 Security: each app's `vite.config.ts` adds a `<meta>` Content-Security-Policy and referrer policy at build time (GitHub Pages can't send headers). If an app needs a new host, add it to that app's CSP and test the built site for violations. External links and `window.open` in Couch go through `safeHttpUrl` (`src/lib/safeUrl.ts`). Importers refuse files over 5 MB and rebuild objects from known fields only.
 

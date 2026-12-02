@@ -1,3 +1,9 @@
+/**
+ * Couch's saved data as it goes into a backup, and the checks on the way back in. The shared
+ * `@hp/shared` code handles the file format, the 5 MB cap, unsafe keys, and the app check; this
+ * rebuilds everything from known fields, runs URLs through safeHttpUrl, and writes it to storage.
+ * No React or `@hp/shared` runtime imports, so the tests can run it in Node.
+ */
 import {
   saveAlerts,
   saveFollows,
@@ -74,6 +80,25 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * True if any object key at any depth is `__proto__`, `constructor`, or `prototype`. The shared
+ * reader already refuses such files; this keeps readCouchData safe when it is called on its own.
+ */
+function hasUnsafeKeys(value: unknown): boolean {
+  const stack: unknown[] = [value];
+  let visited = 0;
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (typeof current !== 'object' || current === null) continue;
+    if (++visited > 1_000_000) return true;
+    for (const [key, child] of Object.entries(current)) {
+      if (!Array.isArray(current) && UNSAFE_KEYS.has(key)) return true;
+      stack.push(child);
+    }
+  }
+  return false;
+}
+
 export function readStorage<T>(key: string, fallback: T, validate: (value: unknown) => value is T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -132,10 +157,11 @@ export function writeWatchedFromBackup(watched: Record<string, unknown>) {
   }
 }
 
-export interface CouchBackup {
-  app: 'couch';
-  version: 1;
-  exportedAt: string;
+/** Couch's own data version, written into backups. Bump it when the shape changes. */
+export const DATA_VERSION = 1;
+
+/** Couch's section of a backup file. Older single-app files (`app: 'couch'`) carry the same fields at the top level. */
+export interface CouchData {
   watchlist: {
     follows: FollowedTitle[];
     followedLeadNames: string[];
@@ -171,12 +197,9 @@ export interface CouchExportInput {
   myServices: PlatformId[];
 }
 
-export function buildCouchBackup(input: CouchExportInput): CouchBackup {
+export function buildCouchData(input: CouchExportInput): CouchData {
   const watchlistView = readWatchlistView();
   return {
-    app: 'couch',
-    version: 1,
-    exportedAt: new Date().toISOString(),
     watchlist: {
       follows: input.follows,
       followedLeadNames: input.followedLeadNames,
@@ -290,18 +313,13 @@ function isValidAlert(item: unknown): item is NewEpisodeAlert {
   );
 }
 
-export function parseCouchBackup(
-  rawText: string
-): { ok: true; backup: CouchBackup } | { ok: false; error: string } {
+/**
+ * Checks and rebuilds Couch's backup data (the `apps.couch.data` section, or the fields of an
+ * older `app: 'couch'` file). Untrusted input: only known fields are kept.
+ */
+export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | { ok: false; error: string } {
   const friendly = 'Could not import file. Make sure it is a valid Couch backup (.json).';
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    return { ok: false, error: friendly };
-  }
-
-  if (!isPlainObject(parsed) || parsed.app !== 'couch' || parsed.version !== 1) {
+  if (!isPlainObject(parsed) || hasUnsafeKeys(parsed)) {
     return { ok: false, error: friendly };
   }
 
@@ -357,10 +375,7 @@ export function parseCouchBackup(
 
   return {
     ok: true,
-    backup: {
-      app: 'couch',
-      version: 1,
-      exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 40) : new Date().toISOString(),
+    data: {
       watchlist: {
         follows: wl.follows.map(rebuildFollow),
         followedLeadNames: wl.followedLeadNames.slice(),
@@ -386,7 +401,7 @@ export function parseCouchBackup(
   };
 }
 
-export function applyCouchBackupToStorage(backup: CouchBackup) {
+export function applyCouchDataToStorage(backup: CouchData) {
   saveFollows(backup.watchlist.follows);
   saveAlerts(backup.watchlist.alerts);
   try {
@@ -415,21 +430,4 @@ export function applyCouchBackupToStorage(backup: CouchBackup) {
     typeFilter: backup.filters.watchlistType ?? 'all',
   });
   writeWatchedFromBackup(backup.watched);
-}
-
-export function couchBackupFilename(): string {
-  const now = new Date();
-  const date = now.toISOString().slice(0, 10);
-  const time = now.toTimeString().slice(0, 5).replace(':', '');
-  return `couch-backup-${date}-${time}.json`;
-}
-
-export function downloadJsonFile(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }

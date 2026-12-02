@@ -72,7 +72,7 @@ jobs:
           rm -rf www
           mkdir -p www/couch www/wad www/shed
           cp -r apps/portal/dist/. www/
-          cp -r apps/couch/www/. www/couch/
+          cp -r apps/couch/dist/. www/couch/
           cp -r apps/wad/dist/. www/wad/
           cp -r apps/shed/dist/. www/shed/
       - name: Setup Pages

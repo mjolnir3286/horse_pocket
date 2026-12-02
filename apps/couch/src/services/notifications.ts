@@ -9,20 +9,6 @@ export function getNotificationPermission(): NotificationSupportState {
   return Notification.permission;
 }
 
-export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
-    return null;
-  }
-  try {
-    const registration = await navigator.serviceWorker.register(assetUrl('sw.js'), {
-      scope: BASE_URL,
-    });
-    return registration;
-  } catch {
-    return null;
-  }
-}
-
 export async function requestEpisodeNotificationPermission(): Promise<NotificationSupportState> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';

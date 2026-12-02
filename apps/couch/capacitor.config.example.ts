@@ -8,7 +8,7 @@
 const config = {
   appId: 'com.horsepocket.app',
   appName: 'Couch',
-  webDir: 'www',
+  webDir: 'dist',
   server: {
     androidScheme: 'https',
   },

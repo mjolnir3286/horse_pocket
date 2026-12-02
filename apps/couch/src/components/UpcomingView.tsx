@@ -6,7 +6,7 @@ import { PlatformFilterMenu } from './PlatformFilterMenu';
 import { HideWatchedToggle } from './HideWatchedToggle';
 import { WatchlistOnlyToggle } from './WatchlistOnlyToggle';
 import { WatchedButton } from './WatchedButton';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useMediaQuery } from '@hp/shared';
 import { useMyServices } from '../services/myServices';
 import { compareLeadDates, episodeLine, leadDateDisplay } from '../lib/leadDate';
 import {

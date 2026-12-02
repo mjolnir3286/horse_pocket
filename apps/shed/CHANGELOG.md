@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-02
+
 ### Changed
 
 - The live camera, label reading (OCR), and the OCR asset copy now come from `@hp/shared` 0.5.0 (#109).

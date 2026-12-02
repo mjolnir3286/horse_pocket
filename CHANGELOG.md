@@ -9,15 +9,22 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Loft 0.3.0 works and looks like Couch for books (#108): Readlist and Finished markers, a Finished eye that hides finished books by default, an Add button with an ISBN-checking add card, and Couch-style Readlist, Discover, Upcoming, and book card. Loft is the first app on `@hp/shared` 0.4.0's header search, sort menu, and filter chips. Saved Readlists and older backups are migrated in place. See `apps/loft/CHANGELOG.md`.
+- Portal 0.3.2: the privacy text mentions Loft's Finished marks and ISBN lookups (#108).
+
+## [batch-2026-12-02d] - 2026-12-02
+
+Shed 0.7.1 moves its camera and label reading onto `@hp/shared` 0.5.0 with no change in how scanning works. Loft is not wired to the shared camera yet (#104).
+
 ### Added
 
-- `@hp/shared` 0.5.0 (#109, not published yet): the live camera (`CameraScanner`, frame checks, and `camera.css`), a lazy on-device text reader (`createOcrReader`), and `copyOcrAssets` for the OCR files, moved out of Shed so any app can use them. The app passes its own frame, limits, hint wording and Tesseract import, so shared has no limits of its own. Loft is not wired to it yet (#104).
+- `@hp/shared` 0.5.0 (#109): the live camera (`CameraScanner`, frame checks, and `camera.css`), a lazy on-device text reader (`createOcrReader`), and `copyOcrAssets` for the OCR files, moved out of Shed so any app can use them. The app passes its own frame, limits, hint wording and Tesseract import, so shared has no limits of its own. Loft is not wired to it yet (#104).
 
 ### Changed
 
-- Shed moves from `@hp/shared` 0.3.0 to 0.5.0 and uses the shared camera and OCR (#109). Its label frame, hints and limits are unchanged, and the built OCR files and Tesseract chunk are byte-identical. Service worker cache `shed-shell-v13`. See `apps/shed/CHANGELOG.md`.
-- Loft 0.3.0 works and looks like Couch for books (#108): Readlist and Finished markers, a Finished eye that hides finished books by default, an Add button with an ISBN-checking add card, and Couch-style Readlist, Discover, Upcoming, and book card. Loft is the first app on `@hp/shared` 0.4.0's header search, sort menu, and filter chips. Saved Readlists and older backups are migrated in place. See `apps/loft/CHANGELOG.md`.
-- Portal 0.3.2: the privacy text mentions Loft's Finished marks and ISBN lookups (#108).
+- Shed 0.7.1 moves from `@hp/shared` 0.3.0 to 0.5.0 and uses the shared camera and OCR (#109). Its label frame, hints and limits are unchanged, and the built OCR files and Tesseract chunk are byte-identical. Service worker cache `shed-shell-v13`. See `apps/shed/CHANGELOG.md`.
 
 ## [batch-2026-12-02c] - 2026-12-02
 

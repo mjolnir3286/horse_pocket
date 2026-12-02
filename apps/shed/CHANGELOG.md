@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- Tap a logged food on Today to edit it (#84, #45). The form shows its name,
+  amount, calories and other nutrients, meal, and day. Save updates the entry
+  in place, Cancel leaves it alone, and Delete is in the form. Day totals and
+  the Plan summary update after a save. The values are the totals for what you
+  ate, so editing an entry does not change the saved food.
+
+### Changed
+
+- The camera frame is bigger and a little wider (#84, #39): it fills the space
+  between the top bar and the shutter, up to 92% of the screen width. The
+  saved photo includes a 10% margin around the frame, so a label that spills
+  slightly past the frame is still read. The light, glare, focus, and
+  movement checks still look only inside the frame.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

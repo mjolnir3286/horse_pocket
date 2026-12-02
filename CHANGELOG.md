@@ -12,9 +12,12 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ### Added
 
 - Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
+- Shed lets you edit a logged food (#84, #45): see `apps/shed/CHANGELOG.md`.
 
 ### Changed
 
+- Shed's camera frame is bigger, and the saved photo keeps a small margin
+  around it (#84, #39): see `apps/shed/CHANGELOG.md`.
 - Shed is moved onto `@hp/shared` 0.3.0 and the app template (#84, #75): see
   `apps/shed/CHANGELOG.md`. It gets a Help sheet, the shared backup format, and
   a first-use legal notice.

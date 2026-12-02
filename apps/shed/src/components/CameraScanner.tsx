@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { CircleCheck, Flashlight, FlashlightOff, ImageUp, Camera, TriangleAlert, X } from 'lucide-react';
-import { FRAME_ASPECT, SCAN_THRESHOLDS as T } from '../config/scanThresholds';
+import { CAPTURE_PAD, FRAME_ASPECT, SCAN_THRESHOLDS as T } from '../config/scanThresholds';
 import {
   assessFrame,
   coverRectToSource,
   initialHintState,
   measureFrame,
   nextHintState,
+  padRect,
   SCAN_HINTS,
   toGray,
   type HintState,
@@ -19,7 +20,7 @@ export type CameraProblem = 'denied' | 'none' | 'busy' | 'other';
 
 interface CameraScannerProps {
   onClose: () => void;
-  /** Called with the photo cropped to the frame, plus the open issue if the checks hadn't passed. */
+  /** Called with the photo cropped to the frame plus a margin, and the open issue if the checks hadn't passed. */
   onCapture: (photo: Blob, issue: ScanIssue | null) => void;
   /** Camera couldn't start. The dialog stays open with fallback buttons. */
   onUnavailable: (problem: CameraProblem) => void;
@@ -216,7 +217,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     if (!video || !frame || !video.videoWidth || capturing) return;
     setCapturing(true);
     try {
-      const crop = frameCrop(video, frame);
+      const crop = padRect(frameCrop(video, frame), CAPTURE_PAD, video.videoWidth, video.videoHeight);
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(crop.width));
       canvas.height = Math.max(1, Math.round(crop.height));

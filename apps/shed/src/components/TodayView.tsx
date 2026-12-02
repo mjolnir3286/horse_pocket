@@ -16,6 +16,7 @@ interface TodayViewProps {
   onWaterAdjust: (deltaFlOz: number) => void;
   onWaterToggleCollapsed: () => void;
   onAddToMeal: (meal: Meal) => void;
+  onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
   onDelete: (entry: LogEntry) => void;
   onCopyToToday: (entry: LogEntry) => void;
   onOpenProfile: () => void;
@@ -59,6 +60,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onWaterAdjust,
   onWaterToggleCollapsed,
   onAddToMeal,
+  onEdit,
   onDelete,
   onCopyToToday,
   onOpenProfile,
@@ -165,7 +167,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
               <ul className="entry-list">
                 {list.map((e) => (
                   <li key={e.id} className="entry-row">
-                    <div className="entry-main">
+                    <button
+                      type="button"
+                      className="entry-main entry-edit"
+                      aria-label={`Edit ${e.name}`}
+                      onClick={(ev) => onEdit(e, ev.currentTarget)}
+                    >
                       <span className="entry-name">{e.name}</span>
                       <span className="entry-meta">
                         {e.amountText}
@@ -173,7 +180,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
                         {e.nutrients.carbs != null && ` · C ${fmt(e.nutrients.carbs, 1)}`}
                         {e.nutrients.fat != null && ` · F ${fmt(e.nutrients.fat, 1)}`}
                       </span>
-                    </div>
+                    </button>
                     <span className="entry-kcal">{fmt(e.nutrients.calories)}</span>
                     {!isToday && (
                       <button

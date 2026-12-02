@@ -190,6 +190,18 @@ export function coverRectToSource(rect: Rect, elementW: number, elementH: number
   return { x, y, width, height };
 }
 
+/**
+ * Grow a rectangle by `share` of its width and height on each side, clamped to the source.
+ * Used for the saved photo so a label that spills a little past the frame is still read.
+ */
+export function padRect(rect: Rect, share: number, srcW: number, srcH: number): Rect {
+  const x = Math.max(0, rect.x - rect.width * share);
+  const y = Math.max(0, rect.y - rect.height * share);
+  const x2 = Math.min(srcW, rect.x + rect.width * (1 + share));
+  const y2 = Math.min(srcH, rect.y + rect.height * (1 + share));
+  return { x, y, width: Math.max(0, x2 - x), height: Math.max(0, y2 - y) };
+}
+
 /** A read worth retrying: few main values found, or many flagged unsure. */
 export function isPoorRead(found: number, unsure: number, t: ScanThresholds = SCAN_THRESHOLDS): boolean {
   return found < t.POOR_READ_MIN_FOUND || unsure >= t.POOR_READ_MAX_UNSURE;

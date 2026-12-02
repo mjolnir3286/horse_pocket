@@ -4,7 +4,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 - [History] **History**: Your log for any day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Step week by week, tap a day, or use the calendar button to jump to any day back to your first entry. Tap a logged food to edit it.
 - [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
-- [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in History.
+- [CalendarDays] **Plan**: Week calendar for meals you plan ahead, from today on. Tap a day to see or change its plan. Past days are in History.
 - [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
 
 ## Water
@@ -14,12 +14,12 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Target] **Daily goal**: Set an optional goal in Profile. With a goal, the card shows your progress and can be collapsed to one row.
 - [Info] **Settings**: Profile lets you choose cups or fl oz, set the goal, or hide the counter. Water never changes your calorie numbers.
 
-## Plan & history
+## Plan
 
-- [CalendarDays] **Week navigation**: Move week by week from the last 60 days up to the current week plus 4 weeks ahead. Today and past days show what you logged; future days show what you planned (not eaten).
+- [CalendarDays] **Week navigation**: Move week by week from this week up to 4 weeks ahead. Every day shows what you planned (not eaten).
 - [Utensils] **Four meal slots**: Each day has Breakfast, Lunch, Dinner, and Snacks. Add saved foods with a serving or gram amount to plan ahead.
 - [Check] **I ate this**: Tap I ate this on a planned meal or item to copy it into your log. The plan stays unchanged, and only the log counts as eaten.
-- [Clock] **60-day history**: The calendar shows past days from the last 60 days. Older log entries are never deleted silently. They stay saved on this device and in JSON backups until you reset app data.
+- [Clock] **Did you eat these?**: After a planned day has passed, History asks about it. Log adds a meal to that day, and Dismiss removes what is left. Only the last planned day is asked about. Older plans are removed without asking. Your log is never removed.
 
 ## Scanning a label
 

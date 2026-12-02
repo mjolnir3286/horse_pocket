@@ -3,20 +3,19 @@ import assert from 'node:assert/strict';
 import {
   formatDay,
   formatWeekRange,
-  HISTORY_DAYS,
   PLAN_WEEKS_AHEAD,
   planBounds,
   shiftDay,
   startOfWeek,
   weekDays,
 } from './dates.ts';
-import { cleanPlanEntry, logEntryFromPlan, STORAGE_KEYS, type LogEntry, type PlanEntry } from './storage.ts';
-import { countOlderLogEntries, summarizeLogByDate, summarizePlanByDate } from './plan.ts';
+import { cleanPlanEntry, logEntryFromPlan, STORAGE_KEYS, type PlanEntry } from './storage.ts';
+import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems, summarizePlanByDate } from './plan.ts';
 import { DATA_VERSION, importSummary, readShedData } from './backup.ts';
 import { DEFAULT_PROFILE } from './energy.ts';
 import { emptyNutrients } from './nutrition.ts';
 
-test('week and horizon bounds match 60-day history and +4 weeks', () => {
+test('plan bounds run from today to the current week + 4 weeks', () => {
   // 2026-11-25 is a Wednesday
   const today = '2026-11-25';
   assert.equal(startOfWeek(today), '2026-11-22');
@@ -26,13 +25,11 @@ test('week and horizon bounds match 60-day history and +4 weeks', () => {
   assert.equal(days[6], '2026-11-28');
 
   const bounds = planBounds(today);
-  // 2026-09-27 through 2026-11-25 is 60 days inclusive of today.
-  assert.equal(bounds.minDay, shiftDay(today, -(HISTORY_DAYS - 1)));
-  assert.equal(bounds.minDay, '2026-09-27');
+  assert.equal(bounds.minDay, today);
+  assert.equal(bounds.minWeekStart, '2026-11-22');
   assert.equal(bounds.currentWeekStart, '2026-11-22');
   assert.equal(bounds.maxWeekStart, shiftDay('2026-11-22', PLAN_WEEKS_AHEAD * 7));
   assert.equal(bounds.maxDay, shiftDay(bounds.maxWeekStart, 6));
-  assert.ok(bounds.minWeekStart <= bounds.minDay);
 });
 
 test('formatDay labels Today, Yesterday, Tomorrow', () => {
@@ -107,51 +104,43 @@ test('logEntryFromPlan copies a planned item into a LogEntry without mutating th
   assert.equal(logEntry.createdAt, '2026-11-25T18:30:00.000Z');
 });
 
-test('summarize helpers keep log and plan totals separate and count older logs without deleting', () => {
-  const log: LogEntry[] = [
-    {
-      id: 'l1',
-      date: '2026-11-25',
-      meal: 'breakfast',
-      foodId: null,
-      name: 'Eggs',
-      servings: 1,
-      amountText: '1 serving',
-      nutrients: { ...emptyNutrients(), calories: 210, protein: 18 },
-      createdAt: '2026-11-25T08:00:00.000Z',
-    },
-    {
-      id: 'l-old',
-      date: '2026-08-01',
-      meal: 'lunch',
-      foodId: null,
-      name: 'Old lunch',
-      servings: 1,
-      amountText: '1 serving',
-      nutrients: { ...emptyNutrients(), calories: 500 },
-      createdAt: '2026-08-01T12:00:00.000Z',
-    },
-  ];
-  const plan: PlanEntry[] = [
-    {
-      id: 'p1',
-      date: '2026-11-25',
-      meal: 'dinner',
-      foodId: null,
-      name: 'Planned chili',
-      servings: 1,
-      amountText: '1 serving',
-      nutrients: { ...emptyNutrients(), calories: 540, protein: 30 },
-      createdAt: '2026-11-24T12:00:00.000Z',
-    },
-  ];
+const planItem = (id: string, date: string, createdAt = '2026-11-20T12:00:00.000Z'): PlanEntry => ({
+  id,
+  date,
+  meal: 'dinner',
+  foodId: null,
+  name: id,
+  servings: 1,
+  amountText: '1 serving',
+  nutrients: { ...emptyNutrients(), calories: 100 },
+  createdAt,
+});
 
-  const logMap = summarizeLogByDate(log);
-  const planMap = summarizePlanByDate(plan);
-  assert.equal(logMap.get('2026-11-25')?.kcal, 210);
-  assert.equal(planMap.get('2026-11-25')?.kcal, 540);
-  assert.equal(countOlderLogEntries(log, '2026-09-26'), 1);
-  assert.equal(log.length, 2);
+test('summarizePlanByDate totals planned calories per day', () => {
+  const map = summarizePlanByDate([planItem('a', '2026-11-26'), planItem('b', '2026-11-26'), planItem('c', '2026-11-27')]);
+  assert.equal(map.get('2026-11-26')?.kcal, 200);
+  assert.equal(map.get('2026-11-26')?.count, 2);
+  assert.equal(map.get('2026-11-27')?.kcal, 100);
+});
+
+test('the prompt covers the most recent past planned day, even days back', () => {
+  const today = '2026-11-25';
+  assert.equal(pendingPlanDay([], today), null);
+  assert.equal(pendingPlanDay([planItem('t', today), planItem('f', '2026-11-27')], today), null);
+  const plan = [planItem('old', '2026-11-10'), planItem('a', '2026-11-20'), planItem('b', '2026-11-20', '2026-11-20T13:00:00.000Z'), planItem('t', today)];
+  assert.equal(pendingPlanDay(plan, today), '2026-11-20');
+  assert.deepEqual(pendingPlanItems(plan, '2026-11-20').map((e) => e.id), ['a', 'b']);
+});
+
+test('older plans are dropped silently, and closing the prompt drops every past plan', () => {
+  const today = '2026-11-25';
+  const plan = [planItem('old', '2026-11-10'), planItem('a', '2026-11-20'), planItem('t', today), planItem('f', '2026-11-27')];
+  assert.deepEqual(dropOlderThanPending(plan, today).map((e) => e.id), ['a', 't', 'f']);
+  assert.deepEqual(dropPastPlans(plan, today).map((e) => e.id), ['t', 'f']);
+
+  const clean = [planItem('t', today)];
+  assert.equal(dropOlderThanPending(clean, today), clean);
+  assert.equal(dropPastPlans(clean, today), clean);
 });
 
 test('backup data rebuilds from known fields, tolerates a missing plan, and summarizes', () => {

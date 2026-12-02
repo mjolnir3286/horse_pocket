@@ -97,12 +97,12 @@
 
   .view > .view-title,
   .view > .history-day-head,
+  .view > .plan-prompt,
   .view > .week-nav,
   .view > .week-card,
   .view > .plan-day-head,
   .view > .plan-section-heading,
   .view > .plan-section-full,
-  .view > .plan-retention-note,
   .view > .summary-card,
   .view > .water-card,
   .view > .scan-card,
@@ -930,16 +930,6 @@ select.input {
   color: var(--warning-text);
 }
 
-.week-cell-tag {
-  min-height: 11px;
-  font-size: 0.56rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--accent-bright);
-  line-height: 1;
-}
-
 .week-cell-bar {
   width: calc(100% - 8px);
   height: 4px;
@@ -1002,12 +992,6 @@ select.input {
   font-weight: 650;
 }
 
-.plan-status-badge.is-logged {
-  background: var(--subtle-fill);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-}
-
 .plan-status-badge.is-planned {
   background: var(--accent-soft);
   color: var(--accent-bright);
@@ -1049,9 +1033,14 @@ select.input {
   font-weight: 700;
 }
 
-.plan-retention-note {
-  margin: 0;
-  text-align: center;
+.plan-prompt-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.plan-prompt-note {
+  margin: 8px 0 0;
 }
 
 .plan-modal-sheet {
@@ -1159,10 +1148,6 @@ select.input {
 
   .week-cell-kcal {
     font-size: 0.74rem;
-  }
-
-  .week-cell-tag {
-    font-size: 0.62rem;
   }
 }
 

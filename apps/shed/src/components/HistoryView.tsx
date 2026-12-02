@@ -6,8 +6,10 @@ import { MEALS, type LogEntry, type Meal } from '../lib/storage';
 import { formatDay, formatLongDay } from '../lib/dates';
 import type { HistoryBounds } from '../lib/history';
 import type { DaySummary } from '../lib/plan';
+import type { PlanEntry } from '../lib/storage';
 import type { WaterSettings } from '../lib/water';
 import { HistoryStrip } from './HistoryStrip';
+import { PlanPrompt } from './PlanPrompt';
 import { WaterCard } from './WaterCard';
 
 interface HistoryViewProps {
@@ -28,6 +30,10 @@ interface HistoryViewProps {
   onDelete: (entry: LogEntry) => void;
   onCopyToToday: (entry: LogEntry) => void;
   onOpenProfile: () => void;
+  /** Planned meals from the last past planned day, still waiting for an answer. */
+  pendingPlan: { day: string; items: PlanEntry[] } | null;
+  onLogPendingPlan: (items: PlanEntry[]) => void;
+  onDismissPendingPlan: () => void;
 }
 
 const fmt = (n: number | null, digits = 0) =>
@@ -76,6 +82,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onDelete,
   onCopyToToday,
   onOpenProfile,
+  pendingPlan,
+  onLogPendingPlan,
+  onDismissPendingPlan,
 }) => {
   const isToday = date === today;
   const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
@@ -87,6 +96,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   return (
     <div className="view">
+      {pendingPlan && (
+        <PlanPrompt today={today} day={pendingPlan.day} items={pendingPlan.items} onLog={onLogPendingPlan} onDismiss={onDismissPendingPlan} />
+      )}
+
       <HistoryStrip
         today={today}
         date={date}

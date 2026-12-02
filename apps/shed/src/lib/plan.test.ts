@@ -12,7 +12,7 @@ import {
 } from './dates.ts';
 import { cleanPlanEntry, logEntryFromPlan, STORAGE_KEYS, type LogEntry, type PlanEntry } from './storage.ts';
 import { countOlderLogEntries, summarizeLogByDate, summarizePlanByDate } from './plan.ts';
-import { buildBackup, parseBackup } from './backup.ts';
+import { DATA_VERSION, importSummary, readShedData } from './backup.ts';
 import { DEFAULT_PROFILE } from './energy.ts';
 import { emptyNutrients } from './nutrition.ts';
 
@@ -154,11 +154,12 @@ test('summarize helpers keep log and plan totals separate and count older logs w
   assert.equal(log.length, 2);
 });
 
-test('backup imports older v1 backups without plan and exports/imports plan when present', () => {
-  const legacyJson = JSON.stringify({
-    app: 'shed',
-    version: 1,
-    exportedAt: '2026-11-01T10:00:00.000Z',
+test('backup data rebuilds from known fields, tolerates a missing plan, and summarizes', () => {
+  assert.equal(DATA_VERSION, 1);
+  assert.equal(readShedData(null), null);
+  assert.equal(readShedData([]), null);
+
+  const withoutPlan = readShedData({
     profile: DEFAULT_PROFILE,
     foods: [],
     log: [
@@ -172,16 +173,18 @@ test('backup imports older v1 backups without plan and exports/imports plan when
         amountText: '1 serving',
         nutrients: { ...emptyNutrients(), calories: 410 },
         createdAt: '2026-08-15T12:00:00.000Z',
+        extra: 'dropped',
       },
     ],
   });
-  const legacyRes = parseBackup(legacyJson);
-  assert.equal(legacyRes.ok, true);
-  if (!legacyRes.ok) return;
-  assert.deepEqual(legacyRes.backup.plan, []);
-  assert.equal(legacyRes.backup.log.length, 1);
-  assert.equal(legacyRes.summary.includes('planned'), false);
-  assert.ok(legacyRes.summary.includes('including any existing meal plans'));
+  assert.ok(withoutPlan);
+  if (!withoutPlan) return;
+  assert.deepEqual(withoutPlan.plan, []);
+  assert.equal(withoutPlan.log.length, 1);
+  assert.equal('extra' in withoutPlan.log[0], false);
+  const legacySummary = importSummary(withoutPlan, '2026-11-01T10:00:00.000Z');
+  assert.equal(legacySummary.includes('planned'), false);
+  assert.ok(legacySummary.includes('including any existing meal plans'));
 
   const plan: PlanEntry[] = [
     {
@@ -196,14 +199,8 @@ test('backup imports older v1 backups without plan and exports/imports plan when
       createdAt: '2026-11-25T12:00:00.000Z',
     },
   ];
-  const exported = buildBackup(DEFAULT_PROFILE, [], [], plan);
-  assert.equal(exported.version, 1);
-  assert.equal(exported.plan?.length, 1);
-
-  const roundTrip = parseBackup(JSON.stringify(exported));
-  assert.equal(roundTrip.ok, true);
-  if (!roundTrip.ok) return;
-  assert.equal(roundTrip.backup.plan?.length, 1);
-  assert.ok(roundTrip.summary.includes('1 planned item over 1 day'));
-  assert.ok(roundTrip.summary.includes('including any existing meal plans'));
+  const roundTrip = readShedData(JSON.parse(JSON.stringify({ profile: DEFAULT_PROFILE, foods: [], log: [], plan })));
+  assert.equal(roundTrip?.plan.length, 1);
+  if (!roundTrip) return;
+  assert.ok(importSummary(roundTrip, '').includes('1 planned item over 1 day'));
 });

@@ -8,7 +8,7 @@ import {
 } from '../lib/nutrition';
 import { MEALS, type FoodItem, type Meal, type PlanEntry } from '../lib/storage';
 import { formatDay } from '../lib/dates';
-import { useFocusTrap } from '../lib/useFocusTrap';
+import { useFocusTrap } from '@hp/shared';
 import { Segmented } from './Segmented';
 
 interface PlanFoodModalProps {

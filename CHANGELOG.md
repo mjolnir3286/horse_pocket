@@ -9,6 +9,12 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Shed is moved onto `@hp/shared` 0.3.0 and the app template (#84, #75): see
+  `apps/shed/CHANGELOG.md`. It gets a Help sheet, the shared backup format, and
+  a first-use legal notice.
+
 ## [batch-2026-12-02] - 2026-12-02
 
 Wad is rebuilt on the shared package and the app template, and the repo's

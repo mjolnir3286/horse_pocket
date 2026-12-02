@@ -2,7 +2,7 @@
 
 A Couch-style book app: find books, keep a Readlist (To Read and Read), follow authors, and see
 recent and newly listed books. Built from `templates/app` on `@hp/shared` 0.3.0. Served at
-`/horse_pocket/loft/` once it is wired into the deploy workflow and portal. Scope: issue #19.
+`/horse_pocket/loft/` and linked from the portal. Scope: issue #19.
 
 - Data: Open Library's public JSON APIs, called directly (no relay, no key, no account), about one
   request per second, cached, and abortable. Covers by numeric cover id from `covers.openlibrary.org` (many redirect to archive.org / `*.us.archive.org`; those hosts are in `img-src` only).

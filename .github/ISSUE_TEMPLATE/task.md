@@ -6,7 +6,7 @@ labels: []
 ---
 
 **App**
-<!-- portal, Couch, Shed, wad, shared, or the repo itself -->
+<!-- portal, Couch, Shed, Wad, Loft, shared, or the repo itself -->
 
 **Goal**
 <!-- One or two sentences. -->

@@ -56,7 +56,8 @@
 .text-btn:focus-visible,
 .book-row-main:focus-visible,
 .book-card-cover:focus-visible,
-.read-next-toggle:focus-visible {
+.read-next-toggle:focus-visible,
+.detail-description summary:focus-visible {
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .view-controls { display: flex; flex-direction: column; gap: 8px; }
@@ -164,7 +165,17 @@
 .detail-head { display: flex; gap: 14px; align-items: flex-start; }
 .detail-cover { width: 84px; height: 126px; border-radius: var(--radius-sm); border: 1px solid var(--border); flex-shrink: 0; }
 .detail-facts { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.detail-overview { font-size: 0.86rem; color: var(--text-muted); margin: 12px 0 0; line-height: 1.45; white-space: pre-line; }
+.detail-description { margin-top: 8px; }
+.detail-description summary {
+  display: flex; align-items: center; gap: 4px; min-height: 36px; width: fit-content; max-width: 100%;
+  cursor: pointer; list-style: none; font: inherit; font-size: 0.74rem; font-weight: 700; color: var(--text-muted);
+}
+.detail-description summary::-webkit-details-marker { display: none; }
+.detail-description summary::marker { content: ''; }
+.detail-description-chevron { flex-shrink: 0; transition: transform 0.15s ease; }
+.detail-description[open] .detail-description-chevron { transform: rotate(90deg); }
+.detail-overview { font-size: 0.86rem; color: var(--text-muted); margin: 0; line-height: 1.45; white-space: pre-line; }
+.detail-description .detail-overview { margin-top: 2px; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .detail-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .segmented { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }

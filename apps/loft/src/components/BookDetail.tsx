@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { Copy, Trash2, UserCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, Copy, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem, Shelf } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
@@ -92,7 +92,15 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         </div>
       </div>
 
-      {work?.description ? <p className="detail-overview">{work.description}</p> : null}
+      {work?.description ? (
+        <details className="detail-description">
+          <summary>
+            <ChevronRight size={16} aria-hidden="true" className="detail-description-chevron" />
+            Description
+          </summary>
+          <p className="detail-overview">{work.description}</p>
+        </details>
+      ) : null}
       {workError && <p className="muted tiny">{workError}</p>}
 
       <div className="detail-section-label">Shelf</div>

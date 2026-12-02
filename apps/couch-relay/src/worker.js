@@ -10,11 +10,14 @@
  *   only when the ALLOW_LOCAL_ORIGINS var is "true" (local dev; off by default and in production).
  *   Requests without an allowed Origin are refused with 403.
  * - Adds `Authorization: Bearer <TMDB_TOKEN>` (Worker secret) server-side.
- * - Caches successful responses with the Workers Cache API, and sends Cache-Control so browsers can reuse them (30 minutes for search, 24 hours for details, providers, season providers, recommendations, discover, and trending).
+ * - Edge cache (Workers Cache API, free, per data center): every allowed route is stored, so only the first
+ *   request in a window reaches TMDB. Discover and trending are kept for 4 hours; search for 1 hour; title
+ *   details, recommendations, external ids, watch providers (including season providers), and configuration
+ *   for 24 hours. Errors are never cached. The Cache-Control max-age matches the edge TTL.
  * - Discover and trending have their own strict parameter rules (see ROUTE_PARAMS).
  * - Per-client rate limit (Workers Rate Limiting bindings RATE_BURST and RATE_SUSTAINED, free plan),
- *   checked once for every request that passes the Origin check, before routing. Too many requests get a
- *   generic 429. Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
+ *   checked once for every request that passes the Origin check, before routing and before the cache lookup.
+ *   Too many requests get a generic 429. A limiter error and every blocked request are logged (no IPs, no token). Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
  * - Returns only TMDB's JSON body for 200s. Other upstream statuses become a generic JSON error
  *   (404 stays 404, 429 stays 429, everything else is 502) so TMDB error details never pass through.
  */
@@ -23,17 +26,20 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const PROD_ORIGIN = 'https://mjolnir3286.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-// path regex -> cache seconds
+// [path regex, edge and browser cache seconds]
+// Every allowed route is stored in the Workers Cache API (free, per data center). Errors are never cached.
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
 const ROUTES = [
-  [/^\/search\/(multi|movie|tv)$/, 1800],
-  [/^\/(movie|tv)\/\d{1,9}$/, 86400],
-  [/^\/(movie|tv)\/\d{1,9}\/watch\/providers$/, 86400],
-  [/^\/tv\/\d{1,9}\/external_ids$/, 86400],
-  [/^\/tv\/\d{1,9}\/season\/\d{1,3}\/watch\/providers$/, 86400],
-  [/^\/(movie|tv)\/\d{1,9}\/recommendations$/, 86400],
-  [/^\/discover\/(movie|tv)$/, 86400],
-  [/^\/trending\/(all|movie|tv)\/week$/, 86400],
-  [/^\/configuration$/, 86400],
+  [/^\/search\/(multi|movie|tv)$/, 1 * HOUR],
+  [/^\/(movie|tv)\/\d{1,9}$/, DAY],
+  [/^\/(movie|tv)\/\d{1,9}\/watch\/providers$/, DAY],
+  [/^\/tv\/\d{1,9}\/external_ids$/, DAY],
+  [/^\/tv\/\d{1,9}\/season\/\d{1,3}\/watch\/providers$/, DAY],
+  [/^\/(movie|tv)\/\d{1,9}\/recommendations$/, DAY],
+  [/^\/discover\/(movie|tv)$/, 4 * HOUR],
+  [/^\/trending\/(all|movie|tv)\/week$/, 4 * HOUR],
+  [/^\/configuration$/, DAY],
 ];
 
 const ALLOWED_PARAMS = new Set([
@@ -107,8 +113,10 @@ export async function checkRateLimit(request, env, weight = 1) {
     try {
       const { success } = await limiter.limit({ key, delta: weight });
       if (!success) return name;
-    } catch {
-      // fail open
+    } catch (err) {
+      // Fail open, but say so: a silent catch hides a limiter that never works. Binding name and a short
+      // message only (no key, no IP, no token).
+      console.error({ event: 'rate_limit_error', binding: name, message: String(err?.message ?? err).slice(0, 200) });
     }
   }
   return null;
@@ -132,6 +140,8 @@ function corsHeaders(origin) {
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
+    // Lets Couch (and a person debugging) read HIT or MISS. It says nothing sensitive.
+    'Access-Control-Expose-Headers': 'X-Relay-Cache',
     Vary: 'Origin',
   };
 }
@@ -181,6 +191,8 @@ export default {
     // One limit for every route, so a new route (such as /fdc/...) is covered without extra wiring.
     const limited = await checkRateLimit(request, env);
     if (limited) {
+      // colo = the Cloudflare location, because the limit is counted per location. No IP is logged.
+      console.warn({ event: 'rate_limited', limit: limited, colo: request.cf?.colo ?? 'unknown', method: request.method });
       return jsonError(429, 'Too many requests, try again shortly', origin, {
         'Retry-After': RETRY_AFTER[limited],
       });
@@ -204,8 +216,9 @@ export default {
     const qs = query.toString();
     const upstreamUrl = `${TMDB_BASE}${tmdbPath}${qs ? `?${qs}` : ''}`;
 
-    // Cache key does not depend on Origin; CORS headers are added per response.
-    const cacheKey = new Request(`https://couch-relay.cache/${tmdbPath}?${qs}`, { method: 'GET' });
+    // The key is the normalized path plus the sanitized query (never the token, never the Origin),
+    // so equivalent requests share one entry.
+    const cacheKey = new Request(`https://couch-relay.cache/tmdb${tmdbPath}?${qs}`, { method: 'GET' });
     const cache = caches.default;
     let cached = null;
     try {
@@ -232,7 +245,7 @@ export default {
         return jsonError(502, 'Upstream unavailable', origin);
       }
       if (upstream.status !== 200) {
-        // Drain and drop TMDB's error body; callers get a generic JSON error.
+        // Drain and drop TMDB's error body; callers get a generic JSON error. Errors are never cached.
         await upstream.body?.cancel().catch(() => undefined);
         return upstreamError(upstream.status, origin);
       }

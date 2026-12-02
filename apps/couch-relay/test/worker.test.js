@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
+import * as workerModule from '../src/worker.js';
 import worker, { checkRateLimit, clientKey } from '../src/worker.js';
 
 const ORIGIN = 'https://mjolnir3286.github.io';
@@ -31,9 +32,17 @@ const ctx = { waitUntil() {} };
 let upstreamCalls;
 const realFetch = globalThis.fetch;
 const realCaches = globalThis.caches;
+const realWarn = console.warn;
+const realError = console.error;
+let warnings;
+let errors;
 
 beforeEach(() => {
   upstreamCalls = 0;
+  warnings = [];
+  errors = [];
+  console.warn = (...args) => warnings.push(args);
+  console.error = (...args) => errors.push(args);
   // No cache, and a fake TMDB.
   globalThis.caches = { default: { match: async () => undefined, put: async () => undefined } };
   globalThis.fetch = async () => {
@@ -43,6 +52,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  console.warn = realWarn;
+  console.error = realError;
   globalThis.fetch = realFetch;
   globalThis.caches = realCaches;
 });
@@ -92,6 +103,26 @@ describe('checkRateLimit', () => {
     const broken = { limit: async () => { throw new Error('boom'); } };
     assert.equal(await checkRateLimit(req(), { RATE_BURST: broken, RATE_SUSTAINED: broken }), null);
   });
+  it('logs a limiter error with the binding name and message, and nothing identifying', async () => {
+    const broken = { limit: async () => { throw new Error('boom'); } };
+    const env = { TMDB_TOKEN: 'secret-test-token', RATE_BURST: broken };
+    await checkRateLimit(req('/x', { ip: '203.0.113.7' }), env);
+    assert.equal(errors.length, 1);
+    assert.deepEqual(errors[0][0], { event: 'rate_limit_error', binding: 'RATE_BURST', message: 'boom' });
+    const logged = JSON.stringify(errors);
+    assert.ok(!logged.includes('203.0.113.7'));
+    assert.ok(!logged.includes('secret-test-token'));
+  });
+  it('shortens a very long limiter error message', async () => {
+    const broken = { limit: async () => { throw new Error('x'.repeat(5000)); } };
+    await checkRateLimit(req(), { RATE_BURST: broken });
+    assert.equal(errors[0][0].message.length, 200);
+  });
+  it('does not log when the limiter works', async () => {
+    await checkRateLimit(req(), { RATE_BURST: fakeLimiter(5), RATE_SUSTAINED: fakeLimiter(5) });
+    assert.equal(errors.length, 0);
+    assert.equal(warnings.length, 0);
+  });
 });
 
 describe('worker with the rate limit', () => {
@@ -121,6 +152,24 @@ describe('worker with the rate limit', () => {
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
     assert.equal(upstreamCalls, 0);
+  });
+
+  it('warns when it blocks a request, with the limit name and location but no IP or token', async () => {
+    const env = { TMDB_TOKEN: 'secret-test-token', RATE_BURST: fakeLimiter(0), RATE_SUSTAINED: fakeLimiter(10) };
+    const request = req('/tmdb/configuration', { ip: '203.0.113.7' });
+    Object.defineProperty(request, 'cf', { value: { colo: 'IAD' } });
+    await worker.fetch(request, env, ctx);
+    assert.equal(warnings.length, 1);
+    assert.deepEqual(warnings[0][0], { event: 'rate_limited', limit: 'RATE_BURST', colo: 'IAD', method: 'GET' });
+    const logged = JSON.stringify(warnings);
+    assert.ok(!logged.includes('203.0.113.7'));
+    assert.ok(!logged.includes('secret-test-token'));
+  });
+
+  it('does not warn for requests that are allowed', async () => {
+    const env = { TMDB_TOKEN: 't', RATE_BURST: fakeLimiter(5), RATE_SUSTAINED: fakeLimiter(5) };
+    await worker.fetch(req(), env, ctx);
+    assert.equal(warnings.length, 0);
   });
 
   it('uses a longer Retry-After for the sustained limit', async () => {
@@ -163,5 +212,196 @@ describe('worker with the rate limit', () => {
     const res = await worker.fetch(req(), env, ctx);
     assert.equal(res.status, 429);
     assert.ok(!(await res.text()).includes('secret-test-token'));
+  });
+});
+
+/** A working in-memory Cache API: stores what is put, keyed by URL, and records every key used. */
+function fakeCache() {
+  const store = new Map();
+  const puts = [];
+  const matches = [];
+  return {
+    store,
+    puts,
+    matches,
+    async match(request) {
+      matches.push(request.url);
+      const hit = store.get(request.url);
+      return hit ? hit.clone() : undefined;
+    },
+    async put(request, response) {
+      puts.push({ url: request.url, cacheControl: response.headers.get('Cache-Control'), status: response.status });
+      store.set(request.url, response.clone());
+    },
+  };
+}
+
+const DISCOVER =
+  '/tmdb/discover/tv?watch_region=US&with_watch_providers=8&with_watch_monetization_types=flatrate%7Cfree%7Cads&sort_by=popularity.desc&include_adult=false&language=en-US&page=1';
+const TRENDING = '/tmdb/trending/all/week?language=en-US';
+
+/** Runs a request and lets background work (cache.put) finish, like the Workers runtime does. */
+async function run(path, env, opts) {
+  const pending = [];
+  const res = await worker.fetch(req(path, opts), env, { waitUntil: (p) => pending.push(p) });
+  await Promise.all(pending);
+  return res;
+}
+
+describe('edge cache', () => {
+  it('only exports functions, because a Worker module cannot export plain values', () => {
+    for (const [name, value] of Object.entries(workerModule)) {
+      assert.ok(name === 'default' || typeof value === 'function', `${name} is not a function`);
+    }
+  });
+
+  let cache;
+  beforeEach(() => {
+    cache = fakeCache();
+    globalThis.caches = { default: cache };
+  });
+
+  for (const [name, path] of [['discover', DISCOVER], ['trending', TRENDING]]) {
+    it(`caches ${name}: the first request is a MISS, the next is a HIT that does not reach TMDB`, async () => {
+      const env = { TMDB_TOKEN: 't' };
+      const first = await run(path, env);
+      assert.equal(first.status, 200);
+      assert.equal(first.headers.get('X-Relay-Cache'), 'MISS');
+      assert.equal(first.headers.get('Cache-Control'), 'public, max-age=14400');
+      assert.equal(upstreamCalls, 1);
+      assert.equal(cache.puts.length, 1);
+      assert.equal(cache.puts[0].cacheControl, 'public, max-age=14400');
+
+      const second = await run(path, env);
+      assert.equal(second.status, 200);
+      assert.equal(second.headers.get('X-Relay-Cache'), 'HIT');
+      assert.equal(await second.text(), '{"ok":true}');
+      assert.equal(upstreamCalls, 1);
+      assert.equal(cache.puts.length, 1);
+    });
+  }
+
+  it('gives different queries different cache entries, and the same query in any order one entry', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    await run('/tmdb/trending/all/week?language=en-US&page=1', env);
+    await run('/tmdb/trending/all/week?page=1&language=en-US', env);
+    assert.equal(upstreamCalls, 1);
+    await run('/tmdb/trending/all/week?language=en-US&page=2', env);
+    assert.equal(upstreamCalls, 2);
+    await run('/tmdb/trending/movie/week?language=en-US&page=1', env);
+    assert.equal(upstreamCalls, 3);
+    assert.equal(cache.store.size, 3);
+  });
+
+  it('builds the key from the path and sanitized query only: no token, no origin, no unknown params', async () => {
+    const env = { TMDB_TOKEN: 'secret-test-token' };
+    await run(`${TRENDING}&api_key=abc&junk=1`, env);
+    await run(TRENDING, env, { origin: ORIGIN });
+    assert.equal(upstreamCalls, 1);
+    const [key] = cache.puts.map((p) => p.url);
+    assert.equal(key, 'https://couch-relay.cache/tmdb/trending/all/week?language=en-US');
+    assert.ok(!key.includes('secret-test-token'));
+  });
+
+  it('serves a cached answer without the Origin check being skipped: a refused origin still gets 403', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    await run(TRENDING, env);
+    const res = await run(TRENDING, env, { origin: 'https://evil.example' });
+    assert.equal(res.status, 403);
+  });
+
+  it('adds CORS and exposes X-Relay-Cache on a HIT', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    await run(TRENDING, env);
+    const res = await run(TRENDING, env);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    assert.equal(res.headers.get('Access-Control-Expose-Headers'), 'X-Relay-Cache');
+  });
+
+  it('caches every other allowed route, with a 1-hour TTL for search and 24 hours for the rest', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    const cases = [
+      ['/tmdb/search/multi?query=dune', 3600],
+      ['/tmdb/search/movie?query=dune', 3600],
+      ['/tmdb/search/tv?query=dune', 3600],
+      ['/tmdb/movie/438631', 86400],
+      ['/tmdb/tv/1399?append_to_response=watch/providers', 86400],
+      ['/tmdb/movie/438631/watch/providers', 86400],
+      ['/tmdb/tv/1399/watch/providers', 86400],
+      ['/tmdb/tv/1399/season/1/watch/providers', 86400],
+      ['/tmdb/tv/1399/external_ids', 86400],
+      ['/tmdb/movie/438631/recommendations', 86400],
+      ['/tmdb/tv/1399/recommendations', 86400],
+      ['/tmdb/configuration', 86400],
+    ];
+    for (const [path, ttl] of cases) {
+      cache.puts.length = 0;
+      const before = upstreamCalls;
+      const first = await run(path, env);
+      const second = await run(path, env);
+      assert.equal(first.status, 200, path);
+      assert.equal(first.headers.get('X-Relay-Cache'), 'MISS', path);
+      assert.equal(first.headers.get('Cache-Control'), `public, max-age=${ttl}`, path);
+      assert.equal(second.headers.get('X-Relay-Cache'), 'HIT', path);
+      assert.equal(await second.text(), '{"ok":true}', path);
+      assert.equal(upstreamCalls, before + 1, path);
+      assert.equal(cache.puts.length, 1, path);
+      assert.equal(cache.puts[0].cacheControl, `public, max-age=${ttl}`, path);
+    }
+  });
+
+  it('does not cache any error from TMDB', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    for (const status of [404, 429, 500, 503]) {
+      cache.puts.length = 0;
+      globalThis.fetch = async () => new Response('{"status_message":"secret detail"}', { status, headers: { 'Content-Type': 'application/json' } });
+      const res = await run(DISCOVER, env);
+      assert.equal(res.status, status === 404 ? 404 : status === 429 ? 429 : 502);
+      assert.ok(!(await res.text()).includes('secret detail'));
+      assert.equal(cache.puts.length, 0);
+    }
+    assert.equal(cache.store.size, 0);
+  });
+
+  it('does not cache a 200 that is not JSON, and a failed fetch', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    globalThis.fetch = async () => new Response('<html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    assert.equal((await run(TRENDING, env)).status, 502);
+    globalThis.fetch = async () => { throw new Error('network'); };
+    assert.equal((await run(TRENDING, env)).status, 502);
+    assert.equal(cache.puts.length, 0);
+  });
+
+  it('recovers from a good answer after an error: only the good one is stored', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    globalThis.fetch = async () => new Response('{}', { status: 500 });
+    assert.equal((await run(TRENDING, env)).status, 502);
+    globalThis.fetch = async () => new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    assert.equal((await run(TRENDING, env)).headers.get('X-Relay-Cache'), 'MISS');
+    assert.equal((await run(TRENDING, env)).headers.get('X-Relay-Cache'), 'HIT');
+  });
+
+  it('runs the rate limit before the cache lookup, so a limited client never reads the cache', async () => {
+    const env = { TMDB_TOKEN: 't', RATE_BURST: fakeLimiter(1), RATE_SUSTAINED: fakeLimiter(10) };
+    assert.equal((await run(TRENDING, env)).status, 200);
+    cache.matches.length = 0;
+    const res = await run(TRENDING, env);
+    assert.equal(res.status, 429);
+    assert.equal(cache.matches.length, 0);
+  });
+
+  it('keeps working if the cache itself throws', async () => {
+    globalThis.caches = {
+      default: { match: async () => { throw new Error('cache down'); }, put: async () => { throw new Error('cache down'); } },
+    };
+    const res = await run(TRENDING, { TMDB_TOKEN: 't' });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('X-Relay-Cache'), 'MISS');
+  });
+
+  it('still refuses disallowed paths and keeps the 503 when the token is missing', async () => {
+    assert.equal((await run('/tmdb/trending/person/week', {})).status, 404);
+    assert.equal((await run(TRENDING, {})).status, 503);
+    assert.equal(cache.puts.length, 0);
   });
 });

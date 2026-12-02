@@ -31,8 +31,31 @@ Live at `https://couch-relay.mjolnir3286.workers.dev`.
 - **Query parameters:** only `query, page, language, region, include_adult, watch_region,
   with_watch_providers, with_watch_monetization_types, sort_by, vote_count.gte, append_to_response`
   (and `append_to_response` only with `watch/providers` / `external_ids`). Others are dropped.
-- Successful answers are cached briefly with the Workers Cache API (30 minutes for search, 24 hours for details, providers, seasons, recommendations, discover, and external ids). The response body is TMDB's JSON only. When TMDB answers with an error, the relay returns a generic
-  `{"error": ...}` instead of TMDB's body: `404` stays `404`, `429` stays `429`, anything else is `502`.
+- When TMDB answers with an error, the relay returns a generic `{"error": ...}` instead of TMDB's body:
+  `404` stays `404`, `429` stays `429`, anything else is `502`. The success body is TMDB's JSON only.
+
+## Edge cache
+
+Every allowed route is stored in the Workers Cache API (`caches.default`). It is free, and it is per data
+center, so each Cloudflare location asks TMDB once per window, not once overall. TMDB's terms allow this
+caching, and the windows are well inside their six-month limit on stored data. Nothing is written to a public
+file.
+
+| Route | Edge cache | Why |
+| --- | --- | --- |
+| `/discover/{movie\|tv}`, `/trending/{all\|movie\|tv}/week` | 4 hours | Same for every visitor; these are Couch's Discover and Platforms rows. |
+| `/search/{multi\|movie\|tv}` | 1 hour | Search results change more often than a title page. |
+| Title details, recommendations, external ids, `/configuration` | 24 hours | Change slowly. |
+| Watch providers and season providers | 24 hours | A title usually stays on a service for months, and TMDB's JustWatch data is refreshed about once a day. |
+
+- **Key:** the normalized TMDB path plus the sanitized query. Never the token or the Origin. Query order does
+  not matter.
+- **Never cached:** errors or non-JSON answers.
+- **Order:** Origin check, then rate limit, then cache lookup, so a limited client never reads the cache.
+- **`X-Relay-Cache`:** `HIT` or `MISS` (fetched from TMDB and stored). It is exposed to browsers through CORS
+  and says nothing sensitive.
+- **`Cache-Control`:** `public`, with a max-age that matches the edge TTL. Couch also keeps its own 24-hour
+  local cache.
 
 The `Origin` check stops other websites from using the relay from visitors' browsers. A script outside a
 browser can fake an `Origin` header, so this is a fence, not a lock: the worst case is someone using up the
@@ -62,14 +85,31 @@ separate charge on the free plan.
   later) and the Worker's work. It cannot stop someone spending the daily cap. Only a rule in front of the
   Worker could, and that needs a domain on the account.
 - **Fails open:** if a binding is missing (an older deploy, tests, local dev) or the limiter errors, the request
-  goes on, so Couch is never taken down by the limiter.
+  goes on, so Couch is never taken down by the limiter. A limiter error is logged (see "Logs").
 - **New routes:** they are covered automatically. A costlier route can pass a larger `weight` to
   `checkRateLimit` so each call uses more of the same allowance. Raising a limit means editing
   `wrangler.toml`, which needs a relay deploy.
 - **Tune with care:** `period` must be 10 or 60, and each binding's `namespace_id` must be unique in the
   Cloudflare account.
 
+## Logs
+
+Workers Logs is on (`[observability]` in `wrangler.toml`, sampling rate 1, invocation logs off). It is free:
+Cloudflare Observability allows 0.5 GB/day of log data on the free plan and stops ingesting past that, with
+7 days of history. Nothing is billed unless the account is upgraded on purpose.
+
+- `rate_limited` (`console.warn`): a request was blocked. Fields: `limit` (`RATE_BURST` or `RATE_SUSTAINED`),
+  `colo` (the Cloudflare location, since limits are counted per location), `method`.
+- `rate_limit_error` (`console.error`): a limiter binding threw, so the request was let through. Fields:
+  `binding` and a short `message`.
+- No IP address, rate-limit key, or token is ever logged.
+- Read them in the dashboard: **Workers & Pages → couch-relay → Observability**. If the limiter looks like it
+  never trips, check there for `rate_limit_error` first. No `rate_limit_error` and no `rate_limited` events
+  during a burst means the limiter is working but loose (counts are approximate and per location).
+- The deploy needs the same `observability` block in the API upload metadata that `wrangler.toml` has.
+
 ## Tests
+
 
 ```bash
 cd apps/couch-relay

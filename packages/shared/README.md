@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
 | `src/web/` | Browser helpers: file download and read, service worker | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins | no |
 
@@ -21,8 +21,11 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.3.0"
+"@hp/shared": "file:../../packages/shared/published/0.4.0"
 ```
+
+That is the latest snapshot. Apps already in the repo stay on the version they pin
+until their own upgrade.
 
 The app also needs `react`, `react-dom`, and `lucide-react` (shared lists them as
 peer dependencies). Because the snapshot is a symlink with no `node_modules`, tell Vite
@@ -105,6 +108,74 @@ const HELP = resolveHelp(help, { House: <House size={18} />, Square: <Square siz
 Keep the icon names in `vite.config.ts` and the map in sync. `resolveHelp` also throws on an
 unknown name, so a mismatch shows up on the first run.
 
+## Search, sort, and filter
+
+`HeaderSearch` is the one search field in the app header, outside the tabs. Render it
+once and leave it mounted. It does not call the network and it does not save the text.
+Put the string in component state. Pass `tabKey`; changing it clears the field.
+
+| Mode | When | Placeholder | Icon | What it does |
+| --- | --- | --- | --- | --- |
+| `local` | List tabs | Search this list | Magnifying glass | Filters loaded rows as you type |
+| `online` | Discover | Discover something new | Globe | Calls `onSubmit` with the trimmed text. The app runs its existing search |
+
+Local matching is case- and accent-insensitive. The app chooses the fields (`textOf`):
+title, plus author for books, or name for authors. `applyListQuery` runs the active
+filters, then that search, then the active sort. `EmptyMatches` says "No matches in your
+Watchlist" when you pass `Watchlist`.
+
+`SortSelect` and `FilterChips` take the options for that screen. `ListControls` lays
+chips on the left and the sort menu on the right. `pickOption` keeps a saved value only
+when it is one of those options.
+
+```tsx
+import {
+  applyListQuery,
+  compareFoldedText,
+  EmptyMatches,
+  FilterChips,
+  HeaderSearch,
+  ListControls,
+  SortSelect,
+  type ChipOption,
+  type SortOption,
+} from '@hp/shared';
+
+const types: ChipOption<'all' | 'show' | 'movie'>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'show', label: 'Shows' },
+  { value: 'movie', label: 'Movies' },
+];
+const sorts: SortOption<'title' | 'newest'>[] = [
+  { value: 'title', label: 'Title A–Z', shortLabel: 'Title' },
+  { value: 'newest', label: 'Newest to oldest', shortLabel: 'Newest' },
+];
+
+<HeaderSearch
+  tabKey={tab}
+  mode={tab === 'discover' ? 'online' : 'local'}
+  value={query}
+  onValueChange={setQuery}
+  onSubmit={runDiscoverSearch}
+/>
+
+const visible = applyListQuery(items, {
+  query,
+  textOf: (item) => [item.title, item.author],
+  filters: [type === 'all' ? () => true : (item) => item.kind === type],
+  compare: (a, b) => compareFoldedText(a.title, b.title),
+});
+
+<ListControls
+  filters={<FilterChips label="Filter by type" options={types} value={type} onChange={setType} />}
+  sort={<SortSelect options={sorts} value={sort} onChange={setSort} />}
+/>
+{visible.length === 0 && <EmptyMatches listName="Watchlist" />}
+```
+
+Styles for these controls are in `chrome.css`, scoped under `hp-*` so they do not restyle
+the copies still in the apps. Apps are not wired to this yet.
+
 ## Rules shared code follows
 
 - **Legal notice is per app.** `LegalNotice` and `hasAcknowledgedLegalNotice(appId)` use
@@ -126,7 +197,8 @@ npm test
 ```
 
 `.github/workflows/shared.yml` runs both when `packages/shared/**` changes.
-The tests cover `core`; UI is checked by each app's build.
+The tests cover `core` and list search, filter, and sort. UI components are typechecked here
+and rendered when an app adopts them.
 
 ## Versioning
 

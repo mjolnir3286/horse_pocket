@@ -273,7 +273,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, wat
         </h3>
         <label className="check-field">
           <input type="checkbox" checked={waterSettings.show} onChange={(e) => updateWater({ show: e.target.checked })} />
-          <span>Show the water counter on Today</span>
+          <span>Show the water counter on History</span>
         </label>
         <Segmented<WaterUnit>
           label="Water unit"

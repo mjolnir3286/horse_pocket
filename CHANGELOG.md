@@ -16,6 +16,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
+- Shed's Today tab is now History, with a week strip and a date jump back to
+  the first logged day (#46): see `apps/shed/CHANGELOG.md`.
 - Shed's camera frame is bigger, and the saved photo keeps a small margin
   around it (#84, #39): see `apps/shed/CHANGELOG.md`.
 - Shed is moved onto `@hp/shared` 0.3.0 and the app template (#84, #75): see

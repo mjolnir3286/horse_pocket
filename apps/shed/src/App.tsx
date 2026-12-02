@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Download, Menu, NotebookPen, PlusCircle, UserRound } from 'lucide-react';
+import { CalendarDays, Download, History, Menu, PlusCircle, UserRound } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -40,18 +40,19 @@ import {
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
-import { dayKey, formatDay } from './lib/dates';
+import { dayKey, formatDay, startOfWeek } from './lib/dates';
+import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
-import { TodayView } from './components/TodayView';
+import { HistoryView } from './components/HistoryView';
 import { AddView, type AddPayload } from './components/AddView';
 import { PlanView } from './components/PlanView';
 import { EditEntryModal } from './components/EditEntryModal';
 import { ProfileView } from './components/ProfileView';
 
-type Tab = 'today' | 'add' | 'plan' | 'profile';
+type Tab = 'history' | 'add' | 'plan' | 'profile';
 
 const TABS: readonly TabDef<Tab>[] = [
-  { key: 'today', label: 'Today', icon: NotebookPen },
+  { key: 'history', label: 'History', icon: History },
   { key: 'add', label: 'Add', icon: PlusCircle },
   { key: 'plan', label: 'Plan', icon: CalendarDays },
   { key: 'profile', label: 'Profile', icon: UserRound },
@@ -59,33 +60,22 @@ const TABS: readonly TabDef<Tab>[] = [
 
 const TAB_STORAGE = 'shed_tab_v1';
 
+/** "today" is the History tab's old name, so older links and saved tabs still land there. */
 function parseTab(raw: string | null): Tab | null {
-  if (raw === 'history') return 'plan';
+  if (raw === 'today') return 'history';
   return TABS.some((t) => t.key === raw) ? (raw as Tab) : null;
-}
-
-function rewriteHistoryHash() {
-  if (window.location.hash.replace('#', '') !== 'history') return;
-  try {
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#plan`);
-  } catch {
-    // ignore
-  }
 }
 
 function initialTab(): Tab {
   const fromHash = parseTab(window.location.hash.replace('#', ''));
-  if (fromHash) {
-    rewriteHistoryHash();
-    return fromHash;
-  }
+  if (fromHash) return fromHash;
   try {
     const fromStorage = parseTab(sessionStorage.getItem(TAB_STORAGE));
     if (fromStorage) return fromStorage;
   } catch {
     // ignore
   }
-  return 'today';
+  return 'history';
 }
 
 export default function App() {
@@ -131,10 +121,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const next = parseTab(window.location.hash.replace('#', ''));
-      if (next) {
-        rewriteHistoryHash();
-        setTab(next);
-      }
+      if (next) setTab(next);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -161,10 +148,10 @@ export default function App() {
   }, []);
 
   const energy = useMemo(() => computeEnergy(profile), [profile]);
-  const dayEntries = useMemo(
-    () => log.filter((e) => e.date === date).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)),
-    [log, date]
-  );
+  const logIndex = useMemo(() => indexLogByDate(log), [log]);
+  const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
+  const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
+  const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
 
   const goTab = (next: Tab) => {
     setTab(next);
@@ -200,7 +187,7 @@ export default function App() {
     };
     setLog((l) => [...l, entry]);
     showToast(`Added ${p.food.name} to ${p.meal}.`);
-    goTab('today');
+    goTab('history');
   };
 
   const handleDeleteEntry = (entry: LogEntry) => {
@@ -348,10 +335,14 @@ export default function App() {
       </div>
 
       <main className="app-main">
-        {tab === 'today' && (
-          <TodayView
+        {tab === 'history' && (
+          <HistoryView
+            today={today}
             date={date}
             onDateChange={setDate}
+            onStepWeek={(delta) => setDate((d) => stepWeek(d, delta, historyRange))}
+            bounds={historyRange}
+            weekSummaries={weekSummaries}
             entries={dayEntries}
             energy={energy}
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
@@ -382,7 +373,7 @@ export default function App() {
             energy={energy}
             onOpenDay={(d) => {
               setDate(d);
-              goTab('today');
+              goTab('history');
             }}
             onOpenAdd={() => goTab('add')}
             onAddPlanItem={handleAddPlanItem}

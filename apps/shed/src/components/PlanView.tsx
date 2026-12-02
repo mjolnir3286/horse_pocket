@@ -291,7 +291,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
         {!isFuture && (
           <button type="button" className="secondary-btn pill-btn" onClick={() => onOpenDay(selectedDate)}>
             <ExternalLink size={13} aria-hidden="true" />
-            Open in Today
+            Open in History
           </button>
         )}
       </div>
@@ -346,7 +346,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
               <CalendarDays size={24} aria-hidden="true" />
               <p>Nothing logged on {formatDay(selectedDate, today)}.</p>
               <button type="button" className="secondary-btn" onClick={() => onOpenDay(selectedDate)}>
-                Open in Today
+                Open in History
               </button>
             </section>
           ) : (
@@ -429,7 +429,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
         <>
           <div className="plan-section-heading">
             <h3 className="plan-subheading">Planned for today</h3>
-            <span className="muted small">Tap I ate this to copy into Today’s log</span>
+            <span className="muted small">Tap I ate this to copy into the log</span>
           </div>
           {renderPlannedMealCards(today, 'I ate this')}
           {dayLogEntries.length > 0 && (
@@ -439,7 +439,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                   Logged today
                 </h3>
                 <button type="button" className="secondary-btn pill-btn" onClick={() => onOpenDay(today)}>
-                  Open in Today
+                  Open in History
                 </button>
               </div>
               <ul className="entry-list">
@@ -464,7 +464,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
       {olderCount > 0 && (
         <p className="plan-retention-note muted small">
-          Showing the last 60 days. {olderCount} older {olderCount === 1 ? 'log entry stays' : 'log entries stay'} saved on this device and in backups.
+          Showing the last 60 days. {olderCount} older {olderCount === 1 ? 'log entry is' : 'log entries are'} in History and in backups.
         </p>
       )}
 

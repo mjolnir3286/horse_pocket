@@ -38,6 +38,44 @@ The `Origin` check stops other websites from using the relay from visitors' brow
 browser can fake an `Origin` header, so this is a fence, not a lock: the worst case is someone using up the
 free daily request quota or TMDB rate-limiting the token. It can never cost money on the free plan.
 
+## Rate limit
+
+Every request that passes the `Origin` check is counted per client before any routing, so one limit covers
+every route, including ones added later (such as `/fdc/...`). It uses two Workers Rate Limiting bindings
+(`RATE_BURST`, `RATE_SUSTAINED`), set in `wrangler.toml`. They are part of the Workers runtime and have no
+separate charge on the free plan.
+
+| Limit | Allowance per client | Why |
+| --- | --- | --- |
+| `RATE_BURST` | 60 requests per 10 seconds | Couch's heaviest normal moment is a first Discover load scrolled through every service row, about 60 requests over far more than 10 seconds. |
+| `RATE_SUSTAINED` | 150 requests per 60 seconds | A busy minute of Couch is well under 100. |
+
+- **Who is a client:** the `CF-Connecting-IP` address that Cloudflare sets and a caller cannot override. IPv6
+  callers share a bucket per /64. Requests with no address share one bucket.
+- **When a limit is hit:** `429` with `{"error":"Too many requests, try again shortly"}` and a `Retry-After`
+  header (10 or 60 seconds). The response has the usual CORS headers, so Couch can read the status. The
+  request never reaches TMDB.
+- **Approximate by design:** counts are kept per Cloudflare location and can lag, so a burst may slip a few
+  requests past the number. This is a fence against runaway scripts, not exact accounting.
+- **What it does not do:** a request that gets a `429` still runs the Worker, so it still counts toward the
+  100,000 requests/day free-plan cap. The limit protects upstream quotas (TMDB now, the food database key
+  later) and the Worker's work. It cannot stop someone spending the daily cap. Only a rule in front of the
+  Worker could, and that needs a domain on the account.
+- **Fails open:** if a binding is missing (an older deploy, tests, local dev) or the limiter errors, the request
+  goes on, so Couch is never taken down by the limiter.
+- **New routes:** they are covered automatically. A costlier route can pass a larger `weight` to
+  `checkRateLimit` so each call uses more of the same allowance. Raising a limit means editing
+  `wrangler.toml`, which needs a relay deploy.
+- **Tune with care:** `period` must be 10 or 60, and each binding's `namespace_id` must be unique in the
+  Cloudflare account.
+
+## Tests
+
+```bash
+cd apps/couch-relay
+npm test   # Node's built-in test runner, no dependencies
+```
+
 ## Secret
 
 `TMDB_TOKEN` = the TMDB **API Read Access Token** (v4, the long one) from
@@ -72,3 +110,4 @@ Several apps may use this relay, so a change must not break any live one.
 - **Say in the PR** whether a deploy is needed, and which apps use the changed behavior.
 - **Deploy order.** At publish time the auditor opens a "Deploy relay" issue for Grok Bot. Grok Bot deploys after Kale approves, before the batch publishes.
 - **Free plan only.** The 100,000 requests/day cap is shared by every app.
+- **Every route shares the rate limit** (see "Rate limit"). A new route needs no extra wiring, but check that its normal use stays under the limits, or give it a `weight`.

@@ -12,6 +12,9 @@
  * - Adds `Authorization: Bearer <TMDB_TOKEN>` (Worker secret) server-side.
  * - Caches successful responses with the Workers Cache API, and sends Cache-Control so browsers can reuse them (30 minutes for search, 24 hours for details, providers, season providers, recommendations, discover, and trending).
  * - Discover and trending have their own strict parameter rules (see ROUTE_PARAMS).
+ * - Per-client rate limit (Workers Rate Limiting bindings RATE_BURST and RATE_SUSTAINED, free plan),
+ *   checked once for every request that passes the Origin check, before routing. Too many requests get a
+ *   generic 429. Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
  * - Returns only TMDB's JSON body for 200s. Other upstream statuses become a generic JSON error
  *   (404 stays 404, 429 stays 429, everything else is 502) so TMDB error details never pass through.
  */
@@ -69,6 +72,48 @@ const ROUTE_PARAMS = [
   [/^\/trending\//, TRENDING_PARAMS],
 ];
 
+// Rate limit. Both limits are per client and, in Cloudflare's design, per Cloudflare location.
+// The numbers live in wrangler.toml; the retry hint only has to match the window length.
+const RETRY_AFTER = { RATE_BURST: '10', RATE_SUSTAINED: '60' };
+const RATE_BINDINGS = ['RATE_BURST', 'RATE_SUSTAINED'];
+
+/**
+ * Who is calling. Cloudflare sets CF-Connecting-IP on every request it proxies, and a caller cannot
+ * override it. IPv6 callers are grouped by their /64 so rotating addresses inside one network share a bucket.
+ */
+export function clientKey(request) {
+  const ip = (request.headers.get('CF-Connecting-IP') || '').trim().toLowerCase();
+  if (!ip) return 'ip:unknown';
+  if (!ip.includes(':')) return `ip:${ip}`;
+  const [head, tail = ''] = ip.split('::');
+  const headParts = head ? head.split(':') : [];
+  const tailParts = tail ? tail.split(':') : [];
+  const missing = ip.includes('::') ? Math.max(0, 8 - headParts.length - tailParts.length) : 0;
+  const groups = [...headParts, ...Array(missing).fill('0'), ...tailParts];
+  return `ip:${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}`;
+}
+
+/**
+ * Returns null when the request may go on, or the name of the limit that was hit.
+ * weight (default 1) is how much this request costs against the allowance. A missing binding (an older
+ * deploy, a test, or local dev without one) or a limiter error lets the request through: Couch staying up
+ * matters more than the limit, and nothing here can cost money.
+ */
+export async function checkRateLimit(request, env, weight = 1) {
+  const key = clientKey(request);
+  for (const name of RATE_BINDINGS) {
+    const limiter = env?.[name];
+    if (!limiter || typeof limiter.limit !== 'function') continue;
+    try {
+      const { success } = await limiter.limit({ key, delta: weight });
+      if (!success) return name;
+    } catch {
+      // fail open
+    }
+  }
+  return null;
+}
+
 function isAllowedOrigin(origin, env) {
   if (!origin) return false;
   if (origin === PROD_ORIGIN) return true;
@@ -91,8 +136,8 @@ function corsHeaders(origin) {
   };
 }
 
-function jsonError(status, message, origin) {
-  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+function jsonError(status, message, origin, extraHeaders) {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders };
   if (origin) Object.assign(headers, corsHeaders(origin));
   return new Response(JSON.stringify({ error: message }), { status, headers });
 }
@@ -132,6 +177,14 @@ export default {
     const allowed = isAllowedOrigin(origin, env);
 
     if (!allowed) return jsonError(403, 'Origin not allowed');
+
+    // One limit for every route, so a new route (such as /fdc/...) is covered without extra wiring.
+    const limited = await checkRateLimit(request, env);
+    if (limited) {
+      return jsonError(429, 'Too many requests, try again shortly', origin, {
+        'Retry-After': RETRY_AFTER[limited],
+      });
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });

@@ -1,0 +1,11 @@
+{
+  "name": "couch-relay",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Cloudflare Worker relay for Couch (and later other apps). Tests use Node's built-in runner; there are no dependencies.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

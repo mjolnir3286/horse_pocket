@@ -18,6 +18,8 @@ const security = 'https://github.com/mjolnir3286/horse_pocket/security/advisorie
 const tmdb = 'https://www.themoviedb.org';
 const tvmaze = 'https://www.tvmaze.com';
 const justwatch = 'https://www.justwatch.com';
+const openlibrary = 'https://openlibrary.org';
+const archive = 'https://archive.org';
 const notice = `${repo}/blob/main/NOTICE`;
 
 export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
@@ -42,6 +44,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Couch</strong> may save your watchlist, follows, watched titles, service choices, and similar preferences.</li>
   <li><strong>Shed</strong> may save your calorie profile, foods, meal plan, daily log, and any journal notes you type, including medication notes.</li>
   <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
+  <li><strong>Loft</strong> may save your book shelves, followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing your browser data, or using a different browser or device, also removes it. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -62,13 +65,14 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data and public RSS feeds; it does not use your device data.</li>
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device. It does not upload photos or log entries.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
+  <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> for book, author, and cover data. Those requests can include search terms and book identifiers. Your Readlist, notes, and follows are not uploaded. Cover images may load from Open Library and the <a href="${archive}">Internet Archive</a>.</li>
 </ul>
 <p>The apps are hosted on GitHub Pages. The couch-relay Worker runs on Cloudflare. Those providers may process technical request data, such as IP address and browser type, under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
 <p>The relay sees the request path and query (for example, a search term) and the site origin. It adds our TMDB token, returns TMDB's public data, and may cache those public responses for a short time. It does not store your lists, notes, or an account profile, and we do not use it to identify you.</p>`,
       },
       {
         heading: 'Third-party services',
-        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, RSS publishers, GitHub, and Cloudflare are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
+        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, RSS publishers, <a href="${openlibrary}">Open Library</a>, the <a href="${archive}">Internet Archive</a>, GitHub, and Cloudflare are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
       },
       {
         heading: 'Children',
@@ -91,7 +95,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
     updated: UPDATED,
     sections: [
       {
-        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, and any related services we publish, such as the couch-relay Worker.</p>
+        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, and any related services we publish, such as the couch-relay Worker.</p>
 <p>By using Horse Pocket, you agree to these terms and to the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
@@ -105,7 +109,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <ul>
   <li>Try to break, overload, or misuse the apps, the couch-relay Worker, or the third-party APIs they call</li>
   <li>Use the apps to violate the law or another person's rights</li>
-  <li>Redistribute third-party data from TMDB, TVmaze, or other sources in a way that breaks their terms</li>
+  <li>Redistribute third-party data from TMDB, TVmaze, Open Library, or other sources in a way that breaks their terms</li>
 </ul>
 <p>We may block or limit access if needed to protect the apps or stay within free-plan limits.</p>`,
       },
@@ -187,6 +191,12 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <p><strong>Sends:</strong> page and app-file requests to GitHub Pages. No bank or payroll connections.</p>
 <p><strong>Does not send:</strong> your budget data or imported backups.</p>
 <p>Wad is not tax or financial advice. See the <a href="${privacy}">Privacy Policy</a>.</p>`,
+      },
+      {
+        heading: 'Loft',
+        html: `<p><strong>Stores on your device:</strong> book shelves, followed authors, and view settings, plus cached Open Library catalog data. A backup you import is also stored after it is read on your device.</p>
+<p><strong>Sends:</strong> search and catalog lookups to <a href="${openlibrary}">Open Library</a>. Those requests may include search text and book or author IDs. Cover images may load from Open Library and the <a href="${archive}">Internet Archive</a>.</p>
+<p><strong>Does not send:</strong> your Readlist, notes, follows, or backup files.</p>`,
       },
       {
         heading: 'couch-relay',

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Loft tile, icon, and legal-page notes for the new book app (#19).
+
 ## [0.2.1] - 2026-12-02
 
 ### Changed

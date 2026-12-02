@@ -16,7 +16,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
   Couch use is under both. Needs a relay deploy: see
   `apps/couch-relay/README.md`.
 - Loft, a new book app (#19), built from the app template on `@hp/shared` 0.3.0:
-  see `apps/loft/CHANGELOG.md`. Not yet in the deploy workflow or the portal.
+  see `apps/loft/CHANGELOG.md`. It is wired into `deploy.yml`, `pr-checks.yml`,
+  and the portal (tile, legal pages, and credits).
 - Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
 - Shed lets you edit a logged food (#84, #45): see `apps/shed/CHANGELOG.md`.
 

@@ -97,7 +97,7 @@ fix(couch): keep shows visible until episodes load (#9)
 docs(repo): add the contribution guide (#47, #56)
 ```
 
-Scopes we use: `portal`, `couch`, `shed`, `wad`, `shared`, `relay`, `ci`,
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `shared`, `relay`, `ci`,
 `repo`. Use `repo` for repository-wide docs and tooling.
 
 Keep commits focused. History before this guide was more informal; new work
@@ -197,11 +197,11 @@ Publishing `@hp/shared` to npm is an optional later step, not set up now.
 
 - Add tests for logic you change or add (parsers, storage, sorting, and other
   non-visual rules).
-- Run `npm test` in each app that has a test script (Couch, Shed, and Wad).
+- Run `npm test` in each app that has a test script (Couch, Shed, Wad, and Loft).
 - Run `npm run build` in every app you touch.
 - The portal does not have automated tests yet; add them when you introduce
   new logic, and treat manual light/dark and width checks as required.
-- The deploy workflow runs the Couch, Shed, and Wad tests before publishing. A failing
+- The deploy workflow runs the Couch, Shed, Wad, and Loft tests before publishing. A failing
   test should block the change.
 
 ## Security
@@ -214,7 +214,7 @@ Publishing `@hp/shared` to npm is an optional later step, not set up now.
   that app's Content-Security-Policy only after it is approved. Test the
   built site for CSP violations.
 - Keep `localStorage` keys and Cache Storage names prefixed per app
-  (`couch_`, `wad_`, `shed_`, and matching cache prefixes). Never call
+  (`couch_`, `wad_`, `shed_`, `loft_`, and matching cache prefixes). Never call
   `localStorage.clear()` or delete every cache. New keys must be covered by
   **Reset app data** and by backup export/import.
 - Report vulnerabilities privately, as described in

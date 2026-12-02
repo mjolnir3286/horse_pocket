@@ -45,6 +45,7 @@ import { ShedMark } from './components/ShedMark';
 import { TodayView } from './components/TodayView';
 import { AddView, type AddPayload } from './components/AddView';
 import { PlanView } from './components/PlanView';
+import { EditEntryModal } from './components/EditEntryModal';
 import { ProfileView } from './components/ProfileView';
 
 type Tab = 'today' | 'add' | 'plan' | 'profile';
@@ -104,6 +105,8 @@ export default function App() {
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState<LogEntry | null>(null);
+  const editTriggerRef = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.name);
@@ -202,7 +205,18 @@ export default function App() {
 
   const handleDeleteEntry = (entry: LogEntry) => {
     setLog((l) => l.filter((e) => e.id !== entry.id));
+    setEditing(null);
     showToast(`Removed ${entry.name}.`);
+  };
+
+  const handleSaveEdit = (updated: LogEntry) => {
+    setLog((l) => l.map((e) => (e.id === updated.id ? updated : e)));
+    setEditing(null);
+    showToast(
+      editing && updated.date !== editing.date
+        ? `Saved ${updated.name} and moved it to ${formatDay(updated.date, today)}.`
+        : `Saved ${updated.name}.`
+    );
   };
 
   const handleCopyToToday = (entry: LogEntry) => {
@@ -347,6 +361,10 @@ export default function App() {
               setMeal(m);
               goTab('add');
             }}
+            onEdit={(entry, trigger) => {
+              editTriggerRef.current = trigger;
+              setEditing(entry);
+            }}
             onDelete={handleDeleteEntry}
             onCopyToToday={handleCopyToToday}
             onOpenProfile={() => goTab('profile')}
@@ -406,6 +424,17 @@ export default function App() {
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
       />
+      {editing && (
+        <EditEntryModal
+          key={editing.id}
+          entry={editing}
+          today={today}
+          onClose={() => setEditing(null)}
+          onSave={handleSaveEdit}
+          onDelete={handleDeleteEntry}
+          restoreFocusRef={editTriggerRef}
+        />
+      )}
       <HelpSheet
         open={helpOpen}
         onClose={() => setHelpOpen(false)}

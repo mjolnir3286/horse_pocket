@@ -11,6 +11,7 @@ import {
   measureFrame,
   motionScore,
   nextHintState,
+  padRect,
   relativeSharpness,
   toGray,
 } from './frameAnalysis.ts';
@@ -199,6 +200,16 @@ test('coverRectToSource maps the frame onto camera pixels', () => {
   // clamped to the source
   const c = coverRectToSource({ x: -50, y: -50, width: 1000, height: 1000 }, 100, 100, 100, 100);
   assert.deepEqual(c, { x: 0, y: 0, width: 100, height: 100 });
+});
+
+test('padRect grows the frame on each side and stays inside the camera image', () => {
+  const p = padRect({ x: 100, y: 200, width: 400, height: 500 }, 0.1, 1280, 720);
+  assert.deepEqual(p, { x: 60, y: 150, width: 480, height: 570 });
+  // near the edges the padding is clamped, not shifted
+  const edge = padRect({ x: 10, y: 20, width: 400, height: 680 }, 0.1, 1280, 720);
+  assert.ok(Math.abs(edge.width - 450) < 1e-6);
+  assert.deepEqual({ ...edge, width: 0 }, { x: 0, y: 0, width: 0, height: 720 });
+  assert.deepEqual(padRect({ x: 0, y: 0, width: 100, height: 100 }, 0, 100, 100), { x: 0, y: 0, width: 100, height: 100 });
 });
 
 test('poor read detection', () => {

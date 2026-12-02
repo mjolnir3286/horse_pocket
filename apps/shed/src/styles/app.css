@@ -427,6 +427,41 @@
   padding: 0 4px;
 }
 
+.entry-edit {
+  align-items: flex-start;
+  padding: 4px;
+  margin: -4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.entry-edit:hover {
+  background: var(--subtle-fill);
+}
+
+.edit-entry-sheet,
+.edit-entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-entry-spacer {
+  flex: 1;
+}
+
 /* ---------- Forms ---------- */
 .form-card form {
   display: flex;
@@ -1308,14 +1343,18 @@ select.input {
   align-items: center;
   justify-content: center;
   min-height: 0;
-  padding: 12px 0;
+  padding: 10px 0;
+  /* Lets the frame size itself from the space left between the top bar and the controls. */
+  container-type: size;
 }
 
 /* Label-shaped frame; the huge shadow dims everything outside it. */
 .camera-frame {
   position: relative;
-  width: min(80vw, calc((100dvh - 290px) * var(--frame-aspect, 0.68)), 440px);
-  aspect-ratio: var(--frame-aspect, 0.68);
+  /* Fallback for browsers without container units. */
+  width: min(92vw, calc((100dvh - 250px) * var(--frame-aspect, 0.75)), 520px);
+  width: min(92vw, calc(100cqh * var(--frame-aspect, 0.75)), 520px);
+  aspect-ratio: var(--frame-aspect, 0.75);
   border: 2px solid rgba(255, 255, 255, 0.75);
   border-radius: 6px;
   box-shadow: 0 0 0 100vmax rgba(2, 6, 15, 0.62);

@@ -2,7 +2,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Tabs
 
-- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Use the arrows to look at other days.
+- [NotebookPen] **Today**: Your log for the day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Use the arrows to look at other days. Tap a logged food to edit it.
 - [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
 - [CalendarDays] **Plan**: Week calendar for past logged days and upcoming meal plans. Tap any day to inspect it or open a past day in Today.
 - [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
@@ -23,7 +23,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 ## Scanning a label
 
-- [Camera] **Take photo**: Opens the camera with a frame to line the label up in. Shed checks the picture while you aim and only reads what’s inside the frame.
+- [Camera] **Take photo**: Opens the camera with a frame to line the label up in. Shed checks the picture while you aim. It saves what’s inside the frame plus a small margin, so a label that spills a little past the frame is still read.
 - [ImageUp] **Choose photo**: Pick a photo you already took. If the camera is blocked or your device has none, Take photo opens your camera app or file picker instead.
 - [Keyboard] **Check the numbers**: Reading happens on your device and can misread digits, especially a “g” as a “9”. Fields Shed is unsure about are highlighted. Everything stays editable, and you can type a label in by hand.
 - [Download] **First scan**: The first scan downloads the label reader (about 7 MB) from this site. After that it’s cached and works offline.
@@ -46,6 +46,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Plus] **Plus button**: On Today it adds food to that meal, or one cup of water on the water card. On Plan it adds a planned food to that meal.
 - [Minus] **Minus button**: On the water card, takes one cup (or 4 fl oz) away.
 - [CopyPlus] **Add to today**: On a logged entry, copies it into today's log under the meal that fits the time of day.
+- **Edit a logged food**: Tap its name on Today. You can change the name, amount, nutrient totals, meal, and day. The numbers are totals for what you ate, and saved foods are not changed.
 - [Trash2] **Trash can**: Removes that entry, planned item, or saved food. Removing a saved food does not change your log or plans.
 - [Check] **Check mark**: Marks a planned item as eaten. It copies the item into your log and leaves the plan as it was.
 - [TriangleAlert] **Warning triangle**: Something may affect a scan, such as a dark or blurry picture. The numbers can still be edited.

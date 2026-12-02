@@ -53,5 +53,8 @@ export const SCAN_THRESHOLDS = {
 
 export type ScanThresholds = typeof SCAN_THRESHOLDS;
 
-/** Shape of the alignment frame (width / height). The top of a US label is taller than wide. */
-export const FRAME_ASPECT = 0.68;
+/** Shape of the alignment frame (width / height). Many labels are wider than the top of a US label is tall, so this is looser than before (0.68). */
+export const FRAME_ASPECT = 0.75;
+
+/** The saved photo is the frame plus this share of its size on each side, clamped to the camera image. The brightness, glare, blur, and motion checks still use the frame alone. */
+export const CAPTURE_PAD = 0.1;

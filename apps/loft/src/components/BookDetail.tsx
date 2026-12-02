@@ -1,9 +1,9 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { Copy, Trash2, UserCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, Copy, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem, Shelf } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
-import { parseWork, titleAndAuthor, workUrl, type WorkDetails } from '../lib/openLibrary';
+import { authorNames, parseWork, workUrl, type WorkDetails } from '../lib/openLibrary';
 import { Cover } from './Cover';
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
 
 const FORMAT_LABELS = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
 
-/** Book details: shelf, rating, notes, authors to follow, and Copy title and author. No store or library links. */
+/** Book details: shelf, rating, notes, authors to follow, and copy icons for the title and authors. No store or library links. */
 export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
   const [work, setWork] = useState<WorkDetails | null>(null);
   const [workError, setWorkError] = useState<string | null>(null);
@@ -50,12 +50,12 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
 
   if (!book) return null;
   const followed = new Set(follows.map((f) => f.key));
+  const authors = authorNames(book.authors);
 
-  const copy = async () => {
-    const text = titleAndAuthor(book);
+  const copyText = async (text: string, copied: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      onToast('Copied title and author.');
+      onToast(copied);
     } catch {
       onToast(`Couldn’t copy. ${text}`);
     }
@@ -74,6 +74,11 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
       }}
       kicker="Book"
       title={book.title}
+      titleAside={
+        <button type="button" className="copy-icon-btn" aria-label="Copy title" onClick={() => void copyText(book.title, 'Copied title.')}>
+          <Copy size={16} aria-hidden="true" />
+        </button>
+      }
       closeLabel="Close book details"
       className="book-detail"
       restoreFocusRef={restoreFocusRef}
@@ -81,7 +86,14 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
       <div className="detail-head">
         <Cover coverId={book.coverId} title={book.title} size="M" className="detail-cover" />
         <div className="detail-facts">
-          <div className="muted small">{book.authors.map((a) => a.name).join(', ') || 'Unknown author'}</div>
+          <div className="detail-author-line">
+            <span className="muted small">{authors || 'Unknown author'}</span>
+            {authors ? (
+              <button type="button" className="copy-icon-btn" aria-label="Copy author" onClick={() => void copyText(authors, 'Copied author.')}>
+                <Copy size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
           <div className="muted small">
             {book.year ? `First published ${book.year}` : 'No publish year listed'}
             {book.series ? ` • Series: ${book.series}` : ''}
@@ -92,7 +104,15 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         </div>
       </div>
 
-      {work?.description ? <p className="detail-overview">{work.description}</p> : null}
+      {work?.description ? (
+        <details className="detail-description">
+          <summary>
+            <ChevronRight size={16} aria-hidden="true" className="detail-description-chevron" />
+            Description
+          </summary>
+          <p className="detail-overview">{work.description}</p>
+        </details>
+      ) : null}
       {workError && <p className="muted tiny">{workError}</p>}
 
       <div className="detail-section-label">Shelf</div>
@@ -149,11 +169,8 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         </>
       )}
 
-      <div className="detail-actions">
-        <button type="button" className="secondary-btn" onClick={() => void copy()}>
-          <Copy size={15} aria-hidden="true" /> Copy title and author
-        </button>
-        {saved && (
+      {saved && (
+        <div className="detail-actions">
           <button
             type="button"
             className="ghost-btn"
@@ -164,8 +181,8 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
           >
             <Trash2 size={15} aria-hidden="true" /> Remove from Readlist
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </ModalSheet>
   );
 }

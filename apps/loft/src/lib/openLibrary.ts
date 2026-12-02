@@ -25,7 +25,6 @@ export const SEARCH_FIELDS = [
 ].join(',');
 
 export type SearchMode = 'all' | 'title' | 'author';
-export type PopularPeriod = 'daily' | 'weekly' | 'monthly';
 
 export const SEARCH_LIMIT = 30;
 
@@ -49,8 +48,9 @@ export function authorSearchUrl(query: string, limit = 8): string | null {
   return `${OL_ORIGIN}/search/authors.json?${new URLSearchParams({ q, limit: String(limit), fields: 'key,name,top_work,work_count,birth_date' })}`;
 }
 
-export function trendingUrl(period: PopularPeriod, limit = 24): string {
-  return `${OL_ORIGIN}/trending/${period}.json?limit=${limit}`;
+/** Weekly Popular list. Discover shows this period only. */
+export function trendingUrl(limit = 24): string {
+  return `${OL_ORIGIN}/trending/weekly.json?limit=${limit}`;
 }
 
 export function subjectSearchUrl(subject: string, limit = 12): string | null {
@@ -223,8 +223,16 @@ export function parseWork(json: unknown): WorkDetails {
   return { description, subjects: strings(json.subjects).slice(0, LIMITS.subjects).map((s) => cleanText(s, LIMITS.subject)).filter(Boolean) };
 }
 
-/** Text for the Copy title and author button. */
+/** "<title> by <authors>" for up to three authors. */
 export function titleAndAuthor(book: Pick<Book, 'title' | 'authors'>): string {
   const names = book.authors.map((a) => a.name).slice(0, 3);
   return names.length ? `${book.title} by ${names.join(', ')}` : book.title;
+}
+
+/** Every author name, joined for the Copy author button. Empty when there is no name. */
+export function authorNames(authors: readonly { name: string }[]): string {
+  return authors
+    .map((a) => a.name.trim())
+    .filter(Boolean)
+    .join(', ');
 }

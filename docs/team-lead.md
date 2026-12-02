@@ -63,6 +63,10 @@ Nothing here may start costing money. Stay on free plans:
 - **TMDB** through the relay: see the allowlist note above.
 - **TVmaze** public API: pace client and collector requests. Do not fetch
   episode lists for every followed show at once.
+- **Open Library** (Loft): the daily collector makes two requests, at least a
+  second apart, with a User-Agent that names the public repo. The browser
+  still asks Open Library for search, authors, followed-author works, book
+  details, and when the daily file is missing or older than seven days.
 - **GitHub Actions and Pages:** the repo is public, but still batch
   publishes so we do not rebuild the site for every small fix. The
   collector should stay on its daily schedule. The auditor watches these.

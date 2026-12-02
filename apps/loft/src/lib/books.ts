@@ -10,7 +10,7 @@ export const APP_PREFIX = 'loft_';
 export const LIBRARY_KEY = 'loft_library_v1';
 /** Followed authors. */
 export const FOLLOWS_KEY = 'loft_follows_v1';
-/** Sort and filter choices for every tab, plus the Popular period. */
+/** Sort and filter choices for every tab. */
 export const VIEW_KEY = 'loft_view_v1';
 /** Open Library response cache with expiry times. Not part of a backup. */
 export const CACHE_KEY = 'loft_cache_v1';

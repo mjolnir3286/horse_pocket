@@ -1,0 +1,1213 @@
+{
+  "generatedAt": "2026-12-02T13:31:34.576Z",
+  "attribution": {
+    "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
+    "license": "https://openlibrary.org/developers/licensing"
+  },
+  "upcoming": {
+    "fetchedAt": "2026-12-02T13:31:34.576Z",
+    "books": [
+      {
+        "key": "/works/OL44927728W",
+        "title": "why does youtube keep pausing",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL44849920W",
+        "title": "The Justice of One",
+        "authors": [
+          {
+            "key": "OL7468631A",
+            "name": "James Islington"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL37618151W",
+        "title": "衛宮さんちの今日のごはん 7",
+        "authors": [
+          {
+            "key": "OL8356161A",
+            "name": "TAa"
+          },
+          {
+            "key": "OL3130143A",
+            "name": "Type-Moon"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781634428460",
+        "formats": [
+          "print"
+        ],
+        "subjects": [
+          "franchise:フェイト",
+          "series:衛宮さんちの今日のごはん",
+          "universe:TYPE-MOON世界",
+          "form:manga",
+          "form:graphic novel",
+          "genre:comedy",
+          "genre:cooking",
+          "genre:slice of life"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL45360727W",
+        "title": "Brave Original Vol. 1",
+        "authors": [
+          {
+            "key": "OL15059171A",
+            "name": "The Disney Comics Group"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781545801413",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45413571W",
+        "title": "You are the Soul",
+        "authors": [
+          {
+            "key": "OL9237215A",
+            "name": "Marie Graßhoff"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15220058,
+        "editionKey": "OL61882778M",
+        "isbn": "9783404000678",
+        "formats": [
+          "print"
+        ],
+        "subjects": [
+          "Dark-Romantasy",
+          "Dilogie",
+          "Fantasy"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL45346300W",
+        "title": "TimeLess",
+        "authors": [
+          {
+            "key": "OL9618285A",
+            "name": "A. F. Steadman"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781761428593",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL44984227W",
+        "title": "Made Well",
+        "authors": [
+          {
+            "key": "OL1608111A",
+            "name": "Emma Mitchell"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15176863,
+        "editionKey": "OL61375860M",
+        "isbn": "9781910552933",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL44891741W",
+        "title": "Préposé",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45396340W",
+        "title": "The Pocket Shells",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781802473070",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45870414W",
+        "title": "From Before Memory",
+        "authors": [
+          {
+            "key": "OL3042018A",
+            "name": "David Vann"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15244555,
+        "editionKey": "OL62417691M",
+        "isbn": "9781805338307",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45883587W",
+        "title": "Nugget",
+        "authors": [
+          {
+            "key": "OL7530904A",
+            "name": "John David Anderson"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15245460,
+        "editionKey": "OL62432594M",
+        "isbn": "9780063279414",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45886386W",
+        "title": "Unauthorized Bread: A Radicalized Graphic Novel",
+        "authors": [
+          {
+            "key": "OL1394244A",
+            "name": "Cory Doctorow"
+          },
+          {
+            "key": "OL9147858A",
+            "name": "J.R. Doyle"
+          },
+          {
+            "key": "OL7644858A",
+            "name": "Blue Delliquanti"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781250620682",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45698962W",
+        "title": "Out of the Ashes",
+        "authors": [
+          {
+            "key": "OL16491270A",
+            "name": "Marie Browitt"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15234755,
+        "editionKey": "OL62218462M",
+        "isbn": "9780733344312",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL24317962W",
+        "title": "暁のヨナ 47",
+        "authors": [
+          {
+            "key": "OL3130844A",
+            "name": "草凪みずほ"
+          }
+        ],
+        "year": 2027,
+        "coverId": 10836028,
+        "editionKey": null,
+        "isbn": "9781974772926",
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [
+          "franchise:暁のヨナ",
+          "series:暁のヨナ",
+          "form:manga",
+          "form:manga volume",
+          "genre:adventure",
+          "genre:high fantasy",
+          "genre:romance",
+          "intended public:shōjo"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL45731397W",
+        "title": "Joker & Jinx",
+        "authors": [
+          {
+            "key": "OL13015486A",
+            "name": "Kate Crew"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15236127,
+        "editionKey": "OL62256117M",
+        "isbn": "9780063467361",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45906268W",
+        "title": "Envoy",
+        "authors": [
+          {
+            "key": "OL10692633A",
+            "name": "Yume Kitasei"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15247810,
+        "editionKey": "OL62458833M",
+        "isbn": "9781250422910",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45930092W",
+        "title": "Island of the Bird-Folk",
+        "authors": [
+          {
+            "key": "OL5705692A",
+            "name": "Kiyoko Murata"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15248762,
+        "editionKey": "OL62488984M",
+        "isbn": "9781640097407",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093967W",
+        "title": "Hunger Pains",
+        "authors": [
+          {
+            "key": "OL7978408A",
+            "name": "Samantha Cohoe"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15265604,
+        "editionKey": "OL62675398M",
+        "isbn": "9798904370350",
+        "formats": [
+          "print"
+        ],
+        "subjects": [
+          "Fiction",
+          "Horror"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093018W",
+        "title": "Monstrous Beautiful Things",
+        "authors": [
+          {
+            "key": "OL15058740A",
+            "name": "Taylor Grothe"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15264447,
+        "editionKey": "OL62674254M",
+        "isbn": "9781682637784",
+        "formats": [
+          "print"
+        ],
+        "subjects": [
+          "Fantasy",
+          "Horror",
+          "Young Adult",
+          "Lesbian",
+          "Queer",
+          "LGBT",
+          "Fiction",
+          "Queer Fantasy"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46092743W",
+        "title": "The Vampire and the Case of the raging Revenant",
+        "authors": [
+          {
+            "key": "OL9675728A",
+            "name": "Heather G. Harris"
+          },
+          {
+            "key": "OL9932583A",
+            "name": "Jilleen Dolbeare"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15263755,
+        "editionKey": "OL62673867M",
+        "isbn": "9781807700270",
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46092989W",
+        "title": "Elementer Bog XI-XIII. Rumgeometri",
+        "authors": [
+          {
+            "key": "OL80252A",
+            "name": "Euclid"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15264401,
+        "editionKey": "OL62674215M",
+        "isbn": "9788702395808",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093300W",
+        "title": "Passing Places",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781036721596",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093306W",
+        "title": "The Vault of Heaven",
+        "authors": [
+          {
+            "key": "OL1538986A",
+            "name": "Patrick Ness"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781536248319",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46092980W",
+        "title": "The Amazonian Odyssey",
+        "authors": [
+          {
+            "key": "OL6723120A",
+            "name": "José Rente Nascimento"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9783032102683",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093458W",
+        "title": "Severed Wake",
+        "authors": [
+          {
+            "key": "OL7582544A",
+            "name": "J.N. Chaney"
+          },
+          {
+            "key": "OL7773308A",
+            "name": "Aaron Bunce"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15264847,
+        "editionKey": "OL62674747M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [
+          "Science Fiction",
+          "Space Opera",
+          "Space Exploration",
+          "Backyard Starship Universe"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093519W",
+        "title": "Pro Claim",
+        "authors": [
+          {
+            "key": "OL16569276A",
+            "name": "Jean Thesquare"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [
+          "Fiction",
+          "Suspense"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46056381W",
+        "title": "The Guerrilla Republic",
+        "authors": [
+          {
+            "key": "OL7764715A",
+            "name": "Richard Swan"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15261765,
+        "editionKey": "OL62633151M",
+        "isbn": "9781250386250",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46093945W",
+        "title": "When Death Comes",
+        "authors": [
+          {
+            "key": "OL579369A",
+            "name": "Evan Thompson"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15265541,
+        "editionKey": "OL62675360M",
+        "isbn": "9780231202541",
+        "formats": [
+          "print"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46110951W",
+        "title": "The Silent Neighbour",
+        "authors": [
+          {
+            "key": "OL2919942A",
+            "name": "Jane Casey"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9780008833190",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46110962W",
+        "title": "Murder in the Crocodile's Lair: A Bangalore Detectives Club Mystery",
+        "authors": [
+          {
+            "key": "OL6877532A",
+            "name": "Harini Nagendra"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9798897102778",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46110260W",
+        "title": "Fatal Twist",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781035438112",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46110274W",
+        "title": "Cemetery of Stars",
+        "authors": [],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9798233112621",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46111051W",
+        "title": "חוכמת יסוד",
+        "authors": [
+          {
+            "key": "OL16646269A",
+            "name": "יפעת וינשטיין"
+          },
+          {
+            "key": "OL16646270A",
+            "name": "אלדד בן-חורין"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15266786,
+        "editionKey": "OL62695408M",
+        "isbn": "9789655964523",
+        "formats": [
+          "print"
+        ],
+        "subjects": [
+          "NLP",
+          "Neuro-linguistic programming",
+          "תכנות נוירו-לשוני",
+          "התפתחות אישית",
+          "אימון אישי"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46122737W",
+        "title": "L'héritage de rubis",
+        "authors": [
+          {
+            "key": "OL16617334A",
+            "name": "Camille Battez"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15268418,
+        "editionKey": "OL62696597M",
+        "isbn": "9798183857818",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46116148W",
+        "title": "Terminus Aeterna",
+        "authors": [
+          {
+            "key": "OL16646393A",
+            "name": "Jonathon T. Cross"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15267392,
+        "editionKey": "OL62695876M",
+        "isbn": "9798988352075",
+        "formats": [],
+        "subjects": [
+          "Science fiction",
+          "Dystopian",
+          "Cyberpunk",
+          "Technothriller",
+          "Existentialism"
+        ],
+        "series": null
+      },
+      {
+        "key": "/works/OL46132142W",
+        "title": "THIRDS l'intégrale collector 4",
+        "authors": [
+          {
+            "key": "OL7704082A",
+            "name": "Charlie Cochet"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15269379,
+        "editionKey": "OL62697639M",
+        "isbn": "9791038147867",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46132144W",
+        "title": "Dette de sang, l'intégrale collector 5",
+        "authors": [
+          {
+            "key": "OL7986956A",
+            "name": "Hailey Turner"
+          }
+        ],
+        "year": 2027,
+        "coverId": 15269380,
+        "editionKey": "OL62697640M",
+        "isbn": "9791038151543",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46165599W",
+        "title": "On Gramsci and Bourdieu",
+        "authors": [
+          {
+            "key": "OL16647242A",
+            "name": "Matteo Puoti; Antoine Roger"
+          }
+        ],
+        "year": 2027,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781041299523",
+        "formats": [],
+        "subjects": [
+          "Bourdieu",
+          "Gramsci",
+          "Hegemony",
+          "Fields",
+          "Social Research"
+        ],
+        "series": null
+      }
+    ]
+  },
+  "popular": {
+    "fetchedAt": "2026-12-02T13:31:34.576Z",
+    "books": [
+      {
+        "key": "/works/OL17930368W",
+        "title": "Atomic Habits",
+        "authors": [
+          {
+            "key": "OL7422948A",
+            "name": "James Clear"
+          }
+        ],
+        "year": 2016,
+        "coverId": 12539702,
+        "editionKey": "OL36647151M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2010879W",
+        "title": "Rich Dad, Poor Dad",
+        "authors": [
+          {
+            "key": "OL242220A",
+            "name": "Robert T. Kiyosaki"
+          }
+        ],
+        "year": 1997,
+        "coverId": 8315603,
+        "editionKey": "OL26632040M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1968368W",
+        "title": "The 48 Laws of Power",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 1998,
+        "coverId": 6424160,
+        "editionKey": "OL24274306M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1063267W",
+        "title": "How to Win Friends and Influence People",
+        "authors": [
+          {
+            "key": "OL107569A",
+            "name": "Dale Carnegie"
+          }
+        ],
+        "year": 1936,
+        "coverId": 13314878,
+        "editionKey": "OL38563878M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2025,
+        "coverId": 14847912,
+        "editionKey": "OL57572489M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21640039W",
+        "title": "The Psychology of Money",
+        "authors": [
+          {
+            "key": "OL8276761A",
+            "name": "Morgan Housel"
+          }
+        ],
+        "year": 2020,
+        "coverId": 10389354,
+        "editionKey": "OL29412746M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
+        "authors": [
+          {
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
+          }
+        ],
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL82563W",
+        "title": "Harry Potter and the Philosopher's Stone",
+        "authors": [
+          {
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
+          }
+        ],
+        "year": 1997,
+        "coverId": 15155833,
+        "editionKey": "OL61027601M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Harry Potter"
+      },
+      {
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
+        "authors": [
+          {
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Cat and Mouse Duet"
+      },
+      {
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
+        "authors": [
+          {
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
+          }
+        ],
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
+        "authors": [
+          {
+            "key": "OL3085520A",
+            "name": "Esquire"
+          }
+        ],
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
+      },
+      {
+        "key": "/works/OL498556W",
+        "title": "Die Verwandlung",
+        "authors": [
+          {
+            "key": "OL33146A",
+            "name": "Franz Kafka"
+          }
+        ],
+        "year": 1915,
+        "coverId": 12820198,
+        "editionKey": "OL26965562M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL15318546A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL8483260W",
+        "title": "Diary of a Wimpy Kid",
+        "authors": [
+          {
+            "key": "OL2832500A",
+            "name": "Jeff Kinney"
+          }
+        ],
+        "year": 2007,
+        "coverId": 14376136,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Diary of a Wimpy Kid"
+      },
+      {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168007W",
+        "title": "Animal Farm",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1945,
+        "coverId": 11261770,
+        "editionKey": "OL23269355M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
+        "authors": [
+          {
+            "key": "OL2964000A",
+            "name": "Mark Manson"
+          }
+        ],
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL244537W",
+        "title": "The Art of War",
+        "authors": [
+          {
+            "key": "OL30553A",
+            "name": "孙武 (Sun Tzu)"
+          }
+        ],
+        "year": 1900,
+        "coverId": 4849549,
+        "editionKey": "OL8784104M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      }
+    ]
+  },
+  "fetches": [
+    {
+      "name": "upcoming",
+      "url": "https://openlibrary.org/search.json?q=first_publish_year%3A%5B2025+TO+2027%5D&sort=new&limit=40&fields=key%2Ctitle%2Cauthor_name%2Cauthor_key%2Cfirst_publish_year%2Ccover_i%2Ccover_edition_key%2Cisbn%2Cebook_access%2Cformat%2Csubject%2Cseries_name",
+      "status": "ok",
+      "bookCount": 38
+    },
+    {
+      "name": "weekly",
+      "url": "https://openlibrary.org/trending/weekly.json?limit=24",
+      "status": "ok",
+      "bookCount": 24
+    }
+  ]
+}

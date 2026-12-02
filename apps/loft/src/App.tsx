@@ -10,6 +10,7 @@ import {
   createResetPlan,
   hasAcknowledgedLegalNotice,
   readStorage,
+  assetUrl,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
@@ -38,6 +39,7 @@ import {
 } from './lib/books';
 import { TTL, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
+import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
 import { saveWithRetry } from './lib/save';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { AuthorsView } from './components/AuthorsView';
@@ -91,6 +93,8 @@ export default function App() {
   const [manual, setManual] = useState<{ title: string } | null>(null);
   const [recent, setRecent] = useState<Load>(IDLE);
   const [followedWorks, setFollowedWorks] = useState<Load>(IDLE);
+  /** Undefined until the daily file has been fetched. Null means missing, unreadable, or failed. */
+  const [listsFile, setListsFile] = useState<LoftListsFile | null | undefined>(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -103,6 +107,20 @@ export default function App() {
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
+  }, []);
+
+  // Shared Upcoming and Popular lists. One same-origin file; Open Library is the fallback.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(assetUrl(BASE_PATH, LISTS_FILE))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((json: unknown) => {
+        if (!cancelled) setListsFile(parsePrebuiltFile(json));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = useCallback((message: string) => {
@@ -170,10 +188,11 @@ export default function App() {
   }, [follows]);
   const loadRecent = useCallback(() => {
     setRecent({ status: 'loading', data: [] });
-    getJson(recentBooksUrl(new Date().getFullYear()), TTL.upcoming, parseSearchResponse)
+    const fromFile = listsFile && upcomingFromFile(listsFile, false) === 'file' ? freshBooks(listsFile.upcoming) : null;
+    resolveList(fromFile, () => getJson(recentBooksUrl(new Date().getFullYear()), TTL.upcoming, parseSearchResponse))
       .then((data) => setRecent({ status: 'done', data }))
       .catch((error: unknown) => setRecent({ status: 'error', data: [], error }));
-  }, []);
+  }, [listsFile]);
   const latest = useMemo(() => latestByAuthor(followedWorks.data), [followedWorks.data]);
   useEffect(() => {
     if (followedWorks.status !== 'done') return;
@@ -272,6 +291,7 @@ export default function App() {
             follows={follows}
             recent={recent}
             followedWorks={followedWorks}
+            listsReady={listsFile !== undefined}
             onLoadRecent={loadRecent}
             onLoadFollowed={loadFollowed}
             onOpen={openBook}
@@ -282,12 +302,12 @@ export default function App() {
           <DiscoverView
             view={view.discover}
             setView={(v) => setView('discover', v)}
+            listsFile={listsFile}
             library={library}
             follows={follows}
             onOpen={openBook}
             onQuickAdd={(b) => toShelf(b, 'toRead')}
             onToggleFollow={toggleFollow}
-            onManualAdd={(title) => setManual({ title })}
           />
         )}
         {tab === 'readlist' && (

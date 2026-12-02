@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-02c] - 2026-12-02
+
+Loft 0.2.0 reads daily lists built by the collector, and gets book details and a Readlist-only manual add. Portal 0.3.1 updates the privacy text to match. `@hp/shared` 0.4.0 adds header search, a sort menu and filter chips, but no app uses them yet. The daily collector workflow now also builds Loft's lists.
+
 ### Added
 
 - Loft's shared Upcoming list and weekly Discover Popular list are built by the daily collector (#98). See `apps/loft/CHANGELOG.md`.

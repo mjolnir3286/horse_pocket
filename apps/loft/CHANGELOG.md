@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - The daily collector writes `public/data/open-library-lists.json` (recent books and the weekly Popular list). Loft reads that file first. Search, author pages, followed-author works, and book details stay live. A list older than seven days, or a file that is missing or unreadable, falls back to Open Library (#98).

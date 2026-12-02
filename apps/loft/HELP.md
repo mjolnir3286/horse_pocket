@@ -3,7 +3,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 ## Tabs
 
 - [CalendarClock] **Upcoming**: Recent and newly listed books. Turn on **Followed authors only** to see just the authors you follow.
-- [Compass] **Discover**: Search for books, or browse what's popular on Open Library this day, week, or month.
+- [Compass] **Discover**: Search for books, or browse what's popular on Open Library this week.
 - [BookMarked] **Readlist**: Your books, on two shelves: **To Read** and **Read**. Add a rating and notes from a book's details.
 - [UserRound] **Authors**: Authors you follow. Ones with a new release show on top with a **New** badge.
 
@@ -29,5 +29,5 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [Info] **Dates**: Open Library usually has only a year, not a release day, so new releases are found by year.
 - **Catalog**: Open Library is edited by volunteers. New editions or translations can look like new books, and covers, dates, or series can be missing or wrong.
 - **Covers**: Many covers are stored by the Internet Archive. If a cover is missing, you see a placeholder.
-- [Star] **Privacy**: Your lists, ratings, and notes stay on this device. Searches, popular lists, and covers are loaded from Open Library.
+- [Star] **Privacy**: Your lists, ratings, and notes stay on this device. Searches, author pages, book details, and covers are loaded from Open Library. The shared Upcoming list and the weekly Popular list are prepared once a day and saved with the app. If that file is missing or out of date, Loft asks Open Library.
 - **Your data**: Export a backup from the menu now and then. Clearing browser data erases your lists.

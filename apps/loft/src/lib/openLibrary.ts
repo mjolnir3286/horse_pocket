@@ -25,7 +25,6 @@ export const SEARCH_FIELDS = [
 ].join(',');
 
 export type SearchMode = 'all' | 'title' | 'author';
-export type PopularPeriod = 'daily' | 'weekly' | 'monthly';
 
 export const SEARCH_LIMIT = 30;
 
@@ -49,8 +48,9 @@ export function authorSearchUrl(query: string, limit = 8): string | null {
   return `${OL_ORIGIN}/search/authors.json?${new URLSearchParams({ q, limit: String(limit), fields: 'key,name,top_work,work_count,birth_date' })}`;
 }
 
-export function trendingUrl(period: PopularPeriod, limit = 24): string {
-  return `${OL_ORIGIN}/trending/${period}.json?limit=${limit}`;
+/** Weekly Popular list. Discover shows this period only. */
+export function trendingUrl(limit = 24): string {
+  return `${OL_ORIGIN}/trending/weekly.json?limit=${limit}`;
 }
 
 export function subjectSearchUrl(subject: string, limit = 12): string | null {

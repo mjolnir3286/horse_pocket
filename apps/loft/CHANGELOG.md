@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The daily collector writes `public/data/open-library-lists.json` (recent books and the weekly Popular list). Loft reads that file first. Search, author pages, followed-author works, and book details stay live. A list older than seven days, or a file that is missing or unreadable, falls back to Open Library (#98).
+
+### Changed
+
+- Service worker shell cache is `loft-shell-v2`. The daily lists file has its own cache (`loft-lists-v1`) and is rechecked within six hours, so a new collect is not stuck in the shell (#98).
+- Discover's Popular row is the weekly list only. The Daily and Monthly choices are gone. A saved view that still names a period is ignored, and the weekly list is shown (#98).
+
 ## [0.1.0] - 2026-12-02
 
 ### Fixed

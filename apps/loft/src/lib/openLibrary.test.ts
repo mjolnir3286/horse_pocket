@@ -27,7 +27,7 @@ test('every request URL is on openlibrary.org over https', () => {
     searchUrl('title', 'dune'),
     searchUrl('author', 'herbert'),
     authorSearchUrl('herbert'),
-    trendingUrl('weekly'),
+    trendingUrl(),
     subjectSearchUrl('Science Fiction'),
     recentBooksUrl(2026),
     authorsWorksUrl(['OL79034A'], 2026),
@@ -38,6 +38,7 @@ test('every request URL is on openlibrary.org over https', () => {
     const parsed = new URL(u);
     assert.equal(parsed.origin, 'https://openlibrary.org', u);
   }
+  assert.equal(new URL(trendingUrl()).pathname, '/trending/weekly.json');
 });
 
 test('search modes map to q, title, and author; an ISBN goes through q', () => {

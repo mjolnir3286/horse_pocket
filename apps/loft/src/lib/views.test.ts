@@ -58,10 +58,13 @@ const keys = (list: readonly { key: string }[]) => list.map((b) => Number(b.key.
 test('sanitizeView falls back to defaults for unknown values', () => {
   assert.deepEqual(sanitizeView(null), DEFAULT_VIEW);
   assert.deepEqual(sanitizeView({ readlist: { sort: 'nope', shelf: 'reading', minRating: 2 } }).readlist, DEFAULT_VIEW.readlist);
-  const v = sanitizeView({ readlist: { sort: 'rating', hideRead: true }, discover: { period: 'monthly' }, authors: { sort: 'lastRelease' } });
+  const v = sanitizeView({ readlist: { sort: 'rating', hideRead: true }, discover: { period: 'monthly', sort: 'title' }, authors: { sort: 'lastRelease' } });
   assert.equal(v.readlist.sort, 'rating');
   assert.equal(v.readlist.hideRead, true);
-  assert.equal(v.discover.period, 'monthly');
+  assert.equal(v.discover.sort, 'title');
+  assert.equal('period' in v.discover, false);
+  assert.deepEqual(sanitizeView({ discover: { period: 'daily' } }).discover, DEFAULT_VIEW.discover);
+  assert.deepEqual(sanitizeView({ discover: { period: 'monthly' } }).discover, DEFAULT_VIEW.discover);
   assert.equal(v.authors.sort, 'lastRelease');
   assert.equal(parseSort(READLIST_SORTS, 'evil', 'added'), 'added');
 });

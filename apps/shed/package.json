@@ -1,6 +1,6 @@
 {
   "name": "shed",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MIT",
   "private": true,
   "description": "Shed — scan nutrition labels, do serving math, and log calories against a daily target",

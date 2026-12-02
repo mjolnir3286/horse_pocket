@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A shared Open Library request no longer takes the first caller's abort. It is stopped only when every caller waiting on it has aborted (#97).
+- The Open Library cache is capped at about 500 KB, oldest first. A failed Readlist, follows, or view save clears the cache and retries once, then shows a message (#97).
+
 ### Added
 
 - First Loft build (#19), from `templates/app` on `@hp/shared` 0.3.0.

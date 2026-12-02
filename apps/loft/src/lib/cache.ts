@@ -6,14 +6,18 @@
 export interface CacheStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 interface Entry {
   e: number; // expires (ms)
   v: unknown;
+  t?: number; // when it was saved (ms); entries without one count as oldest
 }
 
 export const CACHE_MAX_ENTRIES = 80;
+/** The cache shares localStorage's quota with the Readlist, so it stays small: about 500 KB serialized. */
+export const CACHE_MAX_BYTES = 500 * 1024;
 
 function read(store: CacheStore | undefined, name: string): Record<string, Entry> {
   if (!store) return {};
@@ -36,23 +40,46 @@ export function cacheGet<T>(store: CacheStore | undefined, name: string, key: st
   return entry && entry.e > now ? (entry.v as T) : undefined;
 }
 
-/** Saves a value, dropping expired entries and the soonest-to-expire ones past the cap. */
+/** Newest first: by save time, then by expiry. */
+const newestFirst = (a: [string, Entry], b: [string, Entry]) => (b[1].t ?? 0) - (a[1].t ?? 0) || b[1].e - a[1].e;
+
+/**
+ * Saves a value. Expired entries are dropped, then the oldest saved entries go first until there are
+ * at most CACHE_MAX_ENTRIES and the serialized cache is at most CACHE_MAX_BYTES. A value that alone is
+ * over the cap is not cached.
+ */
 export function cacheSet(store: CacheStore | undefined, name: string, key: string, value: unknown, ttlMs: number, now = Date.now()): void {
   if (!store) return;
+  const entry: Entry = { e: now + ttlMs, v: value, t: now };
+  if (JSON.stringify({ [key]: entry }).length > CACHE_MAX_BYTES) return; // too big to keep; leave the cache as it is
   const data = read(store, name);
-  data[key] = { e: now + ttlMs, v: value };
-  const fresh = Object.entries(data)
+  data[key] = entry;
+  const entries = Object.entries(data)
     .filter(([, v]) => v.e > now)
-    .sort((a, b) => b[1].e - a[1].e)
+    .sort(newestFirst)
     .slice(0, CACHE_MAX_ENTRIES);
+  let json = JSON.stringify(Object.fromEntries(entries));
+  while (json.length > CACHE_MAX_BYTES && entries.length > 0) {
+    entries.pop(); // the oldest
+    json = JSON.stringify(Object.fromEntries(entries));
+  }
   try {
-    store.setItem(name, JSON.stringify(Object.fromEntries(fresh)));
+    store.setItem(name, json);
   } catch {
-    // Storage full or blocked: try once with only the new entry.
+    // Storage full or blocked: try once with only the new entry, then give up. The cache is optional.
     try {
-      store.setItem(name, JSON.stringify({ [key]: data[key] }));
+      store.setItem(name, JSON.stringify({ [key]: entry }));
     } catch {
-      // give up quietly; the cache is optional
+      // ignore
     }
+  }
+}
+
+/** Empties the cache (used to make room when saving the Readlist fails). */
+export function cacheClear(store: CacheStore | undefined, name: string): void {
+  try {
+    store?.removeItem?.(name);
+  } catch {
+    // ignore
   }
 }

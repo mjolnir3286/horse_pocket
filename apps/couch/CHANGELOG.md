@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
+Moved onto the app template and `@hp/shared` 0.3.0 (#86). Features, saved
+data, the relay, and the Upcoming collector are unchanged apart from the credit changes listed under Changed.
+
 ### Changed
 
 - The About TMDB notice now uses the official API Terms sentence: "This
@@ -14,14 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   or otherwise approved by TMDB."
 - The published Upcoming file includes a file-level TVmaze attribution
   and CC BY-SA license field. Older files without it still load.
-
-## [0.3.0] - 2026-12-02
-
-Moved onto the app template and `@hp/shared` 0.3.0 (#86). Features, saved
-data, the relay, and the Upcoming collector are unchanged.
-
-### Changed
-
 - Colors, header chrome, menu, About, Help, install prompt, and tab swipe come
   from the shared theme and components, so Couch matches Wad and Shed. The tab
   bar stays Couch's own so it keeps its count badges. Buttons pick up the

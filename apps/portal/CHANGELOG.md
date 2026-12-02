@@ -7,17 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-
-- Privacy and Data Collection name Loft's on-device storage keys and the
-  Open Library and Internet Archive hosts used for catalog requests and
-  covers (#19).
-
 ## [0.3.0] - 2026-12-02
 
 ### Added
 
 - Loft tile, icon, and legal-page notes for the new book app (#19).
+
+### Changed
+
+- Privacy and Data Collection name Loft's on-device storage keys and the
+  Open Library and Internet Archive hosts used for catalog requests and
+  covers (#19).
 
 ## [0.2.1] - 2026-12-02
 

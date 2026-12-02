@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Fixed
 
 - A shared Open Library request no longer takes the first caller's abort. It is stopped only when every caller waiting on it has aborted (#97).

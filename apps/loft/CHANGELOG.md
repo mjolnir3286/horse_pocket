@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Discover's Popular row is the weekly list only. The Daily and Monthly choices are gone. A saved view that still names a period is ignored, and the weekly list is shown (#98).
 - A book's Open Library description starts closed. Tap Description to read the full text (#103).
 - Copy icons beside the title and the author replace the Copy title and author button. The title icon copies the title. The author icon copies every author (#103).
+- Discover no longer has Add a book yourself. That link stays on the Readlist, and the book is saved there (#104).
 
 ## [0.1.0] - 2026-12-02
 

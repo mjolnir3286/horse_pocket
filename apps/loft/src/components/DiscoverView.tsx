@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Plus, Search, UserCheck, UserPlus, X } from 'lucide-react';
+import { Search, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorSearchUrl, parseAuthorSearch, parseSearchResponse, parseTrendingResponse, searchUrl, trendingUrl, type AuthorHit } from '../lib/openLibrary';
@@ -18,12 +18,11 @@ interface Props {
   onOpen: (b: Book) => void;
   onQuickAdd: (b: Book) => void;
   onToggleFollow: (a: { key: string; name: string }) => void;
-  onManualAdd: (title: string) => void;
 }
 
 type Load<T> = { status: 'idle' | 'loading' | 'done' | 'error'; data: T; error?: string };
 
-export function DiscoverView({ view, setView, listsFile, library, follows, onOpen, onQuickAdd, onToggleFollow, onManualAdd }: Props) {
+export function DiscoverView({ view, setView, listsFile, library, follows, onOpen, onQuickAdd, onToggleFollow }: Props) {
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState<{ q: string; mode: typeof view.mode } | null>(null);
   const [results, setResults] = useState<Load<Book[]>>({ status: 'idle', data: [] });
@@ -148,9 +147,6 @@ export function DiscoverView({ view, setView, listsFile, library, follows, onOpe
               ))}
             </div>
           )}
-          <button type="button" className="text-btn manual-link" onClick={() => onManualAdd('')}>
-            <Plus size={14} aria-hidden="true" /> Add a book yourself
-          </button>
         </>
       ) : (
         <>
@@ -190,23 +186,13 @@ export function DiscoverView({ view, setView, listsFile, library, follows, onOpe
           ) : results.status === 'error' ? (
             <div className="panel empty-panel">{results.error}</div>
           ) : visible.length === 0 ? (
-            <div className="panel empty-panel">
-              {results.data.length === 0 ? 'No books found.' : 'No books match these filters.'}
-              <button type="button" className="text-btn" onClick={() => onManualAdd(submitted.q)}>
-                <Plus size={14} aria-hidden="true" /> Add a book yourself
-              </button>
-            </div>
+            <div className="panel empty-panel">{results.data.length === 0 ? 'No books found.' : 'No books match these filters.'}</div>
           ) : (
-            <>
-              <div className="book-list" role="list" aria-label="Search results">
-                {visible.map((b) => (
-                  <BookRow key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} />
-                ))}
-              </div>
-              <button type="button" className="text-btn manual-link" onClick={() => onManualAdd(submitted.q)}>
-                <Plus size={14} aria-hidden="true" /> Not here? Add a book yourself
-              </button>
-            </>
+            <div className="book-list" role="list" aria-label="Search results">
+              {visible.map((b) => (
+                <BookRow key={b.key} book={b} saved={byKey.get(b.key)} onOpen={onOpen} />
+              ))}
+            </div>
           )}
         </>
       )}

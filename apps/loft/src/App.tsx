@@ -308,7 +308,6 @@ export default function App() {
             onOpen={openBook}
             onQuickAdd={(b) => toShelf(b, 'toRead')}
             onToggleFollow={toggleFollow}
-            onManualAdd={(title) => setManual({ title })}
           />
         )}
         {tab === 'readlist' && (

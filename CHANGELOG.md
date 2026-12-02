@@ -11,7 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
-- `@hp/shared` 0.4.0: a header search plus a configurable sort menu and filter chips (#44, #23). Apps stay on their current pin. Wiring them is a later change.
+- `@hp/shared` 0.4.0: a header search plus a configurable sort menu and filter chips (#44, #23), and `ModalSheet`'s optional `titleAside` slot (same behavior as the 0.3.0 edit on #105). Apps stay on their current pin. Wiring them is a later change.
 
 ## [batch-2026-12-02b] - 2026-12-02
 

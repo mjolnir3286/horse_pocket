@@ -23,6 +23,10 @@ No app is wired to them yet. Existing snapshots and app pins stay as they are.
 - `EmptyMatches` and `noMatchesMessage`, for example "No matches in your Watchlist".
 - List helpers: `applyListQuery`, `itemMatchesQuery`, `foldSearchText`, `compareFoldedText`, `compareNumbers`, and `pickOption`. Search is case- and accent-insensitive and can match a title, an author, or a name. Filters run first, then search, then the active sort.
 
+### Changed
+
+- `ModalSheet` takes an optional `titleAside`. When it is set, the title and that content sit in `sheet-title-row`. When it is omitted, the header markup is unchanged. The row's layout stays in the app. This is the same slot as the in-place 0.3.0 edit on #105, so an app that moves to 0.4.0 keeps it. Kale, 2026-12-02.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

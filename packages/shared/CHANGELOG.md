@@ -15,6 +15,35 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 - `ModalSheet` takes an optional `titleAside` rendered immediately after the title. Omitting it leaves the header markup as it was. The `0.3.0` snapshot includes this so an app can use it without a new shared release (#103).
 
+## [0.5.0] - 2026-12-02
+
+Live camera and on-device text reading (OCR), moved out of Shed so any app can use
+them (#109). Shed is the first app on it. Nothing in 0.3.0 or 0.4.0 changed.
+
+### Added
+
+- `CameraScanner` (`ui`): the full-screen live camera with an alignment frame and one plain
+  hint for light, glare, movement, and focus. The app passes the frame shape (`frameAspect`),
+  the saved photo's margin (`capturePad`), the limits (`thresholds`), the hint wording (`hints`),
+  and optionally its own dialog text (`text`). There are no built-in limits or hints. Nothing is uploaded.
+- `@hp/shared/styles/camera.css`: the camera's styles (dark in light and dark mode). Import it after
+  `theme.css` and `chrome.css`.
+- Frame checks (`core`): `measureFrame`, `assessFrame`, `nextHintState`, `toGray`, `coverRectToSource`,
+  `padRect`, the `ScanThresholds` and `ScanHints` types, and `checkScanConfig`, which names what is wrong
+  with a config. Also at `@hp/shared/frame-analysis` for tests that run under `node --test`.
+- `createOcrReader` (`web`): a lazy Tesseract.js reader. The app passes `loadTesseract: () => import('tesseract.js')`,
+  so tesseract.js is not a dependency of shared and loads only on the first read. Each app gets its own
+  IndexedDB model entry (`<app>-ocr`) through `app`, which is also `reader.cachePath` for Reset app data.
+  Helpers: `ocrCachePath`, `ocrAssetPaths`, `ocrStatusText`, `fitWithin`, `stretchRange`.
+- `@hp/shared/ocr-assets`: `copyOcrAssets({ appRoot })` copies the Tesseract worker, WebAssembly cores, and
+  the language model into the app's `public/ocr/`, so they are served from the app and never from a CDN.
+  The app's CSP needs `'wasm-unsafe-eval'` and a `worker-src` that allows the app itself, and no new host. Shed uses `worker-src 'self' blob:`. The reader loads the worker from the app (`workerBlobURL: false`), so `'self'` is what it needs. Shed keeps `blob:` because it has not been checked in a browser whether it can go.
+
+### Not included
+
+- Barcode scanning. Reading an app's own results (such as Shed's nutrition label parser, or the "poor read"
+  rule) stays in the app.
+
 ## [0.4.0] - 2026-12-02
 
 Header search, sort menu, and filter chips for the apps (#44, #23 stage 4, #22).

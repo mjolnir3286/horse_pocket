@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The live camera, label reading (OCR), and the OCR asset copy now come from `@hp/shared` 0.5.0 (#109).
+  Shed keeps its label frame, hint wording, and limits, and nothing changes in how scanning works.
+  The service worker cache is bumped to `shed-shell-v13`. The Shed build also picks up the 0.4.0
+  shared search and sort styles, which Shed does not use yet.
+
 ## [0.7.0] - 2026-12-02
 
 ### Changed

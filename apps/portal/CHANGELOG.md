@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Capitalized Wad in the legal pages and page description, and dropped the CSV
+  wording now that Wad exports and imports backups only (#58).
 ## [0.2.0] - 2026-11-30
 
 ### Added

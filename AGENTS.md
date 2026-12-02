@@ -23,7 +23,7 @@ See also:
 | --- | --- | --- |
 | Portal | `apps/portal/` | `/horse_pocket/` |
 | Couch | `apps/couch/` | `/horse_pocket/couch/` |
-| wad | `apps/wad/` | `/horse_pocket/wad/` |
+| Wad | `apps/wad/` | `/horse_pocket/wad/` |
 | Shed | `apps/shed/` | `/horse_pocket/shed/` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 

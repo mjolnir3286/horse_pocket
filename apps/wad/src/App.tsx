@@ -1,452 +1,258 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import AboutModal from './components/AboutModal'
-import Header from './components/Header'
-import HelpModal from './components/HelpModal'
-import IncomeSection from './components/IncomeSection'
-import TaxesSection from './components/TaxesSection'
-import ExpensesSection from './components/ExpensesSection'
-import PlanningTab from './components/PlanningTab'
-import SideMenu, { type PendingWadImport } from './components/SideMenu'
-import type { Timeframe, MobileTab, DesktopView, TaxRow, ExpenseRow, IncomeRow, PlanState } from './types'
-import { convertValue } from './utils'
-import { buildWadBackup, downloadWadBackup, parseWadImport } from './backupUtils'
-import { loadBudgetState, loadPlanState, saveBudgetState, savePlanState } from './storage'
-import { registerServiceWorker } from './pwa'
-import { useMediaQuery } from './useMediaQuery'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import {
+  AboutSheet,
+  HelpSheet,
+  LegalNotice,
+  SideMenu,
+  TabBar,
+  acknowledgeLegalNotice,
+  createResetPlan,
+  hasAcknowledgedLegalNotice,
+  readStorage,
+  registerServiceWorker,
+  useInstallPrompt,
+  useMediaQuery,
+  writeStorage,
+  type TabDef,
+  type ValidBackup,
+} from '@hp/shared';
+import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { HELP } from './config/help';
+import { DATA_KEY, DATA_VERSION, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
+import IncomeView from './components/IncomeView';
+import TaxesView from './components/TaxesView';
+import ExpensesView from './components/ExpensesView';
+import PlanView from './components/PlanView';
 
-const MOBILE_TABS: MobileTab[] = ['income', 'taxes', 'expenses', 'planning']
-const SWIPE_MIN_PX = 40
+type TabKey = 'income' | 'taxes' | 'expenses' | 'plan';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+const TABS: readonly TabDef<TabKey>[] = [
+  { key: 'income', label: 'Income', icon: Wallet },
+  { key: 'taxes', label: 'Taxes', icon: Landmark },
+  { key: 'expenses', label: 'Expenses', icon: Receipt },
+  { key: 'plan', label: 'Plan', icon: TrendingUp },
+];
+
+const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
 export default function App() {
-  const [initialBudget] = useState(() => loadBudgetState())
-  const [timeframe, setTimeframe] = useState<Timeframe>(initialBudget.timeframe)
-  const [incomeRows, setIncomeRows] = useState<IncomeRow[]>(initialBudget.incomeRows)
-  const [taxes, setTaxes] = useState<TaxRow[]>(initialBudget.taxes)
-  const [expenses, setExpenses] = useState<ExpenseRow[]>(initialBudget.expenses)
-  const [plan, setPlan] = useState<PlanState>(() => loadPlanState())
-
-  const [mobileTab, setMobileTab] = useState<MobileTab>('income')
-  const [desktopView, setDesktopView] = useState<DesktopView>('budget')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [helpOpen, setHelpOpen] = useState(false)
-  const [aboutOpen, setAboutOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const isPhone = useMediaQuery('(max-width: 767px)')
-  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null)
-  const suppressNavClick = useRef(false)
-
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
-  const closeHelp = useCallback(() => setHelpOpen(false), [])
-  const closeAbout = useCallback(() => setAboutOpen(false), [])
-  const showToast = useCallback((msg: string) => setToast(msg), [])
+  const [tab, setTab] = useState<TabKey>('income');
+  const [data, setData] = useState<AppData>(() => readStorage(DATA_KEY, sanitizeData, emptyData()));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const isPhone = useMediaQuery('(max-width: 767px)');
+  const { install, installed } = useInstallPrompt(SITE.name);
 
   useEffect(() => {
-    saveBudgetState({ timeframe, incomeRows, taxes, expenses })
-  }, [timeframe, incomeRows, taxes, expenses])
+    void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const updateData = useCallback((changes: Partial<AppData>) => {
+    setData((current) => ({ ...current, ...changes }));
+  }, []);
 
   useEffect(() => {
-    savePlanState(plan)
-  }, [plan])
+    writeStorage(DATA_KEY, data);
+  }, [data]);
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 4200)
-    return () => window.clearTimeout(timer)
-  }, [toast])
+  const changeDisplay = useCallback(
+    (to: DisplayTimeframe) => {
+      if (to === data.timeframe) return;
+      const converted = convertDisplayPeriod(data.taxes, data.expenses, data.timeframe, to);
+      updateData({ timeframe: to, ...converted });
+    },
+    [data.taxes, data.expenses, data.timeframe, updateData]
+  );
 
-  useEffect(() => {
-    void registerServiceWorker()
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault()
-      setInstallPrompt(e as BeforeInstallPromptEvent)
-    }
-    const onAppInstalled = () => {
-      setInstallPrompt(null)
-      showToast('Wad installed')
-    }
-    window.addEventListener('beforeinstallprompt', onBeforeInstall)
-    window.addEventListener('appinstalled', onAppInstalled)
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
-      window.removeEventListener('appinstalled', onAppInstalled)
-    }
-  }, [showToast])
+  const income = totalIncome(data.incomeRows, data.timeframe);
+  const taxes = totalTaxes(data.taxes, income);
+  const expenses = totalExpenses(data.expenses);
+  const net = income - taxes - expenses;
 
-  // Phones: swipe sideways on the bottom tab bar only (no wraparound)
-  const onNavPointerDown = (e: React.PointerEvent) => {
-    if (!isPhone || !e.isPrimary) return
-    swipeStart.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
-  }
-
-  const onNavPointerUp = (e: React.PointerEvent) => {
-    const start = swipeStart.current
-    swipeStart.current = null
-    if (!isPhone || !start || start.id !== e.pointerId) return
-    const dx = e.clientX - start.x
-    const dy = e.clientY - start.y
-    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    suppressNavClick.current = true
-    window.setTimeout(() => {
-      suppressNavClick.current = false
-    }, 400)
-    setMobileTab((current) => {
-      const i = MOBILE_TABS.indexOf(current)
-      const next = dx < 0 ? i + 1 : i - 1
-      return next >= 0 && next < MOBILE_TABS.length ? MOBILE_TABS[next] : current
-    })
-  }
-
-  const onNavClickCapture = (e: React.MouseEvent) => {
-    if (!suppressNavClick.current) return
-    suppressNavClick.current = false
-    e.preventDefault()
-    e.stopPropagation()
-  }
-
-  const totalIncome = incomeRows.reduce((sum, row) => {
-    if (row.timeframe === 'hourly') {
-      return sum + convertValue(row.amount * row.hoursPerWeek, 'weekly', timeframe, 0)
-    }
-    return sum + convertValue(row.amount, row.timeframe, timeframe, 0)
-  }, 0)
-  const totalTaxes = taxes.reduce((sum, t) => {
-    return sum + (t.mode === 'percent' ? (totalIncome * t.value) / 100 : t.value)
-  }, 0)
-  const totalExpenses = expenses.reduce((sum, e) => sum + Math.abs(e.amount), 0)
-  const netIncome = totalIncome - totalTaxes - totalExpenses
-
-  function handleTimeframeChange(newTimeframe: Timeframe) {
-    if (newTimeframe === timeframe) return
-    const convert = (v: number) => convertValue(v, timeframe, newTimeframe, 0)
-    setTaxes(prev =>
-      prev.map(t => ({ ...t, value: t.mode === 'dollar' ? convert(t.value) : t.value }))
-    )
-    setExpenses(prev => prev.map(e => ({ ...e, amount: convert(e.amount) })))
-    setTimeframe(newTimeframe)
-  }
-
-  function handleExport() {
-    downloadWadBackup(buildWadBackup({ timeframe, incomeRows, taxes, expenses }, plan))
-    showToast('Backup exported.')
-  }
-
-  function handleValidateImport(
-    rawText: string
-  ): { ok: true; pending: PendingWadImport } | { ok: false; error: string } {
-    const parsed = parseWadImport(rawText)
-    if (!parsed.ok) return parsed
-    const { data } = parsed
-    const rows = data.incomeRows.length + data.expenses.length
-    const summary = rows === 1 ? '1 income/expense entry' : `${rows} income & expense entries`
-    return {
-      ok: true,
-      pending: {
-        summary,
-        apply: () => {
-          setTimeframe(data.timeframe)
-          setIncomeRows(data.incomeRows)
-          setTaxes(data.taxes)
-          setExpenses(data.expenses)
-          if (data.plan) {
-            setPlan(data.plan)
-          }
-          showToast('Saved data replaced from backup.')
-        },
+  const menuProps = useMemo(
+    () => ({
+      exportData: () => ({ version: DATA_VERSION, data }),
+      // Only the shared checks have run. Check the version, then rebuild from known fields.
+      prepareImport: (backup: ValidBackup) => {
+        if (backup.dataVersion > DATA_VERSION) {
+          return { ok: false as const, error: `This backup is from a newer ${SITE.name}. Update the app and try again.` };
+        }
+        const next = sanitizeData(backup.data);
+        if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
+        return {
+          ok: true as const,
+          pending: {
+            summary: `This replaces your ${SITE.name} data on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
+            apply: () => updateData(next),
+          },
+        };
       },
-    }
-  }
+    }),
+    [data, updateData]
+  );
 
-  const handleInstallClick = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt()
-      const choice = await installPrompt.userChoice
-      if (choice.outcome === 'accepted') {
-        setInstallPrompt(null)
-        showToast('Wad installed')
-      }
-      return
-    }
-    showToast('To install: open your browser menu and choose “Add to Home screen” or “Install app”.')
-  }
+  const handleInstall = async () => {
+    const result = await install();
+    if (result.outcome !== 'accepted') showToast(result.message);
+  };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950 flex flex-col">
+    <div className="app-shell">
+      <div className="top-chrome">
+        <header className="app-header">
+          <div className="header-row">
+            <div className="header-left">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="menu-btn"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                aria-controls="app-menu"
+                onClick={() => setMenuOpen(true)}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+              <div className="brand-identity">
+                <img className="wad-mark" src={`${import.meta.env.BASE_URL}wad-icon.png`} alt="" width="28" height="28" />
+                <h1 className="brand-title">{SITE.name}</h1>
+              </div>
+            </div>
+            {!installed && (
+              <div className="header-actions">
+                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.name}`}>
+                  <Download size={13} aria-hidden="true" />
+                  Install
+                </button>
+              </div>
+            )}
+          </div>
+          <dl className="summary" aria-label="Budget summary">
+            <div className="summary-net">
+              <dt className="muted small">Net income / {PER_LABELS[data.timeframe]}</dt>
+              <dd className={net >= 0 ? 'amount-positive' : 'amount-negative'}>{formatCurrency(net)}</dd>
+            </div>
+            <div>
+              <dt className="muted small">Income</dt>
+              <dd className="amount-positive">{formatCurrency(income)}</dd>
+            </div>
+            <div>
+              <dt className="muted small">Taxes</dt>
+              <dd className="amount-negative">{formatCurrency(taxes)}</dd>
+            </div>
+            <div>
+              <dt className="muted small">Expenses</dt>
+              <dd className="amount-negative">{formatCurrency(expenses)}</dd>
+            </div>
+          </dl>
+        </header>
+        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+      </div>
+
+      <main className="app-main">
+        {tab === 'income' && (
+          <IncomeView
+            rows={data.incomeRows}
+            onChange={(incomeRows) => updateData({ incomeRows })}
+            display={data.timeframe}
+            onDisplayChange={changeDisplay}
+            total={income}
+          />
+        )}
+        {tab === 'taxes' && (
+          <TaxesView
+            taxes={data.taxes}
+            onChange={(next) => updateData({ taxes: next })}
+            display={data.timeframe}
+            onDisplayChange={changeDisplay}
+            income={income}
+            total={taxes}
+          />
+        )}
+        {tab === 'expenses' && (
+          <ExpensesView
+            expenses={data.expenses}
+            onChange={(next) => updateData({ expenses: next })}
+            display={data.timeframe}
+            onDisplayChange={changeDisplay}
+            total={expenses}
+          />
+        )}
+        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => updateData({ plan })} />}
+      </main>
+
+      <SideMenu
+        id="app-menu"
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onInstall={() => void handleInstall()}
+        installed={installed}
+        dataNote="Your budget and plan are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
+        resetPlan={RESET_PLAN}
+        {...menuProps}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro={HELP.intro}
+        sections={HELP.sections}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.name}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        devNotice={SITE.devNotice}
+        credits={[...SITE.credits]}
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
+
       {toast && (
-        <div
-          role="status"
-          className="fixed top-[74px] left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100%-32px)] px-3.5 py-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 text-xs font-medium text-gray-900 dark:text-neutral-100 shadow-lg"
-        >
+        <div className="toast" role="status" aria-live="polite">
           {toast}
         </div>
       )}
 
-      <div className="sticky top-0 z-40 shadow-sm">
-        <Header
-          income={totalIncome}
-          totalTaxes={totalTaxes}
-          totalExpenses={totalExpenses}
-          netIncome={netIncome}
-          timeframe={timeframe}
-          menuOpen={menuOpen}
-          menuId="wad-side-menu"
-          menuButtonRef={menuButtonRef}
-          onOpenMenu={() => setMenuOpen(true)}
-          onInstall={() => void handleInstallClick()}
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          details={LEGAL_DETAILS}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
         />
-
-        {/* Desktop tab bar (>= 768px) */}
-        <nav aria-label="Primary navigation" className="hidden md:flex border-b border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-900">
-          <div className="max-w-4xl mx-auto w-full px-4 flex">
-            <button
-              type="button"
-              onClick={() => setDesktopView('budget')}
-              aria-current={desktopView === 'budget' ? 'page' : undefined}
-              className={`py-3 px-6 font-semibold text-sm transition-colors cursor-pointer border-b-2 flex items-center gap-2 ${desktopView === 'budget'
-                ? 'text-accent border-accent'
-                : 'text-gray-500 dark:text-neutral-400 border-transparent hover:text-accent'
-                }`}
-            >
-              <img src={`${import.meta.env.BASE_URL}budget.png`} alt="" className="h-5 w-5 object-contain" />
-              Budget
-            </button>
-            <button
-              type="button"
-              onClick={() => setDesktopView('planning')}
-              aria-current={desktopView === 'planning' ? 'page' : undefined}
-              className={`py-3 px-6 font-semibold text-sm transition-colors cursor-pointer border-b-2 flex items-center gap-2 ${desktopView === 'planning'
-                ? 'text-accent border-accent'
-                : 'text-gray-500 dark:text-neutral-400 border-transparent hover:text-accent'
-                }`}
-            >
-              <img src={`${import.meta.env.BASE_URL}plan.png`} alt="" className="h-5 w-5 object-contain" />
-              Plan
-            </button>
-          </div>
-        </nav>
-      </div>
-
-      <main className="wad-main flex-1 max-w-4xl mx-auto w-full px-4 py-6 space-y-8">
-
-        {/* Desktop: Budget wrapper — mirrors the Plan section structure */}
-        <section
-          className={`hidden bg-gray-50 dark:bg-neutral-900 rounded-lg p-6 border border-gray-200 dark:border-neutral-700
-            ${desktopView === 'budget' ? 'md:block' : 'md:hidden'}`}
-        >
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-accent text-xl font-bold flex items-center gap-2">
-              <img src={`${import.meta.env.BASE_URL}budget.png`} alt="" className="h-9 w-9 object-contain" />
-              Budget
-            </h2>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 dark:text-neutral-400 font-semibold">Per</span>
-              <select
-                value={timeframe}
-                onChange={e => handleTimeframeChange(e.target.value as Timeframe)}
-                aria-label="Budget display period"
-                className="bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg text-gray-700 dark:text-gray-300 text-xs font-semibold px-2 py-1.5 cursor-pointer focus:outline-none"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-          </div>
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 border border-gray-200 dark:border-neutral-700">
-              <h3 className="text-money text-lg font-bold mb-4 flex items-center gap-2">
-                <img src={`${import.meta.env.BASE_URL}income.png`} alt="" className="h-7 w-7 object-contain" />
-                Income
-              </h3>
-              <IncomeSection
-                incomeRows={incomeRows}
-                setIncomeRows={setIncomeRows}
-                timeframe={timeframe}
-                totalIncome={totalIncome}
-              />
-            </div>
-            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 border border-gray-200 dark:border-neutral-700">
-              <h3 className="text-danger text-lg font-bold mb-4 flex items-center gap-2">
-                <img src={`${import.meta.env.BASE_URL}tax.png`} alt="" className="h-7 w-7 object-contain" />
-                Taxes
-              </h3>
-              <TaxesSection
-                taxes={taxes}
-                setTaxes={setTaxes}
-                income={totalIncome}
-              />
-            </div>
-            <div className="bg-white dark:bg-neutral-800 rounded-lg p-6 border border-gray-200 dark:border-neutral-700">
-              <h3 className="text-danger text-lg font-bold mb-4 flex items-center gap-2">
-                <img src={`${import.meta.env.BASE_URL}expenses.png`} alt="" className="h-7 w-7 object-contain" />
-                Expenses
-              </h3>
-              <ExpensesSection
-                expenses={expenses}
-                setExpenses={setExpenses}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Mobile: Individual budget sections (hidden on desktop) */}
-        <section
-          className={`md:hidden bg-gray-50 dark:bg-neutral-900 rounded-lg p-6 border border-gray-200 dark:border-neutral-700
-            ${mobileTab === 'income' ? 'block' : 'hidden'}`}
-        >
-          <h2 className="text-money text-xl font-bold mb-4 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <img src={`${import.meta.env.BASE_URL}income.png`} alt="" className="h-9 w-9 object-contain" />
-              Income
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 dark:text-neutral-400 font-semibold">Per</span>
-              <select
-                value={timeframe}
-                onChange={e => handleTimeframeChange(e.target.value as Timeframe)}
-                aria-label="Income display period"
-                className="bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg text-gray-700 dark:text-gray-300 text-xs font-semibold px-2 py-1.5 cursor-pointer focus:outline-none"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-          </h2>
-          <IncomeSection
-            incomeRows={incomeRows}
-            setIncomeRows={setIncomeRows}
-            timeframe={timeframe}
-            totalIncome={totalIncome}
-          />
-        </section>
-
-        <section
-          className={`md:hidden bg-gray-50 dark:bg-neutral-900 rounded-lg p-6 border border-gray-200 dark:border-neutral-700
-            ${mobileTab === 'taxes' ? 'block' : 'hidden'}`}
-        >
-          <h2 className="text-danger text-xl font-bold mb-4 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <img src={`${import.meta.env.BASE_URL}tax.png`} alt="" className="h-9 w-9 object-contain" />
-              Taxes
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 dark:text-neutral-400 font-semibold">Per</span>
-              <select
-                value={timeframe}
-                onChange={e => handleTimeframeChange(e.target.value as Timeframe)}
-                aria-label="Taxes display period"
-                className="bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg text-gray-700 dark:text-gray-300 text-xs font-semibold px-2 py-1.5 cursor-pointer focus:outline-none"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-          </h2>
-          <TaxesSection
-            taxes={taxes}
-            setTaxes={setTaxes}
-            income={totalIncome}
-          />
-        </section>
-
-        <section
-          className={`md:hidden bg-gray-50 dark:bg-neutral-900 rounded-lg p-6 border border-gray-200 dark:border-neutral-700
-            ${mobileTab === 'expenses' ? 'block' : 'hidden'}`}
-        >
-          <h2 className="text-danger text-xl font-bold mb-4 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <img src={`${import.meta.env.BASE_URL}expenses.png`} alt="" className="h-9 w-9 object-contain" />
-              Expenses
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 dark:text-neutral-400 font-semibold">Per</span>
-              <select
-                value={timeframe}
-                onChange={e => handleTimeframeChange(e.target.value as Timeframe)}
-                aria-label="Expenses display period"
-                className="bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-lg text-gray-700 dark:text-gray-300 text-xs font-semibold px-2 py-1.5 cursor-pointer focus:outline-none"
-              >
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-          </h2>
-          <ExpensesSection
-            expenses={expenses}
-            setExpenses={setExpenses}
-          />
-        </section>
-
-        {/* Plan section */}
-        <section
-          className={`bg-gray-50 dark:bg-neutral-900 rounded-lg p-6 border border-gray-200 dark:border-neutral-700
-            ${mobileTab === 'planning' ? 'block' : 'hidden'}
-            ${desktopView === 'planning' ? 'md:block' : 'md:hidden'}`}
-        >
-          <h2 className="text-accent text-xl font-bold mb-4 flex items-center gap-2">
-            <img src={`${import.meta.env.BASE_URL}plan.png`} alt="" className="h-9 w-9 object-contain" />
-            Plan
-          </h2>
-          <PlanningTab plan={plan} onChangePlan={setPlan} />
-        </section>
-      </main>
-
-      {/* Mobile bottom tab bar (< 768px) */}
-      <nav
-        aria-label="Primary navigation"
-        onPointerDown={onNavPointerDown}
-        onPointerUp={onNavPointerUp}
-        onPointerCancel={() => { swipeStart.current = null }}
-        onClickCapture={onNavClickCapture}
-        className="wad-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 flex border-t border-gray-200 dark:border-neutral-700 bg-gray-50/95 dark:bg-neutral-900/95 backdrop-blur-md"
-      >
-        {([
-          { id: 'income' as MobileTab, label: 'Income', icon: `${import.meta.env.BASE_URL}income.png`, activeClass: 'text-money border-t-2 border-money' },
-          { id: 'taxes' as MobileTab, label: 'Taxes', icon: `${import.meta.env.BASE_URL}tax.png`, activeClass: 'text-danger border-t-2 border-danger' },
-          { id: 'expenses' as MobileTab, label: 'Expenses', icon: `${import.meta.env.BASE_URL}expenses.png`, activeClass: 'text-danger border-t-2 border-danger' },
-          { id: 'planning' as MobileTab, label: 'Plan', icon: `${import.meta.env.BASE_URL}plan.png`, activeClass: 'text-accent border-t-2 border-accent' },
-        ]).map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobileTab(tab.id)}
-            aria-current={mobileTab === tab.id ? 'page' : undefined}
-            className={`flex-1 py-2 flex flex-col items-center gap-0.5 font-semibold transition-colors cursor-pointer ${mobileTab === tab.id ? tab.activeClass : 'text-gray-500 dark:text-neutral-400 border-t-2 border-transparent'
-              }`}
-          >
-            <img src={tab.icon} alt="" className="h-7 w-7 object-contain" />
-            <span className="text-xs">{tab.label}</span>
-          </button>
-        ))}
-      </nav>
-
-      <SideMenu
-        id="wad-side-menu"
-        open={menuOpen}
-        onClose={closeMenu}
-        restoreFocusRef={menuButtonRef}
-        onOpenHelp={() => setHelpOpen(true)}
-        onOpenAbout={() => setAboutOpen(true)}
-        onInstall={() => void handleInstallClick()}
-        onExport={handleExport}
-        onValidateImport={handleValidateImport}
-      />
-      <HelpModal open={helpOpen} onClose={closeHelp} restoreFocusRef={menuButtonRef} />
-      <AboutModal open={aboutOpen} onClose={closeAbout} restoreFocusRef={menuButtonRef} />
+      )}
     </div>
-  )
+  );
 }

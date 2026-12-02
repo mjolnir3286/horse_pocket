@@ -44,7 +44,7 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     blurb: 'Budgeting made simple',
     category: 'Budget & Planning',
     description:
-      'Estimate take-home pay, taxes, expenses, and savings goals with local CSV export and import.',
+      'Estimate take-home pay, taxes, expenses, and savings goals with local backup export and import.',
     cta: 'Open Wad',
     icon: 'wad',
   },

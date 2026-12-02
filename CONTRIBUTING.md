@@ -25,7 +25,7 @@ Every app, and every contribution, should stay true to these:
 - **Shared scaffold.** New UI chrome, storage helpers, and new apps should use
   [`packages/shared`](packages/shared) and follow [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md).
   A documented starter template will come later (#23, #56), after more of
-  the scaffold and the wad rebuild have landed.
+  the scaffold and the Wad rebuild have landed.
 - **Shared export format.** When you add or change saved data, keep it
   compatible with the project's backup pattern, and with the shared Horse
   Pocket export format as it lands (#52).
@@ -138,8 +138,8 @@ AI-assisted contributions are welcome.
 
 Each app, including the portal, has its own [Semantic Versioning](https://semver.org/)
 number in that app's `package.json`. Current apps are still in `0.x` (the
-public API may change). wad is `0.0.0` today and can be normalized when it is
-rebuilt (#58).
+public API may change). Wad was normalized to `0.1.0` when it was rebuilt
+(#58).
 
 - Record notable changes in that app's `CHANGELOG.md`, using
   [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
@@ -197,11 +197,11 @@ Publishing `@hp/shared` to npm is an optional later step, not set up now.
 
 - Add tests for logic you change or add (parsers, storage, sorting, and other
   non-visual rules).
-- Run `npm test` in each app that has a test script (Couch and Shed today).
+- Run `npm test` in each app that has a test script (Couch, Shed, and Wad).
 - Run `npm run build` in every app you touch.
-- Portal and wad do not have automated tests yet; add them when you introduce
+- The portal does not have automated tests yet; add them when you introduce
   new logic, and treat manual light/dark and width checks as required.
-- The deploy workflow runs Couch and Shed tests before publishing. A failing
+- The deploy workflow runs the Couch, Shed, and Wad tests before publishing. A failing
   test should block the change.
 
 ## Security

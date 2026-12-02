@@ -46,10 +46,11 @@ jobs:
           npm ci
           npm test
           npm run build
-      - name: Install and build Wad
+      - name: Install, test, and build Wad
         working-directory: apps/wad
         run: |
           npm ci
+          npm test
           npm run build
       - name: Install, test, and build Shed
         working-directory: apps/shed

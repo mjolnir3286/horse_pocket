@@ -15,3 +15,4 @@ export * from './components/FilterChips.tsx';
 export * from './components/SortSelect.tsx';
 export * from './components/ListControls.tsx';
 export * from './components/EmptyMatches.tsx';
+export * from './components/CameraScanner.tsx';

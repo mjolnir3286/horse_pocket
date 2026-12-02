@@ -1,3 +1,5 @@
+import type { ScanHints } from '@hp/shared';
+
 /**
  * Live camera guidance limits for the label scanner.
  *
@@ -51,7 +53,17 @@ export const SCAN_THRESHOLDS = {
   POOR_READ_MAX_UNSURE: 3,
 } as const;
 
-export type ScanThresholds = typeof SCAN_THRESHOLDS;
+/** Plain-language hint shown over the camera for each issue. */
+export const SCAN_HINTS: ScanHints = {
+  starting: 'Starting camera…',
+  dark: 'Too dark. Find more light.',
+  bright: 'Too bright. Move out of direct light.',
+  glare: 'Glare on the label. Tilt the package a little.',
+  moving: 'Hold steady.',
+  'no-label': 'Line up the Nutrition Facts label in the frame.',
+  blurry: 'Blurry. Hold still or move back a little.',
+  ok: 'Looks good. Take the photo.',
+};
 
 /** Shape of the alignment frame (width / height). Many labels are wider than the top of a US label is tall, so this is looser than before (0.68). */
 export const FRAME_ASPECT = 0.75;

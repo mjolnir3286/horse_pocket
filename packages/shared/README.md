@@ -8,10 +8,10 @@ time. It is modules only, not an app. The portal does not use it.
 | Folder | What | Needs React |
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
-| `src/web/` | Browser helpers: file download and read, service worker | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips | yes |
+| `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`) | no |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, and the live `CameraScanner` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
-| `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins | no |
+| `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
 Each app keeps its own copy of what is app-specific: its CSP host list, help text,
 storage keys, data shape, and extra CSS tokens.
@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.4.0"
+"@hp/shared": "file:../../packages/shared/published/0.5.0"
 ```
 
 That is the latest snapshot. Apps already in the repo stay on the version they pin
@@ -208,3 +208,50 @@ when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together
 [CONTRIBUTING.md](../../CONTRIBUTING.md). Do not publish to npm or use Actions artifacts.
 
 `SHARED_VERSION` is shown in each app's About sheet.
+
+## Camera and text reading (0.5.0)
+
+Shared has no limits or hint wording of its own. The app passes them in.
+
+`CameraScanner` (import `@hp/shared/styles/camera.css` after the theme and chrome styles):
+
+```tsx
+<CameraScanner
+  thresholds={SCAN_THRESHOLDS}   // ScanThresholds: light, glare, motion, focus, timing
+  hints={SCAN_HINTS}             // ScanHints: starting, dark, bright, glare, moving, no-label, blurry, ok
+  frameAspect={0.75}             // frame width ÷ height
+  capturePad={0.1}               // saved photo = frame + this share on each side
+  text={{ title: 'Scan label' }} // optional: heading, button labels, camera problem text
+  onCapture={(photo, issue) => {}}
+  onUnavailable={(problem) => {}}
+  onUseCameraApp={() => {}}
+  onChoosePhoto={() => {}}
+  onClose={() => {}}
+/>
+```
+
+`checkScanConfig({ thresholds, frameAspect, capturePad })` returns a list of problems (empty is fine); use it in
+a test. `@hp/shared/frame-analysis` exports the pure checks for tests run with `node --test`.
+
+`createOcrReader` (Tesseract.js stays out of shared and loads on the first read):
+
+```ts
+const reader = createOcrReader({
+  app: 'shed',                                  // names the IndexedDB model entry: shed-ocr
+  loadTesseract: () => import('tesseract.js'),  // lazy chunk, from the app's node_modules
+  absoluteAssetUrl,                             // app helper: ocr/... as an absolute URL on this site
+  parameters: ({ PSM }) => ({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK }),
+});
+const text = await reader.read(photo, (p) => {}); // reader.cachePath for Reset app data
+```
+
+`scripts/copy-ocr-assets.mjs` in the app (run on dev and build; add `public/ocr/` to `.gitignore`):
+
+```js
+import { copyOcrAssets } from '@hp/shared/ocr-assets';
+copyOcrAssets({ appRoot: new URL('..', import.meta.url).pathname });
+```
+
+The app needs `tesseract.js` and `@tesseract.js-data/eng` as dependencies, and its CSP needs
+`worker-src 'self'` and `'wasm-unsafe-eval'`. Assets come from the app itself, never a CDN. The app's Reset app data
+must delete the reader's IndexedDB model entry (`reader.cachePath`, see Shed's `src/lib/reset.ts`).

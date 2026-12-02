@@ -689,3 +689,191 @@ summary:focus-visible {
   font-size: 0.78rem;
   color: var(--text-muted);
 }
+
+/* ---------- Search, sort, and filter ----------
+ * Scoped under hp-* so these rules do not restyle the copies still in the apps.
+ * The look matches Upcoming's sort menu and Discover's All / Shows / Movies chips.
+ */
+
+.hp-header-search {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hp-header-search .search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.hp-header-search .search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+.hp-header-search[data-mode='online'] .search-icon {
+  color: var(--accent-bright);
+}
+
+.hp-header-search .search-input {
+  width: 100%;
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 12px 38px 12px 42px;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.hp-header-search .search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.hp-header-search .search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.hp-header-search .search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.hp-header-search .search-submit {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.hp-chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.hp-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hp-chip-scroll .filter-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hp-chip-scroll .filter-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--chip-active-text, var(--text));
+}
+
+.hp-chip-scroll .filter-chip:focus-visible,
+.hp-sort-control .sort-select:focus-visible,
+.hp-header-search .search-clear:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.hp-list-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.hp-list-controls-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.hp-sort-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-sort-control .sort-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.hp-sort-control .sort-select {
+  appearance: none;
+  height: 34px;
+  box-sizing: border-box;
+  background-color: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0 28px 0 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .hp-sort-control .sort-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .hp-sort-control .sort-select {
+    padding-left: 8px;
+    padding-right: 22px;
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
+  }
+}
+
+.hp-list-empty {
+  margin: 0;
+  padding: 26px 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

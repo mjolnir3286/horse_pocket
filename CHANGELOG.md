@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `@hp/shared` 0.4.0: a header search plus a configurable sort menu and filter chips (#44, #23). Apps stay on their current pin. Wiring them is a later change.
+
 ## [batch-2026-12-02b] - 2026-12-02
 
 Loft is new and live. Shed and Couch move onto the app template and `@hp/shared` 0.3.0, Shed gets a History tab, a forward-only Plan, a water counter and food editing, and the relay gets a rate limit, logs and an edge cache (deployed separately).

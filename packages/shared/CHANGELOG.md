@@ -11,6 +11,18 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+Header search, sort menu, and filter chips for the apps (#44, #23 stage 4, #22).
+No app is wired to them yet. Existing snapshots and app pins stay as they are.
+
+### Added
+
+- `HeaderSearch`: one header field. List tabs filter as you type (`Search this list`, magnifying glass). Discover submits an online search (`Discover something new`, globe). Clear button, accessible label, and Escape to clear. The text is not saved, and it clears when the tab changes. The field never calls the network.
+- `FilterChips`, `SortSelect`, and `ListControls`: the Discover chip row and the Upcoming sort menu. Each app passes its own chips and sort options.
+- `EmptyMatches` and `noMatchesMessage`, for example "No matches in your Watchlist".
+- List helpers: `applyListQuery`, `itemMatchesQuery`, `foldSearchText`, `compareFoldedText`, `compareNumbers`, and `pickOption`. Search is case- and accent-insensitive and can match a title, an author, or a name. Filters run first, then search, then the active sort.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

@@ -1,0 +1,33 @@
+Loft helps you find books, keep a Readlist, and follow authors. Book details come from Open Library. Your lists are saved on this device only.
+
+## Tabs
+
+- [CalendarClock] **Upcoming**: Recent and newly listed books. Turn on **Followed authors only** to see just the authors you follow.
+- [Compass] **Discover**: Search for books, or browse what's popular on Open Library this day, week, or month.
+- [BookMarked] **Readlist**: Your books, on two shelves: **To Read** and **Read**. Add a rating and notes from a book's details.
+- [UserRound] **Authors**: Authors you follow. Ones with a new release show on top with a **New** badge.
+
+## Finding books
+
+- [Search] **Search**: Type and press Enter. Choose **All**, **Title**, or **Author**. An ISBN works in any mode.
+- [UserRound] **Find an author**: In **Author** mode, matching authors show above the books, with a **Follow** button.
+- [Plus] **Add a book yourself**: If a book isn't found, tap **Add a book yourself** and type the title and author.
+- [Copy] **Copy title and author**: In a book's details. Loft doesn't link to stores or libraries.
+
+## Sort and filter
+
+- [SlidersHorizontal] **Sort and filter**: Each tab has a **Sort** menu. Tap **Filters** for more, such as shelf, rating, author, or format. Your choices are saved on this device.
+- **Formats**: Print, ebook, and audiobook come from the editions Open Library lists. Books with no format data are hidden while a format filter is on.
+- **Upcoming order**: **Soonest** shows this year and next year first, then last year. Books with no date are last.
+
+## Read Next
+
+- [Lightbulb] **Read Next**: Above your Readlist. Tap it to load ideas based on your **Read** books: more by the same authors, and books on the same subjects. Ideas are kept for a day.
+
+## Limits
+
+- [Info] **Dates**: Open Library usually has only a year, not a release day, so new releases are found by year.
+- **Catalog**: Open Library is edited by volunteers. New editions or translations can look like new books, and covers, dates, or series can be missing or wrong.
+- **Covers**: Many covers are stored by the Internet Archive. Loft can't show those yet, so you see a placeholder instead.
+- [Star] **Privacy**: Your lists, ratings, and notes stay on this device. Searches, popular lists, and covers are loaded from Open Library.
+- **Your data**: Export a backup from the menu now and then. Clearing browser data erases your lists.

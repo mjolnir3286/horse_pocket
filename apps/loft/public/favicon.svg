@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .l-bg { fill: #f3eee4; }
+    .l-frame { stroke: #3c2416; }
+    .l-out { stroke: #3c2416; }
+    .l-fill { fill: #a6764b; }
+    @media (prefers-color-scheme: dark) {
+      .l-bg { fill: #241c16; }
+      .l-frame { stroke: #ead6c0; }
+      .l-out { stroke: #ead6c0; }
+    }
+  </style>
+  <defs>
+    <clipPath id="loft-rocker-clip">
+      <polygon points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
+    </clipPath>
+  </defs>
+  <polygon class="l-bg" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
+  <g clip-path="url(#loft-rocker-clip)" transform="translate(32 33.6) scale(0.74) translate(-32 -33.6)">
+    <!-- Rocker -->
+    <path class="l-out" d="M7.5 49 C16 59.2 48 59.2 56.5 49" stroke-width="3.8" stroke-linecap="round"/>
+    <!-- Back leg, and front post continuing from the arm -->
+    <path class="l-out" d="M20 37.5 L14.8 52" stroke-width="3.8" stroke-linecap="round"/>
+    <path class="l-out" d="M45.6 37.5 L49.2 52" stroke-width="3.8" stroke-linecap="round"/>
+    <!-- Backrest -->
+    <path class="l-fill l-out" d="M17.2 36 C13.8 25.5 13.2 16.2 16.8 10.2 C19.4 6.2 28.8 6 31.4 10.6 C33.4 14 31.2 18.2 28.6 22.6 L22.6 36.8 Z" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Seat -->
+    <path class="l-fill l-out" d="M16.5 32.4 C16.5 30.2 18.2 28.8 20.6 28.8 H43.2 C46 28.8 47.8 30.6 47.8 33.4 V40.2 C47.8 42.4 46 43.8 43.4 43.8 H19.4 C17.2 43.8 15.6 42.2 15.6 40 V35.2 C15.6 33.6 16 32.4 16.5 32.4 Z" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Arm, ending on the front post -->
+    <path class="l-out" d="M19 21.6 C29.5 17.6 40 19.4 45.6 27.2 L45.6 37.5" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <polygon class="l-frame" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5" stroke-width="5" stroke-linejoin="miter"/>
+</svg>

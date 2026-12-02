@@ -1,0 +1,129 @@
+{
+ "numFound": 48298,
+ "start": 0,
+ "docs": [
+  {
+   "author_key": [
+    "OL79034A"
+   ],
+   "author_name": [
+    "Frank Herbert"
+   ],
+   "cover_edition_key": "OL32848840M",
+   "cover_i": 11481354,
+   "ebook_access": "borrowable",
+   "first_publish_year": 1965,
+   "format": [
+    "Audio CD",
+    "Audio Cassette",
+    "mass market paperback",
+    "eBook",
+    "Electronic resource",
+    "Audio cassette"
+   ],
+   "isbn": [
+    "9780450051722",
+    "9780801950773",
+    "9997516788",
+    "9780425064344",
+    "9781529347869",
+    "9780575116788"
+   ],
+   "key": "/works/OL893414W",
+   "series_name": [
+    "Dune"
+   ],
+   "title": "Dune",
+   "subject": [
+    "Dune (Imaginary place)",
+    "Fiction",
+    "Fiction, science fiction, general",
+    "Dune (imaginary place), fiction",
+    "New York Times reviewed",
+    "Science fiction"
+   ]
+  },
+  {
+   "author_key": [
+    "OL79034A"
+   ],
+   "author_name": [
+    "Frank Herbert"
+   ],
+   "cover_edition_key": "OL8890326M",
+   "cover_i": 980253,
+   "ebook_access": "borrowable",
+   "first_publish_year": 1969,
+   "format": [
+    "pocket book",
+    "School & Library Binding",
+    "mass market paperback",
+    "Electronic resource",
+    "perfect paperback",
+    "Audio cassette"
+   ],
+   "isbn": [
+    "5237041485",
+    "2221255720",
+    "9780575081536",
+    "9788466356961",
+    "8412614402",
+    "9780575006683"
+   ],
+   "key": "/works/OL893461W",
+   "series_name": [
+    "Dune"
+   ],
+   "title": "Dune Messiah",
+   "subject": [
+    "American Science fiction",
+    "Dune (Imaginary place)",
+    "Fiction",
+    "Imaginary places",
+    "Science Fiction",
+    "Translations into Russian"
+   ]
+  },
+  {
+   "author_key": [
+    "OL79034A"
+   ],
+   "author_name": [
+    "Frank Herbert"
+   ],
+   "cover_edition_key": "OL24935059M",
+   "cover_i": 6976407,
+   "ebook_access": "borrowable",
+   "first_publish_year": 1976,
+   "format": [
+    "preloaded digital audio player",
+    "Broché",
+    "Electronic resource",
+    "hardcover",
+    "eBook",
+    "library binding"
+   ],
+   "isbn": [
+    "9788381880473",
+    "2266013033",
+    "0441104118",
+    "9994737503",
+    "9780606008273",
+    "9788466372022"
+   ],
+   "key": "/works/OL893516W",
+   "series_name": [
+    "Dune"
+   ],
+   "title": "Children of Dune",
+   "subject": [
+    "Dune (Imaginary place)",
+    "Fiction",
+    "Fiction in English",
+    "Science Fiction",
+    "Dune (imaginary place), fiction",
+    "Fiction, science fiction, general"
+   ]
+  }
+ ]
+}

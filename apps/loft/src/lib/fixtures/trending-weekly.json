@@ -1,0 +1,71 @@
+{
+ "query": "/trending/weekly",
+ "days": 7,
+ "works": [
+  {
+   "key": "/works/OL17930368W",
+   "title": "Atomic Habits",
+   "author_name": [
+    "James Clear"
+   ],
+   "author_key": [
+    "OL7422948A"
+   ],
+   "cover_edition_key": "OL36647151M",
+   "cover_i": 12539702,
+   "ebook_access": "printdisabled",
+   "first_publish_year": 2016,
+   "language": [
+    "fre",
+    "por",
+    "ind",
+    "eng",
+    "spa",
+    "tur"
+   ]
+  },
+  {
+   "key": "/works/OL2010879W",
+   "title": "Rich Dad, Poor Dad",
+   "author_name": [
+    "Robert T. Kiyosaki"
+   ],
+   "author_key": [
+    "OL242220A"
+   ],
+   "cover_edition_key": "OL26632040M",
+   "cover_i": 8315603,
+   "ebook_access": "borrowable",
+   "first_publish_year": 1997,
+   "language": [
+    "jpn",
+    "fre",
+    "por",
+    "ind",
+    "ita",
+    "eng"
+   ]
+  },
+  {
+   "key": "/works/OL5735363W",
+   "title": "The Hunger Games",
+   "author_name": [
+    "Suzanne Collins"
+   ],
+   "author_key": [
+    "OL1394359A"
+   ],
+   "cover_i": 12646537,
+   "ebook_access": "borrowable",
+   "first_publish_year": 2008,
+   "language": [
+    "dut",
+    "dan",
+    "tur",
+    "fre",
+    "gre",
+    "vie"
+   ]
+  }
+ ]
+}

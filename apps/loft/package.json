@@ -1,0 +1,27 @@
+{
+  "name": "loft",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "description": "Loft \u2014 find books, keep a Readlist, follow authors, and see new releases (Open Library)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 4181",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4181",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+  },
+  "dependencies": {
+    "@hp/shared": "file:../../packages/shared/published/0.3.0",
+    "lucide-react": "^0.554.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^5.8.3",
+    "vite": "^8.3.8"
+  }
+}

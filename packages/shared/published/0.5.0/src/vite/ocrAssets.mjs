@@ -4,8 +4,12 @@
  * a CDN. Run it from the app's own script (`npm run dev` and `npm run build`)
  * and keep `public/ocr/` in the app's `.gitignore`.
  *
+ *   import { fileURLToPath } from 'node:url';
  *   import { copyOcrAssets } from '@hp/shared/ocr-assets';
- *   copyOcrAssets({ appRoot: new URL('..', import.meta.url).pathname });
+ *   copyOcrAssets({ appRoot: fileURLToPath(new URL('..', import.meta.url)) });
+ *
+ * Use `fileURLToPath`, not `URL.pathname`: the latter keeps `%20` for a space and breaks paths with spaces.
+ * `appRoot` may also be a `file:` URL, which is converted the same way.
  *
  * The app depends on `tesseract.js`, `tesseract.js-core` (a dependency of
  * tesseract.js), and `@tesseract.js-data/<lang>`. They are looked up from the
@@ -14,6 +18,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** LSTM-only cores (readers run OEM.LSTM_ONLY). Tesseract picks one by browser support. */
 export const OCR_CORE_FILES = [
@@ -46,6 +51,7 @@ export function planOcrAssets({ tesseractDir, coreDir, langDir, outDir, lang = '
  */
 export function copyOcrAssets({ appRoot, lang = 'eng', outDir, quiet = false } = {}) {
   if (!appRoot) throw new Error('copyOcrAssets needs appRoot');
+  if (appRoot instanceof URL) appRoot = fileURLToPath(appRoot);
   outDir ??= join(appRoot, 'public', 'ocr');
   if (!/^[a-z]{3}(_[a-z]+)?$/i.test(lang)) throw new Error(`Unexpected language name "${lang}"`);
   const require = createRequire(join(appRoot, 'package.json'));

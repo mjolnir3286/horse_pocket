@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `@hp/shared` 0.5.0 (#109, not published yet): the live camera (`CameraScanner`, frame checks, and `camera.css`), a lazy on-device text reader (`createOcrReader`), and `copyOcrAssets` for the OCR files, moved out of Shed so any app can use them. The app passes its own frame, limits, hint wording and Tesseract import, so shared has no limits of its own. Loft is not wired to it yet (#104).
+
+### Changed
+
+- Shed moves from `@hp/shared` 0.3.0 to 0.5.0 and uses the shared camera and OCR (#109). Its label frame, hints and limits are unchanged, and the built OCR files and Tesseract chunk are byte-identical. Service worker cache `shed-shell-v13`. See `apps/shed/CHANGELOG.md`.
+
 ## [batch-2026-12-02c] - 2026-12-02
 
 Loft 0.2.0 reads daily lists built by the collector, and gets book details and a Readlist-only manual add. Portal 0.3.1 updates the privacy text to match. `@hp/shared` 0.4.0 adds header search, a sort menu and filter chips, but no app uses them yet. The daily collector workflow now also builds Loft's lists.

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   DEFAULT_OCR_STATUS_TEXT,
   createOcrReader,
@@ -132,8 +133,8 @@ test('plan lists the worker, three cores, and the model, all inside outDir', () 
   for (const { to } of plan) assert.ok(to.startsWith('/app/public/ocr/'));
 });
 
-function fakeApp(): string {
-  const root = mkdtempSync(join(tmpdir(), 'hp-ocr-'));
+function fakeApp(prefix = 'hp-ocr-'): string {
+  const root = mkdtempSync(join(tmpdir(), prefix));
   const pkg = (rel: string, files: Record<string, string>) => {
     const dir = join(root, 'node_modules', rel);
     mkdirSync(dir, { recursive: true });
@@ -168,4 +169,21 @@ test('copyOcrAssets fails on a missing file and a bad language name', () => {
   assert.throws(() => copyOcrAssets({ quiet: true } as never), /appRoot/);
   rmSync(join(root, 'node_modules', 'tesseract.js-core', OCR_CORE_FILES[0]));
   assert.throws(() => copyOcrAssets({ appRoot: root, quiet: true }), /Missing/);
+});
+
+test('copyOcrAssets works in a folder with a space, from a path or a file: URL', () => {
+  const root = fakeApp('hp ocr ');
+  assert.ok(root.includes(' '));
+  const out = join(root, 'public', 'ocr');
+  copyOcrAssets({ appRoot: root, quiet: true });
+  assert.ok(existsSync(join(out, 'worker.min.js')));
+  rmSync(out, { recursive: true });
+  // What an app script passes: new URL('..', import.meta.url) becomes a path with fileURLToPath.
+  const fromUrl = pathToFileURL(`${root}/`);
+  assert.ok(fromUrl.pathname.includes('%20'), 'URL.pathname keeps %20, which is why it is not used');
+  copyOcrAssets({ appRoot: fileURLToPath(fromUrl), quiet: true });
+  assert.ok(existsSync(join(out, 'lang', 'eng.traineddata.gz')));
+  rmSync(out, { recursive: true });
+  copyOcrAssets({ appRoot: fromUrl, quiet: true });
+  assert.ok(existsSync(join(out, 'core', OCR_CORE_FILES[0])));
 });

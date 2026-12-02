@@ -13,7 +13,7 @@ export interface PlanOcrAssetsOptions {
 }
 export interface CopyOcrAssetsOptions {
   /** Folder with the app's `package.json` and `node_modules`. */
-  appRoot: string;
+  appRoot: string | URL;
   /** Language model, default `eng`. Needs `@tesseract.js-data/<lang>` installed. */
   lang?: string;
   /** Default `<appRoot>/public/ocr`. */

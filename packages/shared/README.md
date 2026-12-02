@@ -252,8 +252,9 @@ const text = await reader.read(photo, (p) => {}); // reader.cachePath for Reset 
 `scripts/copy-ocr-assets.mjs` in the app (run on dev and build; add `public/ocr/` to `.gitignore`):
 
 ```js
+import { fileURLToPath } from 'node:url';
 import { copyOcrAssets } from '@hp/shared/ocr-assets';
-copyOcrAssets({ appRoot: new URL('..', import.meta.url).pathname });
+copyOcrAssets({ appRoot: fileURLToPath(new URL('..', import.meta.url)) }); // not .pathname: it breaks on spaces
 ```
 
 The app needs `tesseract.js` and `@tesseract.js-data/eng` as dependencies, and its CSP needs

@@ -72,7 +72,8 @@ is, treat it as a hard limit and ask Kale.
 No bot owns an app. Any bot can take any issue, in any app or in
 `packages/shared`, and continue from the code, issues, plans, and docs. A role
 is a set of responsibilities that any bot can fill. To take one, read its
-section here and then its playbook.
+section here and then its playbook. Every GitHub Copilot session works as Prok
+Cop, whatever the role, so it can collaborate with the other bots.
 
 ### Builder
 

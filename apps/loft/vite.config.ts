@@ -6,14 +6,14 @@ import { helpMd, securityMeta } from '@hp/shared/vite';
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
  * approval first. Loft calls Open Library's public JSON APIs directly (no relay, no key) and shows
- * covers from its Covers API. Most covers redirect to the Internet Archive (archive.org); adding
- * that host to img-src is waiting on Kale in #19, so until then those covers show the placeholder.
+ * covers from its Covers API. Most covers redirect to the Internet Archive, so img-src also
+ * allows archive.org and *.us.archive.org (approved in #19). connect-src stays openlibrary.org only.
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://covers.openlibrary.org",
+  "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.us.archive.org",
   "connect-src 'self' https://openlibrary.org",
   "font-src 'self'",
   "manifest-src 'self'",

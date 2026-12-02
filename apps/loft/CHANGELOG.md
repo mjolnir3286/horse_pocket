@@ -18,3 +18,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Upcoming: recent and newly listed books, with Followed authors only, series only, and hide-on-Readlist filters.
 - Book details with Copy title and author.
 - Backup, Reset app data, legal notice, Help, About, and the rocking chair icon (SVG favicon plus 192/512, maskable, and apple-touch PNGs).
+- CSP `img-src` also allows `https://archive.org` and `https://*.us.archive.org`, so covers that redirect from Open Library can load (#19).

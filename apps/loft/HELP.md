@@ -28,6 +28,6 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 
 - [Info] **Dates**: Open Library usually has only a year, not a release day, so new releases are found by year.
 - **Catalog**: Open Library is edited by volunteers. New editions or translations can look like new books, and covers, dates, or series can be missing or wrong.
-- **Covers**: Many covers are stored by the Internet Archive. Loft can't show those yet, so you see a placeholder instead.
+- **Covers**: Many covers are stored by the Internet Archive. If a cover is missing, you see a placeholder.
 - [Star] **Privacy**: Your lists, ratings, and notes stay on this device. Searches, popular lists, and covers are loaded from Open Library.
 - **Your data**: Export a backup from the menu now and then. Clearing browser data erases your lists.

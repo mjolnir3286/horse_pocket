@@ -1,14 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Download, Film, Layers, Menu, Rss, Search, X } from 'lucide-react';
+import {
+  AboutSheet,
+  HelpSheet,
+  LegalNotice,
+  SideMenu,
+  acknowledgeLegalNotice,
+  hasAcknowledgedLegalNotice,
+  registerServiceWorker,
+  useInstallPrompt,
+  useMediaQuery,
+  useTabSwipe,
+  type ValidBackup,
+} from '@hp/shared';
 import { PlatformPage } from './components/PlatformPage';
 import { ResultCard } from './components/ResultCard';
-import { SideMenu, type PendingCouchImport } from './components/SideMenu';
 import { TitleDetailModal, type DetailItem } from './components/TitleDetailModal';
 import { HideWatchedToggle } from './components/HideWatchedToggle';
 import { WatchNext } from './components/WatchNext';
 import { DiscoverHome } from './components/DiscoverHome';
 import { loadMyServices, MyServicesContext, providerIdsFor, sanitizeMyServices, saveMyServices } from './services/myServices';
-import { useMediaQuery } from './lib/useMediaQuery';
 import {
   findWatched,
   isCaughtUpForHide,
@@ -27,23 +38,20 @@ import {
 } from './services/watched';
 import { getLatestAiredEpisode, getShowEpisodeRefs, peekShowEpisodeRefs, type TvmazeEpisode } from './services/tvmaze';
 import { UpcomingView } from './components/UpcomingView';
-import { AboutModal } from './components/AboutModal';
-import { HelpModal } from './components/HelpModal';
 import { readWelcomeDismissed, WelcomeModal } from './components/WelcomeModal';
 import { WatchlistView } from './components/WatchlistView';
 import {
-  applyCouchBackupToStorage,
-  buildCouchBackup,
-  couchBackupFilename,
-  downloadJsonFile,
+  applyCouchDataToStorage,
+  buildCouchData,
+  DATA_VERSION,
   FOLLOWED_LEADS_STORAGE_KEY,
-  parseCouchBackup,
+  readCouchData,
   type DiscoverTypeFilter,
 } from './services/backup';
+import { COUCH_RESET_PLAN } from './services/reset';
 import {
   dispatchLocalEpisodeNotification,
   getNotificationPermission,
-  registerServiceWorker,
   requestEpisodeNotificationPermission,
   type NotificationSupportState,
 } from './services/notifications';
@@ -59,7 +67,8 @@ import {
   type FollowedTitle,
 } from './services/follows';
 import { RelayError, peekWatchOptions, searchCacheKey, searchTitles, type TmdbTitle, type WatchOptions } from './services/tmdb';
-import { SITE } from './config/site';
+import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { HELP } from './config/help';
 import { assetUrl } from './lib/baseUrl';
 import { PLATFORMS } from './data/platforms';
 import type { CollectorOutput, UpcomingReleaseLead } from './types/collector';
@@ -68,12 +77,6 @@ import { safeHttpUrl } from './lib/safeUrl';
 
 type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
 
 function normalizeTitle(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -129,7 +132,8 @@ export const App: React.FC = () => {
   const [checking, setChecking] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(readLastCheck);
   const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const { install, installed } = useInstallPrompt(SITE.name);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(() => !readWelcomeDismissed());
@@ -146,10 +150,7 @@ export const App: React.FC = () => {
   const [checkRequest, setCheckRequest] = useState(0);
 
   const showToast = (msg: string) => setToast(msg);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeWelcome = useCallback(() => setWelcomeOpen(false), []);
-  const closeHelp = useCallback(() => setHelpOpen(false), []);
-  const closeAbout = useCallback(() => setAboutOpen(false), []);
   const closeDetail = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
@@ -168,38 +169,8 @@ export const App: React.FC = () => {
     setMyServices((prev) => sanitizeMyServices(checked ? [...prev, id] : prev.filter((x) => x !== id)));
   }, []);
 
-  // ---- Phones: swipe sideways on the bottom tab bar to change tabs (issue #5) ----
-  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
-  const suppressNavClick = useRef(false);
-  const SWIPE_MIN_PX = 40;
-  const onNavPointerDown = (e: React.PointerEvent) => {
-    if (!isPhone || !e.isPrimary) return;
-    swipeStart.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  };
-  const onNavPointerUp = (e: React.PointerEvent) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    if (!isPhone || !start || start.id !== e.pointerId) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    // Mostly horizontal and past the threshold; anything smaller stays a tap.
-    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    suppressNavClick.current = true;
-    window.setTimeout(() => {
-      suppressNavClick.current = false;
-    }, 400);
-    setActiveTab((current) => {
-      const i = TABS.indexOf(current);
-      const next = dx < 0 ? i + 1 : i - 1; // swipe left = next tab, no wraparound
-      return next >= 0 && next < TABS.length ? TABS[next] : current;
-    });
-  };
-  const onNavClickCapture = (e: React.MouseEvent) => {
-    if (!suppressNavClick.current) return;
-    suppressNavClick.current = false;
-    e.preventDefault();
-    e.stopPropagation();
-  };
+  // Phones: swipe sideways on the bottom tab bar to change tabs (issue #5).
+  const navSwipe = useTabSwipe(TABS, activeTab, setActiveTab, isPhone);
   useEffect(() => {
     try {
       localStorage.setItem(FOLLOWED_LEADS_STORAGE_KEY, JSON.stringify(followedLeadNames));
@@ -242,12 +213,7 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    registerServiceWorker();
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    void registerServiceWorker(BASE_PATH);
     fetch(assetUrl('data/upcoming-releases.json'))
       .then((r) => (r.ok ? (r.json() as Promise<CollectorOutput>) : null))
       .catch(() => null)
@@ -260,7 +226,6 @@ export const App: React.FC = () => {
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [runEpisodeCheck]);
@@ -681,61 +646,55 @@ export const App: React.FC = () => {
     [platforms]
   );
 
-  const handleExportBackup = () => {
-    const backup = buildCouchBackup({
-      follows,
-      followedLeadNames,
-      alerts,
-      lastCheckedAt,
-      welcomeDismissed: readWelcomeDismissed(),
-      discoverTypeFilter: typeFilter,
-      hideWatched,
-      myServices,
-    });
-    downloadJsonFile(backup, couchBackupFilename());
-    showToast('Backup exported.');
-  };
-
-  const handleValidateImport = (
-    rawText: string
-  ): { ok: true; pending: PendingCouchImport } | { ok: false; error: string } => {
-    const parsed = parseCouchBackup(rawText);
-    if (!parsed.ok) return parsed;
-    const { backup } = parsed;
-    const count = backup.watchlist.follows.length + backup.watchlist.followedLeadNames.length;
-    const summary = count === 1 ? '1 saved title' : `${count} saved titles`;
-    return {
-      ok: true,
-      pending: {
-        summary,
-        apply: () => {
-          applyCouchBackupToStorage(backup);
-          setFollows(backup.watchlist.follows);
-          setFollowedLeadNames(backup.watchlist.followedLeadNames);
-          setAlerts(backup.watchlist.alerts);
-          setLastCheckedAt(backup.watchlist.lastCheckedAt);
-          setTypeFilter(backup.settings.discoverTypeFilter);
-          setWatched(sanitizeWatched(backup.watched));
-          setHideWatched(backup.settings.hideWatched);
-          setMyServices(backup.settings.myServices);
-          setBackupGeneration((n) => n + 1);
-          showToast('Lists replaced from backup.');
+  const menuProps = {
+    exportData: () => ({
+      version: DATA_VERSION,
+      data: buildCouchData({
+        follows,
+        followedLeadNames,
+        alerts,
+        lastCheckedAt,
+        welcomeDismissed: readWelcomeDismissed(),
+        discoverTypeFilter: typeFilter,
+        hideWatched,
+        myServices,
+      }),
+    }),
+    // Only the shared checks have run. Check the version, then rebuild from known fields.
+    prepareImport: (backup: ValidBackup) => {
+      if (backup.dataVersion > DATA_VERSION) {
+        return { ok: false as const, error: `This backup is from a newer ${SITE.name}. Update the app and try again.` };
+      }
+      const parsed = readCouchData(backup.data);
+      if (!parsed.ok) return parsed;
+      const { data } = parsed;
+      const count = data.watchlist.follows.length + data.watchlist.followedLeadNames.length;
+      const titles = count === 1 ? '1 saved title' : `${count} saved titles`;
+      return {
+        ok: true as const,
+        pending: {
+          summary: `This will replace your current lists (${titles}).`,
+          apply: () => {
+            applyCouchDataToStorage(data);
+            setFollows(data.watchlist.follows);
+            setFollowedLeadNames(data.watchlist.followedLeadNames);
+            setAlerts(data.watchlist.alerts);
+            setLastCheckedAt(data.watchlist.lastCheckedAt);
+            setTypeFilter(data.settings.discoverTypeFilter);
+            setWatched(sanitizeWatched(data.watched));
+            setHideWatched(data.settings.hideWatched);
+            setMyServices(data.settings.myServices);
+            setBackupGeneration((n) => n + 1);
+            showToast('Lists replaced from backup.');
+          },
         },
-      },
-    };
+      };
+    },
   };
 
   const handleInstallClick = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setInstallPrompt(null);
-        showToast(`${SITE.name} installed`);
-      }
-      return;
-    }
-    showToast('To install: open your browser menu and choose “Add to Home screen” or “Install app”.');
+    const result = await install();
+    showToast(result.outcome === 'accepted' ? `${SITE.name} installed` : result.message);
   };
 
   const handleRequestNotifications = async () => {
@@ -787,14 +746,7 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        <nav
-          className="primary-nav"
-          aria-label="Primary navigation"
-          onPointerDown={onNavPointerDown}
-          onPointerUp={onNavPointerUp}
-          onPointerCancel={() => (swipeStart.current = null)}
-          onClickCapture={onNavClickCapture}
-        >
+        <nav className="primary-nav" aria-label="Primary navigation" {...navSwipe}>
           <div className="primary-nav-inner">
             <button type="button" className={`nav-tab ${activeTab === 'upcoming' ? 'active' : ''}`} aria-current={activeTab === 'upcoming' ? 'page' : undefined} onClick={() => setActiveTab('upcoming')}>
               <Rss size={19} />
@@ -964,18 +916,69 @@ export const App: React.FC = () => {
       <SideMenu
         id="couch-side-menu"
         open={menuOpen}
-        onClose={closeMenu}
+        onClose={() => setMenuOpen(false)}
         restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        brand={
+          <span className="couch-mark">
+            <CouchMarkIcon />
+          </span>
+        }
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
-        onExport={handleExportBackup}
-        onValidateImport={handleValidateImport}
-        onInstall={handleInstallClick}
-        brandIcon={<CouchMarkIcon />}
+        onInstall={() => void handleInstallClick()}
+        installed={installed}
+        dataNote="Your lists are saved on this device only. Clearing browser data erases them."
+        resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
+        resetPlan={COUCH_RESET_PLAN}
+        {...menuProps}
       />
-      <WelcomeModal open={welcomeOpen} permissionState={permissionState} onClose={closeWelcome} onRequestNotifications={handleRequestNotifications} restoreFocusRef={menuButtonRef} />
-      <HelpModal open={helpOpen} onClose={closeHelp} restoreFocusRef={menuButtonRef} />
-      <AboutModal open={aboutOpen} onClose={closeAbout} restoreFocusRef={menuButtonRef} />
+      <WelcomeModal
+        open={welcomeOpen && acknowledged}
+        permissionState={permissionState}
+        onClose={closeWelcome}
+        onRequestNotifications={handleRequestNotifications}
+        restoreFocusRef={menuButtonRef}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro={HELP.intro}
+        sections={HELP.sections}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.name}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        devNotice={SITE.devNotice}
+        credits={[...SITE.credits]}
+        creditsNote={
+          <>
+            TVmaze data license:{' '}
+            <a href={SITE.tvmazeLicenseUrl} target="_blank" rel="noopener noreferrer">
+              CC BY-SA 4.0
+            </a>
+            <span className="about-tmdb">
+              <a href={SITE.tmdb.url} target="_blank" rel="noopener noreferrer" aria-label="TMDB">
+                <img src={assetUrl('tmdb-logo.svg')} alt="TMDB" width={64} height={8} />
+              </a>
+              <span>{SITE.tmdb.notice}</span>
+            </span>
+          </>
+        }
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
       <TitleDetailModal
         item={selected}
         follow={detailFollow}
@@ -997,6 +1000,17 @@ export const App: React.FC = () => {
         isTitleWatchedMark={isTmdbCaughtUp}
         onToggleWatchedTitle={(t) => toggleTitleWatched(t)}
         onOptionsLoaded={(item, options) => setOptionsByKey((prev) => ({ ...prev, [followKey(item.mediaType, item.id)]: options }))} />
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          details={LEGAL_DETAILS}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
+        />
+      )}
     </div>
     </MyServicesContext.Provider>
   );

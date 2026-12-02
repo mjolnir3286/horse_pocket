@@ -1,6 +1,11 @@
-/**
- * Site title, credits, and maker info — edit `name` here to rename the app.
- */
+/** Site title, credits, and maker info. */
+
+/** Lowercase, no spaces. Prefix for storage keys (`couch_*`) and caches (`couch-*`). Must match the cache names in public/sw.js. */
+export const APP_ID = 'couch';
+
+/** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
+export const BASE_PATH = '/horse_pocket/couch/';
+
 export const SITE = {
   name: 'Couch',
   description:
@@ -9,19 +14,20 @@ export const SITE = {
   portalUrl: '../',
   makerName: 'Kale G.',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
-  builtWith: 'Built with Grok Bot',
-  devNotice:
-    'These apps are in active development, so expect occasional bugs and changes.',
+  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
+  credits: [
+    { text: 'Show data: TVmaze (CC BY-SA 4.0)', url: 'https://www.tvmaze.com' },
+    { text: 'Where to watch: JustWatch', url: 'https://www.justwatch.com' },
+    { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
+  ],
+  tvmazeLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   tmdb: {
     notice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     url: 'https://www.themoviedb.org',
   },
-  justwatchUrl: 'https://www.justwatch.com',
-  attribution: {
-    text: 'Show data: TVmaze (CC BY-SA 4.0)',
-    sourceUrl: 'https://www.tvmaze.com',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-  },
-  disclaimer:
-    'Couch isn’t affiliated with any streaming platform or data source.',
+  disclaimer: 'Couch isn’t affiliated with any streaming platform or data source.',
 } as const;
+
+/** Shown on the first-visit notice. */
+export const LEGAL_DETAILS =
+  'Couch saves your Watchlist, watched marks, services, and settings on this device only. To look up titles, it sends your searches and title IDs to its relay (for TMDB) and to TVmaze. Your lists are not uploaded.';

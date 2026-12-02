@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
+Moved onto the app template and `@hp/shared` 0.3.0 (#86). Features, saved
+data, the relay, and the Upcoming collector are unchanged.
+
+### Changed
+
+- Colors, header chrome, menu, About, Help, install prompt, and tab swipe come
+  from the shared theme and components, so Couch matches Wad and Shed. The tab
+  bar stays Couch's own so it keeps its count badges. Buttons pick up the
+  shared sizes, and disabled buttons are dimmed.
+- Backups use the shared `horse-pocket-backup` format, with an optional
+  password. Older Couch backup files still import. Import still refuses files
+  over 5 MB and unsafe keys (now checked at any depth by Couch too), runs links
+  through `safeHttpUrl`, and rebuilds everything from known fields.
+- Reset app data uses the shared reset. It still clears only `couch_` keys,
+  Couch's older `horse_pocket_*` keys, and `couch-` caches.
+- The "built with" credit is now the shared default.
+- Build output is `dist/`, like the other apps.
+- Service worker shell cache bumped to `couch-shell-v21`.
+
+### Added
+
+- Help is written in `HELP.md`, with a new "Symbols and terms" section (#73).
+- A first-use legal notice (terms, privacy, and data collection), like Wad and
+  Shed. The welcome card shows after it.
+
+### Removed
+
+- Couch's own menu, About, Help (`HelpModal`), reset, media-query, and
+  service-worker registration code, and CSS the shared styles now cover,
+  including unused ad and plan styles.
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed

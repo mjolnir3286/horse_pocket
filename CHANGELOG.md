@@ -9,6 +9,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Loft 0.3.0 works and looks like Couch for books (#108): Readlist and Finished markers, a Finished eye that hides finished books by default, an Add button with an ISBN-checking add card, and Couch-style Readlist, Discover, Upcoming, and book card. Loft is the first app on `@hp/shared` 0.4.0's header search, sort menu, and filter chips. Saved Readlists and older backups are migrated in place. See `apps/loft/CHANGELOG.md`.
+- Portal 0.3.2: the privacy text mentions Loft's Finished marks and ISBN lookups (#108).
+
 ## [batch-2026-12-02c] - 2026-12-02
 
 Loft 0.2.0 reads daily lists built by the collector, and gets book details and a Readlist-only manual add. Portal 0.3.1 updates the privacy text to match. `@hp/shared` 0.4.0 adds header search, a sort menu and filter chips, but no app uses them yet. The daily collector workflow now also builds Loft's lists.

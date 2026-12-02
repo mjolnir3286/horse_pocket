@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookMarked, CalendarClock, Compass, Menu, UserRound } from 'lucide-react';
 import {
   AboutSheet,
+  HeaderSearch,
   HelpSheet,
   LegalNotice,
+  ModalSheet,
   SideMenu,
   TabBar,
   acknowledgeLegalNotice,
@@ -28,24 +30,26 @@ import {
   cleanFollows,
   cleanLibrary,
   followAuthor,
+  hasPersonalData,
   importSummary,
-  placeOnShelf,
+  libraryNeedsMigration,
   readLoftData,
+  setFinished,
+  setOnReadlist,
   updateItem,
   type Book,
   type FollowedAuthor,
   type LibraryItem,
-  type Shelf,
 } from './lib/books';
 import { TTL, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
 import { saveWithRetry } from './lib/save';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
+import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
 import { DiscoverView } from './components/DiscoverView';
-import { ManualAdd } from './components/ManualAdd';
 import { ReadlistView } from './components/ReadlistView';
 import { UpcomingView } from './components/UpcomingView';
 
@@ -90,7 +94,13 @@ export default function App() {
   const [view, setViewState] = useState<LoftView>(() => readStorage(VIEW_KEY, sanitizeView, sanitizeView(null)));
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [detailBook, setDetailBook] = useState<Book | null>(null);
-  const [manual, setManual] = useState<{ title: string } | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  /** A book whose Readlist marker was turned off while it has a rating or notes. */
+  const [confirmRemove, setConfirmRemove] = useState<LibraryItem | null>(null);
+  /** Header search text. Not saved; HeaderSearch clears it when the tab changes. */
+  const [query, setQuery] = useState('');
+  const [discoverSubmitted, setDiscoverSubmitted] = useState<{ q: string; nonce: number } | null>(null);
+  const [discoverBusy, setDiscoverBusy] = useState(false);
   const [recent, setRecent] = useState<Load>(IDLE);
   const [followedWorks, setFollowedWorks] = useState<Load>(IDLE);
   /** Undefined until the daily file has been fetched. Null means missing, unreadable, or failed. */
@@ -177,6 +187,16 @@ export default function App() {
 
   const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
 
+  // Data version 2: saved version 1 shelves are migrated when read (cleanLibrary). Write the migrated
+  // list and view back once, in place, under the same keys.
+  useEffect(() => {
+    if (!readStorage(LIBRARY_KEY, (raw) => libraryNeedsMigration(raw), false)) return;
+    persist(LIBRARY_KEY, library);
+    persist(VIEW_KEY, viewRef.current);
+    // Once, on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Followed authors' newest works feed the Authors tab and the Followed authors only filter.
   const followKeys = follows.map((f) => f.key).join(',');
   useEffect(() => setFollowedWorks(IDLE), [followKeys]);
@@ -204,13 +224,43 @@ export default function App() {
     setDetailKey(b.key);
     setDetailBook(b);
   }, []);
-  const toShelf = useCallback(
-    (book: Book, shelf: Shelf) => {
+  /**
+   * The Readlist marker. Turning it off removes the book; when it has a rating or notes, a confirm comes
+   * first unless `confirmed` (the book card asks inline).
+   */
+  const toggleReadlist = useCallback(
+    (book: Book, confirmed = false) => {
       const had = byKey.get(book.key);
-      saveLibrary(placeOnShelf(library, book, shelf));
-      if (!had || had.shelf !== shelf) showToast(`${had ? 'Moved' : 'Added'} to ${shelf === 'read' ? 'Read' : 'To Read'}.`);
+      if (had && hasPersonalData(had) && !confirmed) {
+        setConfirmRemove(had);
+        return;
+      }
+      saveLibrary(setOnReadlist(library, book, !had));
+      showToast(had ? `Removed “${book.title}” from your Readlist.` : `Added “${book.title}” to your Readlist.`);
     },
     [byKey, library, saveLibrary, showToast]
+  );
+  /** The Finished marker. Marking Finished also adds the book to the Readlist. */
+  const toggleFinished = useCallback(
+    (book: Book) => {
+      const had = byKey.get(book.key);
+      const finished = !had?.finished;
+      saveLibrary(setFinished(library, book, finished));
+      showToast(
+        !finished ? `Unmarked “${book.title}” finished.` : had ? `Marked “${book.title}” finished.` : `Marked “${book.title}” finished. It’s on your Readlist.`
+      );
+    },
+    [byKey, library, saveLibrary, showToast]
+  );
+  const markers = { byKey, onToggleReadlist: toggleReadlist, onToggleFinished: toggleFinished };
+  const setHideFinished = useCallback((hide: boolean) => saveView({ ...viewRef.current, hideFinished: hide }), [saveView]);
+  const onQueryChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      // Clearing the field on Discover goes back to the Popular row, like Couch.
+      if (!value.trim()) setDiscoverSubmitted(null);
+    },
+    []
   );
   const toggleFollow = useCallback(
     (a: { key: string; name: string }) => {
@@ -278,6 +328,15 @@ export default function App() {
               </div>
             </div>
           </div>
+          <HeaderSearch
+            tabKey={tab}
+            mode={tab === 'discover' ? 'online' : 'local'}
+            value={query}
+            onValueChange={onQueryChange}
+            onSubmit={(q) => setDiscoverSubmitted({ q: q.slice(0, 200), nonce: Date.now() })}
+            placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : undefined}
+            busy={discoverBusy}
+          />
         </header>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
@@ -287,6 +346,9 @@ export default function App() {
           <UpcomingView
             view={view.upcoming}
             setView={(v) => setView('upcoming', v)}
+            hideFinished={view.hideFinished}
+            onHideFinishedChange={setHideFinished}
+            query={query}
             library={library}
             follows={follows}
             recent={recent}
@@ -295,35 +357,44 @@ export default function App() {
             onLoadRecent={loadRecent}
             onLoadFollowed={loadFollowed}
             onOpen={openBook}
-            onQuickAdd={(b) => toShelf(b, 'toRead')}
+            {...markers}
           />
         )}
         {tab === 'discover' && (
           <DiscoverView
             view={view.discover}
             setView={(v) => setView('discover', v)}
+            hideFinished={view.hideFinished}
+            onHideFinishedChange={setHideFinished}
+            submitted={discoverSubmitted}
+            onSearchingChange={setDiscoverBusy}
             listsFile={listsFile}
             library={library}
             follows={follows}
             onOpen={openBook}
-            onQuickAdd={(b) => toShelf(b, 'toRead')}
             onToggleFollow={toggleFollow}
+            {...markers}
           />
         )}
         {tab === 'readlist' && (
           <ReadlistView
             view={view.readlist}
             setView={(v) => setView('readlist', v)}
+            hideFinished={view.hideFinished}
+            onHideFinishedChange={setHideFinished}
+            query={query}
             library={library}
+            follows={follows}
             onOpen={openBook}
-            onQuickAdd={(b) => toShelf(b, 'toRead')}
-            onManualAdd={() => setManual({ title: '' })}
+            onAdd={() => setAddOpen(true)}
+            {...markers}
           />
         )}
         {tab === 'authors' && (
           <AuthorsView
             view={view.authors}
             setView={(v) => setView('authors', v)}
+            query={query}
             follows={follows}
             library={library}
             latest={{ status: followedWorks.status, map: latest, error: followedWorks.error }}
@@ -344,26 +415,57 @@ export default function App() {
             setDetailKey(null);
             setDetailBook(null);
           }}
-          onShelf={toShelf}
-          onRemove={(key) => {
-            saveLibrary(library.filter((b) => b.key !== key));
-            showToast('Removed from your Readlist.');
-          }}
+          onToggleReadlist={toggleReadlist}
+          onToggleFinished={toggleFinished}
           onUpdate={(key, patch) => saveLibrary(updateItem(library, key, patch))}
           onToggleFollow={toggleFollow}
           onToast={showToast}
         />
       )}
-      {manual && (
-        <ManualAdd
-          open
-          initialTitle={manual.title}
-          onClose={() => setManual(null)}
-          onAdd={(book, shelf) => {
-            saveLibrary(placeOnShelf(library, book, shelf));
-            showToast(`Added to ${shelf === 'read' ? 'Read' : 'To Read'}.`);
+      {addOpen && (
+        <AddBookSheet
+          onClose={() => setAddOpen(false)}
+          onAdd={(book, finished) => {
+            const had = byKey.get(book.key);
+            const next = setOnReadlist(library, book, true);
+            saveLibrary(finished ? setFinished(next, book, true) : next);
+            showToast(
+              had
+                ? `“${book.title}” is already on your Readlist.${finished && !had.finished ? ' Marked finished.' : ''}`
+                : finished
+                  ? `Added “${book.title}” to your Readlist as finished.`
+                  : `Added “${book.title}” to your Readlist.`
+            );
           }}
         />
+      )}
+      {confirmRemove && (
+        <ModalSheet
+          open
+          onClose={() => setConfirmRemove(null)}
+          kicker="Readlist"
+          title={`Remove “${confirmRemove.title}”?`}
+          closeLabel="Keep the book"
+          intro="Removing it from your Readlist deletes your rating and notes for it."
+          className="confirm-sheet"
+        >
+          <div className="detail-actions">
+            <button
+              type="button"
+              className="danger-btn"
+              onClick={() => {
+                const book = confirmRemove;
+                setConfirmRemove(null);
+                toggleReadlist(book, true);
+              }}
+            >
+              Remove
+            </button>
+            <button type="button" className="secondary-btn" onClick={() => setConfirmRemove(null)}>
+              Keep
+            </button>
+          </div>
+        </ModalSheet>
       )}
 
       <SideMenu

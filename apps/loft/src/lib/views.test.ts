@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Book, FollowedAuthor, LibraryItem } from './books.ts';
+// The shared list helper from the pinned snapshot (pure TypeScript), so these tests run what the app runs.
+import { applyListQuery } from '../../../../packages/shared/published/0.4.0/src/ui/listQuery.ts';
 import {
   DEFAULT_VIEW,
-  applyDiscoverView,
-  applyReadlistView,
-  applyUpcomingView,
+  authorRowText,
   buildAuthorRows,
+  discoverQuery,
   firstSeen,
   latestByAuthor,
-  parseSort,
-  READLIST_SORTS,
-  readlistAuthors,
+  readlistQuery,
   sanitizeView,
   sortAuthorRows,
   titleSortKey,
+  upcomingQuery,
+  type LoftView,
 } from './views.ts';
 
 const book = (key: number, title: string, extra: Partial<Book> = {}): Book => ({
@@ -33,12 +34,11 @@ const book = (key: number, title: string, extra: Partial<Book> = {}): Book => ({
 
 const item = (b: Book, extra: Partial<LibraryItem> = {}): LibraryItem => ({
   ...b,
-  shelf: 'toRead',
+  finished: false,
   rating: null,
   notes: '',
   addedAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
-  shelfChangedAt: '2026-11-01T00:00:00.000Z',
   readAt: null,
   ...extra,
 });
@@ -47,70 +47,110 @@ const herbert = { key: 'OL1A', name: 'Frank Herbert' };
 const atwood = { key: 'OL2A', name: 'Margaret Atwood' };
 
 const lib: LibraryItem[] = [
-  item(book(1, 'The Dune', { authors: [herbert], formats: ['print'] }), { addedAt: '2026-11-03T00:00:00.000Z', shelf: 'read', rating: 5, readAt: '2026-11-20T00:00:00.000Z' }),
+  item(book(1, 'The Dune', { authors: [herbert], formats: ['print'] }), { addedAt: '2026-11-03T00:00:00.000Z', finished: true, rating: 5, readAt: '2026-11-20T00:00:00.000Z' }),
   item(book(2, 'Alias Grace', { authors: [atwood], formats: ['ebook'] }), { addedAt: '2026-11-05T00:00:00.000Z', rating: 3 }),
-  item(book(3, 'Cat’s Eye', { authors: [atwood] }), { addedAt: '2026-11-04T00:00:00.000Z', shelf: 'read', readAt: '2026-11-25T00:00:00.000Z' }),
+  item(book(3, 'Cat’s Eye', { authors: [atwood] }), { addedAt: '2026-11-04T00:00:00.000Z', finished: true, readAt: '2026-11-25T00:00:00.000Z' }),
   item(book(4, 'Zine', {}), { addedAt: 'bad' }),
 ];
 
 const keys = (list: readonly { key: string }[]) => list.map((b) => Number(b.key.replace(/\D/g, '')));
 
+const readlist = (view: LoftView['readlist'], hideFinished = false, followed: ReadonlySet<string> = new Set(), query = '') =>
+  applyListQuery(lib, readlistQuery(view, hideFinished, followed, query));
+
 test('sanitizeView falls back to defaults for unknown values', () => {
   assert.deepEqual(sanitizeView(null), DEFAULT_VIEW);
-  assert.deepEqual(sanitizeView({ readlist: { sort: 'nope', shelf: 'reading', minRating: 2 } }).readlist, DEFAULT_VIEW.readlist);
-  const v = sanitizeView({ readlist: { sort: 'rating', hideRead: true }, discover: { period: 'monthly', sort: 'title' }, authors: { sort: 'lastRelease' } });
+  assert.equal(DEFAULT_VIEW.hideFinished, true, 'finished books are hidden by default');
+  assert.deepEqual(sanitizeView({ readlist: { sort: 'nope', filter: 'reading' } }).readlist, DEFAULT_VIEW.readlist);
+  const v = sanitizeView({ readlist: { sort: 'rating' }, discover: { period: 'monthly', sort: 'title' }, authors: { sort: 'lastRelease' }, hideFinished: 'no' });
   assert.equal(v.readlist.sort, 'rating');
-  assert.equal(v.readlist.hideRead, true);
+  assert.equal(v.hideFinished, true);
   assert.equal(v.discover.sort, 'title');
   assert.equal('period' in v.discover, false);
-  assert.deepEqual(sanitizeView({ discover: { period: 'daily' } }).discover, DEFAULT_VIEW.discover);
-  assert.deepEqual(sanitizeView({ discover: { period: 'monthly' } }).discover, DEFAULT_VIEW.discover);
+  assert.deepEqual(sanitizeView({ discover: { period: 'daily', format: 'audio', hideOnList: true } }).discover, DEFAULT_VIEW.discover);
   assert.equal(v.authors.sort, 'lastRelease');
-  assert.equal(parseSort(READLIST_SORTS, 'evil', 'added'), 'added');
+  assert.equal(sanitizeView({ hideFinished: false }).hideFinished, false);
 });
 
-test('Readlist sorts: date added (default), title, author, rating, recently read', () => {
+test('sanitizeView maps saved Loft 0.2 views to the new controls', () => {
+  const readShelf = sanitizeView({ readlist: { sort: 'recentlyRead', shelf: 'read', minRating: 0, author: 'X', format: 'print', hideRead: false } });
+  assert.deepEqual(readShelf.readlist, { sort: 'recentlyFinished', filter: 'all' });
+  assert.equal(readShelf.hideFinished, false, 'the Read shelf chip showed finished books, so they stay shown');
+  assert.equal(sanitizeView({ readlist: { shelf: 'toRead' } }).hideFinished, true);
+  assert.equal(sanitizeView({ readlist: { shelf: 'all', hideRead: true } }).hideFinished, true);
+  assert.equal(sanitizeView({ readlist: { shelf: 'all', hideRead: false } }).hideFinished, true, 'hidden is the new default');
+  assert.equal(sanitizeView({ readlist: { minRating: 4 } }).readlist.filter, 'rated');
+  assert.deepEqual(sanitizeView({ upcoming: { sort: 'latest', followedOnly: true, seriesOnly: true, hideOnList: true } }).upcoming, {
+    sort: 'latest',
+    filter: 'followed',
+    readlistOnly: false,
+  });
+  assert.equal(sanitizeView({ upcoming: { seriesOnly: true } }).upcoming.filter, 'series');
+  assert.equal(sanitizeView({ readlist: { shelf: 'read' }, hideFinished: true }).hideFinished, true, 'a saved new value wins');
+});
+
+test('Readlist sorts: recently added (default), title, author, year, rating, recently finished', () => {
   const view = DEFAULT_VIEW.readlist;
-  assert.deepEqual(keys(applyReadlistView(lib, view)), [2, 3, 1, 4], 'newest added first, bad dates last');
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, sort: 'title' })), [2, 3, 1, 4], '"The Dune" sorts under D');
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, sort: 'author' })), [2, 3, 1, 4], 'Atwood, Atwood, Herbert, no author last');
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, sort: 'rating' })), [1, 2, 3, 4], 'unrated last, by title');
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, sort: 'recentlyRead' })), [3, 1, 2, 4], 'To Read books last');
+  assert.deepEqual(keys(readlist(view)), [2, 3, 1, 4], 'newest added first, bad dates last');
+  assert.deepEqual(keys(readlist({ ...view, sort: 'title' })), [2, 3, 1, 4], '"The Dune" sorts under D');
+  assert.deepEqual(keys(readlist({ ...view, sort: 'author' })), [2, 3, 1, 4], 'Atwood, Atwood, Herbert, no author last');
+  assert.deepEqual(keys(readlist({ ...view, sort: 'rating' })), [1, 2, 3, 4], 'unrated last, by title');
+  assert.deepEqual(keys(readlist({ ...view, sort: 'recentlyFinished' })), [3, 1, 2, 4], 'unfinished books last');
 });
 
-test('Readlist filters: shelf, Hide read, rating, author, format', () => {
+test('Readlist sorts by publish year with unknown years last', () => {
+  const withYears = [item(book(1, 'A', { year: 1965 })), item(book(2, 'B', { year: 2020 })), item(book(3, 'C'))];
+  const run = (sort: 'yearNewest' | 'yearOldest') => keys(applyListQuery(withYears, readlistQuery({ sort, filter: 'all' }, false, new Set(), '')));
+  assert.deepEqual(run('yearNewest'), [2, 1, 3]);
+  assert.deepEqual(run('yearOldest'), [1, 2, 3]);
+});
+
+test('Readlist filters: Hide finished, chips, and the header search', () => {
   const view = DEFAULT_VIEW.readlist;
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, shelf: 'read' })), [3, 1]);
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, hideRead: true })), [2, 4]);
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, minRating: 4 })), [1]);
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, author: 'Margaret Atwood' })), [2, 3]);
-  assert.deepEqual(keys(applyReadlistView(lib, { ...view, format: 'ebook' })), [2]);
-  assert.deepEqual(readlistAuthors(lib), ['Frank Herbert', 'Margaret Atwood']);
+  assert.deepEqual(keys(readlist(view, true)), [2, 4], 'Hide finished hides finished books only');
+  assert.deepEqual(keys(readlist({ ...view, filter: 'rated' })), [2, 1]);
+  assert.deepEqual(keys(readlist({ ...view, filter: 'followed' }, false, new Set(['OL2A']))), [2, 3]);
+  assert.deepEqual(keys(readlist({ ...view, filter: 'followed' }, true, new Set(['OL2A']))), [2]);
+  assert.deepEqual(keys(readlist(view, false, new Set(), 'atwood')), [2, 3], 'search matches the author');
+  assert.deepEqual(keys(readlist(view, false, new Set(), 'cats eye')), [], 'search is a substring match');
+  assert.deepEqual(keys(readlist(view, false, new Set(), 'CAT’S')), [3], 'case-insensitive title match');
+  assert.deepEqual(keys(readlist(view, true, new Set(), 'dune')), [], 'filters run before search');
 });
 
-test('Discover keeps relevance order by default and sorts years with unknowns last', () => {
-  const results = [book(5, 'B', { year: 2001 }), book(6, 'A'), book(7, 'C', { year: 1990, formats: ['audio'] })];
+test('Discover keeps Open Library order by default, sorts years with unknowns last, and hides finished books', () => {
+  const results = [book(5, 'B', { year: 2001 }), book(6, 'A'), book(7, 'C', { year: 1990 })];
   const v = DEFAULT_VIEW.discover;
-  assert.deepEqual(keys(applyDiscoverView(results, v, new Set())), [5, 6, 7]);
-  assert.deepEqual(keys(applyDiscoverView(results, { ...v, sort: 'yearNewest' }, new Set())), [5, 7, 6]);
-  assert.deepEqual(keys(applyDiscoverView(results, { ...v, sort: 'yearOldest' }, new Set())), [7, 5, 6]);
-  assert.deepEqual(keys(applyDiscoverView(results, { ...v, hideOnList: true }, new Set(['/works/OL5W']))), [6, 7]);
-  assert.deepEqual(keys(applyDiscoverView(results, { ...v, format: 'audio' }, new Set())), [7]);
+  const run = (view: LoftView['discover'], hide = false, finished: ReadonlySet<string> = new Set()) => keys(applyListQuery(results, discoverQuery(view, hide, finished)));
+  assert.deepEqual(run(v), [5, 6, 7]);
+  assert.deepEqual(run({ ...v, sort: 'yearNewest' }), [5, 7, 6]);
+  assert.deepEqual(run({ ...v, sort: 'yearOldest' }), [7, 5, 6]);
+  assert.deepEqual(run(v, true, new Set(['/works/OL5W'])), [6, 7]);
+  assert.deepEqual(run(v, false, new Set(['/works/OL5W'])), [5, 6, 7], 'shown when the eye is open');
 });
+
+const upcoming = (list: Book[], v: LoftView['upcoming'], opts: { hide?: boolean; followed?: string[]; onList?: string[]; finished?: string[]; query?: string } = {}) =>
+  keys(
+    applyListQuery(
+      list,
+      upcomingQuery(v, opts.hide ?? false, { followed: new Set(opts.followed), onList: new Set(opts.onList), finished: new Set(opts.finished) }, opts.query ?? '', 2026)
+    )
+  );
 
 test('Upcoming Soonest puts this year and later first, then older years, unknown last', () => {
   const list = [book(1, 'Old', { year: 2025 }), book(2, 'Next', { year: 2027 }), book(3, 'Now', { year: 2026 }), book(4, 'None')];
   const v = DEFAULT_VIEW.upcoming;
-  assert.deepEqual(keys(applyUpcomingView(list, v, new Set(), new Set(), 2026)), [3, 2, 1, 4]);
-  assert.deepEqual(keys(applyUpcomingView(list, { ...v, sort: 'latest' }, new Set(), new Set(), 2026)), [2, 3, 1, 4]);
+  assert.deepEqual(upcoming(list, v), [3, 2, 1, 4]);
+  assert.deepEqual(upcoming(list, { ...v, sort: 'latest' }), [2, 3, 1, 4]);
 });
 
-test('Upcoming filters: followed authors only, series only, hide on Readlist', () => {
+test('Upcoming filters: followed authors, series, Readlist only, Hide finished, and search', () => {
   const list = [book(1, 'A', { authors: [herbert], series: 'Dune', year: 2026 }), book(2, 'B', { authors: [atwood], year: 2026 })];
   const v = DEFAULT_VIEW.upcoming;
-  assert.deepEqual(keys(applyUpcomingView(list, { ...v, followedOnly: true }, new Set(['OL2A']), new Set(), 2026)), [2]);
-  assert.deepEqual(keys(applyUpcomingView(list, { ...v, seriesOnly: true }, new Set(), new Set(), 2026)), [1]);
-  assert.deepEqual(keys(applyUpcomingView(list, { ...v, hideOnList: true }, new Set(), new Set(['/works/OL1W']), 2026)), [2]);
+  assert.deepEqual(upcoming(list, { ...v, filter: 'followed' }, { followed: ['OL2A'] }), [2]);
+  assert.deepEqual(upcoming(list, { ...v, filter: 'series' }), [1]);
+  assert.deepEqual(upcoming(list, { ...v, readlistOnly: true }, { onList: ['/works/OL1W'] }), [1]);
+  assert.deepEqual(upcoming(list, v, { hide: true, finished: ['/works/OL1W'] }), [2]);
+  assert.deepEqual(upcoming(list, v, { query: 'herbert' }), [1]);
 });
 
 test('Authors: first check records the latest without a badge; a newer release is badged and on top', () => {
@@ -131,6 +171,7 @@ test('Authors: first check records the latest without a badge; a newer release i
   assert.deepEqual(sortAuthorRows(plain, 'nameZa').map((r) => r.follow.key), ['OL2A', 'OL1A']);
   assert.deepEqual(sortAuthorRows(plain, 'lastRelease').map((r) => r.follow.key), ['OL2A', 'OL1A']);
   assert.deepEqual(sortAuthorRows(plain, 'nameAz').map((r) => r.follow.key), ['OL1A', 'OL2A']);
+  assert.deepEqual(applyListQuery(plain, { query: 'marg', textOf: authorRowText }).map((r) => r.follow.key), ['OL2A'], 'Authors search matches the name');
 });
 
 test('titleSortKey ignores a leading article', () => {

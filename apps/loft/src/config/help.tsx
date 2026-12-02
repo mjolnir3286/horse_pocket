@@ -1,19 +1,23 @@
-import { BookMarked, CalendarClock, Compass, Copy, Info, Lightbulb, Plus, Search, SlidersHorizontal, Star, UserRound } from 'lucide-react';
+import { BookMarked, Bookmark, CalendarClock, Check, Compass, Copy, EyeOff, Info, Lightbulb, Plus, Search, SlidersHorizontal, Star, UserPlus, UserRound } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
 // Each icon name HELP.md uses goes here and in the `helpMd` icons list in vite.config.ts.
 const HELP_ICONS = {
   BookMarked: <BookMarked size={18} />,
+  Bookmark: <Bookmark size={18} />,
   CalendarClock: <CalendarClock size={18} />,
+  Check: <Check size={18} />,
   Compass: <Compass size={18} />,
   Copy: <Copy size={18} />,
+  EyeOff: <EyeOff size={18} />,
   Info: <Info size={18} />,
   Lightbulb: <Lightbulb size={18} />,
   Plus: <Plus size={18} />,
   Search: <Search size={18} />,
   SlidersHorizontal: <SlidersHorizontal size={18} />,
   Star: <Star size={18} />,
+  UserPlus: <UserPlus size={18} />,
   UserRound: <UserRound size={18} />,
 };
 

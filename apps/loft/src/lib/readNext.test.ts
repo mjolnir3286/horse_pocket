@@ -19,12 +19,11 @@ const book = (n: number, extra: Partial<Book> = {}): Book => ({
 });
 const onShelf = (b: Book, shelf: 'read' | 'toRead'): LibraryItem => ({
   ...b,
-  shelf,
+  finished: shelf === 'read',
   rating: null,
   notes: '',
   addedAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
-  shelfChangedAt: '2026-11-01T00:00:00.000Z',
   readAt: shelf === 'read' ? '2026-11-02T00:00:00.000Z' : null,
 });
 
@@ -35,7 +34,7 @@ const library = [
   onShelf(book(3, { authors: [{ key: 'OL9A', name: 'Someone' }], subjects: ['Cooking'] }), 'toRead'),
 ];
 
-test('planReadNext uses only Read books and skips broad subjects', () => {
+test('planReadNext uses only Finished books and skips broad subjects', () => {
   const plan = planReadNext(library);
   assert.deepEqual(plan.authorKeys, ['OL1A']);
   assert.deepEqual(plan.subjects, ['Desert planets', 'Ecology']);

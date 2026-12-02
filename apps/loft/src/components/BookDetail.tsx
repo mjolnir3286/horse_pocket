@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { ChevronRight, Copy, Trash2, UserCheck, UserPlus } from 'lucide-react';
+import { BookmarkCheck, Bookmark, CheckCircle2, ChevronRight, Circle, Copy, UserCheck, UserPlus } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
-import type { Book, FollowedAuthor, LibraryItem, Shelf } from '../lib/books';
+import { hasPersonalData, type Book, type FollowedAuthor, type LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorNames, parseWork, workUrl, type WorkDetails } from '../lib/openLibrary';
 import { Cover } from './Cover';
@@ -11,8 +11,9 @@ interface Props {
   saved?: LibraryItem;
   follows: readonly FollowedAuthor[];
   onClose: () => void;
-  onShelf: (book: Book, shelf: Shelf) => void;
-  onRemove: (key: string) => void;
+  /** `confirmed` is true once the person agreed to lose the rating and notes. */
+  onToggleReadlist: (book: Book, confirmed?: boolean) => void;
+  onToggleFinished: (book: Book) => void;
   onUpdate: (key: string, patch: { rating?: number | null; notes?: string }) => void;
   onToggleFollow: (author: { key: string; name: string }) => void;
   onToast: (msg: string) => void;
@@ -21,16 +22,22 @@ interface Props {
 
 const FORMAT_LABELS = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as const;
 
-/** Book details: shelf, rating, notes, authors to follow, and copy icons for the title and authors. No store or library links. */
-export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
+/**
+ * Book card, like Couch's title card: the author with copy and follow icons right after the name, a
+ * collapsed description, rating and notes when the book is on the Readlist, and the Readlist and Finished
+ * markers at the bottom. No store or library links.
+ */
+export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, onToggleFinished, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
   const [work, setWork] = useState<WorkDetails | null>(null);
   const [workError, setWorkError] = useState<string | null>(null);
   const [notes, setNotes] = useState(saved?.notes ?? '');
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const notesId = useId();
   const key = book?.key ?? '';
 
   useEffect(() => {
     setNotes(saved?.notes ?? '');
+    setConfirmRemove(false);
     // Only reset when a different book opens (key changes).
   }, [key]);
 
@@ -87,9 +94,21 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         <Cover coverId={book.coverId} title={book.title} size="M" className="detail-cover" />
         <div className="detail-facts">
           <div className="detail-author-line">
-            <span className="muted small">{authors || 'Unknown author'}</span>
+            {book.authors.length === 0 ? (
+              <span className="muted small">Unknown author</span>
+            ) : (
+              book.authors.map((a, i) => (
+                <span key={`${a.key ?? 'x'}-${i}`} className="detail-author">
+                  <span className="muted small">
+                    {a.name}
+                    {i < book.authors.length - 1 ? ',' : ''}
+                  </span>
+                  {a.key ? <FollowAuthorButton author={{ key: a.key, name: a.name }} following={followed.has(a.key)} onToggle={onToggleFollow} /> : null}
+                </span>
+              ))
+            )}
             {authors ? (
-              <button type="button" className="copy-icon-btn" aria-label="Copy author" onClick={() => void copyText(authors, 'Copied author.')}>
+              <button type="button" className="copy-icon-btn" aria-label="Copy author" title="Copy author" onClick={() => void copyText(authors, 'Copied author.')}>
                 <Copy size={16} aria-hidden="true" />
               </button>
             ) : null}
@@ -114,15 +133,6 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         </details>
       ) : null}
       {workError && <p className="muted tiny">{workError}</p>}
-
-      <div className="detail-section-label">Shelf</div>
-      <div className="segmented" role="group" aria-label="Shelf">
-        {(['toRead', 'read'] as const).map((s) => (
-          <button key={s} type="button" className={`seg-btn ${saved?.shelf === s ? 'active' : ''}`} aria-pressed={saved?.shelf === s} onClick={() => onShelf(book, s)}>
-            {s === 'read' ? 'Read' : 'To Read'}
-          </button>
-        ))}
-      </div>
 
       {saved && (
         <>
@@ -153,36 +163,69 @@ export function BookDetail({ book, saved, follows, onClose, onShelf, onRemove, o
         </>
       )}
 
-      {book.authors.some((a) => a.key) && (
-        <>
-          <div className="detail-section-label">Authors</div>
-          <div className="author-follow-list">
-            {book.authors
-              .filter((a): a is { key: string; name: string } => a.key !== null)
-              .map((a) => (
-                <button key={a.key} type="button" className={`secondary-btn follow-btn ${followed.has(a.key) ? 'on' : ''}`} aria-pressed={followed.has(a.key)} onClick={() => onToggleFollow(a)}>
-                  {followed.has(a.key) ? <UserCheck size={15} aria-hidden="true" /> : <UserPlus size={15} aria-hidden="true" />}
-                  {followed.has(a.key) ? `Following ${a.name}` : `Follow ${a.name}`}
-                </button>
-              ))}
+      {confirmRemove && saved ? (
+        <div className="confirm-panel" role="group" aria-label="Remove from Readlist">
+          <p className="small">Remove this book from your Readlist? Its rating and notes will be deleted.</p>
+          <div className="detail-actions">
+            <button
+              type="button"
+              className="danger-btn"
+              onClick={() => {
+                setConfirmRemove(false);
+                onToggleReadlist(book, true);
+              }}
+            >
+              Remove
+            </button>
+            <button type="button" className="secondary-btn" onClick={() => setConfirmRemove(false)}>
+              Keep
+            </button>
           </div>
-        </>
-      )}
-
-      {saved && (
+        </div>
+      ) : (
         <div className="detail-actions">
           <button
             type="button"
-            className="ghost-btn"
+            className={`primary-btn readlist-action ${saved ? 'is-on' : ''}`}
+            aria-pressed={!!saved}
             onClick={() => {
-              onRemove(book.key);
-              onClose();
+              // Notes typed but not yet saved count too.
+              if (saved && (hasPersonalData(saved) || notes.trim() !== '')) setConfirmRemove(true);
+              else onToggleReadlist(book, true);
             }}
           >
-            <Trash2 size={15} aria-hidden="true" /> Remove from Readlist
+            {saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
+            {saved ? 'On Readlist' : 'Add to Readlist'}
+          </button>
+          <button
+            type="button"
+            className={`secondary-btn finished-action ${saved?.finished ? 'is-on' : ''}`}
+            aria-pressed={!!saved?.finished}
+            title={saved ? undefined : 'Marks the book finished and adds it to your Readlist'}
+            onClick={() => onToggleFinished(book)}
+          >
+            {saved?.finished ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />} Finished
           </button>
         </div>
       )}
     </ModalSheet>
+  );
+}
+
+/** Small follow icon right after an author's name. A person-plus or person-check, so it reads differently from Copy. */
+function FollowAuthorButton({
+  author,
+  following,
+  onToggle,
+}: {
+  author: { key: string; name: string };
+  following: boolean;
+  onToggle: (author: { key: string; name: string }) => void;
+}) {
+  const label = following ? `Unfollow ${author.name}` : `Follow ${author.name}`;
+  return (
+    <button type="button" className={`copy-icon-btn follow-icon-btn ${following ? 'is-on' : ''}`} aria-pressed={following} aria-label={label} title={label} onClick={() => onToggle(author)}>
+      {following ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
+    </button>
   );
 }

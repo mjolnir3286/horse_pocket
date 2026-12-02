@@ -236,3 +236,17 @@ export function authorNames(authors: readonly { name: string }[]): string {
     .filter(Boolean)
     .join(', ');
 }
+
+/**
+ * Looks up one ISBN with the search API (`isbn=`), which answers 200 with no docs when there is no
+ * match, so a miss is cached like a hit. Only a checked ISBN (see isbn.ts) is sent.
+ */
+export function isbnLookupUrl(isbn: string): string | null {
+  const s = cleanIsbn(isbn);
+  return s ? searchParams({ isbn: s, limit: '1' }) : null;
+}
+
+/** First match from an ISBN lookup, or null. */
+export function parseIsbnLookup(json: unknown): Book | null {
+  return parseSearchResponse(json)[0] ?? null;
+}

@@ -16,6 +16,8 @@ See also:
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
 - Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
   [docs/auditor.md](docs/auditor.md).
+- [docs/principles.md](docs/principles.md): how Kale tends to decide. Read it
+  to settle anything the rules leave open.
 
 ## Apps
 

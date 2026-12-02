@@ -16,6 +16,8 @@ See also:
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
 - Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
   [docs/auditor.md](docs/auditor.md).
+- [docs/principles.md](docs/principles.md): how Kale tends to decide. Read it
+  to settle anything the rules leave open.
 
 ## Apps
 
@@ -70,7 +72,8 @@ is, treat it as a hard limit and ask Kale.
 No bot owns an app. Any bot can take any issue, in any app or in
 `packages/shared`, and continue from the code, issues, plans, and docs. A role
 is a set of responsibilities that any bot can fill. To take one, read its
-section here and then its playbook.
+section here and then its playbook. Every GitHub Copilot session works as Prok
+Cop, whatever the role, so it can collaborate with the other bots.
 
 ### Builder
 
@@ -127,6 +130,8 @@ branches from an earlier session.
 3. Look at what changed since you last looked: merged PRs, new or edited
    issues, and new comments on the issue and PRs you work on. Read the
    current issue body and docs before you build from memory.
+4. Read [docs/principles.md](docs/principles.md), so open choices follow how
+   Kale decides.
 
 ## Workflow
 

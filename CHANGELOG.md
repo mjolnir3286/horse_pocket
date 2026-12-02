@@ -13,6 +13,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 - Loft's shared Upcoming list and weekly Discover Popular list are built by the daily collector (#98). See `apps/loft/CHANGELOG.md`.
 - `@hp/shared` 0.4.0: a header search plus a configurable sort menu and filter chips (#44, #23), and `ModalSheet`'s optional `titleAside` slot (same behavior as the 0.3.0 edit on #105). Apps stay on their current pin. Wiring them is a later change.
+- `docs/principles.md`: themes in how Kale decides, for bots with no prior
+  context, linked from `AGENTS.md`.
 
 ## [batch-2026-12-02b] - 2026-12-02
 

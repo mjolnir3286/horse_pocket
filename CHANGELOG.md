@@ -11,6 +11,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
+- The relay limits how fast one client can call it (#81): 60 requests per 10
+  seconds and 150 per minute, with a short `429` when a limit is hit. Normal
+  Couch use is under both. Needs a relay deploy: see
+  `apps/couch-relay/README.md`.
 - Shed has a daily water counter (#84): see `apps/shed/CHANGELOG.md`.
 - Shed lets you edit a logged food (#84, #45): see `apps/shed/CHANGELOG.md`.
 

@@ -9,6 +9,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `.github/dependabot.yml`: grouped weekly npm and GitHub Actions updates targeting `next`, one open PR per package directory (#34). Frozen `packages/shared/published/` snapshots are not included.
+- NOTICE links each data source's official terms or API page next to the caching and collector rules (TMDB, JustWatch, TVmaze, Open Library, Internet Archive, public RSS feeds, and USDA FoodData Central for a possible later Shed lookup) (#100).
+
 ## [batch-2026-12-02e] - 2026-12-02
 
 Loft 0.3.0 works and looks like Couch for books, and portal 0.3.2 updates the privacy text to match. No shared, relay or CSP change.

@@ -23,9 +23,12 @@ const PANELS: { key: Panel; label: string }[] = [
 export const AddTab: React.FC<AddTabProps> = ({ food, journalEnabled, onAddJournal }) => {
   const [open, setOpen] = useState<Panel>('food');
   if (!journalEnabled) return <AddView {...food} />;
+  // The header search filters saved foods, so while it is in use the Add food block and the Journal
+  // both step aside, and only the saved-foods results show.
+  const searching = food.query.trim() !== '';
   return (
     <div className="view add-tab">
-      <div className="add-switch" role="group" aria-label="What to add">
+      <div className="add-switch" role="group" aria-label="What to add" hidden={searching}>
         {PANELS.map((p) => {
           const expanded = open === p.key;
           return (
@@ -43,10 +46,10 @@ export const AddTab: React.FC<AddTabProps> = ({ food, journalEnabled, onAddJourn
           );
         })}
       </div>
-      <div id="add-panel-food" hidden={open !== 'food'}>
+      <div id="add-panel-food" hidden={!searching && open !== 'food'}>
         <AddView {...food} hideTitle />
       </div>
-      <div id="add-panel-journal" hidden={open !== 'journal'}>
+      <div id="add-panel-journal" hidden={searching || open !== 'journal'}>
         <JournalAddCard onAdd={onAddJournal} />
       </div>
     </div>

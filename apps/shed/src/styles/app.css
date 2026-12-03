@@ -1285,6 +1285,10 @@ select.input {
   gap: 8px;
 }
 
+.add-switch[hidden] {
+  display: none;
+}
+
 .add-switch-btn {
   display: flex;
   align-items: center;

@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { CopyPlus, Plus, Target, Trash2 } from 'lucide-react';
+import { EmptyMatches, applyListQuery } from '@hp/shared';
+import { byNameQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients, type Nutrients } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
@@ -40,6 +42,8 @@ interface HistoryViewProps {
   pendingPlan: { day: string; items: PlanEntry[] } | null;
   onLogPendingPlan: (items: PlanEntry[]) => void;
   onDismissPendingPlan: () => void;
+  /** Header search text. Filters this day's logged foods as you type. */
+  query: string;
 }
 
 const fmt = (n: number | null, digits = 0) =>
@@ -93,9 +97,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   pendingPlan,
   onLogPendingPlan,
   onDismissPendingPlan,
+  query,
 }) => {
   const isToday = date === today;
   const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
+  const visible = useMemo(() => applyListQuery(entries, byNameQuery(query)), [entries, query]);
+  const searching = query.trim() !== '';
   const eaten = totals.calories ?? 0;
   const target = energy?.target ?? null;
   const remaining = target != null ? target - eaten : null;
@@ -170,8 +177,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <WaterCard settings={water.settings} flOz={water.flOz} onAdjust={onWaterAdjust} onToggleCollapsed={onWaterToggleCollapsed} />
       )}
 
-      {MEALS.map((meal) => {
-        const list = entries.filter((e) => e.meal === meal.key);
+      {searching && entries.length > 0 && visible.length === 0 ? (
+        <EmptyMatches listName="History" />
+      ) : (
+      MEALS.map((meal) => {
+        const list = visible.filter((e) => e.meal === meal.key);
+        if (searching && list.length === 0) return null;
         const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
         return (
           <section key={meal.key} className="card meal-card" aria-labelledby={`meal-${meal.key}`}>
@@ -236,7 +247,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             )}
           </section>
         );
-      })}
+      })
+      )}
 
       <JournalDayCard entries={journal.dayEntries} onOpen={onOpenJournal} />
     </div>

@@ -4,7 +4,7 @@ import type { NewEpisodeAlert } from '../types/streaming';
 import type { NotificationSupportState } from '../services/notifications';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
-import { useMediaQuery } from '@hp/shared';
+import { EmptyMatches, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
 import {
   applyWatchlistView,
   parseWatchlistSortKey,
@@ -33,6 +33,8 @@ interface WatchlistViewProps {
   hideWatched: boolean;
   onHideWatchedChange: (hide: boolean) => void;
   watchNext: React.ReactNode;
+  /** Header search text. Filters the loaded Watchlist by title. */
+  query: string;
 }
 
 function formatDate(iso: string | null | undefined): string {
@@ -67,6 +69,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
   hideWatched,
   onHideWatchedChange,
   watchNext,
+  query,
 }) => {
   const compactSort = useMediaQuery('(max-width: 520px)');
   const sortSelectId = useId();
@@ -85,14 +88,17 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           ? 'Not supported in this browser (alerts still show here)'
           : 'Off';
 
-  const { typeFilteredCount, items: visible } = useMemo(
+  const searching = foldSearchText(query) !== '';
+  const { typeFilteredCount, matchedCount, items: visible } = useMemo(
     () =>
       applyWatchlistView(
         follows,
         view,
-        hideWatched ? (f) => watchedState(f).caughtUp : undefined
+        hideWatched ? (f) => watchedState(f).caughtUp : undefined,
+        new Date(),
+        searching ? (f) => itemMatchesQuery(query, [f.title]) : undefined
       ),
-    [follows, view, hideWatched, watchedState]
+    [follows, view, hideWatched, watchedState, query, searching]
   );
 
   return (
@@ -207,6 +213,8 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
               Show all
             </button>
           </div>
+        ) : matchedCount === 0 ? (
+          <EmptyMatches listName="Watchlist" />
         ) : (
           <div className="panel empty-panel">
             All caught up.

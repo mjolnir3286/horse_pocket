@@ -3,9 +3,13 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 ## Tabs
 
 - [History] **History**: Your log for any day by meal, with calories eaten against your target, a protein, carbs, and fat summary, and a water counter. Step week by week, tap a day, or use the calendar button to jump to any day back to your first entry. Tap a logged food to edit it.
-- [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form.
+- [PlusCircle] **Add**: Scan a label or type it in, say how much you ate, and add it to a meal. Saved foods are listed below the form. To find one, use the search field at the top.
 - [CalendarDays] **Plan**: Week calendar for meals you plan ahead, from today on. Tap a day to see or change its plan. Past days are in History.
 - [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
+
+## Finding foods
+
+- [Search] **Search**: The field at the top. On History it filters that day's logged foods as you type. On Plan it filters that day's planned foods, and today's logged foods when you are looking at today. On Add it filters your saved foods, and the matches move to the top of the screen so you do not have to scroll. It clears when you change tabs. Profile has no search.
 
 ## Water
 

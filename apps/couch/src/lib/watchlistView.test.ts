@@ -13,6 +13,7 @@ import {
   type WatchlistSortableItem,
   type WatchlistSortKey,
 } from './watchlistView.ts';
+import { itemMatchesQuery } from '../../../../packages/shared/published/0.5.0/src/ui/listQuery.ts';
 
 function item(
   partial: Partial<WatchlistSortableItem> & Pick<WatchlistSortableItem, 'key' | 'title'>
@@ -180,4 +181,41 @@ test('unknown sort keys fall back to Recently added, not Upcoming', () => {
   assert.equal(compareWatchlistItems(newer, older, unknown, today), compareWatchlistItems(newer, older, 'recent', today));
   assert.notEqual(compareWatchlistItems(newer, older, unknown, today), compareWatchlistItems(newer, older, 'upcoming', today));
   assert.ok(compareWatchlistItems(newer, older, unknown, today) < 0);
+});
+
+const NOW = new Date('2026-12-02T12:00:00');
+const search = (q: string) => (f: WatchlistSortableItem) => itemMatchesQuery(q, [f.title]);
+
+test('header search keeps title matches, ignoring case and accents', () => {
+  const items = [item({ key: 'a', title: 'Pokémon' }), item({ key: 'b', title: 'The Bear' }), item({ key: 'c', title: 'Bearcats', mediaType: 'movie' })];
+  const keys = (q: string) => applyWatchlistView(items, DEFAULT_WATCHLIST_VIEW, undefined, NOW, search(q)).items.map((i) => i.key);
+  assert.deepEqual(keys('pokemon'), ['a']);
+  assert.deepEqual(keys('BEAR').sort(), ['b', 'c']);
+  assert.deepEqual(keys('zzz'), []);
+});
+
+test('header search works with the type filter, Hide watched, and the sort', () => {
+  const items = [
+    item({ key: 'a', title: 'Bear Show', mediaType: 'tv', followedAt: '2026-01-01T00:00:00Z' }),
+    item({ key: 'b', title: 'Bear Movie', mediaType: 'movie', followedAt: '2026-02-01T00:00:00Z' }),
+    item({ key: 'c', title: 'Bear Done', mediaType: 'tv', followedAt: '2026-03-01T00:00:00Z' }),
+    item({ key: 'd', title: 'Other', mediaType: 'tv' }),
+  ];
+  const all = applyWatchlistView(items, { sort: 'title-az', typeFilter: 'all' }, undefined, NOW, search('bear'));
+  assert.deepEqual(all.items.map((i) => i.key), ['c', 'b', 'a'], 'sorted by title after the search');
+  const shows = applyWatchlistView(items, { sort: 'title-az', typeFilter: 'tv' }, undefined, NOW, search('bear'));
+  assert.deepEqual(shows.items.map((i) => i.key), ['c', 'a']);
+  assert.equal(shows.typeFilteredCount, 3, 'typeFilteredCount ignores the search');
+  const hidden = applyWatchlistView(items, DEFAULT_WATCHLIST_VIEW, (i) => i.key === 'c', NOW, search('bear'));
+  assert.deepEqual(hidden.items.map((i) => i.key), ['b', 'a']);
+  assert.equal(hidden.matchedCount, 3, 'matchedCount counts matches that Hide watched removes');
+  const onlyHidden = applyWatchlistView(items, DEFAULT_WATCHLIST_VIEW, (i) => i.key === 'c', NOW, search('done'));
+  assert.equal(onlyHidden.items.length, 0);
+  assert.equal(onlyHidden.matchedCount, 1, 'all caught up, not no matches');
+});
+
+test('no search function and a blank query leave the list as it was', () => {
+  const items = [item({ key: 'a', title: 'A' }), item({ key: 'b', title: 'B' })];
+  assert.equal(applyWatchlistView(items, DEFAULT_WATCHLIST_VIEW, undefined, NOW).items.length, 2);
+  assert.equal(applyWatchlistView(items, DEFAULT_WATCHLIST_VIEW, undefined, NOW, search('  ')).items.length, 2);
 });

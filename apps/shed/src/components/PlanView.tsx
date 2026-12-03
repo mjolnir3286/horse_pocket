@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { EmptyMatches, applyListQuery } from '@hp/shared';
+import { byNameQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients } from '../lib/nutrition';
 import { MEALS, type FoodItem, type LogEntry, type Meal, type PlanEntry } from '../lib/storage';
@@ -27,6 +29,8 @@ interface PlanViewProps {
   onAddPlanItem: (item: Omit<PlanEntry, 'id' | 'createdAt'>) => void;
   onDeletePlanItem: (item: PlanEntry) => void;
   onEatPlanItems: (items: PlanEntry[], targetDate: string) => void;
+  /** Header search text. Filters this day's planned foods, and today's logged foods when that section is shown. */
+  query: string;
 }
 
 const fmt = (n: number | null, digits = 0) =>
@@ -49,6 +53,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
   onAddPlanItem,
   onDeletePlanItem,
   onEatPlanItems,
+  query,
 }) => {
   const bounds = useMemo(() => planBounds(today), [today]);
   const [weekStart, setWeekStart] = useState<string>(() => bounds.currentWeekStart);
@@ -75,6 +80,9 @@ export const PlanView: React.FC<PlanViewProps> = ({
     () => plan.filter((e) => e.date === selectedDate).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)),
     [plan, selectedDate]
   );
+  const visiblePlan = useMemo(() => applyListQuery(dayPlanEntries, byNameQuery(query)), [dayPlanEntries, query]);
+  const visibleLogged = useMemo(() => applyListQuery(todayLogEntries, byNameQuery(query)), [todayLogEntries, query]);
+  const searching = query.trim() !== '';
 
   const isToday = selectedDate === today;
   const target = energy?.target ?? null;
@@ -104,7 +112,8 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
   const renderPlannedMealCards = (eatDate: string, eatLabel: string) =>
     MEALS.map((meal) => {
-      const list = dayPlanEntries.filter((e) => e.meal === meal.key);
+      const list = visiblePlan.filter((e) => e.meal === meal.key);
+      if (searching && list.length === 0) return null;
       const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
       return (
         <section key={meal.key} className="card meal-card" aria-labelledby={`plan-meal-${meal.key}`}>
@@ -314,12 +323,16 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
       {isToday && (
         <>
-          <div className="plan-section-heading">
-            <h3 className="plan-subheading">Planned for today</h3>
-            <span className="muted small">Tap I ate this to copy into the log</span>
-          </div>
-          {renderPlannedMealCards(today, 'I ate this')}
-          {todayLogEntries.length > 0 && (
+          {!(searching && visiblePlan.length === 0) && (
+            <>
+              <div className="plan-section-heading">
+                <h3 className="plan-subheading">Planned for today</h3>
+                <span className="muted small">Tap I ate this to copy into the log</span>
+              </div>
+              {renderPlannedMealCards(today, 'I ate this')}
+            </>
+          )}
+          {visibleLogged.length > 0 && (
             <section className="card plan-section-full" aria-labelledby="today-logged-summary">
               <div className="card-head">
                 <h3 id="today-logged-summary" className="card-title">
@@ -330,7 +343,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
                 </button>
               </div>
               <ul className="entry-list">
-                {todayLogEntries.map((e) => (
+                {visibleLogged.map((e) => (
                   <li key={e.id} className="entry-row">
                     <div className="entry-main">
                       <span className="entry-name">{e.name}</span>
@@ -344,10 +357,19 @@ export const PlanView: React.FC<PlanViewProps> = ({
               </ul>
             </section>
           )}
+          {searching &&
+            (dayPlanEntries.length > 0 || todayLogEntries.length > 0) &&
+            visiblePlan.length === 0 &&
+            visibleLogged.length === 0 && <EmptyMatches listName="Plan" />}
         </>
       )}
 
-      {isFuture && renderPlannedMealCards(today, 'Ate today')}
+      {isFuture &&
+        (searching && dayPlanEntries.length > 0 && visiblePlan.length === 0 ? (
+          <EmptyMatches listName="Plan" />
+        ) : (
+          renderPlannedMealCards(today, 'Ate today')
+        ))}
 
       <PlanFoodModal
         open={pickerMeal !== null}

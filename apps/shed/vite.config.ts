@@ -51,6 +51,7 @@ const HELP_ICON_NAMES = [
   'PlusCircle',
   'RotateCcw',
   'Scale',
+  'Search',
   'SunMedium',
   'Target',
   'Trash2',

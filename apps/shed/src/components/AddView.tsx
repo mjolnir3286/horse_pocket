@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, Search, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, Trash2, TriangleAlert, X } from 'lucide-react';
+import { EmptyMatches, applyListQuery } from '@hp/shared';
+import { savedFoodsQuery } from '../lib/listSearch';
 import {
   emptyNutrients,
   formatAmount,
@@ -92,11 +94,14 @@ interface AddViewProps {
   foods: FoodItem[];
   onAdd: (payload: AddPayload) => void;
   onDeleteFood: (food: FoodItem) => void;
+  /** Header search text. Filters saved foods as you type. */
+  query: string;
+  onQueryChange: (value: string) => void;
   /** Hide the "Add food" title when a parent already labels this view. */
   hideTitle?: boolean;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, foods, onAdd, onDeleteFood, hideTitle }) => {
+export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, foods, onAdd, onDeleteFood, query, onQueryChange, hideTitle }) => {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [foodId, setFoodId] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState<Set<NutrientKey>>(new Set());
@@ -104,7 +109,6 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [amount, setAmount] = useState('1');
   const [mode, setMode] = useState<AmountMode>('servings');
-  const [query, setQuery] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -116,6 +120,7 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
   const [liveCameraOff, setLiveCameraOff] = useState(() => !liveCameraApiAvailable());
   const [captureIssue, setCaptureIssue] = useState<ScanIssue | null>(null);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const pickFocus = useRef(false);
 
   // No camera at all (most desktops): skip the live view and use the file picker.
   useEffect(() => {
@@ -245,9 +250,20 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
     setMode('servings');
     setScan({ kind: 'idle' });
     setFormError(null);
-    formRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    window.requestAnimationFrame(() => nameRef.current?.focus({ preventScroll: true }));
+    pickFocus.current = true;
+    onQueryChange('');
   };
+
+  // After a saved-food pick, the form is shown again (search is cleared) and we move focus to the name field.
+  useEffect(() => {
+    if (!pickFocus.current || query.trim()) return;
+    pickFocus.current = false;
+    formRef.current?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    window.requestAnimationFrame(() => nameRef.current?.focus({ preventScroll: true }));
+  }, [query]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -282,11 +298,8 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
     resetForm();
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = [...foods].sort((a, b) => (a.lastUsedAt < b.lastUsedAt ? 1 : -1));
-    return q ? list.filter((f) => f.name.toLowerCase().includes(q)) : list;
-  }, [foods, query]);
+  const filtered = useMemo(() => applyListQuery(foods, savedFoodsQuery(query)), [foods, query]);
+  const searching = query.trim() !== '';
 
   const quick: { label: string; value: number }[] = [
     { label: '½', value: 0.5 },
@@ -295,8 +308,47 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
     { label: '2', value: 2 },
   ];
 
+  const savedFoodsCard = (
+      <section className="card saved-card" aria-labelledby="saved-title">
+        <div className="card-head">
+          <h3 id="saved-title" className="card-title">
+            Saved foods
+          </h3>
+          <span className="muted small">{foods.length}</span>
+        </div>
+        {foods.length === 0 ? (
+          <p className="muted small">Foods you add are saved here so you can add them again in one tap.</p>
+        ) : filtered.length > 0 ? (
+            <ul className="saved-list">
+              {filtered.map((f) => (
+                <li key={f.id} className="saved-row">
+                  <button type="button" className="saved-main" onClick={() => loadFood(f)}>
+                    <span className="entry-name">{f.name}</span>
+                    <span className="entry-meta">
+                      {f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-btn icon-btn"
+                    aria-label={`Delete saved food ${f.name}`}
+                    title="Delete"
+                    onClick={() => onDeleteFood(f)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+        ) : (
+          <EmptyMatches listName="saved foods" />
+        )}
+      </section>
+  );
+
   return (
     <div className="view">
+      <div hidden={searching}>
       {!hideTitle && <h2 className="view-title">Add food</h2>}
 
       <section className="card scan-card" aria-labelledby="scan-title">
@@ -590,54 +642,9 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
           </button>
         </form>
       </section>
-
-      <section className="card saved-card" aria-labelledby="saved-title">
-        <div className="card-head">
-          <h3 id="saved-title" className="card-title">
-            Saved foods
-          </h3>
-          <span className="muted small">{foods.length}</span>
-        </div>
-        {foods.length === 0 ? (
-          <p className="muted small">Foods you add are saved here so you can add them again in one tap.</p>
-        ) : (
-          <>
-            <label className="search-field">
-              <Search size={16} aria-hidden="true" />
-              <input
-                className="input"
-                type="search"
-                placeholder="Search saved foods"
-                aria-label="Search saved foods"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <ul className="saved-list">
-              {filtered.map((f) => (
-                <li key={f.id} className="saved-row">
-                  <button type="button" className="saved-main" onClick={() => loadFood(f)}>
-                    <span className="entry-name">{f.name}</span>
-                    <span className="entry-meta">
-                      {f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="ghost-btn icon-btn"
-                    aria-label={`Delete saved food ${f.name}`}
-                    title="Delete"
-                    onClick={() => onDeleteFood(f)}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-              {filtered.length === 0 && <li className="muted small">No matches.</li>}
-            </ul>
-          </>
-        )}
-      </section>
+      </div>
+      {searching && <h2 className="view-title">Saved foods</h2>}
+      {savedFoodsCard}
     </div>
   );
 };

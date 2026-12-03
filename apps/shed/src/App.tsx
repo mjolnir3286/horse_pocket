@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Download, History, Menu, PlusCircle, UserRound } from 'lucide-react';
 import {
   AboutSheet,
+  HeaderSearch,
   HelpSheet,
   LegalNotice,
   SideMenu,
@@ -86,6 +87,8 @@ function initialTab(): Tab {
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(initialTab);
+  /** Header search text. Not saved; HeaderSearch clears it when the tab changes. */
+  const [query, setQuery] = useState('');
   const [profile, setProfile] = useState<Profile>(loadProfile);
   const [foods, setFoods] = useState<FoodItem[]>(loadFoods);
   const [log, setLog] = useState<LogEntry[]>(loadLog);
@@ -386,6 +389,10 @@ export default function App() {
               </div>
             )}
           </div>
+          {/* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */}
+          <div hidden={tab === 'profile'}>
+            <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
+          </div>
         </header>
 
         <TabBar tabs={TABS} active={tab} onChange={goTab} swipe={isPhone} />
@@ -424,11 +431,21 @@ export default function App() {
             pendingPlan={pendingPlan}
             onLogPendingPlan={handleLogPendingPlan}
             onDismissPendingPlan={handleDismissPendingPlan}
+            query={query}
           />
         )}
         {tab === 'add' && (
           <AddTab
-            food={{ date, meal, onMealChange: setMeal, foods, onAdd: handleAdd, onDeleteFood: handleDeleteFood }}
+            food={{
+              date,
+              meal,
+              onMealChange: setMeal,
+              foods,
+              onAdd: handleAdd,
+              onDeleteFood: handleDeleteFood,
+              query,
+              onQueryChange: setQuery,
+            }}
             journalEnabled={journal.enabled}
             onAddJournal={handleAddJournal}
           />
@@ -448,6 +465,7 @@ export default function App() {
             onAddPlanItem={handleAddPlanItem}
             onDeletePlanItem={handleDeletePlanItem}
             onEatPlanItems={handleEatPlanItems}
+            query={query}
           />
         )}
         {tab === 'profile' && (

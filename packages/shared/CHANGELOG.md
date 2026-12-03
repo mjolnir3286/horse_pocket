@@ -11,6 +11,13 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- `saveUserData`, `reportSaveResult`, `hasSaveFailed`, and `subscribeSaveStatus` (`core`): save the person's own data and track whether the last save failed. `useSaveFailed` and `SaveFailureBanner` (`ui`) show a persistent alert with a Download backup button (`downloadPlainBackup`, `web`) while the browser refuses to save. Styles are in `chrome.css` (#140).
+- `SideMenu` shows how much localStorage the app and the whole site use, and warns at 80% of about 5 MB (`measureLocalStorage`, `isStorageNearlyFull`, `formatStorageSize`) (#140).
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

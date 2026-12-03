@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Journal is saved under `shed_journal_v1`, included in backups and import (rebuilt from known
   fields, with the existing size cap and unsafe-key checks), and cleared by Reset app data.
   Older backups import with the Journal off.
-- The service worker cache is bumped to `shed-shell-v14`.
+- The service worker cache is bumped to `shed-shell-v15`.
 
 ## [0.7.1] - 2026-12-02
 

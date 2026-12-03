@@ -1,0 +1,171 @@
+/**
+ * How Couch's lists sit in its IndexedDB database (`couch_data`), and the one-time move from the
+ * `localStorage` keys older versions used. Pure TypeScript with no React or `@hp/shared` runtime
+ * imports, so the tests can run it in Node. The database comes in as a small interface.
+ *
+ * Stores: `follows`, `alerts`, and `watched` hold one record per item (keyed by follow key, alert id,
+ * and watched key), and `leads` holds the lead names as one document. A collection comes back in key
+ * order, so follows and alerts are sorted again on load. The small settings (filters, sort, Hide
+ * watched, My services, the welcome card, the last check time) stay in `localStorage`.
+ */
+import type { NewEpisodeAlert } from '../types/streaming';
+import { cleanAlert, cleanFollow } from './backup';
+import type { FollowedTitle } from './follows';
+import { sanitizeWatched, type WatchedStore } from './watched';
+
+export const STORES = { follows: 'follows', alerts: 'alerts', watched: 'watched', leads: 'leads' } as const;
+export const STORE_NAMES: readonly string[] = Object.values(STORES);
+
+const LEGACY_KEYS = {
+  follows: 'couch_follows_v1',
+  alerts: 'couch_alerts_v1',
+  watched: 'couch_watched_v1',
+  leads: 'horse_pocket_followed_leads_v1',
+} as const;
+
+/**
+ * The localStorage keys the one-time move reads and then removes. The last three are dead keys
+ * (an old status chip, an example watchlist, a premium preview) that nothing reads, removed with the rest.
+ */
+export const LEGACY_KEY_LIST: readonly string[] = [
+  ...Object.values(LEGACY_KEYS),
+  'horse_pocket_upcoming_status_v1',
+  'horse_pocket_watchlist_v2',
+  'horse_pocket_premium_preview_v1',
+];
+
+/** What Couch needs from the database. `AppDatabase` provides all of it. */
+export interface CouchDatabase {
+  loadDoc<T>(store: string): Promise<T | undefined>;
+  loadCollection<T>(store: string): Promise<T[]>;
+  saveDoc(store: string, value: unknown): Promise<boolean>;
+  saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean>;
+}
+
+export interface CouchLists {
+  follows: FollowedTitle[];
+  alerts: NewEpisodeAlert[];
+  watched: WatchedStore;
+  followedLeadNames: string[];
+}
+
+const MAX_ALERTS = 30;
+const MAX_LEAD_NAMES = 1000;
+
+const ms = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : 0;
+};
+const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The Watchlist adds a new follow at the top, so newest first. */
+const newestFollowFirst = (a: FollowedTitle, b: FollowedTitle) => ms(b.followedAt) - ms(a.followedAt) || byKey(a.key, b.key);
+/** Alerts are listed newest first. */
+const newestAlertFirst = (a: NewEpisodeAlert, b: NewEpisodeAlert) => ms(b.detectedAt) - ms(a.detectedAt) || byKey(a.id, b.id);
+
+function cleanFollowList(raw: unknown): FollowedTitle[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: FollowedTitle[] = [];
+  for (const item of raw) {
+    const f = cleanFollow(item);
+    if (!f || seen.has(f.key)) continue;
+    seen.add(f.key);
+    out.push(f);
+  }
+  return out;
+}
+
+function cleanAlertList(raw: unknown): NewEpisodeAlert[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: NewEpisodeAlert[] = [];
+  for (const item of raw) {
+    const a = cleanAlert(item);
+    if (!a || seen.has(a.id)) continue;
+    seen.add(a.id);
+    out.push(a);
+  }
+  return out;
+}
+
+export function cleanLeadNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((s): s is string => typeof s === 'string' && s.length <= 500).slice(0, MAX_LEAD_NAMES);
+}
+
+/** Watched marks are stored one record per title; rebuild the key-to-entry object the app uses. */
+function watchedFromRecords(records: readonly unknown[]): WatchedStore {
+  const pairs: Array<[string, unknown]> = [];
+  for (const r of records) {
+    const key = typeof r === 'object' && r !== null ? (r as { key?: unknown }).key : undefined;
+    if (typeof key === 'string') pairs.push([key, r]);
+  }
+  return sanitizeWatched(Object.fromEntries(pairs));
+}
+
+export async function loadCouchLists(db: CouchDatabase): Promise<CouchLists> {
+  const [follows, alerts, watched, leads] = await Promise.all([
+    db.loadCollection<unknown>(STORES.follows),
+    db.loadCollection<unknown>(STORES.alerts),
+    db.loadCollection<unknown>(STORES.watched),
+    db.loadDoc<{ names?: unknown }>(STORES.leads),
+  ]);
+  return {
+    follows: cleanFollowList(follows).sort(newestFollowFirst),
+    alerts: cleanAlertList(alerts).sort(newestAlertFirst).slice(0, MAX_ALERTS),
+    watched: watchedFromRecords(watched),
+    followedLeadNames: cleanLeadNames(leads?.names),
+  };
+}
+
+export const saveFollows = (db: CouchDatabase, follows: readonly FollowedTitle[]) => db.saveCollection(STORES.follows, follows, (f) => f.key);
+export const saveAlerts = (db: CouchDatabase, alerts: readonly NewEpisodeAlert[]) =>
+  db.saveCollection(STORES.alerts, alerts.slice(0, MAX_ALERTS), (a) => a.id);
+export const saveWatched = (db: CouchDatabase, watched: WatchedStore) => db.saveCollection(STORES.watched, Object.values(watched), (e) => e.key);
+export const saveLeadNames = (db: CouchDatabase, names: readonly string[]) => db.saveDoc(STORES.leads, { names });
+
+function parse(raw: string | undefined): unknown {
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Writes what older versions saved in localStorage into the database, rebuilt from known fields.
+ * Returns how many records each store should hold, for the move's check. Throws if a write fails.
+ * A key that is missing or unreadable moves nothing: the old version would have ignored it too.
+ */
+export async function copyLegacyData(db: CouchDatabase, old: Readonly<Record<string, string>>): Promise<Record<string, number>> {
+  const expected: Record<string, number> = {};
+  const check = (ok: boolean) => {
+    if (!ok) throw new Error('Could not save the moved data');
+  };
+  const follows = parse(old[LEGACY_KEYS.follows]);
+  if (follows !== undefined) {
+    const items = cleanFollowList(follows);
+    check(await saveFollows(db, items));
+    expected[STORES.follows] = items.length;
+  }
+  const alerts = parse(old[LEGACY_KEYS.alerts]);
+  if (alerts !== undefined) {
+    const items = cleanAlertList(alerts).sort(newestAlertFirst).slice(0, MAX_ALERTS);
+    check(await saveAlerts(db, items));
+    expected[STORES.alerts] = items.length;
+  }
+  const watched = parse(old[LEGACY_KEYS.watched]);
+  if (watched !== undefined) {
+    const store = sanitizeWatched(watched);
+    check(await saveWatched(db, store));
+    expected[STORES.watched] = Object.keys(store).length;
+  }
+  const leads = parse(old[LEGACY_KEYS.leads]);
+  if (leads !== undefined) {
+    check(await saveLeadNames(db, cleanLeadNames(leads)));
+    expected[STORES.leads] = 1;
+  }
+  return expected;
+}

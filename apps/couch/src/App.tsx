@@ -7,13 +7,18 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  StartupScreen,
   acknowledgeLegalNotice,
   hasAcknowledgedLegalNotice,
+  migrateFromLocalStorage,
+  openAppDatabase,
   registerServiceWorker,
   reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
+  useStartupLoad,
   useTabSwipe,
+  type AppDatabase,
   type ValidBackup,
 } from '@hp/shared';
 import { PlatformPage } from './components/PlatformPage';
@@ -28,10 +33,8 @@ import {
   isCaughtUpForHide,
   isTitleWatched,
   loadHideWatched,
-  loadWatched,
   sanitizeWatched,
   saveHideWatched,
-  saveWatched,
   setEpisodesWatched,
   setTitleWatched,
   watchedSources,
@@ -44,10 +47,9 @@ import { UpcomingView } from './components/UpcomingView';
 import { readWelcomeDismissed, WelcomeModal } from './components/WelcomeModal';
 import { WatchlistView } from './components/WatchlistView';
 import {
-  applyCouchDataToStorage,
+  applyCouchSettingsToStorage,
   buildCouchData,
   DATA_VERSION,
-  FOLLOWED_LEADS_STORAGE_KEY,
   readCouchData,
   type DiscoverTypeFilter,
 } from './services/backup';
@@ -61,12 +63,8 @@ import {
 import {
   checkFollowedShows,
   followKey,
-  loadAlerts,
-  loadFollows,
   readLastCheck,
   resolveTvmazeId,
-  saveAlerts,
-  saveFollows,
   type FollowedTitle,
 } from './services/follows';
 import { RelayError, peekWatchOptions, searchCacheKey, searchTitles, type TmdbTitle, type WatchOptions } from './services/tmdb';
@@ -78,6 +76,18 @@ import type { CollectorOutput, UpcomingReleaseLead } from './types/collector';
 import type { NewEpisodeAlert, PlatformId, StreamingPlatform } from './types/streaming';
 import { safeHttpUrl } from './lib/safeUrl';
 import { setSaveReporter } from './lib/saveReport';
+import { useAutoSave } from './lib/useAutoSave';
+import {
+  LEGACY_KEY_LIST,
+  STORE_NAMES,
+  copyLegacyData,
+  loadCouchLists,
+  saveAlerts,
+  saveFollows,
+  saveLeadNames,
+  saveWatched,
+  type CouchLists,
+} from './services/persist';
 
 type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
@@ -105,7 +115,27 @@ const CouchMarkIcon: React.FC = () => (
 
 setSaveReporter(reportSaveResult);
 
+/** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
+async function load(): Promise<{ database: AppDatabase; lists: CouchLists }> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const moved = await migrateFromLocalStorage({
+    appId: APP_ID,
+    database,
+    keys: LEGACY_KEY_LIST,
+    copy: (old) => copyLegacyData(database, old),
+  });
+  // Starting on an empty database after a failed move would let a later retry overwrite new edits.
+  if (moved === 'failed') throw new Error('Could not move saved data');
+  return { database, lists: await loadCouchLists(database) };
+}
+
 export const App: React.FC = () => {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initial={startup.value.lists} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+};
+
+const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ database, initial }) => {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const platforms = PLATFORMS;
   const [collectorData, setCollectorData] = useState<CollectorOutput | null>(null);
@@ -119,22 +149,15 @@ export const App: React.FC = () => {
   const [optionsByKey, setOptionsByKey] = useState<Record<string, WatchOptions | null>>({});
   const searchAbort = useRef<AbortController | null>(null);
   const [selected, setSelected] = useState<DetailItem | null>(null);
-  const [watched, setWatched] = useState<WatchedStore>(loadWatched);
+  const [watched, setWatched] = useState<WatchedStore>(initial.watched);
   const [myServices, setMyServices] = useState<PlatformId[]>(loadMyServices);
   const myServicesValue = useMemo(() => ({ ids: myServices, providerIds: providerIdsFor(myServices) }), [myServices]);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const [hideWatched, setHideWatched] = useState<boolean>(loadHideWatched);
 
-  const [follows, setFollows] = useState<FollowedTitle[]>(loadFollows);
-  const [followedLeadNames, setFollowedLeadNames] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(FOLLOWED_LEADS_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [alerts, setAlerts] = useState<NewEpisodeAlert[]>(loadAlerts);
+  const [follows, setFollows] = useState<FollowedTitle[]>(initial.follows);
+  const [followedLeadNames, setFollowedLeadNames] = useState<string[]>(initial.followedLeadNames);
+  const [alerts, setAlerts] = useState<NewEpisodeAlert[]>(initial.alerts);
   const [checking, setChecking] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(readLastCheck);
   const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
@@ -165,9 +188,10 @@ export const App: React.FC = () => {
     return () => clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => saveFollows(follows), [follows]);
-  useEffect(() => saveAlerts(alerts), [alerts]);
-  useEffect(() => saveWatched(watched), [watched]);
+  useAutoSave(follows, (v) => saveFollows(database, v));
+  useAutoSave(alerts, (v) => saveAlerts(database, v));
+  useAutoSave(watched, (v) => saveWatched(database, v));
+  useAutoSave(followedLeadNames, (v) => saveLeadNames(database, v));
   useEffect(() => saveHideWatched(hideWatched), [hideWatched]);
   useEffect(() => saveMyServices(myServices), [myServices]);
 
@@ -177,14 +201,6 @@ export const App: React.FC = () => {
 
   // Phones: swipe sideways on the bottom tab bar to change tabs (issue #5).
   const navSwipe = useTabSwipe(TABS, activeTab, setActiveTab, isPhone);
-  useEffect(() => {
-    try {
-      localStorage.setItem(FOLLOWED_LEADS_STORAGE_KEY, JSON.stringify(followedLeadNames));
-      reportSaveResult(true);
-    } catch {
-      reportSaveResult(false);
-    }
-  }, [followedLeadNames]);
 
   // ---- Episode checks: on open, and when the user taps "Check now" ----
   const runEpisodeCheck = useCallback(async (manual: boolean) => {
@@ -663,6 +679,7 @@ export const App: React.FC = () => {
         followedLeadNames,
         alerts,
         lastCheckedAt,
+        watched,
         welcomeDismissed: readWelcomeDismissed(),
         discoverTypeFilter: typeFilter,
         hideWatched,
@@ -684,7 +701,7 @@ export const App: React.FC = () => {
         pending: {
           summary: `This will replace your current lists (${titles}).`,
           apply: () => {
-            applyCouchDataToStorage(data);
+            applyCouchSettingsToStorage(data);
             setFollows(data.watchlist.follows);
             setFollowedLeadNames(data.watchlist.followedLeadNames);
             setAlerts(data.watchlist.alerts);
@@ -930,6 +947,7 @@ export const App: React.FC = () => {
         dataNote="Your lists are saved on this device only. Clearing browser data erases them."
         resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
         resetPlan={COUCH_RESET_PLAN}
+        database={database}
         {...menuProps}
       />
       <WelcomeModal

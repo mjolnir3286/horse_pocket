@@ -1,10 +1,9 @@
 import type { NewEpisodeAlert } from '../types/streaming';
-import { reportUserSave } from '../lib/saveReport';
 import { getTvExternalIds, type TmdbMediaType } from './tmdb';
 import { getShowStatus, lookupTvmazeId, type TvmazeEpisode } from './tvmaze';
 
 /**
- * Follows live only in this browser (localStorage). Each follow is stored by id:
+ * Follows live only in this browser (IndexedDB, see persist.ts). Each follow is stored by id:
  * TMDB id for search/where-to-watch and TVmaze id for episode tracking.
  */
 export interface FollowedTitle {
@@ -32,58 +31,10 @@ export interface FollowedTitle {
   untracked?: boolean;
 }
 
-const FOLLOWS_KEY = 'couch_follows_v1';
-const ALERTS_KEY = 'couch_alerts_v1';
-const LAST_CHECK_KEY = 'couch_last_episode_check_v1';
-/** Old example-data watchlist (mock slugs like "stranger-things"); can't be mapped safely, so it's dropped. */
-const LEGACY_MOCK_WATCHLIST_KEY = 'horse_pocket_watchlist_v2';
-const LEGACY_PREMIUM_KEY = 'horse_pocket_premium_preview_v1';
+export const LAST_CHECK_KEY = 'couch_last_episode_check_v1';
 
 export function followKey(type: TmdbMediaType, tmdbId: number): string {
   return `${type}-${tmdbId}`;
-}
-
-export function loadFollows(): FollowedTitle[] {
-  try {
-    localStorage.removeItem(LEGACY_MOCK_WATCHLIST_KEY);
-    localStorage.removeItem(LEGACY_PREMIUM_KEY);
-    const raw = localStorage.getItem(FOLLOWS_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed)
-      ? (parsed as FollowedTitle[]).filter((f) => f && typeof f.key === 'string' && typeof f.title === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveFollows(follows: FollowedTitle[]) {
-  try {
-    localStorage.setItem(FOLLOWS_KEY, JSON.stringify(follows));
-    reportUserSave(true);
-  } catch {
-    // storage full or blocked; follows stay in memory for this visit, and the app shows the save-failure message
-    reportUserSave(false);
-  }
-}
-
-export function loadAlerts(): NewEpisodeAlert[] {
-  try {
-    const raw = localStorage.getItem(ALERTS_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? (parsed as NewEpisodeAlert[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveAlerts(alerts: NewEpisodeAlert[]) {
-  try {
-    localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts.slice(0, 30)));
-    reportUserSave(true);
-  } catch {
-    reportUserSave(false);
-  }
 }
 
 export function readLastCheck(): string | null {

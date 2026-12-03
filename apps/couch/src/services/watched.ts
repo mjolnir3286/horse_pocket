@@ -1,5 +1,5 @@
 /**
- * Watched marks (issue #1). Stored only in this browser under couch_watched_v1,
+ * Watched marks (issue #1). Stored only in this browser (IndexedDB, see persist.ts),
  * and included in Export / Import.
  *
  * Compact model so long-running shows don't bloat storage:
@@ -10,9 +10,7 @@
  *   false = explicitly unwatched even though it aired before `allAiredAt`).
  */
 import type { TmdbMediaType } from './tmdb';
-import { reportUserSave } from '../lib/saveReport';
 
-export const WATCHED_KEY = 'couch_watched_v1';
 export const HIDE_WATCHED_KEY = 'couch_hide_watched_v1';
 
 export interface WatchedEntry {
@@ -100,26 +98,6 @@ export function sanitizeWatched(raw: unknown): WatchedStore {
   }
   // Return an ordinary object (JSON and spread friendly) built only from the safe keys above.
   return Object.assign({}, out);
-}
-
-export function loadWatched(): WatchedStore {
-  try {
-    const raw = localStorage.getItem(WATCHED_KEY);
-    return raw ? sanitizeWatched(JSON.parse(raw)) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function saveWatched(store: WatchedStore) {
-  try {
-    if (Object.keys(store).length === 0) localStorage.removeItem(WATCHED_KEY);
-    else localStorage.setItem(WATCHED_KEY, JSON.stringify(store));
-    reportUserSave(true);
-  } catch {
-    // storage full or blocked; the app shows the save-failure message
-    reportUserSave(false);
-  }
 }
 
 export function loadHideWatched(): boolean {

@@ -11,8 +11,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "vite": "^8.1.7"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
   },
   "dependencies": {
     "@hp/shared": "file:../../packages/shared/published/0.1.0"

@@ -178,3 +178,8 @@ test('import rejects malformed Couch data', () => {
   assert.equal(readCouchData([]).ok, false);
   assert.equal(readCouchData({ watchlist: {}, settings: {}, filters: {} }).ok, false);
 });
+
+test('import needs watchlistOnly; the old upcomingStatus chip alone is refused', () => {
+  const text = backup([follow()]).replace('"watchlistOnly":false', '"upcomingStatus":"followed"');
+  assert.equal(parseCouchBackup(text).ok, false);
+});

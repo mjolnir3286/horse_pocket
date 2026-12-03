@@ -1,16 +1,13 @@
 /**
  * Couch's saved data as it goes into a backup, and the checks on the way back in. The shared
- * `@hp/shared` code handles the file format, the 5 MB cap, unsafe keys, and the app check; this
- * rebuilds everything from known fields, runs URLs through safeHttpUrl, and writes it to storage.
+ * `@hp/shared` code handles the file format, the size cap, unsafe keys, and the app check; this
+ * rebuilds everything from known fields and runs URLs through safeHttpUrl. Follows, alerts, watched
+ * marks, and lead names go back through persist.ts (IndexedDB); the small settings go to localStorage.
  * No React or `@hp/shared` runtime imports, so the tests can run it in Node.
  */
-import {
-  saveAlerts,
-  saveFollows,
-  type FollowedTitle,
-} from './follows';
+import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
-import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS } from './watched';
+import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { safeHttpUrl } from '../lib/safeUrl';
 import type { TvmazeEpisode } from './tvmaze';
 import { isPlatformId } from '../data/platforms';
@@ -35,20 +32,10 @@ export type SortKey = 'date-soonest' | 'date-latest' | 'provider-az' | 'title-az
 export type PlatformFilterId = PlatformId | 'unknown' | 'none' | 'all';
 export type DiscoverTypeFilter = 'all' | 'movie' | 'tv';
 
-export const STATUS_STORAGE_KEY = 'horse_pocket_upcoming_status_v1';
 export const WATCHLIST_ONLY_STORAGE_KEY = 'couch_watchlist_only_v1';
 export const PLATFORM_STORAGE_KEY = 'horse_pocket_upcoming_platforms_v1';
 export const SORT_STORAGE_KEY = 'horse_pocket_upcoming_sort_v1';
 export const WELCOME_DISMISSED_KEY = 'horse_pocket_welcome_dismissed_v1';
-export const FOLLOWED_LEADS_STORAGE_KEY = 'horse_pocket_followed_leads_v1';
-const LAST_CHECK_KEY = 'couch_last_episode_check_v1';
-
-/**
- * Storage key reserved for watched marks (issue #1).
- * Export/Import preserves whatever object is stored here so watched marks
- * round-trip cleanly once issue #1 lands.
- */
-export const WATCHED_STORAGE_KEY = 'couch_watched_v1';
 
 export const SORT_OPTIONS: Array<{ value: SortKey; label: string; shortLabel: string }> = [
   { value: 'date-soonest', label: 'Date: soonest first', shortLabel: 'Soonest' },
@@ -118,49 +105,18 @@ export function writeStorage(key: string, value: unknown) {
   }
 }
 
-/** Read the Watchlist-only toggle, migrating a saved All/Confirmed/Unconfirmed/Watchlisted chip. */
 export function readWatchlistOnly(): boolean {
-  const stored = readStorage(WATCHLIST_ONLY_STORAGE_KEY, null as boolean | null, (value): value is boolean => value === true || value === false);
-  if (stored !== null) return stored;
-  const legacy = readStorage(STATUS_STORAGE_KEY, 'all' as StatusFilter, isStatusFilter);
-  const migrated = legacy === 'followed';
-  writeWatchlistOnly(migrated);
-  return migrated;
+  return readStorage(WATCHLIST_ONLY_STORAGE_KEY, false, (value): value is boolean => value === true || value === false);
 }
 
 export function writeWatchlistOnly(value: boolean) {
   writeStorage(WATCHLIST_ONLY_STORAGE_KEY, value);
-  // Keep the old key in a compatible shape so backups and older exports still make sense.
-  writeStorage(STATUS_STORAGE_KEY, value ? 'followed' : 'all');
-}
-
-export function readWatchedForBackup(): Record<string, unknown> {
-  try {
-    const raw = localStorage.getItem(WATCHED_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return isPlainObject(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-export function writeWatchedFromBackup(watched: Record<string, unknown>) {
-  try {
-    if (Object.keys(watched).length === 0) {
-      localStorage.removeItem(WATCHED_STORAGE_KEY);
-    } else {
-      localStorage.setItem(WATCHED_STORAGE_KEY, JSON.stringify(watched));
-    }
-  } catch {
-    // ignore
-  }
 }
 
 /** Couch's own data version, written into backups. Bump it when the shape changes. */
 export const DATA_VERSION = 1;
 
-/** Couch's section of a backup file. Older single-app files (`app: 'couch'`) carry the same fields at the top level. */
+/** Couch's section of a backup file. */
 export interface CouchData {
   watchlist: {
     follows: FollowedTitle[];
@@ -173,7 +129,7 @@ export interface CouchData {
     welcomeDismissed: boolean;
     discoverTypeFilter: DiscoverTypeFilter;
     hideWatched: boolean;
-    /** Platforms-tab "My services" (added in issue #5; optional in older files). */
+    /** Platforms-tab "My services". */
     myServices: PlatformId[];
   };
   filters: {
@@ -191,6 +147,7 @@ export interface CouchExportInput {
   followedLeadNames: string[];
   alerts: NewEpisodeAlert[];
   lastCheckedAt: string | null;
+  watched: WatchedStore;
   welcomeDismissed: boolean;
   discoverTypeFilter: DiscoverTypeFilter;
   hideWatched: boolean;
@@ -199,6 +156,7 @@ export interface CouchExportInput {
 
 export function buildCouchData(input: CouchExportInput): CouchData {
   const watchlistView = readWatchlistView();
+  const watchlistOnly = readWatchlistOnly();
   return {
     watchlist: {
       follows: input.follows,
@@ -206,7 +164,7 @@ export function buildCouchData(input: CouchExportInput): CouchData {
       alerts: input.alerts,
       lastCheckedAt: input.lastCheckedAt,
     },
-    watched: readWatchedForBackup(),
+    watched: input.watched,
     settings: {
       welcomeDismissed: input.welcomeDismissed,
       discoverTypeFilter: input.discoverTypeFilter,
@@ -214,8 +172,8 @@ export function buildCouchData(input: CouchExportInput): CouchData {
       myServices: sanitizeMyServices(input.myServices),
     },
     filters: {
-      watchlistOnly: readWatchlistOnly(),
-      upcomingStatus: readWatchlistOnly() ? 'followed' : 'all',
+      watchlistOnly,
+      upcomingStatus: watchlistOnly ? 'followed' : 'all',
       upcomingPlatforms: readStorage(PLATFORM_STORAGE_KEY, [] as PlatformFilterId[], isPlatformFilterList),
       upcomingSort: readStorage(SORT_STORAGE_KEY, 'date-soonest' as SortKey, isSortKey),
       watchlistSort: watchlistView.sort,
@@ -236,6 +194,20 @@ function isValidFollow(item: unknown): item is FollowedTitle {
     (item.tmdbId === null || typeof item.tmdbId === 'number') &&
     (item.tvmazeId === null || typeof item.tvmazeId === 'number')
   );
+}
+
+/** Rebuilds one saved follow from known fields, or null when it has no usable key or title. */
+export function cleanFollow(raw: unknown): FollowedTitle | null {
+  if (!isPlainObject(raw) || typeof raw.key !== 'string' || raw.key.length === 0 || UNSAFE_KEYS.has(raw.key)) return null;
+  if (typeof raw.title !== 'string') return null;
+  const mediaType = raw.mediaType === 'movie' || raw.mediaType === 'tv' ? raw.mediaType : raw.key.startsWith('movie') ? 'movie' : 'tv';
+  return rebuildFollow({
+    ...raw,
+    mediaType,
+    tmdbId: num(raw.tmdbId),
+    tvmazeId: num(raw.tvmazeId),
+    followedAt: str(raw.followedAt, 40) ?? new Date(0).toISOString(),
+  } as unknown as FollowedTitle);
 }
 
 const MAX_FOLLOWS = 2000;
@@ -302,6 +274,11 @@ function rebuildAlert(a: NewEpisodeAlert): NewEpisodeAlert {
   };
 }
 
+/** Rebuilds one saved alert from known fields, or null when it is malformed. */
+export function cleanAlert(raw: unknown): NewEpisodeAlert | null {
+  return isValidAlert(raw) ? rebuildAlert(raw) : null;
+}
+
 function isValidAlert(item: unknown): item is NewEpisodeAlert {
   if (!isPlainObject(item)) return false;
   return (
@@ -314,8 +291,8 @@ function isValidAlert(item: unknown): item is NewEpisodeAlert {
 }
 
 /**
- * Checks and rebuilds Couch's backup data (the `apps.couch.data` section, or the fields of an
- * older `app: 'couch'` file). Untrusted input: only known fields are kept.
+ * Checks and rebuilds Couch's backup data (the `apps.couch.data` section). Untrusted input:
+ * only known fields are kept.
  */
 export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | { ok: false; error: string } {
   const friendly = 'Could not import file. Make sure it is a valid Couch backup (.json).';
@@ -354,12 +331,7 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
     ? settings.discoverTypeFilter
     : 'all';
 
-  const watchlistOnly =
-    typeof filters.watchlistOnly === 'boolean'
-      ? filters.watchlistOnly
-      : isStatusFilter(filters.upcomingStatus)
-        ? filters.upcomingStatus === 'followed'
-        : null;
+  const watchlistOnly = typeof filters.watchlistOnly === 'boolean' ? filters.watchlistOnly : null;
   const upcomingPlatforms = sanitizePlatformFilterList(filters.upcomingPlatforms);
   if (watchlistOnly === null || upcomingPlatforms === null || !isSortKey(filters.upcomingSort)) {
     return { ok: false, error: friendly };
@@ -401,11 +373,9 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
   };
 }
 
-export function applyCouchDataToStorage(backup: CouchData) {
-  saveFollows(backup.watchlist.follows);
-  saveAlerts(backup.watchlist.alerts);
+/** Writes the small settings of an import to localStorage. Follows, alerts, watched marks, and lead names are saved by the app through persist.ts. */
+export function applyCouchSettingsToStorage(backup: CouchData) {
   try {
-    localStorage.setItem(FOLLOWED_LEADS_STORAGE_KEY, JSON.stringify(backup.watchlist.followedLeadNames));
     if (backup.watchlist.lastCheckedAt) {
       localStorage.setItem(LAST_CHECK_KEY, backup.watchlist.lastCheckedAt);
     } else {
@@ -429,5 +399,4 @@ export function applyCouchDataToStorage(backup: CouchData) {
     sort: backup.filters.watchlistSort ?? 'recent',
     typeFilter: backup.filters.watchlistType ?? 'all',
   });
-  writeWatchedFromBackup(backup.watched);
 }

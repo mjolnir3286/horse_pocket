@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Couch saves your follows, new-episode alerts, watched marks, and followed leads in its own browser database (IndexedDB) instead of `localStorage`, so they no longer share the 5 MB limit with the other apps. The first start moves your saved data across once, shows a short loading screen, and then removes the old copy. If the move or the browser's database fails, Couch says so instead of starting empty. Your filters, sorts, Hide watched, My services, and the API caches stay in `localStorage`. The TMDB and TVmaze caches are now capped at about 1 MB together, dropping the oldest entries first, and are trimmed first if the browser's storage is full. Backups work as before, and Reset app data also deletes the database. Follows and alerts load back newest first. Backups from before the Watchlist-only switch (with only an Upcoming status chip) are no longer read. On `@hp/shared` 0.8.0, with the service worker cache bumped to `couch-shell-v24` (#140).
+
 ### Added
 
 - If the browser refuses to save your follows, watched list, services, or followed leads (storage full or blocked), a message at the bottom says so and offers a Download backup button. Before, a failed save was ignored. The menu's Your Data section shows how much browser storage is used and warns when it is nearly full. On `@hp/shared` 0.7.0 (#140).

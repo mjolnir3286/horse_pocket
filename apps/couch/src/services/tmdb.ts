@@ -61,13 +61,6 @@ const SEASONS_STORE = 'couch_tmdb_seasons_v1';
 const SEASON_PROVIDER_STORE = 'couch_tmdb_season_providers_v1';
 const RECS_STORE = 'couch_tmdb_recommendations_v1';
 const ROW_STORE = 'couch_tmdb_rows_v2';
-// Older caches replaced by DISCOVER_STORE / ROW_STORE v2; drop them once.
-try {
-  localStorage.removeItem('couch_tmdb_popular_v1');
-  localStorage.removeItem('couch_tmdb_rows_v1');
-} catch {
-  // storage blocked
-}
 /** Subscription, free, and free-with-ads: anything but rent/buy. */
 const WATCHABLE_TYPES = 'flatrate|free|ads';
 

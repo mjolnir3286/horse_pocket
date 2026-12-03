@@ -877,3 +877,29 @@ summary:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* ---------- Backup reminder banner ---------- */
+.backup-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+.backup-banner-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.backup-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

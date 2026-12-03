@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- When the browser refuses to save, a message at the bottom says so and stays until a save works. It offers a Download backup button. It replaces the short pop-up. The menu's Your Data section shows how much browser storage is used and warns when it is nearly full. On `@hp/shared` 0.7.0 (#140).
+
 ## [0.3.0] - 2026-12-02
 
 Loft 0.3.0: Loft works and looks like Couch, for books (#108).

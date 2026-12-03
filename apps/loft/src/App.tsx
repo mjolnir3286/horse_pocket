@@ -6,6 +6,7 @@ import {
   HelpSheet,
   LegalNotice,
   ModalSheet,
+  SaveFailureBanner,
   SideMenu,
   TabBar,
   acknowledgeLegalNotice,
@@ -14,6 +15,7 @@ import {
   readStorage,
   assetUrl,
   registerServiceWorker,
+  reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
   type TabDef,
@@ -141,7 +143,7 @@ export default function App() {
 
   /**
    * Saves to localStorage. If that fails, the Open Library cache (which shares the quota) is cleared and
-   * the save is tried once more. On a final failure a toast says so.
+   * the save is tried once more. The shared save-failure banner shows while a save keeps failing.
    */
   const persist = useCallback(
     (key: string, value: unknown) => {
@@ -152,10 +154,10 @@ export default function App() {
         storage = undefined;
       }
       const ok = saveWithRetry(storage, key, value, CACHE_KEY);
-      if (!ok) showToast('Couldn’t save on this device. Storage may be full or blocked.');
+      reportSaveResult(ok);
       return ok;
     },
-    [showToast]
+    []
   );
   const saveLibrary = useCallback(
     (next: LibraryItem[]) => {
@@ -467,6 +469,8 @@ export default function App() {
           </div>
         </ModalSheet>
       )}
+
+      <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="app-menu"

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyListQuery } from '../../../../packages/shared/published/0.5.0/src/ui/listQuery.ts';
+import { applyListQuery } from '../../../../packages/shared/published/0.6.0/src/ui/listQuery.ts';
 import { emptyNutrients } from './nutrition.ts';
-import { byNameQuery, savedFoodsQuery } from './listSearch.ts';
+import { byNameQuery, savedFoodsQuery, suggestFoods } from './listSearch.ts';
 import type { FoodItem, LogEntry } from './storage.ts';
 
 const food = (id: string, name: string, lastUsedAt: string): FoodItem => ({
@@ -62,4 +62,24 @@ test('search matches a name, not the amount text', () => {
   list[0].amountText = '2 cups granola';
   assert.deepEqual(applyListQuery(list, byNameQuery('granola')), []);
   assert.deepEqual(names(applyListQuery(list, byNameQuery('toast'))), ['Toast']);
+});
+
+test('suggestions start at 3 letters, show at most 5, and rank by how often then how recently', () => {
+  const foods = [
+    food('a', 'Greek yogurt', '2026-12-01T00:00:00.000Z'),
+    food('b', 'Greek salad', '2026-12-02T00:00:00.000Z'),
+    food('c', 'Greek olives', '2026-11-01T00:00:00.000Z'),
+    ...['d', 'e', 'f', 'g'].map((id) => food(id, `Greek ${id}`, '2026-10-01T00:00:00.000Z')),
+  ];
+  const log = ['a', 'a', 'c'].map((foodId, i) => ({ ...entry(`l${i}`, 'x'), foodId }));
+  assert.deepEqual(suggestFoods(foods, log, 'gr'), []);
+  assert.deepEqual(suggestFoods(foods, log, '  Gre '), suggestFoods(foods, log, 'gre'));
+  const out = names(suggestFoods(foods, log, 'gre'));
+  assert.equal(out.length, 5);
+  assert.deepEqual(out.slice(0, 3), ['Greek yogurt', 'Greek olives', 'Greek salad']);
+});
+
+test('suggestions ignore case and accents', () => {
+  const foods = [food('a', 'Crème brûlée', '2026-12-01T00:00:00.000Z')];
+  assert.deepEqual(names(suggestFoods(foods, [], 'CREME')), ['Crème brûlée']);
 });

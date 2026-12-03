@@ -4,25 +4,29 @@ import { JOURNAL_KINDS, MOODS, DOSE_MAX, TEXT_MAX, TITLE_MAX, type JournalForm, 
 interface JournalFieldsProps {
   form: JournalForm;
   onChange: (next: Partial<JournalForm>) => void;
+  /** Adding picks the type first, so the Template select is hidden. Editing keeps it. */
+  hideKind?: boolean;
 }
 
-/** The notepad-style fields for one journal entry. Used by the Add card and the edit sheet. */
-export const JournalFields: React.FC<JournalFieldsProps> = ({ form, onChange }) => {
+/** The notepad-style fields for one journal entry. Used when adding and in the edit sheet. */
+export const JournalFields: React.FC<JournalFieldsProps> = ({ form, onChange, hideKind }) => {
   const moodName = useId();
   const isMed = form.kind === 'medication';
   const isThoughts = form.kind === 'thoughts';
   return (
     <>
-      <label className="field">
-        <span className="field-label">Template</span>
-        <select className="input" value={form.kind} onChange={(e) => onChange({ kind: e.target.value as JournalKind })}>
-          {JOURNAL_KINDS.map((k) => (
-            <option key={k.key} value={k.key}>
-              {k.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!hideKind && (
+        <label className="field">
+          <span className="field-label">Template</span>
+          <select className="input" value={form.kind} onChange={(e) => onChange({ kind: e.target.value as JournalKind })}>
+            {JOURNAL_KINDS.map((k) => (
+              <option key={k.key} value={k.key}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="field-row">
         <label className="field grow">

@@ -106,9 +106,7 @@
   .view > .summary-card,
   .view > .water-card,
   .view > .scan-card,
-  .view > .empty-card,
-  .view > .last-taken-card,
-  .view > .journal-day-card {
+  .view > .empty-card {
     grid-column: 1 / -1;
   }
 
@@ -1279,55 +1277,6 @@ select.input {
 }
 
 /* ---------- Journal ---------- */
-.add-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.add-switch[hidden] {
-  display: none;
-}
-
-.add-switch-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 48px;
-  color: inherit;
-  font: inherit;
-  font-weight: 650;
-  text-align: left;
-  cursor: pointer;
-}
-
-.add-switch-btn.is-open {
-  border-color: var(--accent);
-}
-
-.add-switch-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.add-switch-label {
-  min-width: 0;
-}
-
-.add-tab [hidden] {
-  display: none;
-}
-
-/* The two cards stack at every width. The food form inside keeps its own two-column layout on wide screens. */
-.view.add-tab {
-  align-items: stretch;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .journal-form {
   display: flex;
   flex-direction: column;
@@ -1385,41 +1334,6 @@ select.input {
   outline-offset: 2px;
 }
 
-.last-taken-row {
-  min-height: 36px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-}
-
-.last-taken-card .entry-row:first-child {
-  border-top: 0;
-}
-
-.last-taken-row .entry-name {
-  flex: 1;
-  min-width: 0;
-}
-
-.last-taken-icon {
-  flex: none;
-  color: var(--text-muted);
-}
-
-.last-taken-when {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.journal-meta {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 /* ---------- History day cards (collapsible) ---------- */
 .meal-heading {
   flex: 1;
@@ -1474,4 +1388,335 @@ select.input {
 
 .journal-note {
   margin: 2px 0 0;
+}
+
+/* ---------- Journal tab ---------- */
+/* Dot and swatch colors. Each is at least 3:1 against the card and page backgrounds in light and dark. */
+:root {
+  --jr-med-0: #60a5fa;
+  --jr-med-1: #fb923c;
+  --jr-med-2: #4ade80;
+  --jr-med-3: #f472b6;
+  --jr-med-4: #facc15;
+  --jr-med-5: #2dd4bf;
+  --jr-med-6: #f87171;
+  --jr-med-7: #c08457;
+  --jr-thoughts: #c084fc;
+  --jr-note: #94a3b8;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --jr-med-0: #2563eb;
+    --jr-med-1: #c2410c;
+    --jr-med-2: #15803d;
+    --jr-med-3: #be185d;
+    --jr-med-4: #a16207;
+    --jr-med-5: #0f766e;
+    --jr-med-6: #dc2626;
+    --jr-med-7: #78350f;
+    --jr-thoughts: #7e22ce;
+    --jr-note: #52525b;
+  }
+}
+
+.jr-med-0 { --jr-color: var(--jr-med-0); }
+.jr-med-1 { --jr-color: var(--jr-med-1); }
+.jr-med-2 { --jr-color: var(--jr-med-2); }
+.jr-med-3 { --jr-color: var(--jr-med-3); }
+.jr-med-4 { --jr-color: var(--jr-med-4); }
+.jr-med-5 { --jr-color: var(--jr-med-5); }
+.jr-med-6 { --jr-color: var(--jr-med-6); }
+.jr-med-7 { --jr-color: var(--jr-med-7); }
+.jr-thoughts { --jr-color: var(--jr-thoughts); }
+.jr-note { --jr-color: var(--jr-note); }
+
+.jr-dot {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--jr-color);
+}
+
+.jr-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.view.journal-view {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 760px;
+}
+
+.journal-view .entry-list {
+  margin-top: 0;
+}
+
+.card > .saved-list > .saved-row:first-child,
+.journal-view .entry-row:first-child {
+  border-top: 0;
+}
+
+.jr-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jr-nav-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.jr-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jr-week li + li .jr-week-row {
+  border-top: 1px solid var(--border);
+}
+
+.jr-week-row {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jr-week-row .jr-dots {
+  justify-content: flex-start;
+}
+
+.jr-week-day {
+  flex: none;
+  width: 64px;
+  font-weight: 650;
+}
+
+.jr-week-row.is-today .jr-week-day {
+  color: var(--accent-bright);
+}
+
+.jr-week-text {
+  margin-left: auto;
+  text-align: right;
+}
+
+.jr-month {
+  padding: 10px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jr-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.jr-grid-head span {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.jr-cell {
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.jr-cell.is-blank {
+  border-color: transparent;
+}
+
+.jr-cell.is-today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.jr-cell:focus-visible,
+.jr-week-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.jr-cell-num {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.jr-glance {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jr-glance li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+
+.jr-glance .muted {
+  grid-column: 2;
+}
+
+.jr-glance-name {
+  font-weight: 650;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Add sheet and food form ---------- */
+.add-sheet {
+  max-width: 640px;
+}
+
+.add-food {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.add-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.add-choices .wide {
+  grid-column: 1 / -1;
+}
+
+.add-choice {
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.add-choice:hover {
+  border-color: var(--accent);
+}
+
+.add-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.journal-card {
+  margin-top: 12px;
+}
+
+.suggest-list {
+  list-style: none;
+  margin: -6px 0 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.suggest-list li + li .suggest-row {
+  border-top: 1px solid var(--border);
+}
+
+.suggest-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest-row:hover,
+.suggest-row:focus-visible {
+  background: var(--accent-soft);
+}
+
+.food-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.food-facts div {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+}
+
+.food-facts dt {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.food-facts dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+/* Keep the last row of content clear of the floating add button. */
+.app-main {
+  padding-bottom: 72px;
 }

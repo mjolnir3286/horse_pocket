@@ -1,20 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, CopyPlus, Plus, Target } from 'lucide-react';
 import { EmptyMatches, applyListQuery } from '@hp/shared';
-import { byNameQuery } from '../lib/listSearch';
+import { savedFoodsQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients, type Nutrients } from '../lib/nutrition';
-import { MEALS, type LogEntry, type Meal } from '../lib/storage';
+import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
+import { foodTypeLabel, mealTagLabel, type FoodTags } from '../lib/tags';
 import { formatDay, formatLongDay } from '../lib/dates';
 import type { HistoryBounds } from '../lib/history';
 import type { DaySummary } from '../lib/plan';
 import type { PlanEntry } from '../lib/storage';
 import type { WaterSettings } from '../lib/water';
 import { HistoryStrip } from './HistoryStrip';
-import { foodRow, isCardOpen, showJournalCard, type DayCardKey, type OpenCards } from '../lib/dayCards';
-import type { JournalEntry } from '../lib/journal';
-import { JournalDayCard } from './JournalDayCard';
-import { LastTakenCard } from './LastTakenCard';
+import { foodRow, isCardOpen, type DayCardKey, type OpenCards } from '../lib/dayCards';
 import { PlanPrompt } from './PlanPrompt';
 import { WaterCard } from './WaterCard';
 
@@ -31,9 +29,10 @@ interface HistoryViewProps {
   water: { settings: WaterSettings; flOz: number };
   onWaterAdjust: (deltaFlOz: number) => void;
   onWaterToggleCollapsed: () => void;
-  /** The Journal. `entries` is every visible entry (empty when it is off) and `dayEntries` is the shown day's. */
-  journal: { enabled: boolean; entries: readonly JournalEntry[]; dayEntries: readonly JournalEntry[] };
-  onOpenJournal: (entry: JournalEntry, trigger: HTMLElement) => void;
+  /** Every saved food, for search. Searching replaces the day with matches from all of them. */
+  foods: readonly FoodItem[];
+  tagsFor: (food: FoodItem) => FoodTags;
+  onOpenFood: (food: FoodItem, trigger: HTMLElement) => void;
   onAddToMeal: (meal: Meal) => void;
   onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
   onCopyToToday: (entry: LogEntry) => void;
@@ -42,7 +41,7 @@ interface HistoryViewProps {
   pendingPlan: { day: string; items: PlanEntry[] } | null;
   onLogPendingPlan: (items: PlanEntry[]) => void;
   onDismissPendingPlan: () => void;
-  /** Header search text. Filters this day's logged foods as you type. */
+  /** Header search text. Searches every food you have saved or logged. */
   query: string;
 }
 
@@ -87,8 +86,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   water,
   onWaterAdjust,
   onWaterToggleCollapsed,
-  journal,
-  onOpenJournal,
+  foods,
+  tagsFor,
+  onOpenFood,
   onAddToMeal,
   onEdit,
   onCopyToToday,
@@ -102,21 +102,50 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [openCards, setOpenCards] = useState<OpenCards>({});
   const toggleCard = (key: DayCardKey) => setOpenCards((o) => ({ ...o, [key]: !isCardOpen(o, key, false) }));
   const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
-  const visible = useMemo(() => applyListQuery(entries, byNameQuery(query)), [entries, query]);
   const searching = query.trim() !== '';
+  const matches = useMemo(() => (searching ? applyListQuery(foods, savedFoodsQuery(query)) : []), [foods, query, searching]);
   const eaten = totals.calories ?? 0;
   const target = energy?.target ?? null;
   const remaining = target != null ? target - eaten : null;
   const progress = target ? Math.min(1, eaten / target) : 0;
   const over = remaining != null && remaining < 0;
 
+  if (searching) {
+    return (
+      <div className="view">
+        <h2 className="view-title">Search</h2>
+        {foods.length === 0 ? (
+          <p className="muted small">Foods you add are saved here, so you can find them and add them again.</p>
+        ) : matches.length === 0 ? (
+          <EmptyMatches listName="foods" />
+        ) : (
+          <section className="card" aria-label="Matching foods">
+            <ul className="saved-list">
+              {matches.map((f) => {
+                const tags = tagsFor(f);
+                return (
+                  <li key={f.id} className="saved-row">
+                    <button type="button" className="saved-main" onClick={(ev) => onOpenFood(f, ev.currentTarget)}>
+                      <span className="entry-name">{f.name}</span>
+                      <span className="entry-meta">
+                        {f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'} · {mealTagLabel(tags.meal)} · {foodTypeLabel(tags.type)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="view">
       {pendingPlan && (
         <PlanPrompt today={today} day={pendingPlan.day} items={pendingPlan.items} onLog={onLogPendingPlan} onDismiss={onDismissPendingPlan} />
       )}
-
-      <LastTakenCard entries={journal.entries} onOpen={onOpenJournal} />
 
       <HistoryStrip
         today={today}
@@ -178,14 +207,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <WaterCard settings={water.settings} flOz={water.flOz} onAdjust={onWaterAdjust} onToggleCollapsed={onWaterToggleCollapsed} />
       )}
 
-      {searching && entries.length > 0 && visible.length === 0 ? (
-        <EmptyMatches listName="History" />
-      ) : (
-        MEALS.map((meal) => {
-          const list = visible.filter((e) => e.meal === meal.key);
-          if (searching && list.length === 0) return null;
+      {MEALS.map((meal) => {
+          const list = entries.filter((e) => e.meal === meal.key);
           const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
-          const open = isCardOpen(openCards, meal.key, searching);
+          const open = isCardOpen(openCards, meal.key, false);
           const listId = `meal-list-${meal.key}`;
           return (
             <section key={meal.key} className="card meal-card" aria-labelledby={`meal-${meal.key}`}>
@@ -253,17 +278,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               )}
             </section>
           );
-        })
-      )}
-
-      {!searching && showJournalCard(journal.enabled, journal.dayEntries) && (
-        <JournalDayCard
-          entries={journal.dayEntries}
-          open={isCardOpen(openCards, 'journal', false)}
-          onToggle={() => toggleCard('journal')}
-          onOpen={onOpenJournal}
-        />
-      )}
+        })}
     </div>
   );
 };

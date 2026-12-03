@@ -1,15 +1,15 @@
 /**
- * What History's day cards show. The meal cards and the Journal card start collapsed, and a row in
- * an expanded card is a short line: a food is a name and calories, a journal entry is a title and
- * a time. Pure TypeScript so `node --test` can run it.
+ * What History's meal cards and the Journal's day list show. The meal cards start collapsed, and a row is
+ * a short line: a food is a name and calories, a journal entry is a title and a time. Pure TypeScript so
+ * `node --test` can run it.
  */
 import { formatClock, JOURNAL_KINDS, type JournalEntry } from './journal.ts';
 import type { LogEntry } from './storage.ts';
 
-/** Day cards start collapsed every time History opens. */
+/** Meal cards start collapsed every time History opens. */
 export const CARDS_START_OPEN = false;
 
-export type DayCardKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks' | 'journal';
+export type DayCardKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 
 /** Which cards the user has opened. Anything not listed uses the default (collapsed). */
 export type OpenCards = Partial<Record<DayCardKey, boolean>>;
@@ -20,12 +20,6 @@ export type OpenCards = Partial<Record<DayCardKey, boolean>>;
  */
 export const isCardOpen = (open: OpenCards, key: DayCardKey, searching: boolean): boolean =>
   searching || (open[key] ?? CARDS_START_OPEN);
-
-/** The Journal card shows only when the Journal is on and the day has entries. */
-export const showJournalCard = (journalEnabled: boolean, dayEntries: readonly JournalEntry[]): boolean =>
-  journalEnabled && dayEntries.length > 0;
-
-export const journalCount = (n: number): string => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 
 export interface FoodRow {
   name: string;

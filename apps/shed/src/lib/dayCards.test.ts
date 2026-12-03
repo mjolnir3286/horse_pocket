@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARDS_START_OPEN, foodRow, isCardOpen, journalCount, journalRow, showJournalCard } from './dayCards.ts';
+import { CARDS_START_OPEN, foodRow, isCardOpen, journalRow } from './dayCards.ts';
 import { cleanJournalEntry, lastTakenNote, type JournalEntry } from './journal.ts';
 import { emptyNutrients } from './nutrition.ts';
 import type { LogEntry } from './storage.ts';
@@ -14,23 +14,14 @@ const entry = (raw: Record<string, unknown>): JournalEntry => {
   return e;
 };
 
-test('day cards start collapsed, and a search opens them all', () => {
+test('meal cards start collapsed, and a search opens them all', () => {
   assert.equal(CARDS_START_OPEN, false);
-  for (const key of ['breakfast', 'lunch', 'dinner', 'snacks', 'journal'] as const) {
+  for (const key of ['breakfast', 'lunch', 'dinner', 'snacks'] as const) {
     assert.equal(isCardOpen({}, key, false), false);
     assert.equal(isCardOpen({ [key]: true }, key, false), true);
     assert.equal(isCardOpen({ [key]: false }, key, true), true);
   }
   assert.equal(isCardOpen({ lunch: true }, 'dinner', false), false);
-});
-
-test('the Journal card shows only when the Journal is on and the day has entries', () => {
-  const e = entry({ id: 'a', kind: 'note', title: 'Hi', at: at(HOUR) });
-  assert.equal(showJournalCard(true, [e]), true);
-  assert.equal(showJournalCard(true, []), false);
-  assert.equal(showJournalCard(false, [e]), false);
-  assert.equal(journalCount(1), '1 entry');
-  assert.equal(journalCount(3), '3 entries');
 });
 
 test('rows: a food is a name and calories, a journal entry is a title and a time', () => {

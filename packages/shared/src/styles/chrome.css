@@ -183,6 +183,65 @@
   }
 }
 
+/* ---------- Floating add button ---------- */
+/* The free area: below the header, above the phone tab bar, 12px from the sides. */
+.hp-fab-area {
+  position: fixed;
+  z-index: 35;
+  top: calc(72px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .hp-fab-area {
+    top: calc(120px + env(safe-area-inset-top));
+    bottom: 20px;
+  }
+}
+
+.hp-fab {
+  --fab-size: 56px;
+  position: absolute;
+  left: calc(var(--fab-x, 1) * (100% - var(--fab-size)));
+  top: calc(var(--fab-y, 1) * (100% - var(--fab-size)));
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-on);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  transition: left 0.15s ease-out, top 0.15s ease-out, transform 0.1s;
+}
+
+.hp-fab:hover {
+  filter: brightness(1.08);
+}
+
+.hp-fab-dragging {
+  transition: none;
+  transform: scale(1.12);
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-fab {
+    transition: none;
+  }
+}
+
 /* ---------- Buttons ---------- */
 .primary-btn,
 .secondary-btn,

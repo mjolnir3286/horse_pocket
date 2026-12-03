@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CalendarDays,
   Camera,
   Check,
@@ -19,7 +20,7 @@ import {
   Minus,
   Pill,
   Plus,
-  PlusCircle,
+  Repeat2,
   RotateCcw,
   Scale,
   Search,
@@ -35,6 +36,7 @@ import { resolveHelp } from '@hp/shared';
 
 // Each icon name HELP.md uses goes here and in the `helpMd` icons list in vite.config.ts.
 const HELP_ICONS = {
+  BookOpen: <BookOpen size={18} />,
   CalendarDays: <CalendarDays size={18} />,
   Camera: <Camera size={18} />,
   Check: <Check size={18} />,
@@ -55,7 +57,7 @@ const HELP_ICONS = {
   Minus: <Minus size={18} />,
   Pill: <Pill size={18} />,
   Plus: <Plus size={18} />,
-  PlusCircle: <PlusCircle size={18} />,
+  Repeat2: <Repeat2 size={18} />,
   RotateCcw: <RotateCcw size={18} />,
   Scale: <Scale size={18} />,
   Search: <Search size={18} />,

@@ -133,7 +133,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
         {foods.length === 0 ? (
           <div className="plan-modal-empty">
             <p className="muted">
-              No saved foods yet. Scan a nutrition label or enter a food in the Add tab first, then arrange it here.
+              No saved foods yet. Scan a nutrition label or add a food with the plus button first, then arrange it here.
             </p>
             <div className="sheet-actions">
               <button
@@ -145,7 +145,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
                 }}
               >
                 <Plus size={16} aria-hidden="true" />
-                Go to Add
+                Add a food
               </button>
             </div>
           </div>

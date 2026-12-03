@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, Trash2, TriangleAlert, X } from 'lucide-react';
-import { EmptyMatches, applyListQuery } from '@hp/shared';
-import { savedFoodsQuery } from '../lib/listSearch';
+import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, TriangleAlert, X } from 'lucide-react';
+import { suggestFoods, SUGGEST_MIN_LETTERS } from '../lib/listSearch';
 import {
   emptyNutrients,
   formatAmount,
@@ -13,9 +12,10 @@ import {
   type Nutrients,
 } from '../lib/nutrition';
 import { parseNutritionLabel } from '../lib/parseLabel';
-import { MEALS, type FoodItem, type Meal } from '../lib/storage';
-import { formatDay } from '../lib/dates';
+import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
+import { firstMealByFood, guessFoodType, resolveTags, type FoodTags, type FoodType } from '../lib/tags';
 import { Segmented } from './Segmented';
+import { TagFields } from './TagFields';
 import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
 
@@ -80,47 +80,66 @@ type ScanState =
   | { kind: 'error'; message: string };
 
 export interface AddPayload {
-  food: Omit<FoodItem, 'id' | 'createdAt' | 'lastUsedAt'> & { id: string | null };
+  food: Omit<FoodItem, 'id' | 'createdAt' | 'lastUsedAt' | 'tags'> & { id: string | null };
+  tags: FoodTags;
+  date: string;
   meal: Meal;
   servings: number;
   amountText: string;
   nutrients: Nutrients;
 }
 
-interface AddViewProps {
-  date: string;
-  meal: Meal;
-  onMealChange: (m: Meal) => void;
-  foods: FoodItem[];
-  onAdd: (payload: AddPayload) => void;
-  onDeleteFood: (food: FoodItem) => void;
-  /** Header search text. Filters saved foods as you type. */
-  query: string;
-  onQueryChange: (value: string) => void;
-  /** Hide the "Add food" title when a parent already labels this view. */
-  hideTitle?: boolean;
+/** Starts the form filled in, for Log again. */
+export interface AddInitial {
+  food: FoodItem;
+  servings?: number;
+  meal?: Meal;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, foods, onAdd, onDeleteFood, query, onQueryChange, hideTitle }) => {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [foodId, setFoodId] = useState<string | null>(null);
+interface AddViewProps {
+  today: string;
+  /** The meal to log under when nothing else is chosen. */
+  defaultMeal: Meal;
+  foods: FoodItem[];
+  log: readonly LogEntry[];
+  initial?: AddInitial;
+  /** The day to start on. Defaults to today. */
+  initialDate?: string;
+  onAdd: (payload: AddPayload) => void;
+  onCancel: () => void;
+  /** Tells the sheet around this form when the full-screen camera is open, so only one focus trap is live. */
+  onCameraOpenChange?: (open: boolean, returnFocusTo: HTMLElement | null) => void;
+}
+
+export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, onCancel, onCameraOpenChange }) => {
+  const firstMeals = useMemo(() => firstMealByFood(log), [log]);
+  const startTags = initial ? resolveTags(initial.food, firstMeals) : null;
+  const [meal, setMeal] = useState<Meal>(initial?.meal ?? defaultMeal);
+  const [date, setDate] = useState(initialDate ?? today);
+  /** Set once the user picks a tag, or a saved food is loaded. Until then the tag follows the meal and the nutrition. */
+  const [tagMeal, setTagMeal] = useState<Meal | null>(startTags?.meal ?? null);
+  const [tagType, setTagType] = useState<FoodType | null>(startTags?.type ?? null);
+  const [draft, setDraft] = useState<Draft>(() => (initial ? draftFromFood(initial.food) : emptyDraft()));
+  const [foodId, setFoodId] = useState<string | null>(initial?.food.id ?? null);
   const [uncertain, setUncertain] = useState<Set<NutrientKey>>(new Set());
   const [scan, setScan] = useState<ScanState>({ kind: 'idle' });
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [amount, setAmount] = useState('1');
+  const [amount, setAmount] = useState(() => String(initial?.servings ?? 1));
   const [mode, setMode] = useState<AmountMode>('servings');
   const [formError, setFormError] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const takePhotoRef = useRef<HTMLButtonElement>(null);
-  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraOpen, setCameraOpenState] = useState(false);
+  const setCameraOpen = (open: boolean) => {
+    setCameraOpenState(open);
+    onCameraOpenChange?.(open, takePhotoRef.current);
+  };
   /** Set when the live camera was refused or missing, so Take photo goes straight to the camera app this session. */
   const [liveCameraOff, setLiveCameraOff] = useState(() => !liveCameraApiAvailable());
   const [captureIssue, setCaptureIssue] = useState<ScanIssue | null>(null);
   const [tipDismissed, setTipDismissed] = useState(false);
-  const pickFocus = useRef(false);
 
   // No camera at all (most desktops): skip the live view and use the file picker.
   useEffect(() => {
@@ -169,6 +188,8 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
   const resetForm = () => {
     setDraft(emptyDraft());
     setFoodId(null);
+    setTagMeal(null);
+    setTagType(null);
     setUncertain(new Set());
     setAmount('1');
     setMode('servings');
@@ -227,7 +248,11 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
           NUTRIENT_FIELDS.map((f) => [f.key, parsed.nutrients[f.key] != null ? String(parsed.nutrients[f.key]) : d.per[f.key]])
         ) as Record<NutrientKey, string>,
       }));
-      setFoodId(null);
+      if (foodId) {
+        setFoodId(null);
+        setTagMeal(null);
+        setTagType(null);
+      }
       setUncertain(new Set(parsed.uncertain));
       setScan({ kind: 'done', found: parsed.found, uncertain: parsed.uncertain.length, text });
       window.requestAnimationFrame(() => nameRef.current?.focus());
@@ -243,27 +268,24 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
   };
 
   const loadFood = (f: FoodItem) => {
+    const tags = resolveTags(f, firstMeals);
     setDraft(draftFromFood(f));
     setFoodId(f.id);
+    setTagMeal(tags.meal);
+    setTagType(tags.type);
     setUncertain(new Set());
     setAmount('1');
     setMode('servings');
     setScan({ kind: 'idle' });
     setFormError(null);
-    pickFocus.current = true;
-    onQueryChange('');
+    window.requestAnimationFrame(() => nameRef.current?.focus({ preventScroll: true }));
   };
 
-  // After a saved-food pick, the form is shown again (search is cleared) and we move focus to the name field.
-  useEffect(() => {
-    if (!pickFocus.current || query.trim()) return;
-    pickFocus.current = false;
-    formRef.current?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    });
-    window.requestAnimationFrame(() => nameRef.current?.focus({ preventScroll: true }));
-  }, [query]);
+  const suggestions = useMemo(
+    () => (foodId || draft.name.trim().length < SUGGEST_MIN_LETTERS ? [] : suggestFoods(foods, log, draft.name)),
+    [foods, log, foodId, draft.name]
+  );
+  const tags: FoodTags = { meal: tagMeal ?? meal, type: tagType ?? guessFoodType(per) };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -271,6 +293,10 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
     if (!name) {
       setFormError('Give the food a name so you can find it again.');
       nameRef.current?.focus();
+      return;
+    }
+    if (!date || date > today) {
+      setFormError('Pick a day that is today or earlier.');
       return;
     }
     if (per.calories == null) {
@@ -290,16 +316,14 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
         servingsPerContainer,
         per,
       },
+      tags,
+      date,
       meal,
       servings,
       amountText: formatAmount(amountNum, mode),
       nutrients: totals,
     });
-    resetForm();
   };
-
-  const filtered = useMemo(() => applyListQuery(foods, savedFoodsQuery(query)), [foods, query]);
-  const searching = query.trim() !== '';
 
   const quick: { label: string; value: number }[] = [
     { label: '½', value: 0.5 },
@@ -308,49 +332,8 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
     { label: '2', value: 2 },
   ];
 
-  const savedFoodsCard = (
-      <section className="card saved-card" aria-labelledby="saved-title">
-        <div className="card-head">
-          <h3 id="saved-title" className="card-title">
-            Saved foods
-          </h3>
-          <span className="muted small">{foods.length}</span>
-        </div>
-        {foods.length === 0 ? (
-          <p className="muted small">Foods you add are saved here so you can add them again in one tap.</p>
-        ) : filtered.length > 0 ? (
-            <ul className="saved-list">
-              {filtered.map((f) => (
-                <li key={f.id} className="saved-row">
-                  <button type="button" className="saved-main" onClick={() => loadFood(f)}>
-                    <span className="entry-name">{f.name}</span>
-                    <span className="entry-meta">
-                      {f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="ghost-btn icon-btn"
-                    aria-label={`Delete saved food ${f.name}`}
-                    title="Delete"
-                    onClick={() => onDeleteFood(f)}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-        ) : (
-          <EmptyMatches listName="saved foods" />
-        )}
-      </section>
-  );
-
   return (
-    <div className="view">
-      <div hidden={searching}>
-      {!hideTitle && <h2 className="view-title">Add food</h2>}
-
+    <div className="add-food">
       <section className="card scan-card" aria-labelledby="scan-title">
         <div className="card-head">
           <h3 id="scan-title" className="card-title">
@@ -472,11 +455,11 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
         />
       )}
 
-      <section ref={formRef} className="card form-card" aria-labelledby="food-title">
+      <section className="card form-card" aria-labelledby="food-title">
         <form onSubmit={submit} noValidate>
           <div className="card-head">
             <h3 id="food-title" className="card-title">
-              <PencilLine size={16} aria-hidden="true" /> {foodId ? 'Saved food' : 'Label values'}
+              <PencilLine size={16} aria-hidden="true" /> {foodId ? 'Saved food' : 'Food details'}
             </h3>
             {(draft.name || foodId || scan.kind === 'done') && (
               <button type="button" className="ghost-btn" onClick={resetForm}>
@@ -496,6 +479,21 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
               onChange={(e) => setField({ name: e.target.value })}
             />
           </label>
+          <p className="visually-hidden" role="status">
+            {suggestions.length > 0 ? `${suggestions.length} saved ${suggestions.length === 1 ? 'food matches' : 'foods match'}. Tab to choose one.` : ''}
+          </p>
+          {suggestions.length > 0 && (
+            <ul className="suggest-list" aria-label="Saved foods that match">
+              {suggestions.map((f) => (
+                <li key={f.id}>
+                  <button type="button" className="suggest-row" onClick={() => loadFood(f)}>
+                    <span className="entry-name">{f.name}</span>
+                    <span className="entry-meta">{f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className="field-row">
             <label className="field grow">
@@ -624,10 +622,20 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
             )}
           </div>
 
+          <TagFields value={tags} onChange={(p) => {
+            if (p.meal) setTagMeal(p.meal);
+            if (p.type) setTagType(p.type);
+          }} />
+
+          <label className="field">
+            <span className="field-label">Day</span>
+            <input className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+
           <Segmented<Meal>
-            label={`Meal · ${formatDay(date)}`}
+            label="Log under"
             value={meal}
-            onChange={onMealChange}
+            onChange={setMeal}
             options={MEALS.map((m) => ({ value: m.key, label: m.label }))}
           />
 
@@ -637,14 +645,16 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
             </p>
           )}
 
-          <button type="submit" className="primary-btn wide">
-            Add to {MEALS.find((m) => m.key === meal)?.label}
-          </button>
+          <div className="form-actions">
+            <button type="button" className="secondary-btn" onClick={onCancel}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn">
+              Add to {MEALS.find((m) => m.key === meal)?.label}
+            </button>
+          </div>
         </form>
       </section>
-      </div>
-      {searching && <h2 className="view-title">Saved foods</h2>}
-      {savedFoodsCard}
     </div>
   );
 };

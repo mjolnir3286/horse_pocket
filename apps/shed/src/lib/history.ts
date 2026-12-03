@@ -32,17 +32,9 @@ export interface HistoryBounds {
   maxWeekStart: string;
 }
 
-/** `journalDays` are the days that have a visible journal entry, so History can reach a day that has only a journal entry. */
-export function historyBounds(
-  index: Map<string, LogEntry[]>,
-  today: string,
-  journalDays: Iterable<string> = []
-): HistoryBounds {
+export function historyBounds(index: Map<string, LogEntry[]>, today: string): HistoryBounds {
   let minDay = today;
   for (const date of index.keys()) {
-    if (date < minDay) minDay = date;
-  }
-  for (const date of journalDays) {
     if (date < minDay) minDay = date;
   }
   return { minDay, maxDay: today, minWeekStart: startOfWeek(minDay), maxWeekStart: startOfWeek(today) };

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { clearOwnKeys, createResetPlan } from '../../../../packages/shared/src/core/reset.ts';
 import { DATA_VERSION, importSummary, readShedData } from './backup.ts';
 import { shiftDay } from './dates.ts';
-import { historyBounds, indexLogByDate, summarizeWeek } from './history.ts';
+import { indexLogByDate, summarizeWeek } from './history.ts';
 import {
   applyJournalForm,
   cleanJournal,
@@ -11,8 +11,6 @@ import {
   emptyJournal,
   emptyJournalForm,
   indexJournalByDate,
-  LAST_TAKEN_DAYS,
-  lastTaken,
   lastTakenLabel,
   MOODS,
   type JournalEntry,
@@ -44,49 +42,17 @@ const food = (id: string, date: string, calories: number): LogEntry => ({
   createdAt: `${date}T12:00:00.000Z`,
 });
 
-test('the Journal is off by default and empty', () => {
-  assert.deepEqual(emptyJournal(), { enabled: false, entries: [] });
-  assert.equal(cleanJournal(null).enabled, false);
-  assert.equal(cleanJournal({ entries: [] }).enabled, false);
-  assert.equal(cleanJournal({ enabled: 'yes' }).enabled, false);
-  assert.equal(cleanJournal({ enabled: true }).enabled, true);
+test('the Journal starts empty with every type shown, and an old enabled switch is ignored', () => {
+  assert.deepEqual(emptyJournal(), { filter: ['medication', 'thoughts', 'note'], entries: [] });
+  assert.deepEqual(cleanJournal(null), emptyJournal());
+  assert.deepEqual(cleanJournal({ enabled: false, entries: [] }), emptyJournal());
+  assert.equal('enabled' in cleanJournal({ enabled: true }), false);
 });
 
-test('last taken: the latest entry per medication, newest first, matched by name', () => {
-  const entries = [
-    med('a', 'Ibuprofen', ago(9 * HOUR)),
-    med('b', 'ibuprofen ', ago(2 * HOUR)),
-    med('c', 'Allergy pill', ago(30 * MIN)),
-  ];
-  const items = lastTaken(entries, NOW);
-  assert.deepEqual(
-    items.map((i) => i.entry.id),
-    ['c', 'b']
-  );
-  assert.equal(items[1].name, 'ibuprofen');
-});
-
-test('last taken: a medication drops off 30 days after its last entry, and only the line changes', () => {
-  assert.equal(LAST_TAKEN_DAYS, 30);
-  const entries = [med('old', 'Old med', ago(30 * DAY)), med('edge', 'Edge med', ago(30 * DAY - MIN)), med('new', 'New med', ago(DAY))];
-  assert.deepEqual(
-    lastTaken(entries, NOW).map((i) => i.entry.id),
-    ['new', 'edge']
-  );
-  // The dropped medication's entry is still in the data and still groups on its day.
-  assert.equal(indexJournalByDate(entries).get(entries[0].date)?.includes(entries[0]), true);
-  // A newer entry brings a medication back.
-  const back = [...entries, med('again', 'Old med', ago(HOUR))];
-  assert.deepEqual(lastTaken(back, NOW).map((i) => i.entry.id), ['again', 'new', 'edge']);
-});
-
-test('last taken: thoughts and notes never appear, and a future time counts as the latest', () => {
-  const thought = cleanJournalEntry({ id: 't', kind: 'thoughts', title: 'Day', at: ago(MIN) });
-  const note = cleanJournalEntry({ id: 'n', kind: 'note', title: 'Note', at: ago(MIN) });
-  assert.ok(thought && note);
-  const future = med('f', 'Ibuprofen', new Date(NOW.getTime() + 2 * HOUR).toISOString());
-  const past = med('p', 'Ibuprofen', ago(3 * HOUR));
-  assert.deepEqual(lastTaken([thought, note, past, future], NOW).map((i) => i.entry.id), ['f']);
+test('the type filter keeps known types in order, drops the rest, and never ends up empty', () => {
+  assert.deepEqual(cleanJournal({ filter: ['note', 'bogus', 'medication', 'note'] }).filter, ['medication', 'note']);
+  assert.deepEqual(cleanJournal({ filter: [] }).filter, ['medication', 'thoughts', 'note']);
+  assert.deepEqual(cleanJournal({ filter: 'thoughts' }).filter, ['medication', 'thoughts', 'note']);
 });
 
 test('last taken label is relative time only, and a future time shows the time', () => {
@@ -112,12 +78,6 @@ test('day grouping: entries sit on their local day beside food, oldest first', (
   const index = indexJournalByDate([a, b, c]);
   assert.deepEqual(index.get(day)?.map((e) => e.id), ['b', 'a']);
   assert.deepEqual(index.get('2026-12-02')?.map((e) => e.id), ['c']);
-  // The same day also holds food, and History can reach a day that only has a journal entry.
-  const log = [food('lunch', day, 500)];
-  assert.equal(historyBounds(indexLogByDate(log), '2026-12-02', index.keys()).minDay, day);
-  const older = cleanJournalEntry({ id: 'o', kind: 'note', title: 'Older', at: new Date(2026, 10, 3, 9, 0).toISOString() });
-  assert.ok(older);
-  assert.equal(historyBounds(indexLogByDate(log), '2026-12-02', indexJournalByDate([older]).keys()).minDay, '2026-11-03');
 });
 
 test('journal entries never change calories', () => {
@@ -127,7 +87,7 @@ test('journal entries never change calories', () => {
   // An imported entry that tries to carry calories keeps none of them.
   const data = readShedData({
     log,
-    journal: { enabled: true, entries: [{ id: 'x', kind: 'medication', title: 'Med', at: ago(MIN), nutrients: { calories: 900 }, calories: 900 }] },
+    journal: { entries: [{ id: 'x', kind: 'medication', title: 'Med', at: ago(MIN), nutrients: { calories: 900 }, calories: 900 }] },
   });
   assert.ok(data);
   assert.equal(data.journal.entries.length, 1);
@@ -145,10 +105,10 @@ test('backup: the journal is exported, imported, and rebuilt from known fields',
     { id: 't1', kind: 'thoughts', title: 'Calm', at: ago(2 * HOUR), mood: MOODS[1].emoji, text: 'Fine day.' },
     { id: 't2', kind: 'thoughts', title: 'Bad mood value', at: ago(3 * HOUR), mood: '<script>' },
   ];
-  const data = readShedData({ journal: { enabled: true, entries, injected: true } });
+  const data = readShedData({ journal: { filter: ['note'], entries, injected: true } });
   assert.ok(data);
-  assert.equal(data.journal.enabled, true);
-  assert.deepEqual(Object.keys(data.journal).sort(), ['enabled', 'entries']);
+  assert.deepEqual(data.journal.filter, ['note']);
+  assert.deepEqual(Object.keys(data.journal).sort(), ['entries', 'filter']);
   const [t2, t1, m1] = data.journal.entries; // oldest first
   assert.equal(m1.title, 'Ibuprofen');
   assert.equal(m1.dose, '200 mg');
@@ -161,7 +121,7 @@ test('backup: the journal is exported, imported, and rebuilt from known fields',
   assert.equal(DATA_VERSION, 1);
 });
 
-test('backup: bad journal data is dropped, and old backups import with the Journal off', () => {
+test('backup: bad journal data is dropped, and old backups import with the Journal on', () => {
   assert.deepEqual(readShedData({})?.journal, emptyJournal());
   assert.deepEqual(readShedData({ journal: 'nope' })?.journal, emptyJournal());
   assert.deepEqual(readShedData({ journal: { entries: 'nope' } })?.journal, emptyJournal());
@@ -178,10 +138,10 @@ test('backup: bad journal data is dropped, and old backups import with the Journ
     { kind: 'note', title: 'Kept', at: ago(MIN), id: 'dup' },
     { kind: 'note', title: 'Duplicate id', at: ago(MIN), id: 'dup' },
   ];
-  const cleaned = cleanJournal({ enabled: true, entries: bad });
+  const cleaned = cleanJournal({ entries: bad });
   assert.deepEqual(cleaned.entries.map((e) => e.title), ['Kept']);
   // Unsafe keys can't ride along: the result only ever has the known fields.
-  const proto = JSON.parse('{"enabled":true,"entries":[{"kind":"note","title":"p","at":"2026-12-01T10:00:00Z","__proto__":{"polluted":1},"constructor":{"x":1}}]}');
+  const proto = JSON.parse('{"entries":[{"kind":"note","title":"p","at":"2026-12-01T10:00:00Z","__proto__":{"polluted":1},"constructor":{"x":1}}]}');
   const out = cleanJournal(proto);
   assert.equal(({} as Record<string, unknown>).polluted, undefined);
   assert.equal(Object.keys(out.entries[0]).includes('constructor'), false);
@@ -192,7 +152,7 @@ test('backup: bad journal data is dropped, and old backups import with the Journ
   assert.equal(long.text.length, 5000);
 });
 
-test('Reset clears the journal key, and only Shed keys', () => {
+test('Reset clears the journal and the add button spot, and only Shed keys', () => {
   assert.equal(STORAGE_KEYS.journal, 'shed_journal_v1');
   const store = new Map<string, string>();
   const storage = {
@@ -207,12 +167,14 @@ test('Reset clears the journal key, and only Shed keys', () => {
   } as Storage;
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
   const entry = med('m', 'Ibuprofen', ago(HOUR));
-  saveJournal({ enabled: true, entries: [entry] });
+  saveJournal({ ...emptyJournal(), filter: ['note'], entries: [entry] });
+  store.set(STORAGE_KEYS.addButton, '{"x":1,"y":0}');
   store.set('couch_journal_v1', 'keep');
   assert.deepEqual(loadJournal().entries.map((e) => e.id), ['m']);
-  assert.equal(loadJournal().enabled, true);
+  assert.deepEqual(loadJournal().filter, ['note']);
   clearOwnKeys(storage, createResetPlan({ appId: 'shed', basePath: '/horse_pocket/shed/' }).ownsKey);
   assert.equal(store.has(STORAGE_KEYS.journal), false);
+  assert.equal(store.has(STORAGE_KEYS.addButton), false);
   assert.equal(store.get('couch_journal_v1'), 'keep');
   assert.deepEqual(loadJournal(), emptyJournal());
 });

@@ -52,6 +52,7 @@ test('rows: a food is a name and calories, a journal entry is a title and a time
   const row = journalRow(med);
   assert.equal(row.title, 'Ibuprofen');
   assert.equal(row.medication, true);
+  assert.deepEqual(Object.keys(row).sort(), ['medication', 'mood', 'time', 'title']); // a row is only a title and a time
   assert.equal(row.time, new Date(2026, 11, 2, 9, 5).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
   assert.doesNotMatch(row.time, /Dec|12\/02/);
   const untitled = entry({ id: 'n', kind: 'thoughts', title: '', text: 'x', mood: '🙂', at: at(HOUR) });
@@ -60,7 +61,7 @@ test('rows: a food is a name and calories, a journal entry is a title and a time
   assert.equal(journalRow(untitled).medication, false);
 });
 
-test('medication note: "last taken" from the medication\'s latest entry, and none for other kinds', () => {
+test('medication details note: "last taken" from the medication\'s latest entry, and none for other kinds', () => {
   const old = entry({ id: 'o', kind: 'medication', title: 'Ibuprofen', at: at(30 * HOUR) });
   const mid = entry({ id: 'm', kind: 'medication', title: 'ibuprofen', at: at(5 * HOUR) });
   const other = entry({ id: 'x', kind: 'medication', title: 'Allergy pill', at: at(HOUR) });

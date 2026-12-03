@@ -259,7 +259,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {!searching && showJournalCard(journal.enabled, journal.dayEntries) && (
         <JournalDayCard
           entries={journal.dayEntries}
-          allEntries={journal.entries}
           open={isCardOpen(openCards, 'journal', false)}
           onToggle={() => toggleCard('journal')}
           onOpen={onOpenJournal}

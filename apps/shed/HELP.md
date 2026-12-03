@@ -23,7 +23,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Info] **Not medical advice**: The Journal is a plain record. Shed gives no medical advice, reminders, or dose limits, and never says when it is safe to take anything. The Journal is saved on this device only, so back it up.
 - [UserRound] **Turn it on**: The Journal is off until you turn it on in Profile. Turning it off hides it and keeps your entries.
 - [Pill] **Add an entry**: On the Add tab, open Add journal entry and pick Medication, Thoughts, or Note. The date and time start at now and you can change them.
-- [History] **Read it**: On a day with entries, History has a Journal card that starts collapsed and shows how many entries there are. Open it to see each entry's title and time, and tap one to see its details, edit it, or delete it. Medication rows say when it was last taken.
+- [History] **Read it**: On a day with entries, History has a Journal card that starts collapsed and shows how many entries there are. Open it to see each entry's title and time, and tap one to see its details, edit it, or delete it. A medication's details also say when it was last taken.
 - [Clock] **Last taken**: A line at the top of History says how long ago each medication was last taken. Tap it to open the entry and see the exact date and time. A medication leaves that line 30 days after its last entry, and its entries stay in History.
 - [Info] **Calories**: Journal entries never change your calorie numbers.
 

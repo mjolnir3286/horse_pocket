@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   dose, and a date and time that start at now), Thoughts (title, date and time, an emoji mood,
   and text), and Note (title, date and time, and text). On a day with entries, History
   has a Journal card that starts collapsed and shows the entry count. Opened, it lists each
-  entry's title and time, medication rows say when the medication was last taken, and tapping a
-  row opens the entry to edit or delete it (its details also show the last-taken note). A line at the top of History shows how long ago each
+  entry's title and time, and tapping a
+  row opens the entry to edit or delete it (a medication's details also show a "last taken" note). A line at the top of History shows how long ago each
   medication was last taken ("just now", "25 min ago", "5 hours ago", "3 days ago"). Tapping it
   opens the entry with its exact date and time. A medication leaves that line 30 days after its
   last entry (`LAST_TAKEN_DAYS`), and its entries stay in History. A time set in the future

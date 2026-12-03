@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-03a] - 2026-12-03
+
+Shed 0.8.0 adds an optional Journal and header search. Couch 0.4.0 moves its search to the header. Dependabot is set up to open weekly update PRs against `next`. No relay, shared or CSP change.
+
 ### Added
 
 - `.github/dependabot.yml`: grouped weekly npm and GitHub Actions updates targeting `next`, one open PR per package directory (#34). Frozen `packages/shared/published/` snapshots are not included.

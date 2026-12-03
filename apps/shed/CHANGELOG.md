@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
 ### Changed
 
 - The search field is now in the header on History, Add, and Plan (#44). It

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
 ### Changed
 
 - Search moved to the header, shared with the other Horse Pocket apps

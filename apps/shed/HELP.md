@@ -14,6 +14,14 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Target] **Daily goal**: Set an optional goal in Profile. With a goal, the card shows your progress and can be collapsed to one row.
 - [Info] **Settings**: Profile lets you choose cups or fl oz, set the goal, or hide the counter. Water never changes your calorie numbers.
 
+## Journal
+
+- [Info] **Not medical advice**: The Journal is a plain record. Shed gives no medical advice, reminders, or dose limits, and never says when it is safe to take anything. The Journal is saved on this device only, so back it up.
+- [UserRound] **Turn it on**: The Journal is off until you turn it on in Profile. Turning it off hides it and keeps your entries.
+- [Pill] **Add an entry**: On the Add tab, open Add journal entry and pick Medication, Thoughts, or Note. The date and time start at now and you can change them.
+- [History] **Read it**: Entries show in History on their day. A line at the top of History says how long ago each medication was last taken. Tap it to open the entry and see the exact date and time. A medication leaves that line 30 days after its last entry, and its entries stay in History.
+- [Info] **Calories**: Journal entries never change your calorie numbers.
+
 ## Plan
 
 - [CalendarDays] **Week navigation**: Move week by week from this week up to 4 weeks ahead. Every day shows what you planned (not eaten).
@@ -63,4 +71,4 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 - [Download] **Install**: Use Install in the menu or your browser’s “Add to Home Screen” option to open Shed like an app.
 - [FileDown] **Backups**: Everything is saved on this device only. Use Export in the menu to keep a backup, and Import to restore it here or on another device.
-- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, and water on this device and starts fresh. Export first to keep a copy.
+- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, water, and journal on this device and starts fresh. Export first to keep a copy.

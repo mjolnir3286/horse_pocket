@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Shed Journal (#42), off by default and turned on in Profile: Medication, Thoughts, and Note entries added from an expandable **Add journal entry** card on the Add tab, shown in History on their day, with a "last taken" line per medication at the top of History (a medication drops off 30 days after its last entry). Journal entries never change calories. Saved under `shed_journal_v1`, included in backup and import, and cleared by Reset. Shed's service worker cache is bumped to `shed-shell-v14`. See `apps/shed/CHANGELOG.md`.
+
 ## [batch-2026-12-02e] - 2026-12-02
 
 Loft 0.3.0 works and looks like Couch for books, and portal 0.3.2 updates the privacy text to match. No shared, relay or CSP change.

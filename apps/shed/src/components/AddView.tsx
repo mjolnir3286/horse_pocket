@@ -92,9 +92,11 @@ interface AddViewProps {
   foods: FoodItem[];
   onAdd: (payload: AddPayload) => void;
   onDeleteFood: (food: FoodItem) => void;
+  /** Hide the "Add food" title when a parent already labels this view. */
+  hideTitle?: boolean;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, foods, onAdd, onDeleteFood }) => {
+export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, foods, onAdd, onDeleteFood, hideTitle }) => {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [foodId, setFoodId] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState<Set<NutrientKey>>(new Set());
@@ -295,7 +297,7 @@ export const AddView: React.FC<AddViewProps> = ({ date, meal, onMealChange, food
 
   return (
     <div className="view">
-      <h2 className="view-title">Add food</h2>
+      {!hideTitle && <h2 className="view-title">Add food</h2>}
 
       <section className="card scan-card" aria-labelledby="scan-title">
         <div className="card-head">

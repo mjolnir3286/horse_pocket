@@ -1,5 +1,6 @@
 import { DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
+import { cleanJournal, type JournalData } from './journal.ts';
 import { cleanWater, type WaterData } from './water.ts';
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
@@ -57,6 +58,7 @@ export const STORAGE_KEYS = {
   log: 'shed_log_v1',
   plan: 'shed_plan_v1',
   water: 'shed_water_v1',
+  journal: 'shed_journal_v1',
 } as const;
 
 export function newId(): string {
@@ -167,6 +169,8 @@ export const loadPlan = (): PlanEntry[] => cleanList(read(STORAGE_KEYS.plan, [])
 export const savePlan = (p: PlanEntry[]) => write(STORAGE_KEYS.plan, p);
 export const loadWater = (): WaterData => cleanWater(read(STORAGE_KEYS.water, null));
 export const saveWater = (w: WaterData) => write(STORAGE_KEYS.water, w);
+export const loadJournal = (): JournalData => cleanJournal(read(STORAGE_KEYS.journal, null));
+export const saveJournal = (j: JournalData) => write(STORAGE_KEYS.journal, j);
 
 /** Build a log entry from a planned item without mutating the plan. */
 export function logEntryFromPlan(item: PlanEntry, targetDate: string = item.date, now: Date = new Date()): LogEntry {

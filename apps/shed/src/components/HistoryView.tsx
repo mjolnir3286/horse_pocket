@@ -9,6 +9,9 @@ import type { DaySummary } from '../lib/plan';
 import type { PlanEntry } from '../lib/storage';
 import type { WaterSettings } from '../lib/water';
 import { HistoryStrip } from './HistoryStrip';
+import type { JournalEntry } from '../lib/journal';
+import { JournalDayCard } from './JournalDayCard';
+import { LastTakenCard } from './LastTakenCard';
 import { PlanPrompt } from './PlanPrompt';
 import { WaterCard } from './WaterCard';
 
@@ -25,6 +28,9 @@ interface HistoryViewProps {
   water: { settings: WaterSettings; flOz: number };
   onWaterAdjust: (deltaFlOz: number) => void;
   onWaterToggleCollapsed: () => void;
+  /** The Journal. `entries` is every visible entry (empty when it is off) and `dayEntries` is the shown day's. */
+  journal: { entries: readonly JournalEntry[]; dayEntries: readonly JournalEntry[] };
+  onOpenJournal: (entry: JournalEntry, trigger: HTMLElement) => void;
   onAddToMeal: (meal: Meal) => void;
   onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
   onDelete: (entry: LogEntry) => void;
@@ -77,6 +83,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   water,
   onWaterAdjust,
   onWaterToggleCollapsed,
+  journal,
+  onOpenJournal,
   onAddToMeal,
   onEdit,
   onDelete,
@@ -99,6 +107,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {pendingPlan && (
         <PlanPrompt today={today} day={pendingPlan.day} items={pendingPlan.items} onLog={onLogPendingPlan} onDismiss={onDismissPendingPlan} />
       )}
+
+      <LastTakenCard entries={journal.entries} onOpen={onOpenJournal} />
 
       <HistoryStrip
         today={today}
@@ -227,6 +237,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </section>
         );
       })}
+
+      <JournalDayCard entries={journal.dayEntries} onOpen={onOpenJournal} />
     </div>
   );
 };

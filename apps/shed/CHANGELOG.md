@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Journal (#42), off by default and turned on in Profile. On the Add tab, an expandable
+  **Add journal entry** card sits beside **Add food**, with three templates: Medication (name,
+  dose, and a date and time that start at now), Thoughts (title, date and time, an emoji mood,
+  and text), and Note (title, date and time, and text). Entries show in History on their day,
+  and tapping one edits or deletes it. A line at the top of History shows how long ago each
+  medication was last taken ("just now", "25 min ago", "5 hours ago", "3 days ago"). Tapping it
+  opens the entry with its exact date and time. A medication leaves that line 30 days after its
+  last entry (`LAST_TAKEN_DAYS`), and its entries stay in History. A time set in the future
+  shows the time instead of "ago".
+- Journal entries never change calories, and there are no reminders, limits, or advice. Help
+  notes that the Journal is not medical advice and stays on this device.
+- The Journal is saved under `shed_journal_v1`, included in backups and import (rebuilt from known
+  fields, with the existing size cap and unsafe-key checks), and cleared by Reset app data.
+  Older backups import with the Journal off.
+- The service worker cache is bumped to `shed-shell-v14`.
+
 ## [0.7.1] - 2026-12-02
 
 ### Changed

@@ -19,6 +19,7 @@ import { HELP } from './config/help';
 import { computeEnergy, type Profile } from './lib/energy';
 import {
   loadFoods,
+  loadJournal,
   loadLog,
   loadPlan,
   loadProfile,
@@ -28,6 +29,7 @@ import {
   mealForNow,
   newId,
   saveFoods,
+  saveJournal,
   saveLog,
   savePlan,
   saveProfile,
@@ -37,6 +39,7 @@ import {
   type Meal,
   type PlanEntry,
 } from './lib/storage';
+import { indexJournalByDate, type JournalData, type JournalEntry } from './lib/journal';
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
@@ -45,7 +48,9 @@ import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems }
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
 import { HistoryView } from './components/HistoryView';
-import { AddView, type AddPayload } from './components/AddView';
+import { type AddPayload } from './components/AddView';
+import { AddTab } from './components/AddTab';
+import { JournalEntryModal } from './components/JournalEntryModal';
 import { PlanView } from './components/PlanView';
 import { EditEntryModal } from './components/EditEntryModal';
 import { ProfileView } from './components/ProfileView';
@@ -86,6 +91,7 @@ export default function App() {
   const [log, setLog] = useState<LogEntry[]>(loadLog);
   const [plan, setPlan] = useState<PlanEntry[]>(loadPlan);
   const [water, setWater] = useState<WaterData>(loadWater);
+  const [journal, setJournal] = useState<JournalData>(loadJournal);
   const [today, setToday] = useState<string>(() => dayKey());
   const [date, setDate] = useState<string>(() => dayKey());
   const [meal, setMeal] = useState<Meal>(mealForNow());
@@ -98,6 +104,8 @@ export default function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const editTriggerRef = useRef<HTMLElement | null>(null);
+  const [journalEditing, setJournalEditing] = useState<JournalEntry | null>(null);
+  const journalTriggerRef = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.name);
@@ -111,6 +119,7 @@ export default function App() {
   useEffect(() => saveLog(log), [log]);
   useEffect(() => savePlan(plan), [plan]);
   useEffect(() => saveWater(water), [water]);
+  useEffect(() => saveJournal(journal), [journal]);
   useEffect(() => {
     try {
       sessionStorage.setItem(TAB_STORAGE, tab);
@@ -150,7 +159,10 @@ export default function App() {
 
   const energy = useMemo(() => computeEnergy(profile), [profile]);
   const logIndex = useMemo(() => indexLogByDate(log), [log]);
-  const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
+  // Journal entries only show while the Journal is on. Turning it off hides them but keeps them.
+  const journalEntries = useMemo(() => (journal.enabled ? journal.entries : []), [journal]);
+  const journalIndex = useMemo(() => indexJournalByDate(journalEntries), [journalEntries]);
+  const historyRange = useMemo(() => historyBounds(logIndex, today, journalIndex.keys()), [logIndex, today, journalIndex]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
   const pendingPlan = useMemo(() => {
@@ -275,6 +287,25 @@ export default function App() {
     showToast('Removed the unlogged plan.');
   };
 
+  const handleAddJournal = (entry: JournalEntry) => {
+    setJournal((j) => ({ ...j, entries: [...j.entries, entry] }));
+    if (entry.date <= today) setDate(entry.date);
+    showToast(`Saved ${entry.title || 'journal entry'} to your journal.`);
+    goTab('history');
+  };
+
+  const handleSaveJournalEdit = (updated: JournalEntry) => {
+    setJournal((j) => ({ ...j, entries: j.entries.map((e) => (e.id === updated.id ? updated : e)) }));
+    setJournalEditing(null);
+    showToast('Saved journal entry.');
+  };
+
+  const handleDeleteJournal = (entry: JournalEntry) => {
+    setJournal((j) => ({ ...j, entries: j.entries.filter((e) => e.id !== entry.id) }));
+    setJournalEditing(null);
+    showToast('Removed journal entry.');
+  };
+
   const handleWaterAdjust = (deltaFlOz: number) => {
     setWater((w) => ({ ...w, days: adjustWater(w.days, date, deltaFlOz) }));
   };
@@ -283,7 +314,7 @@ export default function App() {
 
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan, water } }),
+      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan, water, journal } }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -301,13 +332,14 @@ export default function App() {
               setLog(next.log);
               setPlan(next.plan);
               setWater(next.water);
+              setJournal(next.journal);
               setDataVersion((v) => v + 1);
             },
           },
         };
       },
     }),
-    [profile, foods, log, plan, water]
+    [profile, foods, log, plan, water, journal]
   );
 
   const handleInstall = async () => {
@@ -373,6 +405,11 @@ export default function App() {
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
+            journal={{ entries: journalEntries, dayEntries: journalIndex.get(date) ?? [] }}
+            onOpenJournal={(entry, trigger) => {
+              journalTriggerRef.current = trigger;
+              setJournalEditing(entry);
+            }}
             onAddToMeal={(m) => {
               setMeal(m);
               goTab('add');
@@ -390,7 +427,11 @@ export default function App() {
           />
         )}
         {tab === 'add' && (
-          <AddView date={date} meal={meal} onMealChange={setMeal} foods={foods} onAdd={handleAdd} onDeleteFood={handleDeleteFood} />
+          <AddTab
+            food={{ date, meal, onMealChange: setMeal, foods, onAdd: handleAdd, onDeleteFood: handleDeleteFood }}
+            journalEnabled={journal.enabled}
+            onAddJournal={handleAddJournal}
+          />
         )}
         {tab === 'plan' && (
           <PlanView
@@ -416,6 +457,8 @@ export default function App() {
             onChange={setProfile}
             waterSettings={water.settings}
             onWaterSettingsChange={handleWaterSettings}
+            journalEnabled={journal.enabled}
+            onJournalEnabledChange={(enabled) => setJournal((j) => ({ ...j, enabled }))}
           />
         )}
       </main>
@@ -438,8 +481,8 @@ export default function App() {
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your profile, saved foods, meal plans, log, and water are saved on this device only. Clearing browser data erases them, so export a backup now and then."
-        resetDescription={`This erases your profile, saved foods, meal plans, log, and water in ${SITE.name} on this device, then reloads.`}
+        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        resetDescription={`This erases your profile, saved foods, meal plans, log, water, and journal in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
       />
@@ -452,6 +495,17 @@ export default function App() {
           onSave={handleSaveEdit}
           onDelete={handleDeleteEntry}
           restoreFocusRef={editTriggerRef}
+        />
+      )}
+      {journalEditing && (
+        <JournalEntryModal
+          key={journalEditing.id}
+          entry={journalEditing}
+          today={today}
+          onClose={() => setJournalEditing(null)}
+          onSave={handleSaveJournalEdit}
+          onDelete={handleDeleteJournal}
+          restoreFocusRef={journalTriggerRef}
         />
       )}
       <HelpSheet

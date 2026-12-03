@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-03b] - 2026-12-03
+
+Shed 0.9.0 replaces the Add tab with an always-on Journal, adds one floating add button, food tags, Log again, and History search over every saved and logged food. Shared 0.6.0 adds `FloatingAddButton`. Dependabot ignores major TypeScript bumps. No relay or CSP change.
+
 ### Changed
 
 - Dependabot ignores major `typescript` updates in every npm directory until the apps are moved to TypeScript 7 on purpose. TypeScript 7 removes `baseUrl` and `typescript-eslint` does not support it yet, so the grouped weekly PRs for Loft, Wad, Couch, portal, and Shed were failing (#131).

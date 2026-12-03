@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
 ### Added
 
 - One floating add button on every tab (the shared `FloatingAddButton`), opening a sheet to add Food or a Journal entry, each with Add and Cancel (#117). It starts above the phone tab bar at the right, or at the bottom right on wider screens. Press and hold, then drag, to move it. It snaps to an edge and is remembered on this device (`shed_add_button_v1`, not in backups). Profile has Reset position.

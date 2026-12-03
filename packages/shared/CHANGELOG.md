@@ -11,6 +11,8 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
 ### Added
 
 - `FloatingAddButton`, `parseFloatingPosition`, and the position helpers (`ui`): a round add button that floats bottom right above the phone tab bar, or at the bottom right of the window at 768px and wider. Press and hold, then drag, to move it. It snaps to a side edge. The app saves the position (shared touches no storage). Styles are in `chrome.css`. Version `0.6.0` (#117).

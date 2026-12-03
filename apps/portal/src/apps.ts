@@ -15,7 +15,7 @@ export const PORTAL_META = {
     'Open a tool below — everything runs in your browser, with no accounts.',
   makerName: 'Kale G.',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
-  builtWith: 'Built with Grok Bot',
+  builtWith: 'Built with help from AI tools.',
   devNotice:
     'These apps are in active development, so expect occasional bugs and changes.',
   reportIssueUrl:

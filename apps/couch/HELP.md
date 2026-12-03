@@ -3,12 +3,13 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 ## Tabs
 
 - [Rss] **Upcoming**: Browse new releases, then filter by platform or date.
-- [Film] **Discover**: Browse what’s popular on your services, or search any title to see where it streams, plays free, or is for rent or purchase in the US.
+- [Film] **Discover**: Browse what’s popular on your services, or search any title (the search bar at the top, then Enter) to see where it streams, plays free, or is for rent or purchase in the US.
 - [Bookmark] **Watchlist**: Titles you’ve saved, with sort and All/Shows/Movies filters. Titles added before this update sort by title at the bottom of Recently added. Couch checks for new episodes when you open this tab.
 - [Layers] **Platforms**: Check the services you have. Tap one to see what’s popular there and a link to its site.
 
 ## Tips
 
+- [Film] **Search**: The bar at the top searches the tab you’re on. On Upcoming, Watchlist, and Platforms it filters that list as you type, on this device only. On Discover it searches online when you press Enter or tap Search. Escape or the x clears it, and it clears when you switch tabs.
 - [SquareCheck] **My services**: Check your services on the Platforms tab. Discover shows a Popular row for each, Upcoming starts filtered to them (Platforms: Mine), and where-to-watch lists them first with a check.
 - [Check] **Watched**: Tap the check on a title to mark it watched, including on Popular rows, More like this, and Watch Next. For a show, that marks every aired episode and adds it to your Watchlist. Marking one episode only affects that episode.
 - [BellRing] **New episodes**: A watched mark means you’re caught up as of then. New episodes show as unwatched, and Hide watched leaves them visible.

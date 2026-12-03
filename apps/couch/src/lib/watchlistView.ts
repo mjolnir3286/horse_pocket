@@ -190,16 +190,24 @@ export function sortWatchlist<T extends WatchlistSortableItem>(
   return [...items].sort((a, b) => compareWatchlistItems(a, b, sort, todayIso));
 }
 
+/**
+ * Type filter, then the header search, then Hide watched, then the sort.
+ * `matchesSearch` is the header search test. Leave it out when there is no search text.
+ * `typeFilteredCount` ignores search and Hide watched. `matchedCount` ignores only Hide watched.
+ */
 export function applyWatchlistView<T extends WatchlistSortableItem>(
   items: readonly T[],
   view: WatchlistViewState,
   isHidden?: (item: T) => boolean,
-  now = new Date()
-): { typeFilteredCount: number; items: T[] } {
+  now = new Date(),
+  matchesSearch?: (item: T) => boolean
+): { typeFilteredCount: number; matchedCount: number; items: T[] } {
   const typeFiltered = view.typeFilter === 'all' ? [...items] : items.filter((item) => item.mediaType === view.typeFilter);
-  const visible = isHidden ? typeFiltered.filter((item) => !isHidden(item)) : typeFiltered;
+  const matched = matchesSearch ? typeFiltered.filter(matchesSearch) : typeFiltered;
+  const visible = isHidden ? matched.filter((item) => !isHidden(item)) : matched;
   return {
     typeFilteredCount: typeFiltered.length,
+    matchedCount: matched.length,
     items: sortWatchlist(visible, view.sort, now),
   };
 }

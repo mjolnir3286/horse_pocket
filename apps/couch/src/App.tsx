@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Download, Film, Layers, Menu, Rss, Search, X } from 'lucide-react';
+import { Bookmark, Download, Film, Layers, Menu, Rss } from 'lucide-react';
 import {
   AboutSheet,
+  HeaderSearch,
   HelpSheet,
   LegalNotice,
   SideMenu,
@@ -278,9 +279,11 @@ export const App: React.FC = () => {
     setSearching(false);
   };
 
-  const handleSearchSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    void runSearch(queryText);
+  // Header search text. Not saved. HeaderSearch clears it when the tab changes.
+  // Emptying it also drops the Discover results, so Discover goes back to its home rows.
+  const onQueryChange = (value: string) => {
+    if (value.trim()) setQueryText(value);
+    else clearSearch();
   };
 
   useEffect(() => {
@@ -744,6 +747,15 @@ export const App: React.FC = () => {
               </button>
             </div>
           </div>
+          <HeaderSearch
+            tabKey={activeTab}
+            mode={activeTab === 'discover' ? 'online' : 'local'}
+            value={queryText}
+            onValueChange={onQueryChange}
+            onSubmit={(q) => void runSearch(q)}
+            placeholder={activeTab === 'discover' ? 'Discover something new' : undefined}
+            busy={searching}
+          />
         </header>
 
         <nav className="primary-nav" aria-label="Primary navigation" {...navSwipe}>
@@ -773,32 +785,6 @@ export const App: React.FC = () => {
       <main className="app-main">
         {activeTab === 'discover' && (
           <div>
-            <form className="search-row" onSubmit={handleSearchSubmit} role="search">
-              <div className="search-box">
-                <Search size={18} className="search-icon" />
-                <input
-                  type="search"
-                  className="search-input"
-                  placeholder="Search any movie or show"
-                  value={queryText}
-                  onChange={(e) => {
-                    setQueryText(e.target.value);
-                    if (!e.target.value.trim()) clearSearch();
-                  }}
-                  aria-label="Search movies and shows"
-                  autoComplete="off"
-                />
-                {queryText && (
-                  <button type="button" className="search-clear" onClick={clearSearch} aria-label="Clear search">
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
-              <button type="submit" className="primary-btn search-submit" disabled={searching || !queryText.trim()}>
-                Search
-              </button>
-            </form>
-
             <div className="discover-controls">
             <div className="chip-scroll" aria-label="Filter by type">
               {(
@@ -875,6 +861,7 @@ export const App: React.FC = () => {
             onOpenLead={openLead}
             hideWatched={hideWatched}
             onHideWatchedChange={setHideWatched}
+            query={queryText}
           />
         )}
 
@@ -895,6 +882,7 @@ export const App: React.FC = () => {
             onToggleWatched={toggleFollowWatched}
             hideWatched={hideWatched}
             onHideWatchedChange={setHideWatched}
+            query={queryText}
             watchNext={
               <WatchNext
                 sources={sources}
@@ -909,7 +897,7 @@ export const App: React.FC = () => {
         )}
 
         {activeTab === 'platforms' && (
-          <PlatformPage platforms={platforms} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} />
+          <PlatformPage platforms={platforms} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} query={queryText} />
         )}
       </main>
 

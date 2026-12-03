@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Search moved to the header, shared with the other Horse Pocket apps
+  (`@hp/shared` 0.5.0, #44). On Watchlist, Platforms, and Upcoming it
+  filters that list as you type ("Search this list"), ignoring case and
+  accents, and never calls the network. On Discover it is the online
+  search ("Discover something new") and still runs only when you press
+  Enter or tap Search. The separate search box on Discover is gone.
+  The text clears when you switch tabs.
+- Service worker shell cache bumped to `couch-shell-v22`.
+
 ## [0.3.0] - 2026-12-02
 
 Moved onto the app template and `@hp/shared` 0.3.0 (#86). Features, saved

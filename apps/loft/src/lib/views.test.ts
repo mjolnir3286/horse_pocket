@@ -72,21 +72,11 @@ test('sanitizeView falls back to defaults for unknown values', () => {
   assert.equal(sanitizeView({ hideFinished: false }).hideFinished, false);
 });
 
-test('sanitizeView maps saved Loft 0.2 views to the new controls', () => {
-  const readShelf = sanitizeView({ readlist: { sort: 'recentlyRead', shelf: 'read', minRating: 0, author: 'X', format: 'print', hideRead: false } });
-  assert.deepEqual(readShelf.readlist, { sort: 'recentlyFinished', filter: 'all' });
-  assert.equal(readShelf.hideFinished, false, 'the Read shelf chip showed finished books, so they stay shown');
-  assert.equal(sanitizeView({ readlist: { shelf: 'toRead' } }).hideFinished, true);
-  assert.equal(sanitizeView({ readlist: { shelf: 'all', hideRead: true } }).hideFinished, true);
-  assert.equal(sanitizeView({ readlist: { shelf: 'all', hideRead: false } }).hideFinished, true, 'hidden is the new default');
-  assert.equal(sanitizeView({ readlist: { minRating: 4 } }).readlist.filter, 'rated');
-  assert.deepEqual(sanitizeView({ upcoming: { sort: 'latest', followedOnly: true, seriesOnly: true, hideOnList: true } }).upcoming, {
-    sort: 'latest',
-    filter: 'followed',
-    readlistOnly: false,
-  });
-  assert.equal(sanitizeView({ upcoming: { seriesOnly: true } }).upcoming.filter, 'series');
-  assert.equal(sanitizeView({ readlist: { shelf: 'read' }, hideFinished: true }).hideFinished, true, 'a saved new value wins');
+test('sanitizeView ignores the removed Loft 0.2 view fields', () => {
+  const v = sanitizeView({ readlist: { sort: 'recentlyRead', shelf: 'read', minRating: 4 }, upcoming: { followedOnly: true } });
+  assert.deepEqual(v.readlist, DEFAULT_VIEW.readlist);
+  assert.deepEqual(v.upcoming, DEFAULT_VIEW.upcoming);
+  assert.equal(v.hideFinished, DEFAULT_VIEW.hideFinished);
 });
 
 test('Readlist sorts: recently added (default), title, author, year, rating, recently finished', () => {

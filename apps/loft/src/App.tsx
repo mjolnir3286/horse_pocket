@@ -8,33 +8,30 @@ import {
   ModalSheet,
   SaveFailureBanner,
   SideMenu,
+  StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
   createResetPlan,
   hasAcknowledgedLegalNotice,
-  readStorage,
+  migrateFromLocalStorage,
+  openAppDatabase,
   assetUrl,
   registerServiceWorker,
-  reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
+  useStartupLoad,
+  type AppDatabase,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import {
-  CACHE_KEY,
   DATA_VERSION,
-  FOLLOWS_KEY,
-  LIBRARY_KEY,
-  VIEW_KEY,
-  cleanFollows,
-  cleanLibrary,
+  backupVersionError,
   followAuthor,
   hasPersonalData,
   importSummary,
-  libraryNeedsMigration,
   readLoftData,
   setFinished,
   setOnReadlist,
@@ -46,7 +43,8 @@ import {
 import { TTL, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
-import { saveWithRetry } from './lib/save';
+import { LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
+import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
@@ -89,11 +87,31 @@ async function loadFollowedWorks(follows: readonly FollowedAuthor[]): Promise<Bo
   return out;
 }
 
+/** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
+async function load(): Promise<{ database: AppDatabase; data: LoftData }> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const moved = await migrateFromLocalStorage({
+    appId: APP_ID,
+    database,
+    keys: LEGACY_KEY_LIST,
+    copy: (old) => copyLegacyData(database, old),
+  });
+  // Starting on an empty database after a failed move would let a later retry overwrite new edits.
+  if (moved === 'failed') throw new Error('Could not move saved data');
+  return { database, data: await loadLoftData(database) };
+}
+
 export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initial={startup.value.data} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+}
+
+function MainApp({ database, initial }: { database: AppDatabase; initial: LoftData }) {
   const [tab, setTab] = useState<TabKey>(initialTab);
-  const [library, setLibrary] = useState<LibraryItem[]>(() => readStorage(LIBRARY_KEY, cleanLibrary, []));
-  const [follows, setFollows] = useState<FollowedAuthor[]>(() => readStorage(FOLLOWS_KEY, cleanFollows, []));
-  const [view, setViewState] = useState<LoftView>(() => readStorage(VIEW_KEY, sanitizeView, sanitizeView(null)));
+  const [library, setLibrary] = useState<LibraryItem[]>(initial.library);
+  const [follows, setFollows] = useState<FollowedAuthor[]>(initial.follows);
+  const [view, setViewState] = useState<LoftView>(initial.view);
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [detailBook, setDetailBook] = useState<Book | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -141,46 +159,18 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  /**
-   * Saves to localStorage. If that fails, the Open Library cache (which shares the quota) is cleared and
-   * the save is tried once more. The shared save-failure banner shows while a save keeps failing.
-   */
-  const persist = useCallback(
-    (key: string, value: unknown) => {
-      let storage: Storage | undefined;
-      try {
-        storage = window.localStorage;
-      } catch {
-        storage = undefined;
-      }
-      const ok = saveWithRetry(storage, key, value, CACHE_KEY);
-      reportSaveResult(ok);
-      return ok;
-    },
-    []
-  );
-  const saveLibrary = useCallback(
-    (next: LibraryItem[]) => {
-      setLibrary(next);
-      persist(LIBRARY_KEY, next);
-    },
-    [persist]
-  );
-  const saveFollows = useCallback(
-    (next: FollowedAuthor[]) => {
-      setFollows(next);
-      persist(FOLLOWS_KEY, next);
-    },
-    [persist]
-  );
+  const saveLibrary = setLibrary;
+  const saveFollows = setFollows;
+  useAutoSave(library, (v) => saveLibraryTo(database, v));
+  useAutoSave(follows, (v) => saveFollowsTo(database, v));
+  useAutoSave(view, (v) => saveViewTo(database, v));
   const viewRef = useRef(view);
   const saveView = useCallback(
     (next: LoftView) => {
       viewRef.current = next;
       setViewState(next);
-      persist(VIEW_KEY, next);
     },
-    [persist]
+    []
   );
   const setView = useCallback(
     <K extends keyof LoftView>(key: K, value: LoftView[K]) => saveView(sanitizeView({ ...viewRef.current, [key]: value })),
@@ -188,16 +178,6 @@ export default function App() {
   );
 
   const byKey = useMemo(() => new Map(library.map((b) => [b.key, b])), [library]);
-
-  // Data version 2: saved version 1 shelves are migrated when read (cleanLibrary). Write the migrated
-  // list and view back once, in place, under the same keys.
-  useEffect(() => {
-    if (!readStorage(LIBRARY_KEY, (raw) => libraryNeedsMigration(raw), false)) return;
-    persist(LIBRARY_KEY, library);
-    persist(VIEW_KEY, viewRef.current);
-    // Once, on first load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Followed authors' newest works feed the Authors tab and the Followed authors only filter.
   const followKeys = follows.map((f) => f.key).join(',');
@@ -282,9 +262,8 @@ export default function App() {
       exportData: () => ({ version: DATA_VERSION, data: { library, follows, view } }),
       // Only the shared checks (size, JSON, unsafe keys, right app) have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
-        if (backup.dataVersion > DATA_VERSION) {
-          return { ok: false as const, error: `This backup is from a newer ${SITE.name}. Update the app and try again.` };
-        }
+        const versionError = backupVersionError(backup.dataVersion, SITE.name);
+        if (versionError) return { ok: false as const, error: versionError };
         const next = readLoftData(backup.data);
         if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
         return {
@@ -478,6 +457,7 @@ export default function App() {
         onClose={() => setMenuOpen(false)}
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
+        database={database}
         appName={SITE.name}
         brand={<BrandMark />}
         portalName={SITE.portalName}

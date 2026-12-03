@@ -91,12 +91,7 @@ const pick = <V>(options: ReadonlyArray<{ value: V }>, v: unknown, fallback: V):
   options.some((o) => o.value === v) ? (v as V) : fallback;
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
-/**
- * Rebuilds the saved view from known values only. Anything unknown falls back to the default.
- * Saved views from Loft 0.2 (shelf chips, Hide read, Followed only, Series only) are mapped to the new
- * controls: the Read shelf chip shows Finished books, To Read or Hide read hides them, a minimum rating
- * becomes Rated, and Followed only or Series only becomes that Upcoming chip.
- */
+/** Rebuilds the saved view from known values only. Anything unknown falls back to the default. */
 export function sanitizeView(raw: unknown): LoftView {
   const r = isRecord(raw) ? raw : {};
   const rl = isRecord(r.readlist) ? r.readlist : {};
@@ -104,13 +99,10 @@ export function sanitizeView(raw: unknown): LoftView {
   const up = isRecord(r.upcoming) ? r.upcoming : {};
   const au = isRecord(r.authors) ? r.authors : {};
   const d = DEFAULT_VIEW;
-  const legacyHide = rl.shelf === 'read' ? false : rl.shelf === 'toRead' || rl.hideRead === true ? true : d.hideFinished;
-  const legacyReadlistFilter: ReadlistFilter = typeof rl.minRating === 'number' && rl.minRating > 0 ? 'rated' : d.readlist.filter;
-  const legacyUpcomingFilter: UpcomingFilter = up.followedOnly === true ? 'followed' : up.seriesOnly === true ? 'series' : d.upcoming.filter;
   return {
     readlist: {
-      sort: pick(READLIST_SORTS, rl.sort === 'recentlyRead' ? 'recentlyFinished' : rl.sort, d.readlist.sort),
-      filter: pick(READLIST_FILTERS, rl.filter, legacyReadlistFilter),
+      sort: pick(READLIST_SORTS, rl.sort, d.readlist.sort),
+      filter: pick(READLIST_FILTERS, rl.filter, d.readlist.filter),
     },
     discover: {
       sort: pick(DISCOVER_SORTS, dc.sort, d.discover.sort),
@@ -118,11 +110,11 @@ export function sanitizeView(raw: unknown): LoftView {
     },
     upcoming: {
       sort: pick(UPCOMING_SORTS, up.sort, d.upcoming.sort),
-      filter: pick(UPCOMING_FILTERS, up.filter, legacyUpcomingFilter),
+      filter: pick(UPCOMING_FILTERS, up.filter, d.upcoming.filter),
       readlistOnly: bool(up.readlistOnly, d.upcoming.readlistOnly),
     },
     authors: { sort: pick(AUTHOR_SORTS, au.sort, d.authors.sort) },
-    hideFinished: bool(r.hideFinished, legacyHide),
+    hideFinished: bool(r.hideFinished, d.hideFinished),
   };
 }
 

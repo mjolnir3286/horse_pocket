@@ -1,19 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CACHE_KEY, LIBRARY_KEY } from './books.ts';
+import { CACHE_KEY } from './books.ts';
 import { CACHE_MAX_BYTES, cacheClear, cacheGet, cacheSet, type CacheStore } from './cache.ts';
-import { saveWithRetry, type SaveStorage } from './save.ts';
 
-class FakeStorage implements CacheStore, SaveStorage {
+class FakeStorage implements CacheStore {
   data = new Map<string, string>();
   /** Writes fail while this returns true. */
   failWhen: (key: string, value: string) => boolean = () => false;
-  setCalls = 0;
   getItem(k: string) {
     return this.data.get(k) ?? null;
   }
   setItem(k: string, v: string) {
-    this.setCalls++;
     if (this.failWhen(k, v)) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
     this.data.set(k, v);
   }
@@ -60,49 +57,4 @@ test('cacheClear removes the cache and tolerates storage without removeItem', ()
   assert.equal(s.getItem(CACHE_KEY), null);
   assert.doesNotThrow(() => cacheClear({ getItem: () => null, setItem: () => undefined }, CACHE_KEY));
   assert.doesNotThrow(() => cacheClear(undefined, CACHE_KEY));
-});
-
-test('a failed library save clears the cache and retries once', () => {
-  const s = new FakeStorage();
-  s.data.set(CACHE_KEY, big(400_000));
-  // Quota is only available once the cache is gone.
-  s.failWhen = () => s.data.has(CACHE_KEY);
-  const ok = saveWithRetry(s, LIBRARY_KEY, [{ key: '/works/OL1W' }], CACHE_KEY);
-  assert.equal(ok, true);
-  assert.equal(s.data.has(CACHE_KEY), false, 'cache was cleared');
-  assert.equal(s.getItem(LIBRARY_KEY), '[{"key":"/works/OL1W"}]');
-  assert.equal(s.setCalls, 2, 'one failed try and one retry');
-});
-
-test('a save that works first time leaves the cache alone', () => {
-  const s = new FakeStorage();
-  s.data.set(CACHE_KEY, '{}');
-  assert.equal(saveWithRetry(s, LIBRARY_KEY, [], CACHE_KEY), true);
-  assert.equal(s.data.has(CACHE_KEY), true);
-  assert.equal(s.setCalls, 1);
-});
-
-test('a save that still fails after the retry returns false (the app then shows a toast)', () => {
-  const s = new FakeStorage();
-  s.data.set(CACHE_KEY, '{}');
-  s.failWhen = (k) => k !== CACHE_KEY;
-  assert.equal(saveWithRetry(s, 'loft_follows_v1', [], CACHE_KEY), false);
-  assert.equal(s.setCalls, 2);
-  assert.equal(s.data.has(CACHE_KEY), false, 'the cache was still cleared to make room');
-});
-
-test('blocked storage and unserializable values return false without throwing', () => {
-  assert.equal(saveWithRetry(undefined, 'loft_view_v1', {}, CACHE_KEY), false);
-  const broken: SaveStorage = {
-    setItem() {
-      throw new Error('blocked');
-    },
-    removeItem() {
-      throw new Error('blocked');
-    },
-  };
-  assert.equal(saveWithRetry(broken, 'loft_view_v1', {}, CACHE_KEY), false);
-  const circular: Record<string, unknown> = {};
-  circular.self = circular;
-  assert.equal(saveWithRetry(new FakeStorage(), 'loft_view_v1', circular, CACHE_KEY), false);
 });

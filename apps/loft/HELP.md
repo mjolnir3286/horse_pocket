@@ -37,4 +37,4 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - **Catalog**: Open Library is edited by volunteers. New editions or translations can look like new books, and covers, dates, or series can be missing or wrong.
 - **Covers**: Many covers are stored by the Internet Archive. If a cover is missing, you see a placeholder.
 - [Star] **Privacy**: Your lists, ratings, and notes stay on this device. Searches, ISBN lookups, author pages, book details, and covers are loaded from Open Library. The shared Upcoming list and the weekly Popular list are prepared once a day and saved with the app. If that file is missing or out of date, Loft asks Open Library.
-- **Your data**: Export a backup from the menu now and then. Clearing browser data erases your lists. Backups from older versions of Loft still import: To Read books come back on your Readlist, and Read books come back as Finished.
+- **Your data**: Export a backup from the menu now and then. Clearing browser data erases your lists. Backups from Loft 0.2 or earlier (data version 1) no longer import.

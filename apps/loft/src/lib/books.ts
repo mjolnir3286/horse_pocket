@@ -6,21 +6,20 @@
  */
 
 export const APP_PREFIX = 'loft_';
-/** The Readlist. Each book has a Finished marker (data version 2; version 1 used To Read and Read shelves). */
-export const LIBRARY_KEY = 'loft_library_v1';
-/** Followed authors. */
-export const FOLLOWS_KEY = 'loft_follows_v1';
-/** Sort and filter choices for every tab. */
-export const VIEW_KEY = 'loft_view_v1';
-/** Open Library response cache with expiry times. Not part of a backup. */
+/** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
+export const LEGACY_LIBRARY_KEY = 'loft_library_v1';
+export const LEGACY_FOLLOWS_KEY = 'loft_follows_v1';
+export const LEGACY_VIEW_KEY = 'loft_view_v1';
+/** Open Library response cache with expiry times. Stays in localStorage and is not part of a backup. */
 export const CACHE_KEY = 'loft_cache_v1';
 
 /**
  * Loft's own data version, written into backups. Bump it when the shape changes.
- * 2: `shelf` ('toRead' | 'read') became the Finished marker (`finished`). The storage key did not change;
- * older saved data and backups are migrated when they are read (see cleanLibraryItem).
+ * 2: `shelf` ('toRead' | 'read') became the Finished marker (`finished`).
  */
 export const DATA_VERSION = 2;
+/** The oldest backup Loft still imports. Version 1 backups used shelves and are refused rather than read wrongly. */
+export const MIN_DATA_VERSION = 2;
 
 export const LIMITS = {
   title: 300,
@@ -34,8 +33,6 @@ export const LIMITS = {
   follows: 500,
 } as const;
 
-/** Version 1 shelves. Only read when migrating older saved data or backups. */
-type LegacyShelf = 'toRead' | 'read';
 export type BookFormat = 'print' | 'ebook' | 'audio';
 export const BOOK_FORMATS: readonly BookFormat[] = ['print', 'ebook', 'audio'];
 
@@ -71,7 +68,7 @@ export interface LibraryItem extends Book {
   notes: string;
   addedAt: string;
   updatedAt: string;
-  /** When the book was marked Finished. Null when it isn't. Kept from version 1's Read shelf. */
+  /** When the book was marked Finished. Null when it isn't. */
   readAt: string | null;
 }
 
@@ -188,19 +185,10 @@ export function cleanBook(raw: unknown): Book | null {
   };
 }
 
-/**
- * Version 1 items have `shelf` instead of `finished`. `toRead` becomes Readlist only, and `read`
- * becomes Readlist plus Finished, keeping `readAt` (or the time it moved shelves when that is missing).
- */
-function finishedFrom(raw: Record<string, unknown>): boolean {
-  if (typeof raw.finished === 'boolean') return raw.finished;
-  return (raw.shelf as LegacyShelf | undefined) === 'read';
-}
-
 export function cleanLibraryItem(raw: unknown, now: Date = new Date()): LibraryItem | null {
   const book = cleanBook(raw);
   if (!book || !isRecord(raw)) return null;
-  const finished = finishedFrom(raw);
+  const finished = raw.finished === true;
   const rating = typeof raw.rating === 'number' && Number.isInteger(raw.rating) && raw.rating >= 1 && raw.rating <= 5 ? raw.rating : null;
   const fallback = now.toISOString();
   const addedAt = cleanTimestamp(raw.addedAt) ?? fallback;
@@ -211,13 +199,8 @@ export function cleanLibraryItem(raw: unknown, now: Date = new Date()): LibraryI
     notes: cleanNotes(raw.notes),
     addedAt,
     updatedAt: cleanTimestamp(raw.updatedAt) ?? addedAt,
-    readAt: finished ? cleanTimestamp(raw.readAt) ?? cleanTimestamp(raw.shelfChangedAt) ?? addedAt : null,
+    readAt: finished ? cleanTimestamp(raw.readAt) ?? addedAt : null,
   };
-}
-
-/** True when saved library data is still in the version 1 shape, so the app writes the migrated list back once. */
-export function libraryNeedsMigration(raw: unknown): boolean {
-  return Array.isArray(raw) && raw.some((item) => isRecord(item) && (typeof item.finished !== 'boolean' || 'shelf' in item || 'shelfChangedAt' in item));
 }
 
 function cleanList<T extends { key: string }>(raw: unknown, clean: (item: unknown) => T | null, cap: number): T[] {
@@ -347,11 +330,7 @@ export interface LoftBackupData {
   view: unknown;
 }
 
-/**
- * Rebuilds backup data from known fields only. Accepts the shared-format section data and the older
- * per-app shape from #19 (`{ app: 'loft', version, exportedAt, library, follows, settings }`).
- * Returns null when it isn't an object or holds nothing usable.
- */
+/** Rebuilds backup data from known fields only. Returns null when it isn't an object or holds nothing usable. */
 export function readLoftData(raw: unknown): LoftBackupData | null {
   if (!isRecord(raw)) return null;
   const hasAny = 'library' in raw || 'follows' in raw;
@@ -359,8 +338,15 @@ export function readLoftData(raw: unknown): LoftBackupData | null {
   return {
     library: cleanLibrary(raw.library),
     follows: cleanFollows(raw.follows),
-    view: isRecord(raw.view) ? raw.view : isRecord(raw.settings) ? raw.settings : null,
+    view: isRecord(raw.view) ? raw.view : null,
   };
+}
+
+/** Why a backup of this data version can't be imported, or null when it can. */
+export function backupVersionError(version: number, appName: string): string | null {
+  if (version > DATA_VERSION) return `This backup is from a newer ${appName}. Update the app and try again.`;
+  if (version < MIN_DATA_VERSION) return `This backup is from an older ${appName} that this version no longer reads.`;
+  return null;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

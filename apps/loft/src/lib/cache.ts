@@ -16,7 +16,7 @@ interface Entry {
 }
 
 export const CACHE_MAX_ENTRIES = 80;
-/** The cache shares localStorage's quota with the Readlist, so it stays small: about 500 KB serialized. */
+/** The cache shares localStorage's quota with the other apps on this origin, so it stays small: about 500 KB serialized. */
 export const CACHE_MAX_BYTES = 500 * 1024;
 
 function read(store: CacheStore | undefined, name: string): Record<string, Entry> {

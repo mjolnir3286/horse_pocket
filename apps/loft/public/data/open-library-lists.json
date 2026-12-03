@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-02T18:47:27.463Z",
+  "generatedAt": "2026-12-03T12:13:02.396Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-02T18:47:27.463Z",
+    "fetchedAt": "2026-12-03T12:13:02.396Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-02T18:47:27.463Z",
+    "fetchedAt": "2026-12-03T12:13:02.396Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -840,19 +840,21 @@
         "series": null
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
           }
         ],
-        "year": 2025,
-        "coverId": 14847912,
-        "editionKey": "OL57572489M",
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -876,21 +878,19 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 2025,
+        "coverId": 14847912,
+        "editionKey": "OL57572489M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -914,25 +914,6 @@
         "series": "Harry Potter"
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL27310398W",
         "title": "Haunting Adeline",
         "authors": [
@@ -950,17 +931,17 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
         "authors": [
           {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
           }
         ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -988,6 +969,25 @@
         "series": null
       },
       {
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
+        "authors": [
+          {
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
+          }
+        ],
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL25740044W",
         "title": "Esquire's The New Rules for Men",
         "authors": [
@@ -999,25 +999,6 @@
         "year": 2016,
         "coverId": 15123375,
         "editionKey": "OL34627046M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1043,6 +1024,25 @@
         "series": "Twisted"
       },
       {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL498556W",
         "title": "Die Verwandlung",
         "authors": [
@@ -1054,25 +1054,6 @@
         "year": 1915,
         "coverId": 12820198,
         "editionKey": "OL26965562M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL15318546A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1100,6 +1081,25 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL15318546A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL8483260W",
         "title": "Diary of a Wimpy Kid",
         "authors": [
@@ -1117,25 +1117,6 @@
         ],
         "subjects": [],
         "series": "Diary of a Wimpy Kid"
-      },
-      {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
-        "authors": [
-          {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
-          }
-        ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
       },
       {
         "key": "/works/OL1168007W",
@@ -1176,17 +1157,34 @@
         "series": null
       },
       {
-        "key": "/works/OL244537W",
-        "title": "The Art of War",
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
         "authors": [
           {
-            "key": "OL30553A",
-            "name": "孙武 (Sun Tzu)"
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
           }
         ],
-        "year": 1900,
-        "coverId": 4849549,
-        "editionKey": "OL8784104M",
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"

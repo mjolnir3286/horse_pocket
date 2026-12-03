@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Repeat2, Trash2, X } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
 import { newId } from '../lib/storage';
@@ -13,12 +13,13 @@ interface JournalEntryModalProps {
   today: string;
   onClose: () => void;
   onSave: (entry: JournalEntry) => void;
+  onLogAgain: (entry: JournalEntry) => void;
   onDelete: (entry: JournalEntry) => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 /** Shows and edits one journal entry, including its exact date and time. */
-export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onDelete, restoreFocusRef }) => {
+export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -76,6 +77,9 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
           <div className="edit-entry-actions">
             <button type="button" className="danger-btn" onClick={() => onDelete(entry)}>
               <Trash2 size={16} aria-hidden="true" /> Delete
+            </button>
+            <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
+              <Repeat2 size={16} aria-hidden="true" /> Log again
             </button>
             <span className="edit-entry-spacer" />
             <button type="button" className="secondary-btn" onClick={onClose}>

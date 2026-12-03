@@ -25,8 +25,9 @@ interface ProfileViewProps {
   onChange: (p: Profile) => void;
   waterSettings: WaterSettings;
   onWaterSettingsChange: (s: WaterSettings) => void;
-  journalEnabled: boolean;
-  onJournalEnabledChange: (enabled: boolean) => void;
+  /** The add button was dragged somewhere other than its default spot. */
+  addButtonMoved: boolean;
+  onResetAddButton: () => void;
 }
 
 const toNum = (s: string): number | null => {
@@ -41,8 +42,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onChange,
   waterSettings,
   onWaterSettingsChange,
-  journalEnabled,
-  onJournalEnabledChange,
+  addButtonMoved,
+  onResetAddButton,
 }) => {
   const imperial = profile.units === 'imperial';
   const [waterGoal, setWaterGoal] = useState(
@@ -306,19 +307,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <p className="muted">One tap is 1 cup, or 4 fl oz. A cup is 8 fl oz. Water does not change your calories.</p>
       </section>
 
-      <section className="card form-card" aria-labelledby="profile-journal">
-        <h3 id="profile-journal" className="card-title">
-          Journal
+      <section className="card form-card" aria-labelledby="profile-add-button">
+        <h3 id="profile-add-button" className="card-title">
+          Add button
         </h3>
-        <label className="check-field">
-          <input type="checkbox" checked={journalEnabled} onChange={(e) => onJournalEnabledChange(e.target.checked)} />
-          <span>Turn on the Journal</span>
-        </label>
         <p className="muted">
-          Keep notes on medication, thoughts, and anything else. Add entries on the Add tab and read them in History.
-          Entries never change your calories. Turning it off hides them but does not delete them. Not medical advice.
-          Journal entries are saved on this device only, so back them up.
+          Press and hold the + button, then drag it where you want it. It snaps to the left or right edge and stays there on this device.
         </p>
+        <button type="button" className="secondary-btn" disabled={!addButtonMoved} onClick={onResetAddButton}>
+          Reset position
+        </button>
       </section>
     </div>
   );

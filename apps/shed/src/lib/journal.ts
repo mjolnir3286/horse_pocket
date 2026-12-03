@@ -27,9 +27,6 @@ export const MOODS: { emoji: string; label: string }[] = [
   { emoji: '😴', label: 'Tired' },
 ];
 
-/** A medication drops off the "last taken" line this many days after its last entry. Its entries stay in History. */
-export const LAST_TAKEN_DAYS = 30;
-
 export const TITLE_MAX = 120;
 export const DOSE_MAX = 80;
 export const TEXT_MAX = 5000;
@@ -55,12 +52,14 @@ export interface JournalEntry {
 }
 
 export interface JournalData {
-  /** Off by default. Turning it off hides the Journal; the entries stay saved. */
-  enabled: boolean;
+  /** Which types the Journal tab shows. Never empty. The last choice is remembered with the entries. */
+  filter: JournalKind[];
   entries: JournalEntry[];
 }
 
-export const emptyJournal = (): JournalData => ({ enabled: false, entries: [] });
+const ALL_KINDS: JournalKind[] = JOURNAL_KINDS.map((k) => k.key);
+
+export const emptyJournal = (): JournalData => ({ filter: [...ALL_KINDS], entries: [] });
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const isKind = (v: unknown): v is JournalKind => JOURNAL_KINDS.some((k) => k.key === v);
@@ -104,7 +103,11 @@ export function cleanJournal(raw: unknown): JournalData {
   const out = emptyJournal();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   const o = raw as Record<string, unknown>;
-  out.enabled = o.enabled === true;
+  // An old `enabled` switch (before the Journal was always on) is ignored.
+  if (Array.isArray(o.filter)) {
+    const kinds = ALL_KINDS.filter((k) => (o.filter as unknown[]).includes(k));
+    if (kinds.length > 0) out.filter = kinds;
+  }
   if (Array.isArray(o.entries)) {
     const seen = new Set<string>();
     for (const item of o.entries) {
@@ -131,33 +134,7 @@ export function indexJournalByDate(entries: readonly JournalEntry[]): Map<string
   return out;
 }
 
-export interface LastTakenItem {
-  /** The name as written on the latest entry. */
-  name: string;
-  /** The latest entry for this medication. Tapping the line opens it. */
-  entry: JournalEntry;
-}
-
-const medKey = (title: string) => title.trim().toLowerCase();
-
-/**
- * One item per medication: its latest entry, newest first. A medication is left off once its
- * latest entry is LAST_TAKEN_DAYS or more days old. A time in the future counts as the latest.
- */
-export function lastTaken(entries: readonly JournalEntry[], now: Date = new Date()): LastTakenItem[] {
-  const cutoff = now.getTime() - LAST_TAKEN_DAYS * DAY_MS;
-  const latest = new Map<string, JournalEntry>();
-  for (const e of entries) {
-    if (e.kind !== 'medication') continue;
-    const k = medKey(e.title);
-    const prev = latest.get(k);
-    if (!prev || e.at > prev.at) latest.set(k, e);
-  }
-  return [...latest.values()]
-    .filter((e) => new Date(e.at).getTime() > cutoff)
-    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-    .map((entry) => ({ name: entry.title, entry }));
-}
+export const medKey = (title: string) => title.trim().toLowerCase();
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 

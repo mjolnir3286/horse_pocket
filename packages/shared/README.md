@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, and the live `CameraScanner` | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner`, and the `FloatingAddButton` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.5.0"
+"@hp/shared": "file:../../packages/shared/published/0.6.0"
 ```
 
 That is the latest snapshot. Apps already in the repo stay on the version they pin
@@ -208,6 +208,26 @@ when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together
 [CONTRIBUTING.md](../../CONTRIBUTING.md). Do not publish to npm or use Actions artifacts.
 
 `SHARED_VERSION` is shown in each app's About sheet.
+
+## Floating add button (0.6.0)
+
+`FloatingAddButton` is a round add button that floats over the app: bottom right, above the phone tab bar,
+and at the bottom right of the window when the tabs are at the top (768px and wider). Tap to act. Press and
+hold, then drag, to move it; it snaps to the left or right edge. It works the same with no dragging.
+The app owns saving the spot, so shared touches no storage. Keep the key under the app's prefix and cover it in Reset.
+
+```tsx
+const [spot, setSpot] = useState(() => parseFloatingPosition(readJson('shed_fab_v1')));
+<FloatingAddButton
+  label="Add"
+  position={spot}                 // FloatingPosition { x, y } from 0 to 1, or null for the default
+  onPositionChange={(p) => { setSpot(p); save(p); }}
+  onPress={() => openAddSheet()}
+/>
+```
+
+`parseFloatingPosition` rejects anything that is not two numbers and clamps the rest, so a saved or imported
+value can never put the button off screen. Fractions (not pixels) keep it on screen when the window resizes.
 
 ## Camera and text reading (0.5.0)
 

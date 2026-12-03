@@ -1,28 +1,35 @@
 import React, { useId, useRef, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Repeat2, Trash2, X } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import { applyEdit, formFromEntry, type EditForm } from '../lib/editEntry';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
+import type { FoodTags } from '../lib/tags';
 import { formatDay } from '../lib/dates';
 import { Segmented } from './Segmented';
+import { TagFields } from './TagFields';
 
 interface EditEntryModalProps {
   entry: LogEntry;
   today: string;
   onClose: () => void;
-  onSave: (entry: LogEntry) => void;
+  /** The saved food this entry came from, when it still exists, so its tags can be edited here. */
+  tags?: FoodTags | null;
+  /** `tags` is set only when the user changed them. */
+  onSave: (entry: LogEntry, tags?: FoodTags) => void;
+  onLogAgain: (entry: LogEntry) => void;
   onDelete: (entry: LogEntry) => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 /** Edits one logged food in place. The log keeps totals, so the values here are what was eaten. */
-export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, onClose, onSave, onDelete, restoreFocusRef }) => {
+export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, onClose, tags, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<EditForm>(() => formFromEntry(entry));
   const [error, setError] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState<FoodTags | null>(tags ?? null);
 
   useFocusTrap(true, dialogRef, onClose, closeRef, restoreFocusRef);
 
@@ -39,7 +46,8 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
       setError(result.error);
       return;
     }
-    onSave(result.entry);
+    const tagsChanged = tags && tagDraft && (tags.meal !== tagDraft.meal || tags.type !== tagDraft.type);
+    onSave(result.entry, tagsChanged ? tagDraft : undefined);
   };
 
   return (
@@ -114,6 +122,8 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
             options={MEALS.map((m) => ({ value: m.key, label: m.label }))}
           />
 
+          {tagDraft && <TagFields value={tagDraft} onChange={(p) => setTagDraft((d) => (d ? { ...d, ...p } : d))} />}
+
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -123,6 +133,9 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
           <div className="edit-entry-actions">
             <button type="button" className="danger-btn" onClick={() => onDelete(entry)}>
               <Trash2 size={16} aria-hidden="true" /> Delete
+            </button>
+            <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
+              <Repeat2 size={16} aria-hidden="true" /> Log again
             </button>
             <span className="edit-entry-spacer" />
             <button type="button" className="secondary-btn" onClick={onClose}>

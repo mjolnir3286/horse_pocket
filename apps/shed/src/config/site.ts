@@ -26,4 +26,4 @@ export const SITE = {
 
 /** Shown on the first-visit notice. */
 export const LEGAL_DETAILS =
-  'Shed saves your profile, saved foods, meal plans, and food log on this device only. It reads labels on your device and does not send photos or data anywhere. It is not medical or nutrition advice. The optional Journal is not medical advice or a reminder system, and its entries stay on this device.';
+  'Shed saves your profile, saved foods, meal plans, and food log on this device only. It reads labels on your device and does not send photos or data anywhere. It is not medical or nutrition advice. The Journal is not medical advice or a reminder system, and its entries stay on this device.';

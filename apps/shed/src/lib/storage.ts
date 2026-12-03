@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 import { cleanJournal, type JournalData } from './journal.ts';
+import { cleanTags, type StoredTags } from './tags.ts';
 import { cleanWater, type WaterData } from './water.ts';
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
@@ -22,6 +23,8 @@ export interface FoodItem {
   per: Nutrients;
   createdAt: string;
   lastUsedAt: string;
+  /** Meal type and food type. Optional: a food saved before tags existed has none, and they are guessed when read. */
+  tags?: StoredTags;
 }
 
 export interface LogEntry {
@@ -59,6 +62,8 @@ export const STORAGE_KEYS = {
   plan: 'shed_plan_v1',
   water: 'shed_water_v1',
   journal: 'shed_journal_v1',
+  /** Where the floating add button sits. A device preference: not backed up, cleared by Reset. */
+  addButton: 'shed_add_button_v1',
 } as const;
 
 export function newId(): string {
@@ -118,6 +123,7 @@ export function cleanFood(v: unknown): FoodItem | null {
   const name = str(o.name).trim();
   if (!name) return null;
   const now = new Date().toISOString();
+  const tags = cleanTags(o.tags);
   return {
     id: str(o.id) || newId(),
     name,
@@ -127,6 +133,7 @@ export function cleanFood(v: unknown): FoodItem | null {
     per: cleanNutrients(o.per),
     createdAt: str(o.createdAt, now),
     lastUsedAt: str(o.lastUsedAt, now),
+    ...(tags ? { tags } : {}),
   };
 }
 

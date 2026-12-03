@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Download, History, Menu, PlusCircle, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, Download, History, Menu, UserRound } from 'lucide-react';
 import {
   AboutSheet,
+  FloatingAddButton,
   HeaderSearch,
   HelpSheet,
   LegalNotice,
@@ -12,12 +13,14 @@ import {
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
+  type FloatingPosition,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { computeEnergy, type Profile } from './lib/energy';
+import { loadAddButton, saveAddButton } from './lib/addButton';
 import {
   loadFoods,
   loadJournal,
@@ -37,10 +40,11 @@ import {
   saveWater,
   type FoodItem,
   type LogEntry,
-  type Meal,
   type PlanEntry,
 } from './lib/storage';
-import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry } from './lib/journal';
+import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
+import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
+import { foodForEntry, journalFormAgain } from './lib/logAgain';
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
@@ -50,18 +54,20 @@ import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek }
 import { ShedMark } from './components/ShedMark';
 import { HistoryView } from './components/HistoryView';
 import { type AddPayload } from './components/AddView';
-import { AddTab } from './components/AddTab';
+import { AddSheet, type AddFlow } from './components/AddSheet';
+import { FoodDetailsModal } from './components/FoodDetailsModal';
+import { JournalView } from './components/JournalView';
 import { JournalEntryModal } from './components/JournalEntryModal';
 import { PlanView } from './components/PlanView';
 import { EditEntryModal } from './components/EditEntryModal';
 import { ProfileView } from './components/ProfileView';
 
-type Tab = 'history' | 'add' | 'plan' | 'profile';
+type Tab = 'history' | 'plan' | 'journal' | 'profile';
 
 const TABS: readonly TabDef<Tab>[] = [
   { key: 'history', label: 'History', icon: History },
-  { key: 'add', label: 'Add', icon: PlusCircle },
   { key: 'plan', label: 'Plan', icon: CalendarDays },
+  { key: 'journal', label: 'Journal', icon: BookOpen },
   { key: 'profile', label: 'Profile', icon: UserRound },
 ];
 
@@ -97,7 +103,12 @@ export default function App() {
   const [journal, setJournal] = useState<JournalData>(loadJournal);
   const [today, setToday] = useState<string>(() => dayKey());
   const [date, setDate] = useState<string>(() => dayKey());
-  const [meal, setMeal] = useState<Meal>(mealForNow());
+  const [addFlow, setAddFlow] = useState<AddFlow | null>(null);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
+  /** Set when a journal entry is added, so the Journal tab shows that day. */
+  const [journalJump, setJournalJump] = useState<{ day: string } | null>(null);
+  const [foodDetails, setFoodDetails] = useState<FoodItem | null>(null);
+  const foodTriggerRef = useRef<HTMLElement | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -162,10 +173,11 @@ export default function App() {
 
   const energy = useMemo(() => computeEnergy(profile), [profile]);
   const logIndex = useMemo(() => indexLogByDate(log), [log]);
-  // Journal entries only show while the Journal is on. Turning it off hides them but keeps them.
-  const journalEntries = useMemo(() => (journal.enabled ? journal.entries : []), [journal]);
+  const journalEntries = journal.entries;
   const journalIndex = useMemo(() => indexJournalByDate(journalEntries), [journalEntries]);
-  const historyRange = useMemo(() => historyBounds(logIndex, today, journalIndex.keys()), [logIndex, today, journalIndex]);
+  const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
+  const firstMeals = useMemo(() => firstMealByFood(log), [log]);
+  const tagsFor = useCallback((food: FoodItem) => resolveTags(food, firstMeals), [firstMeals]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
   const pendingPlan = useMemo(() => {
@@ -197,11 +209,12 @@ export default function App() {
       per: p.food.per,
       createdAt: existing?.createdAt ?? now,
       lastUsedAt: now,
+      tags: p.tags,
     };
     setFoods(existing ? foods.map((f) => (f.id === existing.id ? saved : f)) : [saved, ...foods]);
     const entry: LogEntry = {
       id: newId(),
-      date,
+      date: p.date,
       meal: p.meal,
       foodId: saved.id,
       name: p.food.name,
@@ -211,8 +224,9 @@ export default function App() {
       createdAt: now,
     };
     setLog((l) => [...l, entry]);
-    showToast(`Added ${p.food.name} to ${p.meal}.`);
-    goTab('history');
+    setAddFlow(null);
+    setDate(p.date);
+    showToast(`Added ${p.food.name} to ${p.meal}${p.date === today ? '' : ` on ${formatDay(p.date, today)}`}.`);
   };
 
   const handleDeleteEntry = (entry: LogEntry) => {
@@ -221,8 +235,9 @@ export default function App() {
     showToast(`Removed ${entry.name}.`);
   };
 
-  const handleSaveEdit = (updated: LogEntry) => {
+  const handleSaveEdit = (updated: LogEntry, tags?: FoodTags) => {
     setLog((l) => l.map((e) => (e.id === updated.id ? updated : e)));
+    if (tags && updated.foodId) setFoods((list) => list.map((f) => (f.id === updated.foodId ? { ...f, tags } : f)));
     setEditing(null);
     showToast(
       editing && updated.date !== editing.date
@@ -240,7 +255,19 @@ export default function App() {
     showToast(`Added ${entry.name} to today.`);
   };
 
+  const handleSaveFoodTags = (food: FoodItem, tags: FoodTags) => {
+    setFoods((list) => list.map((f) => (f.id === food.id ? { ...f, tags } : f)));
+    setFoodDetails(null);
+    showToast(`Saved tags for ${food.name}.`);
+  };
+
+  const handleLogAgain = (entry: LogEntry) => {
+    setEditing(null);
+    setAddFlow({ step: 'food', initial: { food: foodForEntry(entry, foods), servings: entry.servings, meal: entry.meal } });
+  };
+
   const handleDeleteFood = (food: FoodItem) => {
+    setFoodDetails(null);
     setFoods((list) => list.filter((f) => f.id !== food.id));
     showToast(`Deleted ${food.name} from saved foods. Your log and plans are unchanged.`);
   };
@@ -292,9 +319,21 @@ export default function App() {
 
   const handleAddJournal = (entry: JournalEntry) => {
     setJournal((j) => ({ ...j, entries: [...j.entries, entry] }));
-    if (entry.date <= today) setDate(entry.date);
+    setAddFlow(null);
+    setJournalJump({ day: entry.date });
     showToast(`Saved ${entry.title || 'journal entry'} to your journal.`);
-    goTab('history');
+  };
+
+  const handleJournalLogAgain = (entry: JournalEntry) => {
+    setJournalEditing(null);
+    setAddFlow({ step: 'journal', initial: journalFormAgain(entry) });
+  };
+
+  const handleFilterChange = (filter: JournalKind[]) => setJournal((j) => ({ ...j, filter }));
+
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
   };
 
   const handleSaveJournalEdit = (updated: JournalEntry) => {
@@ -412,15 +451,13 @@ export default function App() {
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
-            journal={{ enabled: journal.enabled, entries: journalEntries, dayEntries: journalIndex.get(date) ?? [] }}
-            onOpenJournal={(entry, trigger) => {
-              journalTriggerRef.current = trigger;
-              setJournalEditing(entry);
+            foods={foods}
+            tagsFor={tagsFor}
+            onOpenFood={(food, trigger) => {
+              foodTriggerRef.current = trigger;
+              setFoodDetails(food);
             }}
-            onAddToMeal={(m) => {
-              setMeal(m);
-              goTab('add');
-            }}
+            onAddToMeal={(m) => setAddFlow({ step: 'food', meal: m, date })}
             onEdit={(entry, trigger) => {
               editTriggerRef.current = trigger;
               setEditing(entry);
@@ -431,22 +468,6 @@ export default function App() {
             onLogPendingPlan={handleLogPendingPlan}
             onDismissPendingPlan={handleDismissPendingPlan}
             query={query}
-          />
-        )}
-        {tab === 'add' && (
-          <AddTab
-            food={{
-              date,
-              meal,
-              onMealChange: setMeal,
-              foods,
-              onAdd: handleAdd,
-              onDeleteFood: handleDeleteFood,
-              query,
-              onQueryChange: setQuery,
-            }}
-            journalEnabled={journal.enabled}
-            onAddJournal={handleAddJournal}
           />
         )}
         {tab === 'plan' && (
@@ -460,10 +481,25 @@ export default function App() {
               setDate(d);
               goTab('history');
             }}
-            onOpenAdd={() => goTab('add')}
+            onOpenAdd={() => setAddFlow({ step: 'food' })}
             onAddPlanItem={handleAddPlanItem}
             onDeletePlanItem={handleDeletePlanItem}
             onEatPlanItems={handleEatPlanItems}
+            query={query}
+          />
+        )}
+        {tab === 'journal' && (
+          <JournalView
+            today={today}
+            filter={journal.filter}
+            onFilterChange={handleFilterChange}
+            entries={journalEntries}
+            index={journalIndex}
+            jumpTo={journalJump}
+            onOpen={(entry, trigger) => {
+              journalTriggerRef.current = trigger;
+              setJournalEditing(entry);
+            }}
             query={query}
           />
         )}
@@ -474,11 +510,17 @@ export default function App() {
             onChange={setProfile}
             waterSettings={water.settings}
             onWaterSettingsChange={handleWaterSettings}
-            journalEnabled={journal.enabled}
-            onJournalEnabledChange={(enabled) => setJournal((j) => ({ ...j, enabled }))}
+            addButtonMoved={fabPosition !== null}
+            onResetAddButton={() => {
+              setFabPosition(null);
+              saveAddButton(null);
+              showToast('Moved the add button back.');
+            }}
           />
         )}
       </main>
+
+      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddFlow({ step: 'choose' })} />
 
       <SideMenu
         id="shed-side-menu"
@@ -498,7 +540,7 @@ export default function App() {
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. The add button's position is too, but it is not part of a backup. Clearing browser data erases them, so export a backup now and then."
         resetDescription={`This erases your profile, saved foods, meal plans, log, water, and journal in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
@@ -509,7 +551,12 @@ export default function App() {
           entry={editing}
           today={today}
           onClose={() => setEditing(null)}
+          tags={(() => {
+            const food = foods.find((f) => f.id === editing.foodId);
+            return food ? tagsFor(food) : null;
+          })()}
           onSave={handleSaveEdit}
+          onLogAgain={handleLogAgain}
           onDelete={handleDeleteEntry}
           restoreFocusRef={editTriggerRef}
         />
@@ -522,8 +569,38 @@ export default function App() {
           today={today}
           onClose={() => setJournalEditing(null)}
           onSave={handleSaveJournalEdit}
+          onLogAgain={handleJournalLogAgain}
           onDelete={handleDeleteJournal}
           restoreFocusRef={journalTriggerRef}
+        />
+      )}
+      {foodDetails && (
+        <FoodDetailsModal
+          key={foodDetails.id}
+          food={foodDetails}
+          tags={tagsFor(foodDetails)}
+          today={today}
+          onClose={() => setFoodDetails(null)}
+          onSaveTags={handleSaveFoodTags}
+          onLogAgain={(food) => {
+            setFoodDetails(null);
+            setAddFlow({ step: 'food', initial: { food } });
+          }}
+          onDelete={handleDeleteFood}
+          restoreFocusRef={foodTriggerRef}
+        />
+      )}
+      {addFlow && (
+        <AddSheet
+          flow={addFlow}
+          onStep={setAddFlow}
+          today={today}
+          defaultMeal={mealForNow()}
+          foods={foods}
+          log={log}
+          onAddFood={handleAdd}
+          onAddJournal={handleAddJournal}
+          onClose={() => setAddFlow(null)}
         />
       )}
       <HelpSheet

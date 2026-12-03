@@ -3,8 +3,14 @@
  * `@hp/shared` imports, so `node --test` can run it.
  */
 
-/** Every key must start with the app prefix so Reset app data clears it. */
-export const DATA_KEY = 'wad_data_v1';
+/**
+ * Wad's data lives in its own IndexedDB database (`wad_data`). This is the one object store that
+ * holds the budget and plan together as a single document. Reset app data deletes the database.
+ */
+export const DATA_STORE = 'data';
+
+/** The localStorage key older Wad versions saved to. Only the one-time move reads it. */
+export const LEGACY_DATA_KEY = 'wad_data_v1';
 
 /** The app's own data version, written into backups. Bump it when the shape changes. */
 export const DATA_VERSION = 1;

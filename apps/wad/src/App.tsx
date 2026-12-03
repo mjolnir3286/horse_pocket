@@ -9,18 +9,21 @@ import {
   acknowledgeLegalNotice,
   createResetPlan,
   hasAcknowledgedLegalNotice,
-  readStorage,
+  migrateFromLocalStorage,
+  openAppDatabase,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
-  saveUserData,
+  useStartupLoad,
   SaveFailureBanner,
+  StartupScreen,
+  type AppDatabase,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { DATA_KEY, DATA_VERSION, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
 import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
@@ -38,9 +41,46 @@ const TABS: readonly TabDef<TabKey>[] = [
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
+interface Loaded {
+  database: AppDatabase;
+  data: AppData;
+}
+
+/** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it. */
+async function load(): Promise<Loaded> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  const moved = await migrateFromLocalStorage({
+    appId: APP_ID,
+    database,
+    keys: [LEGACY_DATA_KEY],
+    copy: async (old) => {
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(old[LEGACY_DATA_KEY] ?? 'null');
+      } catch {
+        // unreadable old data was already ignored by the old version
+      }
+      const data = sanitizeData(parsed);
+      if (!data) return { [DATA_STORE]: 0 };
+      if (!(await database.saveDoc(DATA_STORE, data))) throw new Error('Could not save the moved data');
+      return { [DATA_STORE]: 1 };
+    },
+  });
+  // Starting on an empty database after a failed move would let a later retry overwrite new edits.
+  if (moved === 'failed') throw new Error('Could not move saved data');
+  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? emptyData();
+  return { database, data };
+}
+
 export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+}
+
+function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
   const [tab, setTab] = useState<TabKey>('income');
-  const [data, setData] = useState<AppData>(() => readStorage(DATA_KEY, sanitizeData, emptyData()));
+  const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -65,9 +105,15 @@ export default function App() {
     setData((current) => ({ ...current, ...changes }));
   }, []);
 
+  const firstSave = useRef(true);
   useEffect(() => {
-    saveUserData(DATA_KEY, data);
-  }, [data]);
+    // The loaded data is already stored. Saving it again would only be a no-op diff.
+    if (firstSave.current) {
+      firstSave.current = false;
+      return;
+    }
+    void database.saveDoc(DATA_STORE, data);
+  }, [data, database]);
 
   const changeDisplay = useCallback(
     (to: DisplayTimeframe) => {
@@ -204,6 +250,7 @@ export default function App() {
         onClose={() => setMenuOpen(false)}
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
+        database={database}
         appName={SITE.name}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}

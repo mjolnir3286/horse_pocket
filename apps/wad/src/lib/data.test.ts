@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DATA_KEY, MAX_ROWS, MAX_YEARS, emptyData, sanitizeData } from './data.ts';
+import { DATA_STORE, LEGACY_DATA_KEY, MAX_ROWS, MAX_YEARS, emptyData, sanitizeData } from './data.ts';
 
 const income = { id: 'a', name: 'Job', category: 'Payroll', amount: 10, timeframe: 'hourly', hoursPerWeek: 40 };
 
-test('storage key uses the wad_ prefix', () => {
-  assert.ok(DATA_KEY.startsWith('wad_'));
+test('the old localStorage key keeps the wad_ prefix so Reset clears it', () => {
+  assert.ok(LEGACY_DATA_KEY.startsWith('wad_'));
+  assert.equal(typeof DATA_STORE, 'string');
 });
 
 test('sanitizeData refuses non-objects and rebuilds known fields only', () => {

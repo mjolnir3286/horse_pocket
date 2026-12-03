@@ -940,18 +940,24 @@ summary:focus-visible {
 /* ---------- Save failure banner ---------- */
 .save-failure {
   position: fixed;
-  top: env(safe-area-inset-top);
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
   left: 0;
   right: 0;
-  z-index: 90;
+  z-index: 60;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   padding: 10px 14px;
   background: var(--bg-elevated);
-  border-bottom: 2px solid var(--danger-text);
+  border-top: 2px solid var(--danger-text);
   color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .save-failure {
+    bottom: 0;
+  }
 }
 
 .save-failure-text {

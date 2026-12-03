@@ -8,13 +8,17 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
   hasAcknowledgedLegalNotice,
+  migrateFromLocalStorage,
+  openAppDatabase,
   registerServiceWorker,
-  reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
+  useStartupLoad,
+  type AppDatabase,
   type FloatingPosition,
   type TabDef,
   type ValidBackup,
@@ -23,34 +27,26 @@ import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
+import { logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
 import {
-  loadFoods,
-  loadJournal,
-  loadLog,
-  loadPlan,
-  loadProfile,
-  loadWater,
-  logEntryFromPlan,
-  MEALS,
-  mealForNow,
-  newId,
+  STORE_NAMES,
+  LEGACY_KEY_LIST,
+  copyLegacyData,
+  loadShedData,
   saveFoods,
   saveJournal,
   saveLog,
   savePlan,
   saveProfile,
   saveWater,
-  setSaveResultListener,
-  type FoodItem,
-  type LogEntry,
-  type PlanEntry,
-} from './lib/storage';
+} from './lib/persist';
+import { useAutoSave } from './lib/useAutoSave';
 import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
 import { propagateFoodEdit } from './lib/editEntry';
 import { foodForEntry, foodsWithLogged, journalFormAgain } from './lib/logAgain';
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
-import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
+import { DATA_VERSION, importSummary, readShedData, type ShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay, startOfWeek } from './lib/dates';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
@@ -95,18 +91,36 @@ function initialTab(): Tab {
   return 'history';
 }
 
-setSaveResultListener(reportSaveResult);
+/** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
+async function load(): Promise<{ database: AppDatabase; data: ShedData }> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const moved = await migrateFromLocalStorage({
+    appId: APP_ID,
+    database,
+    keys: LEGACY_KEY_LIST,
+    copy: (old) => copyLegacyData(database, old),
+  });
+  // Starting on an empty database after a failed move would let a later retry overwrite new edits.
+  if (moved === 'failed') throw new Error('Could not move saved data');
+  return { database, data: await loadShedData(database) };
+}
 
 export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initial={startup.value.data} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+}
+
+function MainApp({ database, initial }: { database: AppDatabase; initial: ShedData }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   /** Header search text. Not saved; HeaderSearch clears it when the tab changes. */
   const [query, setQuery] = useState('');
-  const [profile, setProfile] = useState<Profile>(loadProfile);
-  const [foods, setFoods] = useState<FoodItem[]>(loadFoods);
-  const [log, setLog] = useState<LogEntry[]>(loadLog);
-  const [plan, setPlan] = useState<PlanEntry[]>(loadPlan);
-  const [water, setWater] = useState<WaterData>(loadWater);
-  const [journal, setJournal] = useState<JournalData>(loadJournal);
+  const [profile, setProfile] = useState<Profile>(initial.profile);
+  const [foods, setFoods] = useState<FoodItem[]>(initial.foods);
+  const [log, setLog] = useState<LogEntry[]>(initial.log);
+  const [plan, setPlan] = useState<PlanEntry[]>(initial.plan);
+  const [water, setWater] = useState<WaterData>(initial.water);
+  const [journal, setJournal] = useState<JournalData>(initial.journal);
   const [today, setToday] = useState<string>(() => dayKey());
   const [date, setDate] = useState<string>(() => dayKey());
   const [addFlow, setAddFlow] = useState<AddFlow | null>(null);
@@ -134,12 +148,12 @@ export default function App() {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
   }, []);
 
-  useEffect(() => saveProfile(profile), [profile]);
-  useEffect(() => saveFoods(foods), [foods]);
-  useEffect(() => saveLog(log), [log]);
-  useEffect(() => savePlan(plan), [plan]);
-  useEffect(() => saveWater(water), [water]);
-  useEffect(() => saveJournal(journal), [journal]);
+  useAutoSave(profile, (v) => saveProfile(database, v));
+  useAutoSave(foods, (v) => saveFoods(database, v));
+  useAutoSave(log, (v) => saveLog(database, v));
+  useAutoSave(plan, (v) => savePlan(database, v));
+  useAutoSave(water, (v) => saveWater(database, v));
+  useAutoSave(journal, (v) => saveJournal(database, v));
   useEffect(() => {
     try {
       sessionStorage.setItem(TAB_STORAGE, tab);
@@ -542,6 +556,7 @@ export default function App() {
         onClose={() => setMenuOpen(false)}
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
+        database={database}
         appName={SITE.name}
         brand={
           <span className="shed-mark">

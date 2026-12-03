@@ -1,8 +1,6 @@
 import { DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
-import { cleanJournal, type JournalData } from './journal.ts';
 import { cleanTags, type StoredTags } from './tags.ts';
-import { cleanWater, type WaterData } from './water.ts';
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 
@@ -55,47 +53,22 @@ export interface PlanEntry {
   createdAt: string;
 }
 
-export const STORAGE_KEYS = {
+/** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
+export const LEGACY_KEYS = {
   profile: 'shed_profile_v1',
   foods: 'shed_foods_v1',
   log: 'shed_log_v1',
   plan: 'shed_plan_v1',
   water: 'shed_water_v1',
   journal: 'shed_journal_v1',
-  /** Where the floating add button sits. A device preference: not backed up, cleared by Reset. */
-  addButton: 'shed_add_button_v1',
 } as const;
+
+/** Where the floating add button sits. A device preference that stays in localStorage: not backed up, cleared by Reset. */
+export const ADD_BUTTON_KEY = 'shed_add_button_v1';
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-let onSaveResult: (ok: boolean) => void = () => {};
-
-/** The app wires this to the shared save-failure tracking. Kept out of this file so the data tests don't load the UI package. */
-export function setSaveResultListener(listener: (ok: boolean) => void) {
-  onSaveResult = listener;
-}
-
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    onSaveResult(true);
-  } catch {
-    // storage full or blocked; the app keeps working in memory and shows the save-failure message
-    onSaveResult(false);
-  }
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -172,21 +145,8 @@ function cleanMealEntry(v: unknown): LogEntry | null {
 export const cleanEntry = (v: unknown): LogEntry | null => cleanMealEntry(v);
 export const cleanPlanEntry = (v: unknown): PlanEntry | null => cleanMealEntry(v);
 
-const cleanList = <T,>(v: unknown, clean: (x: unknown) => T | null): T[] =>
+export const cleanList = <T,>(v: unknown, clean: (x: unknown) => T | null): T[] =>
   Array.isArray(v) ? v.map(clean).filter((x): x is T => x !== null) : [];
-
-export const loadProfile = (): Profile => cleanProfile(read(STORAGE_KEYS.profile, null));
-export const saveProfile = (p: Profile) => write(STORAGE_KEYS.profile, p);
-export const loadFoods = (): FoodItem[] => cleanList(read(STORAGE_KEYS.foods, []), cleanFood);
-export const saveFoods = (f: FoodItem[]) => write(STORAGE_KEYS.foods, f);
-export const loadLog = (): LogEntry[] => cleanList(read(STORAGE_KEYS.log, []), cleanEntry);
-export const saveLog = (l: LogEntry[]) => write(STORAGE_KEYS.log, l);
-export const loadPlan = (): PlanEntry[] => cleanList(read(STORAGE_KEYS.plan, []), cleanPlanEntry);
-export const savePlan = (p: PlanEntry[]) => write(STORAGE_KEYS.plan, p);
-export const loadWater = (): WaterData => cleanWater(read(STORAGE_KEYS.water, null));
-export const saveWater = (w: WaterData) => write(STORAGE_KEYS.water, w);
-export const loadJournal = (): JournalData => cleanJournal(read(STORAGE_KEYS.journal, null));
-export const saveJournal = (j: JournalData) => write(STORAGE_KEYS.journal, j);
 
 /** Build a log entry from a planned item without mutating the plan. */
 export function logEntryFromPlan(item: PlanEntry, targetDate: string = item.date, now: Date = new Date()): LogEntry {

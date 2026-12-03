@@ -16,7 +16,7 @@ import {
   type JournalEntry,
 } from './journal.ts';
 import { emptyNutrients } from './nutrition.ts';
-import { loadJournal, saveJournal, STORAGE_KEYS, type LogEntry } from './storage.ts';
+import { ADD_BUTTON_KEY, LEGACY_KEYS, type LogEntry } from './storage.ts';
 
 const NOW = new Date(2026, 11, 2, 15, 0, 0); // Wed 2026-12-02 3:00 PM local
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -152,8 +152,8 @@ test('backup: bad journal data is dropped, and old backups import with the Journ
   assert.equal(long.text.length, 5000);
 });
 
-test('Reset clears the journal and the add button spot, and only Shed keys', () => {
-  assert.equal(STORAGE_KEYS.journal, 'shed_journal_v1');
+test('Reset clears the old journal key and the add button spot, and only Shed keys', () => {
+  assert.equal(LEGACY_KEYS.journal, 'shed_journal_v1');
   const store = new Map<string, string>();
   const storage = {
     get length() {
@@ -165,18 +165,13 @@ test('Reset clears the journal and the add button spot, and only Shed keys', () 
     removeItem: (k: string) => void store.delete(k),
     clear: () => store.clear(),
   } as Storage;
-  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
-  const entry = med('m', 'Ibuprofen', ago(HOUR));
-  saveJournal({ ...emptyJournal(), filter: ['note'], entries: [entry] });
-  store.set(STORAGE_KEYS.addButton, '{"x":1,"y":0}');
+  store.set(LEGACY_KEYS.journal, '{}');
+  store.set(ADD_BUTTON_KEY, '{"x":1,"y":0}');
   store.set('couch_journal_v1', 'keep');
-  assert.deepEqual(loadJournal().entries.map((e) => e.id), ['m']);
-  assert.deepEqual(loadJournal().filter, ['note']);
   clearOwnKeys(storage, createResetPlan({ appId: 'shed', basePath: '/horse_pocket/shed/' }).ownsKey);
-  assert.equal(store.has(STORAGE_KEYS.journal), false);
-  assert.equal(store.has(STORAGE_KEYS.addButton), false);
+  assert.equal(store.has(LEGACY_KEYS.journal), false);
+  assert.equal(store.has(ADD_BUTTON_KEY), false);
   assert.equal(store.get('couch_journal_v1'), 'keep');
-  assert.deepEqual(loadJournal(), emptyJournal());
 });
 
 test('the form: medication needs a name, others need a title or text, and the time starts at now', () => {

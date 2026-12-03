@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Portal: the footer credit says "Built with help from AI tools." like the other apps, instead of naming one tool.
+
 ## [batch-2026-12-03b] - 2026-12-03
 
 Shed 0.9.0 replaces the Add tab with an always-on Journal, adds one floating add button, food tags, Log again, and History search over every saved and logged food. Shared 0.6.0 adds `FloatingAddButton`. Dependabot ignores major TypeScript bumps. No relay or CSP change.

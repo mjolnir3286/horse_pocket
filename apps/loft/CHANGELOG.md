@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - When the browser refuses to save, a message at the bottom says so and stays until a save works. It offers a Download backup button. It replaces the short pop-up. The menu's Your Data section shows how much browser storage is used and warns when it is nearly full. On `@hp/shared` 0.7.0 (#140).
+- Loft saves your Readlist, followed authors, and sort and filter choices in its own browser database (IndexedDB) instead of `localStorage`, so they no longer share the 5 MB limit with the other apps. The first start moves your saved data across once, shows a short loading screen, and then removes the old copy. If the move or the browser's database fails, Loft says so instead of starting empty. The Open Library cache stays in `localStorage`. Backups work as before, and Reset app data also deletes the database. The Readlist loads back newest added first and followed authors in the order you followed them. On `@hp/shared` 0.8.0, with the service worker cache bumped to `loft-shell-v5` (#140).
+
+### Removed
+
+- Reading data from Loft 0.2 (version 1: To Read and Read shelves, the old saved view fields, and the older per-app backup file). Backups made before data version 2 are refused with a message. Version 2 data and backups are unaffected.
 
 ## [0.3.0] - 2026-12-02
 

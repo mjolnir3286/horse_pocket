@@ -3,19 +3,19 @@ import { test } from 'node:test';
 import {
   APP_PREFIX,
   CACHE_KEY,
-  FOLLOWS_KEY,
-  LIBRARY_KEY,
+  LEGACY_FOLLOWS_KEY,
+  LEGACY_LIBRARY_KEY,
+  LEGACY_VIEW_KEY,
   LIMITS,
-  VIEW_KEY,
   cleanBook,
   cleanFollows,
   cleanLibrary,
   cleanLibraryItem,
   DATA_VERSION,
+  MIN_DATA_VERSION,
   followAuthor,
   hasPersonalData,
   importSummary,
-  libraryNeedsMigration,
   manualBook,
   newLocalKey,
   readLoftData,
@@ -39,7 +39,7 @@ const dune: Book = {
 };
 
 test('every storage key uses the loft_ prefix, so Reset app data clears it', () => {
-  for (const key of [LIBRARY_KEY, FOLLOWS_KEY, VIEW_KEY, CACHE_KEY]) {
+  for (const key of [LEGACY_LIBRARY_KEY, LEGACY_FOLLOWS_KEY, LEGACY_VIEW_KEY, CACHE_KEY]) {
     assert.ok(key.startsWith(APP_PREFIX), key);
     assert.match(key, /_v\d+$/);
   }
@@ -75,12 +75,11 @@ test('cleanLibraryItem fixes markers, rating, notes, and timestamps', () => {
   const now = new Date('2026-12-01T12:00:00Z');
   const item = cleanLibraryItem({ ...dune, finished: 'yes', rating: 9, notes: 5, addedAt: 'yesterday', readAt: '2026-01-01T00:00:00Z' }, now);
   assert.ok(item);
-  assert.equal(item.finished, false, 'only a real boolean (or a version 1 Read shelf) marks a book finished');
+  assert.equal(item.finished, false, 'only a real boolean marks a book finished');
   assert.equal(item.rating, null);
   assert.equal(item.notes, '');
   assert.equal(item.addedAt, now.toISOString());
   assert.equal(item.readAt, null, 'readAt only exists on finished books');
-  assert.equal('shelf' in item, false);
   const done = cleanLibraryItem({ ...dune, finished: true, rating: 4, notes: 'Line 1\nLine 2', addedAt: '2026-11-01T00:00:00Z' }, now);
   assert.equal(done?.finished, true);
   assert.equal(done?.rating, 4);
@@ -88,38 +87,9 @@ test('cleanLibraryItem fixes markers, rating, notes, and timestamps', () => {
   assert.equal(done?.readAt, '2026-11-01T00:00:00.000Z', 'a finished book with no date falls back to when it was added');
 });
 
-test('version 1 shelves migrate in place: toRead is Readlist only, read is Readlist plus Finished keeping readAt', () => {
-  const now = new Date('2026-12-02T12:00:00Z');
-  const v1 = [
-    { ...dune, shelf: 'read', rating: 5, notes: 'Loved it', addedAt: '2026-10-01T00:00:00Z', updatedAt: '2026-11-02T00:00:00Z', shelfChangedAt: '2026-11-02T00:00:00Z', readAt: '2026-11-01T09:30:00Z' },
-    { ...dune, key: '/works/OL2W', title: 'Children of Dune', shelf: 'toRead', addedAt: '2026-11-05T00:00:00Z', shelfChangedAt: '2026-11-05T00:00:00Z', readAt: null },
-    { ...dune, key: '/works/OL3W', title: 'Heretics', shelf: 'read', addedAt: '2026-09-01T00:00:00Z', shelfChangedAt: '2026-09-15T00:00:00Z' },
-    { ...dune, key: '/works/OL4W', title: 'Odd', shelf: 'reading', addedAt: '2026-09-01T00:00:00Z' },
-  ];
-  assert.equal(libraryNeedsMigration(v1), true);
-  const lib = cleanLibrary(v1);
-  assert.equal(lib.length, 4, 'nobody loses a book');
-  assert.deepEqual(
-    lib.map((b) => [b.title, b.finished, b.readAt]),
-    [
-      ['Dune', true, '2026-11-01T09:30:00.000Z'],
-      ['Children of Dune', false, null],
-      ['Heretics', true, '2026-09-15T00:00:00.000Z'],
-      ['Odd', false, null],
-    ]
-  );
-  assert.equal(lib[0].rating, 5);
-  assert.equal(lib[0].notes, 'Loved it');
-  assert.equal(lib[0].addedAt, '2026-10-01T00:00:00.000Z');
-  for (const item of lib) {
-    assert.equal('shelf' in item, false);
-    assert.equal('shelfChangedAt' in item, false);
-  }
-  assert.equal(libraryNeedsMigration(lib), false, 'migrated data is written back once, then left alone');
-  assert.deepEqual(cleanLibrary(JSON.parse(JSON.stringify(lib)), ), lib, 'migrated data round-trips through storage');
-  assert.equal(libraryNeedsMigration(null), false);
-  assert.equal(libraryNeedsMigration([]), false);
-  assert.ok(DATA_VERSION >= 2);
+test('Loft data version 2 is the oldest still read', () => {
+  assert.ok(DATA_VERSION >= MIN_DATA_VERSION);
+  assert.equal(MIN_DATA_VERSION, 2);
 });
 
 test('cleanLibrary and cleanFollows drop duplicates and junk', () => {
@@ -177,7 +147,7 @@ test('hasPersonalData asks before a rating or notes would be lost', () => {
 });
 
 test('importSummary counts finished books', () => {
-  const lib = cleanLibrary([{ ...dune, shelf: 'read' }, { ...dune, key: '/works/OL2W', shelf: 'toRead' }]);
+  const lib = cleanLibrary([{ ...dune, finished: true }, { ...dune, key: '/works/OL2W' }]);
   assert.match(importSummary({ library: lib, follows: [], view: null }, ''), /2 books \(1 finished\)/);
 })
 
@@ -200,13 +170,11 @@ test('followAuthor does not add twice', () => {
   assert.equal(followAuthor([], { key: 'bad', name: 'X' }).length, 0);
 });
 
-test('readLoftData accepts the shared section and the older per-app shape', () => {
+test('readLoftData rebuilds the shared section and refuses anything else', () => {
   const section = readLoftData({ library: [dune], follows: [], view: { readlist: { sort: 'title' } } });
   assert.equal(section?.library.length, 1);
   assert.deepEqual(section?.view, { readlist: { sort: 'title' } });
-  const legacy = readLoftData({ library: [], follows: [{ key: 'OL79034A', name: 'Frank Herbert' }], settings: { authors: { sort: 'nameZa' } } });
-  assert.equal(legacy?.follows.length, 1);
-  assert.deepEqual(legacy?.view, { authors: { sort: 'nameZa' } });
+  assert.equal(readLoftData({ library: [], follows: [], settings: { authors: { sort: 'nameZa' } } })?.view, null, 'the older per-app settings shape is no longer read');
   assert.equal(readLoftData({ note: 'not loft' }), null);
   assert.equal(readLoftData([]), null);
 });

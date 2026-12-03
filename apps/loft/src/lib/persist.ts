@@ -1,0 +1,104 @@
+/**
+ * How Loft's data sits in its IndexedDB database (`loft_data`), and the one-time move from the
+ * `localStorage` keys older versions used. Pure TypeScript with no React or `@hp/shared` runtime
+ * imports, so `node --test` can run it. The database comes in as a small interface.
+ *
+ * Stores: `library` and `follows` hold one record per book or author (keyed by Open Library key), and
+ * `view` holds the sort and filter choices as one document. A collection comes back in key order, so both
+ * lists are sorted again on load.
+ */
+import {
+  LEGACY_FOLLOWS_KEY,
+  LEGACY_LIBRARY_KEY,
+  LEGACY_VIEW_KEY,
+  cleanFollows,
+  cleanLibrary,
+  type FollowedAuthor,
+  type LibraryItem,
+} from './books.ts';
+import { sanitizeView, type LoftView } from './views.ts';
+
+export const STORES = { library: 'library', follows: 'follows', view: 'view' } as const;
+export const STORE_NAMES: readonly string[] = Object.values(STORES);
+
+/** The localStorage keys the one-time move reads and then removes. */
+export const LEGACY_KEY_LIST: readonly string[] = [LEGACY_LIBRARY_KEY, LEGACY_FOLLOWS_KEY, LEGACY_VIEW_KEY];
+
+/** What Loft needs from the database. `AppDatabase` provides all of it. */
+export interface LoftDatabase {
+  loadDoc<T>(store: string): Promise<T | undefined>;
+  loadCollection<T>(store: string): Promise<T[]>;
+  saveDoc(store: string, value: unknown): Promise<boolean>;
+  saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean>;
+}
+
+export interface LoftData {
+  library: LibraryItem[];
+  follows: FollowedAuthor[];
+  view: LoftView;
+}
+
+const byKey = (a: { key: string }, b: { key: string }) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+
+/** The Readlist lists the newest first, the way a new book is added to the top. */
+const newestFirst = (a: LibraryItem, b: LibraryItem) => (a.addedAt < b.addedAt ? 1 : a.addedAt > b.addedAt ? -1 : byKey(a, b));
+/** Followed authors keep the order they were followed in. */
+const oldestFirst = (a: FollowedAuthor, b: FollowedAuthor) => (a.followedAt < b.followedAt ? -1 : a.followedAt > b.followedAt ? 1 : byKey(a, b));
+
+export async function loadLoftData(db: LoftDatabase): Promise<LoftData> {
+  const [library, follows, view] = await Promise.all([
+    db.loadCollection<unknown>(STORES.library),
+    db.loadCollection<unknown>(STORES.follows),
+    db.loadDoc<unknown>(STORES.view),
+  ]);
+  return {
+    library: cleanLibrary(library).sort(newestFirst),
+    follows: cleanFollows(follows).sort(oldestFirst),
+    view: sanitizeView(view),
+  };
+}
+
+const key = (item: { key: string }) => item.key;
+
+export const saveLibrary = (db: LoftDatabase, library: readonly LibraryItem[]) => db.saveCollection(STORES.library, library, key);
+export const saveFollows = (db: LoftDatabase, follows: readonly FollowedAuthor[]) => db.saveCollection(STORES.follows, follows, key);
+export const saveView = (db: LoftDatabase, view: LoftView) => db.saveDoc(STORES.view, view);
+
+function parse(raw: string | undefined): unknown {
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Writes what older versions saved in localStorage into the database, rebuilt from known fields.
+ * Returns how many records each store should hold, for the move's check. Throws if a write fails.
+ * A key that is missing or unreadable moves nothing: the old version would have ignored it too.
+ */
+export async function copyLegacyData(db: LoftDatabase, old: Readonly<Record<string, string>>): Promise<Record<string, number>> {
+  const expected: Record<string, number> = {};
+  const check = (ok: boolean) => {
+    if (!ok) throw new Error('Could not save the moved data');
+  };
+  const library = parse(old[LEGACY_LIBRARY_KEY]);
+  if (library !== undefined) {
+    const items = cleanLibrary(library);
+    check(await saveLibrary(db, items));
+    expected[STORES.library] = items.length;
+  }
+  const follows = parse(old[LEGACY_FOLLOWS_KEY]);
+  if (follows !== undefined) {
+    const items = cleanFollows(follows);
+    check(await saveFollows(db, items));
+    expected[STORES.follows] = items.length;
+  }
+  const view = parse(old[LEGACY_VIEW_KEY]);
+  if (view !== undefined) {
+    check(await saveView(db, sanitizeView(view)));
+    expected[STORES.view] = 1;
+  }
+  return expected;
+}

@@ -5,9 +5,10 @@
  */
 import { cleanEntry, cleanFood, cleanPlanEntry, cleanProfile, type FoodItem, type LogEntry, type PlanEntry } from './storage.ts';
 import type { Profile } from './energy.ts';
+import { cleanJournal, type JournalData } from './journal.ts';
 import { cleanWater, type WaterData } from './water.ts';
 
-/** Shed's own data version, written into backups. Bump it when the shape changes. Water was added as an optional field, so it did not need a bump. */
+/** Shed's own data version, written into backups. Bump it when the shape changes. Water and the Journal were added as optional fields, so they did not need a bump. */
 export const DATA_VERSION = 1;
 
 export interface ShedData {
@@ -16,6 +17,7 @@ export interface ShedData {
   log: LogEntry[];
   plan: PlanEntry[];
   water: WaterData;
+  journal: JournalData;
 }
 
 const cleanList = <T>(raw: unknown, clean: (item: unknown) => T | null): T[] =>
@@ -31,6 +33,7 @@ export function readShedData(raw: unknown): ShedData | null {
     log: cleanList(o.log, cleanEntry),
     plan: cleanList(o.plan, cleanPlanEntry),
     water: cleanWater(o.water),
+    journal: cleanJournal(o.journal),
   };
 }
 
@@ -43,7 +46,9 @@ export function importSummary(data: ShedData, exportedAt: string): string {
   const planPart =
     data.plan.length > 0 ? `, ${count(data.plan.length, 'planned item', 'planned items')} over ${count(planDays, 'day', 'days')}` : '';
   const waterPart = data.water.days.length > 0 ? `, water on ${count(data.water.days.length, 'day', 'days')}` : '';
+  const journalPart =
+    data.journal.entries.length > 0 ? `, ${count(data.journal.entries.length, 'journal entry', 'journal entries')}` : '';
   const parsed = exportedAt ? new Date(exportedAt) : null;
   const when = parsed && !Number.isNaN(parsed.getTime()) ? ` from ${parsed.toLocaleDateString()}` : '';
-  return `Backup${when}: ${count(data.log.length, 'log entry', 'log entries')} over ${count(days, 'day', 'days')}${planPart}${waterPart}, ${count(data.foods.length, 'saved food', 'saved foods')}, and your profile. This replaces what’s on this device, including any existing meal plans.`;
+  return `Backup${when}: ${count(data.log.length, 'log entry', 'log entries')} over ${count(days, 'day', 'days')}${planPart}${waterPart}${journalPart}, ${count(data.foods.length, 'saved food', 'saved foods')}, and your profile. This replaces what’s on this device, including any existing meal plans.`;
 }

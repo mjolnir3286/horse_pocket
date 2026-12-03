@@ -46,6 +46,7 @@ const HELP_ICON_NAMES = [
   'Keyboard',
   'Lightbulb',
   'Minus',
+  'Pill',
   'Plus',
   'PlusCircle',
   'RotateCcw',

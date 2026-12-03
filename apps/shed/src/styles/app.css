@@ -106,7 +106,9 @@
   .view > .summary-card,
   .view > .water-card,
   .view > .scan-card,
-  .view > .empty-card {
+  .view > .empty-card,
+  .view > .last-taken-card,
+  .view > .journal-day-card {
     grid-column: 1 / -1;
   }
 
@@ -1274,4 +1276,202 @@ select.input {
   .spin {
     animation: none;
   }
+}
+
+/* ---------- Journal ---------- */
+.add-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.add-switch[hidden] {
+  display: none;
+}
+
+.add-switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-switch-btn.is-open {
+  border-color: var(--accent);
+}
+
+.add-switch-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.add-switch-label {
+  min-width: 0;
+}
+
+.add-tab [hidden] {
+  display: none;
+}
+
+/* The two cards stack at every width. The food form inside keeps its own two-column layout on wide screens. */
+.view.add-tab {
+  align-items: stretch;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.journal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.journal-text {
+  resize: vertical;
+  min-height: 90px;
+  font: inherit;
+}
+
+.mood-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.mood-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mood-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.mood-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.mood-option.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mood-option:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.last-taken-row {
+  min-height: 36px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.last-taken-card .entry-row:first-child {
+  border-top: 0;
+}
+
+.last-taken-row .entry-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.last-taken-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.last-taken-when {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-meta {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- History day cards (collapsible) ---------- */
+.meal-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.meal-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.meal-toggle .meal-kcal {
+  margin-left: auto;
+}
+
+.day-row {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.entry-row .day-row:not(.journal-row) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-row .day-row:not(.journal-row) .entry-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-row-line .entry-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-time {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.journal-note {
+  margin: 2px 0 0;
 }

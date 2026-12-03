@@ -25,6 +25,8 @@ interface ProfileViewProps {
   onChange: (p: Profile) => void;
   waterSettings: WaterSettings;
   onWaterSettingsChange: (s: WaterSettings) => void;
+  journalEnabled: boolean;
+  onJournalEnabledChange: (enabled: boolean) => void;
 }
 
 const toNum = (s: string): number | null => {
@@ -34,7 +36,14 @@ const toNum = (s: string): number | null => {
 const show = (n: number | null, digits = 0): string =>
   n == null ? '' : String(Math.round(n * 10 ** digits) / 10 ** digits);
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, waterSettings, onWaterSettingsChange }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  profile,
+  onChange,
+  waterSettings,
+  onWaterSettingsChange,
+  journalEnabled,
+  onJournalEnabledChange,
+}) => {
   const imperial = profile.units === 'imperial';
   const [waterGoal, setWaterGoal] = useState(
     waterSettings.goalFlOz == null ? '' : show(toUnit(waterSettings.goalFlOz, waterSettings.unit), 2)
@@ -295,6 +304,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, wat
           />
         </label>
         <p className="muted">One tap is 1 cup, or 4 fl oz. A cup is 8 fl oz. Water does not change your calories.</p>
+      </section>
+
+      <section className="card form-card" aria-labelledby="profile-journal">
+        <h3 id="profile-journal" className="card-title">
+          Journal
+        </h3>
+        <label className="check-field">
+          <input type="checkbox" checked={journalEnabled} onChange={(e) => onJournalEnabledChange(e.target.checked)} />
+          <span>Turn on the Journal</span>
+        </label>
+        <p className="muted">
+          Keep notes on medication, thoughts, and anything else. Add entries on the Add tab and read them in History.
+          Entries never change your calories. Turning it off hides them but does not delete them. Not medical advice.
+          Journal entries are saved on this device only, so back them up.
+        </p>
       </section>
     </div>
   );

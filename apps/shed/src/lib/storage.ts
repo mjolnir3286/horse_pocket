@@ -81,11 +81,20 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+let onSaveResult: (ok: boolean) => void = () => {};
+
+/** The app wires this to the shared save-failure tracking. Kept out of this file so the data tests don't load the UI package. */
+export function setSaveResultListener(listener: (ok: boolean) => void) {
+  onSaveResult = listener;
+}
+
 function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    onSaveResult(true);
   } catch {
-    // storage full or blocked; the app keeps working in memory
+    // storage full or blocked; the app keeps working in memory and shows the save-failure message
+    onSaveResult(false);
   }
 }
 

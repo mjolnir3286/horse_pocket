@@ -10,6 +10,7 @@
  *   false = explicitly unwatched even though it aired before `allAiredAt`).
  */
 import type { TmdbMediaType } from './tmdb';
+import { reportUserSave } from '../lib/saveReport';
 
 export const WATCHED_KEY = 'couch_watched_v1';
 export const HIDE_WATCHED_KEY = 'couch_hide_watched_v1';
@@ -114,8 +115,10 @@ export function saveWatched(store: WatchedStore) {
   try {
     if (Object.keys(store).length === 0) localStorage.removeItem(WATCHED_KEY);
     else localStorage.setItem(WATCHED_KEY, JSON.stringify(store));
+    reportUserSave(true);
   } catch {
-    // storage full or blocked
+    // storage full or blocked; the app shows the save-failure message
+    reportUserSave(false);
   }
 }
 

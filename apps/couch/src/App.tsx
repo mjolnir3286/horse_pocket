@@ -5,10 +5,12 @@ import {
   HeaderSearch,
   HelpSheet,
   LegalNotice,
+  SaveFailureBanner,
   SideMenu,
   acknowledgeLegalNotice,
   hasAcknowledgedLegalNotice,
   registerServiceWorker,
+  reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
   useTabSwipe,
@@ -75,6 +77,7 @@ import { PLATFORMS } from './data/platforms';
 import type { CollectorOutput, UpcomingReleaseLead } from './types/collector';
 import type { NewEpisodeAlert, PlatformId, StreamingPlatform } from './types/streaming';
 import { safeHttpUrl } from './lib/safeUrl';
+import { setSaveReporter } from './lib/saveReport';
 
 type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
@@ -99,6 +102,8 @@ const CouchMarkIcon: React.FC = () => (
     <rect fill="var(--couch-fill)" stroke="var(--couch-outline)" x="32" y="30.5" width="18.5" height="11.8" rx="3.4" strokeWidth="3.4" strokeLinejoin="round" />
   </svg>
 );
+
+setSaveReporter(reportSaveResult);
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
@@ -175,8 +180,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     try {
       localStorage.setItem(FOLLOWED_LEADS_STORAGE_KEY, JSON.stringify(followedLeadNames));
+      reportSaveResult(true);
     } catch {
-      // ignore
+      reportSaveResult(false);
     }
   }, [followedLeadNames]);
 
@@ -900,6 +906,8 @@ export const App: React.FC = () => {
           <PlatformPage platforms={platforms} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} query={queryText} />
         )}
       </main>
+
+      <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="couch-side-menu"

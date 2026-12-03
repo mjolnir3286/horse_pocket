@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { isPlatformId, PLATFORMS } from '../data/platforms';
 import type { PlatformId } from '../types/streaming';
+import { reportUserSave } from '../lib/saveReport';
 
 /** Services the user marked as theirs on the Platforms tab (issue #5). Local only. */
 export const MY_SERVICES_KEY = 'couch_my_services_v1';
@@ -28,8 +29,10 @@ export function saveMyServices(ids: PlatformId[]) {
   try {
     if (ids.length === 0) localStorage.removeItem(MY_SERVICES_KEY);
     else localStorage.setItem(MY_SERVICES_KEY, JSON.stringify(ids));
+    reportUserSave(true);
   } catch {
-    // ignore quota / private-mode failures
+    // quota or private-mode failure; the app shows the save-failure message
+    reportUserSave(false);
   }
 }
 

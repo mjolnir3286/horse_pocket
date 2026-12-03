@@ -1,4 +1,5 @@
 import type { NewEpisodeAlert } from '../types/streaming';
+import { reportUserSave } from '../lib/saveReport';
 import { getTvExternalIds, type TmdbMediaType } from './tmdb';
 import { getShowStatus, lookupTvmazeId, type TvmazeEpisode } from './tvmaze';
 
@@ -59,8 +60,10 @@ export function loadFollows(): FollowedTitle[] {
 export function saveFollows(follows: FollowedTitle[]) {
   try {
     localStorage.setItem(FOLLOWS_KEY, JSON.stringify(follows));
+    reportUserSave(true);
   } catch {
-    // storage full or blocked; follows stay in memory for this visit
+    // storage full or blocked; follows stay in memory for this visit, and the app shows the save-failure message
+    reportUserSave(false);
   }
 }
 
@@ -77,8 +80,9 @@ export function loadAlerts(): NewEpisodeAlert[] {
 export function saveAlerts(alerts: NewEpisodeAlert[]) {
   try {
     localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts.slice(0, 30)));
+    reportUserSave(true);
   } catch {
-    // ignore
+    reportUserSave(false);
   }
 }
 

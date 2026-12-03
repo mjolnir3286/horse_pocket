@@ -6,11 +6,13 @@ import {
   HeaderSearch,
   HelpSheet,
   LegalNotice,
+  SaveFailureBanner,
   SideMenu,
   TabBar,
   acknowledgeLegalNotice,
   hasAcknowledgedLegalNotice,
   registerServiceWorker,
+  reportSaveResult,
   useInstallPrompt,
   useMediaQuery,
   type FloatingPosition,
@@ -38,6 +40,7 @@ import {
   savePlan,
   saveProfile,
   saveWater,
+  setSaveResultListener,
   type FoodItem,
   type LogEntry,
   type PlanEntry,
@@ -91,6 +94,8 @@ function initialTab(): Tab {
   }
   return 'history';
 }
+
+setSaveResultListener(reportSaveResult);
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -528,6 +533,8 @@ export default function App() {
       </main>
 
       <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddFlow({ step: 'choose' })} />
+
+      <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="shed-side-menu"

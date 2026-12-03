@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- If the browser refuses to save (storage full or blocked), a message at the top says so and offers a Download backup button. The menu's Your Data section shows how much browser storage is used and warns when it is nearly full. On `@hp/shared` 0.7.0 (#140).
+
 ## [0.1.0] - 2026-12-02
 
 Rebuilt from the app template on `@hp/shared` 0.3.0 (#58, #74). Old saved data,

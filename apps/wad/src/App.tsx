@@ -13,7 +13,8 @@ import {
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
-  writeStorage,
+  saveUserData,
+  SaveFailureBanner,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
@@ -65,7 +66,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    writeStorage(DATA_KEY, data);
+    saveUserData(DATA_KEY, data);
   }, [data]);
 
   const changeDisplay = useCallback(
@@ -194,6 +195,8 @@ export default function App() {
         )}
         {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => updateData({ plan })} />}
       </main>
+
+      <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="app-menu"

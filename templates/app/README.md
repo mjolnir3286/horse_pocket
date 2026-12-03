@@ -5,7 +5,7 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.3.0`). The portal is not involved.
+(`packages/shared/published/0.8.0`). The portal is not involved.
 
 ## What you get
 
@@ -17,8 +17,9 @@ It uses `@hp/shared` through a pinned snapshot
   `vite.config.ts` and `src/config/help.tsx`. See the shared README.
 - A per-app legal notice (`<app>_legal_ack_v1`). **Reset app data** clears it.
   It is left out of backups.
-- Reset and backup export/import wired up, with import rebuilt from known
-  fields (`src/lib/data.ts`).
+- Saved data in the app's own IndexedDB database (`<app>_data`), with a loading
+  screen and a failed-save banner. Reset and backup export/import are wired up,
+  with import rebuilt from known fields (`src/lib/data.ts`).
 - A generic service worker and an SVG-only manifest.
 - A build-time Content-Security-Policy that allows `'self'` only.
 - A placeholder note field and two empty tabs. Delete them.
@@ -31,7 +32,7 @@ It uses `@hp/shared` through a pinned snapshot
    - `src/config/site.ts` (`APP_ID`, `BASE_PATH`, `SITE`, `LEGAL_DETAILS`)
    - `vite.config.ts` (`base`)
    - `public/manifest.webmanifest` and `public/sw.js` (`PREFIX`, cache names)
-   - `index.html` titles and the storage key in `src/lib/data.ts`
+   - `index.html` titles
 3. Add PNG icons if the app should be installable on all platforms.
 4. Run `npm install`, `npm test`, and `npm run build`.
 5. Replace the placeholder data model, tabs, `HELP.md`, and legal details.
@@ -41,7 +42,9 @@ It uses `@hp/shared` through a pinned snapshot
 Follow the checklist in [AGENTS.md](../../AGENTS.md) and
 [CONTRIBUTING.md](../../CONTRIBUTING.md). In short:
 
-- Storage and cache keys use the app prefix, and Reset and backup cover them.
+- Storage and cache keys use the app prefix, and Reset and backup cover them. The
+  database is named from `APP_ID`, so Reset deletes it. User data goes in the
+  database, not localStorage.
 - Flag any new host. Do not add it to the CSP silently.
 - Bump `<app>-shell-vN` in `public/sw.js` when shipped files change.
 - Legal wording is reviewed for what the app actually stores (for example PHI).

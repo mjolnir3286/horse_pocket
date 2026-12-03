@@ -128,7 +128,7 @@ approval.
 - **Spec match.** It does what the issue and Kale's later comments asked,
   and nothing extra.
 - **Security and hardening.** No secrets or personal data. Imports still
-  refuse files over 5 MB, reject unsafe keys, run URLs through `safeHttpUrl`,
+  refuse files over 50 MB, reject unsafe keys, run URLs through `safeHttpUrl`,
   and rebuild objects from known fields. External links and `window.open`
   stay behind `safeHttpUrl` where that helper is used.
 - **Reset and backup.** New `localStorage` or cache keys use the app prefix

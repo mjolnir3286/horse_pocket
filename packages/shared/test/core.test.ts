@@ -11,8 +11,6 @@ import {
   formatStorageSize,
   hasSaveFailed,
   isStorageNearlyFull,
-  LOCAL_STORAGE_LIMIT_CHARS,
-  measureLocalStorage,
   safeHttpUrl,
   saveUserData,
   subscribeSaveStatus,
@@ -92,19 +90,15 @@ test('saveUserData reports a failed save once and clears it on the next good sav
   off();
 });
 
-test('measureLocalStorage counts this app and the whole site', () => {
-  const s = new MemoryStorage() as unknown as Storage;
-  s.setItem('shed_log', 'abcd');
-  s.setItem('couch_follows', 'xy');
-  const usage = measureLocalStorage('shed', s);
-  assert.equal(usage.appChars, 'shed_log'.length + 4);
-  assert.equal(usage.originChars, usage.appChars + 'couch_follows'.length + 2);
-  assert.equal(isStorageNearlyFull(usage), false);
-  assert.equal(isStorageNearlyFull({ appChars: 0, originChars: LOCAL_STORAGE_LIMIT_CHARS * 0.8 }), true);
+test('isStorageNearlyFull warns at 80% of the quota', () => {
+  assert.equal(isStorageNearlyFull({ usage: 79, quota: 100 }), false);
+  assert.equal(isStorageNearlyFull({ usage: 80, quota: 100 }), true);
+  assert.equal(isStorageNearlyFull({ usage: 5, quota: 0 }), false);
 });
 
-test('formatStorageSize uses B, KB, and MB', () => {
+test('formatStorageSize uses B, KB, MB, and GB', () => {
   assert.equal(formatStorageSize(500), '500 B');
   assert.equal(formatStorageSize(2048), '2 KB');
   assert.equal(formatStorageSize(1.5 * 1024 * 1024), '1.5 MB');
+  assert.equal(formatStorageSize(2 * 1024 * 1024 * 1024), '2.0 GB');
 });

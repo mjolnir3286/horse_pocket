@@ -971,3 +971,28 @@ summary:focus-visible {
   min-height: 38px;
   font-size: 0.82rem;
 }
+
+/* ---------- Startup screen ---------- */
+.startup-screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.startup-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.startup-text {
+  margin: 0;
+  max-width: 34rem;
+  line-height: 1.5;
+}

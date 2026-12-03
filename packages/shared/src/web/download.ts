@@ -21,10 +21,10 @@ export function downloadPlainBackup(appId: string, version: number, data: unknow
 
 export type ReadFileResult = { ok: true; text: string } | { ok: false; message: string };
 
-/** Reads a chosen backup file as text. Files over the 5 MB cap are refused before reading. */
+/** Reads a chosen backup file as text. Files over the 50 MB cap are refused before reading. */
 export async function readBackupFile(file: File): Promise<ReadFileResult> {
   if (file.size > MAX_IMPORT_BYTES) {
-    return { ok: false, message: 'That file is too large to be a backup (over 5 MB).' };
+    return { ok: false, message: 'That file is too large to be a backup (over 50 MB).' };
   }
   try {
     return { ok: true, text: await file.text() };

@@ -4,22 +4,25 @@ import {
   AboutSheet,
   HelpSheet,
   LegalNotice,
+  SaveFailureBanner,
   SideMenu,
+  StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
   createResetPlan,
   hasAcknowledgedLegalNotice,
-  readStorage,
+  openAppDatabase,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
-  writeStorage,
+  useStartupLoad,
+  type AppDatabase,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { DATA_KEY, DATA_VERSION, EMPTY_DATA, NOTE_MAX_LENGTH, sanitizeData, type AppData } from './lib/data';
+import { DATA_STORE, DATA_VERSION, EMPTY_DATA, NOTE_MAX_LENGTH, sanitizeData, type AppData } from './lib/data';
 
 type TabKey = 'home' | 'second';
 
@@ -31,9 +34,30 @@ const TABS: readonly TabDef<TabKey>[] = [
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
+interface Loaded {
+  database: AppDatabase;
+  data: AppData;
+}
+
+/**
+ * Opens the app's database and reads the saved data. An app that has older localStorage data
+ * runs `migrateFromLocalStorage` between these two steps (see the shared README) and throws if it fails.
+ */
+async function load(): Promise<Loaded> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
+  return { database, data };
+}
+
 export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+}
+
+function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
   const [tab, setTab] = useState<TabKey>('home');
-  const [data, setData] = useState<AppData>(() => readStorage(DATA_KEY, sanitizeData, EMPTY_DATA));
+  const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -54,10 +78,13 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const updateData = useCallback((next: AppData) => {
-    setData(next);
-    writeStorage(DATA_KEY, next);
-  }, []);
+  const updateData = useCallback(
+    (next: AppData) => {
+      setData(next);
+      void database.saveDoc(DATA_STORE, next);
+    },
+    [database]
+  );
 
   const menuProps = useMemo(
     () => ({
@@ -80,6 +107,8 @@ export default function App() {
     }),
     [data, updateData]
   );
+
+  const exportData = menuProps.exportData;
 
   return (
     <div className="app-shell">
@@ -135,6 +164,7 @@ export default function App() {
         )}
       </main>
 
+      <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu
         id="app-menu"
         open={menuOpen}
@@ -142,6 +172,7 @@ export default function App() {
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
         appName={SITE.name}
+        database={database}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}

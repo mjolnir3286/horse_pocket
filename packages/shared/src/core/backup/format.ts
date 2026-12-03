@@ -56,8 +56,6 @@ export type ReadBackupFailure = 'invalid-json' | 'not-a-backup' | 'wrong-app' | 
 export type ReadBackupResult =
   | {
       ok: true;
-      /** `horse-pocket` for the shared format, `legacy` for an older single-app file. */
-      source: 'horse-pocket' | 'legacy';
       exportedAt: string;
       /** The app's own data version for this file. */
       dataVersion: number;
@@ -112,24 +110,11 @@ export function readBackup(text: string, appId: string, appName: string = appId)
     }
     return {
       ok: true,
-      source: 'horse-pocket',
       exportedAt,
       dataVersion: section.version,
       data: section.data,
       otherApps: names.filter((n) => n !== appId),
     };
-  }
-
-  if (typeof parsed.app === 'string') {
-    if (parsed.app !== appId) return fail('wrong-app', `That backup is from a different app, not ${appName}.`);
-    if (!isDataVersion(parsed.version)) {
-      return fail('unsupported-version', `This backup is version ${String(parsed.version)}, which this ${appName} can’t read.`);
-    }
-    const rest: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (key !== 'app' && key !== 'version' && key !== 'exportedAt') rest[key] = value;
-    }
-    return { ok: true, source: 'legacy', exportedAt, dataVersion: parsed.version, data: rest, otherApps: [] };
   }
 
   return fail('not-a-backup', `That file isn’t a ${appName} backup.`);

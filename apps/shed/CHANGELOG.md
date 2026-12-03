@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The search field is now in the header on History, Add, and Plan (#44). It
+  filters the open list as you type and clears when you change tabs. On Add,
+  it filters saved foods and those results stay at the top of the screen, so
+  the old search box at the bottom of Add is gone. The service worker cache
+  is bumped to `shed-shell-v14`.
+
 ## [0.7.1] - 2026-12-02
 
 ### Changed

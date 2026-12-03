@@ -145,7 +145,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
                 }}
               >
                 <Plus size={16} aria-hidden="true" />
-                Go to Add
+                Add a food
               </button>
             </div>
           </div>

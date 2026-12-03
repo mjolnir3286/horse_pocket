@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyEdit, formFromEntry } from './editEntry.ts';
+import { applyEdit, formFromEntry, propagateFoodEdit } from './editEntry.ts';
 import { emptyNutrients } from './nutrition.ts';
-import type { LogEntry } from './storage.ts';
+import type { FoodItem, LogEntry } from './storage.ts';
 
 const entry: LogEntry = {
   id: 'e1',
@@ -72,4 +72,60 @@ test('a bad form is refused', () => {
     const result = applyEdit(entry, form, today);
     assert.ok(!result.ok && result.field === 'date', date);
   }
+});
+
+const food: FoodItem = {
+  id: 'f1',
+  name: 'Granola bar',
+  servingSize: '1 bar',
+  servingGrams: null,
+  servingsPerContainer: null,
+  per: { ...emptyNutrients(), calories: 190, protein: 3 },
+  createdAt: '2026-11-01T00:00:00.000Z',
+  lastUsedAt: '2026-12-01T12:00:00.000Z',
+};
+const other = (over: Partial<LogEntry>): LogEntry => ({
+  ...entry,
+  id: 'e2',
+  date: '2026-11-20',
+  meal: 'snack',
+  servings: 1,
+  amountText: '1 bar',
+  nutrients: { ...emptyNutrients(), calories: 190, protein: 3 },
+  ...over,
+});
+
+test('editing the totals updates the saved food per serving and every other entry, keeping amounts', () => {
+  const after = { ...entry, nutrients: { ...emptyNutrients(), calories: 400, protein: 8 } };
+  const byName = other({ id: 'e3', foodId: null, servings: 3, amountText: '3 bars' });
+  const unrelated = other({ id: 'e4', foodId: 'f9', name: 'Apple' });
+  const { foods, log } = propagateFoodEdit(entry, after, [food], [entry, other({}), byName, unrelated], { meal: 'snack', type: 'grain' });
+  assert.equal(foods[0].per.calories, 200);
+  assert.equal(foods[0].per.protein, 4);
+  assert.deepEqual(foods[0].tags, { meal: 'snack', type: 'grain' });
+  assert.equal(log[0].nutrients.calories, 400);
+  assert.equal(log[1].nutrients.calories, 200);
+  assert.equal(log[1].amountText, '1 bar');
+  assert.equal(log[1].date, '2026-11-20');
+  assert.equal(log[2].nutrients.calories, 600);
+  assert.equal(log[2].servings, 3);
+  assert.equal(log[2].foodId, 'f1');
+  assert.equal(log[3], unrelated);
+});
+
+test('a rename reaches every entry without touching nutrients that were not edited', () => {
+  const after = { ...entry, name: 'Oat bar' };
+  const { foods, log } = propagateFoodEdit(entry, after, [food], [entry, other({ nutrients: { ...emptyNutrients(), calories: 185 } })]);
+  assert.equal(foods[0].name, 'Oat bar');
+  assert.equal(foods[0].per.calories, 190);
+  assert.equal(log[1].name, 'Oat bar');
+  assert.equal(log[1].nutrients.calories, 185);
+});
+
+test('with no saved food only the edited entry changes', () => {
+  const after = { ...entry, nutrients: { ...emptyNutrients(), calories: 10 } };
+  const second = other({});
+  const result = propagateFoodEdit(entry, after, [], [entry, second]);
+  assert.equal(result.log[0].nutrients.calories, 10);
+  assert.equal(result.log[1], second);
 });

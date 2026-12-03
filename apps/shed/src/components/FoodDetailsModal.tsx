@@ -9,6 +9,8 @@ import { TagFields } from './TagFields';
 
 interface FoodDetailsModalProps {
   food: FoodItem;
+  /** False for a food that was logged but is no longer saved: there is nothing to delete. */
+  saved: boolean;
   tags: FoodTags;
   today: string;
   onClose: () => void;
@@ -18,8 +20,8 @@ interface FoodDetailsModalProps {
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-/** A saved food's label values and tags, with Log again. Opened from search results. */
-export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, tags, today, onClose, onSaveTags, onLogAgain, onDelete, restoreFocusRef }) => {
+/** A food's label values and tags, with Log again. Opened from search results. */
+export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved, tags, today, onClose, onSaveTags, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -67,9 +69,11 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, tags, 
         <div className="edit-entry-form">
           <TagFields value={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
           <div className="edit-entry-actions">
-            <button type="button" className="danger-btn" onClick={() => onDelete(food)}>
-              <Trash2 size={16} aria-hidden="true" /> Delete
-            </button>
+            {saved && (
+              <button type="button" className="danger-btn" onClick={() => onDelete(food)}>
+                <Trash2 size={16} aria-hidden="true" /> Delete
+              </button>
+            )}
             <span className="edit-entry-spacer" />
             {changed && (
               <button type="button" className="secondary-btn" onClick={() => onSaveTags(food, draft)}>

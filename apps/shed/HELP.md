@@ -12,12 +12,13 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Plus] **Add button**: The round plus button floats over every tab. Tap it, choose Food or Journal, fill in the form, and tap Add. Cancel closes it without saving. Forms start at today and you can change the day.
 - [Hand] **Move the button**: Press and hold the button, then drag it. It snaps to the nearest edge and remembers where you left it on this device. Profile has Reset position. The position is not part of your backup.
 - [Camera] **Food form**: Scan a label or type it in, say how much you ate, and pick the meal. After three letters of a name, up to five saved foods that match are listed, and tapping one fills in the form.
+- [Plus] **Meal plus**: The small plus on a History meal opens the food form on the day you are viewing. The round add button always starts at today.
 - [Check] **Tags**: Each food has one meal tag (Breakfast, Lunch, Dinner, or Snack) and one food tag (Protein, Veggie, Grain, or Side). Shed picks them for you, and you can change them in the form, in a food's details, or when you edit a logged food. The food tag is a guess from the nutrition numbers, and Side when it is not clear.
 - [Repeat2] **Log again**: In a food's details, a logged food, or a journal entry, Log again opens the add form filled in with that entry. Change anything, then Add.
 
 ## Finding foods
 
-- [Search] **Search**: The field at the top. On History it filters that day's logged foods as you type. On Plan it filters that day's planned foods, and today's logged foods when you are looking at today. Searching on History looks through every food you have saved or logged, on any day, and tapping a result shows its details. On Journal it finds entries from every day. It clears when you change tabs. Profile has no search.
+- [Search] **Search**: The field at the top. On History it replaces the day with every food you have saved or logged that matches, and tapping a result shows its details. On Plan it filters that day's planned foods, and today's logged foods when you are looking at today. On Journal it finds entries from every day. It clears when you change tabs. Profile has no search.
 
 ## Water
 
@@ -69,7 +70,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Plus] **Plus button**: On History the small plus on a meal adds food to that meal on the day you are viewing, and on the water card it adds one cup of water. On Plan it adds a planned food to that meal.
 - [Minus] **Minus button**: On the water card, takes one cup (or 4 fl oz) away.
 - [CopyPlus] **Add to today**: On a logged entry, copies it into today's log under the meal that fits the time of day.
-- **Edit a logged food**: Tap its name on History. You can change the name, amount, nutrient totals, meal, and day. The numbers are totals for what you ate, and saved foods are not changed.
+- **Edit a logged food**: Tap its name on History. You can change the name, amount, nutrient totals, meal, day, and tags. Changing the name, nutrients, or tags updates the saved food, and every day you logged it picks up the change, so a wrong number is fixed everywhere. The amount, meal, and day stay on this entry. The numbers are totals for what you ate.
 - [Trash2] **Trash can**: Removes that entry, planned item, or saved food. Removing a saved food does not change your log or plans.
 - [Check] **Check mark**: Marks a planned item as eaten. It copies the item into your log and leaves the plan as it was.
 - [TriangleAlert] **Warning triangle**: Something may affect a scan, such as a dark or blurry picture. The numbers can still be edited.

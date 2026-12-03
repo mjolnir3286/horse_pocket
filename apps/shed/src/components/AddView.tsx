@@ -479,6 +479,9 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
               onChange={(e) => setField({ name: e.target.value })}
             />
           </label>
+          <p className="visually-hidden" role="status">
+            {suggestions.length > 0 ? `${suggestions.length} saved ${suggestions.length === 1 ? 'food matches' : 'foods match'}. Tab to choose one.` : ''}
+          </p>
           {suggestions.length > 0 && (
             <ul className="suggest-list" aria-label="Saved foods that match">
               {suggestions.map((f) => (

@@ -1524,7 +1524,7 @@ select.input {
 }
 
 .jr-month {
-  padding: 10px 6px;
+  padding: 10px 2px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1533,7 +1533,7 @@ select.input {
 .jr-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 3px;
 }
 
 .jr-grid-head span {
@@ -1549,7 +1549,7 @@ select.input {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6px 2px;
+  padding: 6px 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: transparent;

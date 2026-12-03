@@ -14,9 +14,6 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Added
 
 - `FloatingAddButton`, `parseFloatingPosition`, and the position helpers (`ui`): a round add button that floats bottom right above the phone tab bar, or at the bottom right of the window at 768px and wider. Press and hold, then drag, to move it. It snaps to a side edge. The app saves the position (shared touches no storage). Styles are in `chrome.css`. Version `0.6.0` (#117).
-
-### Added
-
 - `ModalSheet` takes an optional `titleAside` rendered immediately after the title. Omitting it leaves the header markup as it was. The `0.3.0` snapshot includes this so an app can use it without a new shared release (#103).
 
 ## [0.5.0] - 2026-12-02

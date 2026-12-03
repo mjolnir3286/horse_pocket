@@ -15,10 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Each food has one meal tag and one food tag (Protein, Veggie, Grain, or Side). The meal tag follows the meal it is first logged under, and the food tag is guessed from the nutrition numbers (Side when unclear). Both can be changed in the add form, a food's details, and the edit sheet. Foods saved before this get tags when they are shown, with nothing to migrate.
 - Journal tab with Day, Week, and Month views, type filters (remembered), an At a glance card, and search across every day. Medication colors are the same everywhere for the same name.
 - Log again from a food's details, a logged food, or a journal entry opens the add form filled in.
-- History search now finds every saved and logged food on any day, and tapping a result shows its details.
+- History search now finds every saved and logged food on any day (including a food that was logged and later deleted), and tapping a result shows its details.
 
 ### Changed
 
+- Editing a logged food now updates the saved food, and every day it was logged picks up the change (name, nutrients, tags). The amount, meal, and day stay per entry. Logged entries with no saved-food link are matched by name (#117).
 - The Journal is always on. The Profile switch is gone (this replaces the off-by-default choice from #42), and the old setting is ignored. The Add tab is replaced by the Journal tab.
 - History no longer shows a Journal card or a last-taken line. Those now live in the Journal tab.
 - Built on `@hp/shared` 0.6.0. The service worker cache is bumped to `shed-shell-v16`.

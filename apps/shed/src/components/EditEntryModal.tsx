@@ -98,6 +98,7 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
 
           <fieldset className="nutrient-fieldset">
             <legend className="field-label">Totals for what you ate</legend>
+            <p className="muted small">Updates this food everywhere it's logged. Only the amount eaten stays on this entry.</p>
             <div className="nutrient-grid">
               {NUTRIENT_FIELDS.map((f) => (
                 <label key={f.key} className={`field nutrient-field ${f.key === 'calories' ? 'is-calories' : ''}`}>

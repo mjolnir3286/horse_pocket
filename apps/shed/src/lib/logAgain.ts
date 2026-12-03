@@ -29,6 +29,23 @@ export function foodForEntry(entry: LogEntry, foods: readonly FoodItem[]): FoodI
   };
 }
 
+/**
+ * Saved foods plus the foods that were logged but are no longer saved (deleted), rebuilt from their newest entry,
+ * one per name. History search uses it so every food saved or logged can be found.
+ */
+export function foodsWithLogged(foods: readonly FoodItem[], log: readonly LogEntry[]): FoodItem[] {
+  const known = new Set(foods.map((f) => f.name.trim().toLowerCase()));
+  const ids = new Set(foods.map((f) => f.id));
+  const extra = new Map<string, LogEntry>();
+  for (const e of log) {
+    const key = e.name.trim().toLowerCase();
+    if (known.has(key) || (e.foodId && ids.has(e.foodId))) continue;
+    const prev = extra.get(key);
+    if (!prev || e.createdAt > prev.createdAt) extra.set(key, e);
+  }
+  return [...foods, ...[...extra.values()].map((e) => foodForEntry(e, []))];
+}
+
 /** A journal entry's fields with the date and time set to now. Both stay editable. */
 export const journalFormAgain = (entry: JournalEntry, now: Date = new Date()): JournalForm => ({
   ...formFromJournalEntry(entry),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cleanJournalEntry } from './journal.ts';
-import { foodForEntry, journalFormAgain } from './logAgain.ts';
+import { foodForEntry, foodsWithLogged, journalFormAgain } from './logAgain.ts';
 import { emptyNutrients } from './nutrition.ts';
 import type { FoodItem, LogEntry } from './storage.ts';
 
@@ -49,4 +49,12 @@ test('log again on a journal entry keeps the content and sets the time to now', 
   assert.equal(form.title, 'Zinc');
   assert.equal(form.dose, '10 mg');
   assert.equal(form.when, '2026-12-02T09:05');
+});
+
+test('search foods add a deleted food once, from its newest entry, and skip saved ones', () => {
+  const gone = (id: string, createdAt: string, calories: number) =>
+    entry({ id, foodId: 'gone', name: 'Soup', servings: 1, createdAt, nutrients: { ...emptyNutrients(), calories } });
+  const all = foodsWithLogged([saved], [entry(), gone('a', '2026-12-01T10:00:00.000Z', 100), gone('b', '2026-12-02T10:00:00.000Z', 120)]);
+  assert.deepEqual(all.map((f) => f.name), ['Rice', 'Soup']);
+  assert.equal(all[1].per.calories, 120);
 });

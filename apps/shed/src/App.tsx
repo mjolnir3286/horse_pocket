@@ -44,7 +44,8 @@ import {
 } from './lib/storage';
 import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
-import { foodForEntry, journalFormAgain } from './lib/logAgain';
+import { propagateFoodEdit } from './lib/editEntry';
+import { foodForEntry, foodsWithLogged, journalFormAgain } from './lib/logAgain';
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
@@ -177,6 +178,7 @@ export default function App() {
   const journalIndex = useMemo(() => indexJournalByDate(journalEntries), [journalEntries]);
   const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
+  const searchFoods = useMemo(() => foodsWithLogged(foods, log), [foods, log]);
   const tagsFor = useCallback((food: FoodItem) => resolveTags(food, firstMeals), [firstMeals]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
@@ -236,8 +238,10 @@ export default function App() {
   };
 
   const handleSaveEdit = (updated: LogEntry, tags?: FoodTags) => {
-    setLog((l) => l.map((e) => (e.id === updated.id ? updated : e)));
-    if (tags && updated.foodId) setFoods((list) => list.map((f) => (f.id === updated.foodId ? { ...f, tags } : f)));
+    const before = editing ?? updated;
+    const result = propagateFoodEdit(before, updated, foods, log, tags);
+    setFoods(result.foods);
+    setLog(result.log);
     setEditing(null);
     showToast(
       editing && updated.date !== editing.date
@@ -256,7 +260,10 @@ export default function App() {
   };
 
   const handleSaveFoodTags = (food: FoodItem, tags: FoodTags) => {
-    setFoods((list) => list.map((f) => (f.id === food.id ? { ...f, tags } : f)));
+    // A food that was logged but is no longer saved is saved again when its tags are kept.
+    setFoods((list) =>
+      list.some((f) => f.id === food.id) ? list.map((f) => (f.id === food.id ? { ...f, tags } : f)) : [{ ...food, tags }, ...list]
+    );
     setFoodDetails(null);
     showToast(`Saved tags for ${food.name}.`);
   };
@@ -451,7 +458,7 @@ export default function App() {
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
-            foods={foods}
+            foods={searchFoods}
             tagsFor={tagsFor}
             onOpenFood={(food, trigger) => {
               foodTriggerRef.current = trigger;
@@ -541,7 +548,7 @@ export default function App() {
         onInstall={() => void handleInstall()}
         installed={installed}
         dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. The add button's position is too, but it is not part of a backup. Clearing browser data erases them, so export a backup now and then."
-        resetDescription={`This erases your profile, saved foods, meal plans, log, water, and journal in ${SITE.name} on this device, then reloads.`}
+        resetDescription={`This erases your profile, saved foods, meal plans, log, water, journal, and add button position in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
       />
@@ -578,6 +585,7 @@ export default function App() {
         <FoodDetailsModal
           key={foodDetails.id}
           food={foodDetails}
+          saved={foods.some((f) => f.id === foodDetails.id)}
           tags={tagsFor(foodDetails)}
           today={today}
           onClose={() => setFoodDetails(null)}

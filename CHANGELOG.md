@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Shared 0.7.0: apps can show a persistent message with a Download backup button when the browser refuses to save, and the menu shows how much browser storage is used. First step of the storage plan (#140). No app uses it yet.
+
 ### Changed
 
 - Portal: the footer credit says "Built with help from AI tools." like the other apps, instead of naming one tool.

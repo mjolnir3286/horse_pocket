@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft, CircleHelp, Download, FileDown, FileUp, Info, RotateCcw, X } from 'lucide-react';
 import { backupFilename, buildBackup, readBackup, type ReadBackupResult } from '../../core/backup/format.ts';
 import { decryptBackup, encryptBackup, isEncryptedBackup } from '../../core/backup/crypto.ts';
 import { resetAppData, type ResetPlan } from '../../core/reset.ts';
+import { formatStorageSize, isStorageNearlyFull, LOCAL_STORAGE_LIMIT_CHARS, measureLocalStorage } from '../../core/saveStatus.ts';
 import { downloadTextFile, readBackupFile } from '../../web/download.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 
@@ -85,6 +86,7 @@ export function SideMenu({
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const usage = useMemo(() => (open ? measureLocalStorage(appId) : null), [open, appId]);
 
   useFocusTrap(open, panelRef, onClose, closeRef, restoreFocusRef);
 
@@ -261,6 +263,13 @@ export function SideMenu({
               Your Data
             </h3>
             <p className="drawer-data-note">{dataNote}</p>
+            {usage && (
+              <p className="drawer-data-note">
+                {appName} uses {formatStorageSize(usage.appChars)}. All Horse Pocket apps together use {formatStorageSize(usage.originChars)} of about{' '}
+                {formatStorageSize(LOCAL_STORAGE_LIMIT_CHARS)} your browser allows.
+                {isStorageNearlyFull(usage) && <span className="text-danger"> Storage is nearly full. Export a backup soon.</span>}
+              </p>
+            )}
             <label className="drawer-data-note" htmlFor={passwordId}>
               Backup password (optional)
             </label>

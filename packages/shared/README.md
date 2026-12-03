@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.6.0"
+"@hp/shared": "file:../../packages/shared/published/0.7.0"
 ```
 
 That is the latest snapshot. Apps already in the repo stay on the version they pin
@@ -208,6 +208,22 @@ when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together
 [CONTRIBUTING.md](../../CONTRIBUTING.md). Do not publish to npm or use Actions artifacts.
 
 `SHARED_VERSION` is shown in each app's About sheet.
+
+## Failed saves and storage use (0.7.0)
+
+Browsers can refuse a save (storage full or blocked), and the apps used to ignore that.
+Save the person's own data with `saveUserData(key, value)` (core) instead of `writeStorage`. It
+returns `false` on failure, and a later good save clears the failure. Caches keep using `writeStorage`,
+because a failed cache write is harmless.
+
+```tsx
+<SaveFailureBanner appId={APP_ID} exportData={exportData} />   // role="alert", offers Download backup
+```
+
+`SaveFailureBanner` shows while the last save failed. `useSaveFailed()` gives the same flag. `SideMenu`
+shows how much localStorage the app and the whole site use, and warns at 80% of the usual 5 MB limit
+(`measureLocalStorage`, `isStorageNearlyFull`). The limit is the browsers' usual value, not a promise.
+`downloadPlainBackup(appId, version, data)` (web) is the banner's backup button.
 
 ## Floating add button (0.6.0)
 

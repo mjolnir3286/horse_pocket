@@ -936,3 +936,38 @@ summary:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+/* ---------- Save failure banner ---------- */
+.save-failure {
+  position: fixed;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: var(--bg-elevated);
+  border-top: 2px solid var(--danger-text);
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .save-failure {
+    bottom: 0;
+  }
+}
+
+.save-failure-text {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.save-failure-btn {
+  min-height: 38px;
+  font-size: 0.82rem;
+}

@@ -9,7 +9,7 @@ import {
   startOfWeek,
   weekDays,
 } from './dates.ts';
-import { cleanPlanEntry, logEntryFromPlan, STORAGE_KEYS, type PlanEntry } from './storage.ts';
+import { cleanPlanEntry, logEntryFromPlan, LEGACY_KEYS, type PlanEntry } from './storage.ts';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems, summarizePlanByDate } from './plan.ts';
 import { DATA_VERSION, importSummary, readShedData } from './backup.ts';
 import { DEFAULT_PROFILE } from './energy.ts';
@@ -51,8 +51,8 @@ test('formatWeekRange formats same-month and cross-month ranges', () => {
   assert.ok(cross.includes('Dec'));
 });
 
-test('storage key uses shed_ prefix and cleanPlanEntry validates fields', () => {
-  assert.equal(STORAGE_KEYS.plan, 'shed_plan_v1');
+test('old storage key uses shed_ prefix and cleanPlanEntry validates fields', () => {
+  assert.equal(LEGACY_KEYS.plan, 'shed_plan_v1');
 
   assert.equal(cleanPlanEntry(null), null);
   assert.equal(cleanPlanEntry({ date: 'bad', name: 'Oats' }), null);

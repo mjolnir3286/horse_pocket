@@ -4,7 +4,7 @@ import { OCR_IDB_CACHE_PATH } from './ocr';
 
 /**
  * Tesseract keeps the English model in IndexedDB ("keyval-store" / "keyval"). Delete only
- * Shed's entries: its own cache path, plus the older default "./" key only Shed ever wrote.
+ * Shed's entry (its own cache path). Shed's own data database is deleted by the shared reset plan.
  */
 async function clearOcrModelCache(): Promise<void> {
   if (!('indexedDB' in window)) return;
@@ -23,7 +23,6 @@ async function clearOcrModelCache(): Promise<void> {
       const tx = db.transaction('keyval', 'readwrite');
       const store = tx.objectStore('keyval');
       store.delete(`${OCR_IDB_CACHE_PATH}/eng.traineddata`);
-      store.delete('./eng.traineddata');
       tx.oncomplete = tx.onerror = tx.onabort = () => {
         db.close();
         resolve();

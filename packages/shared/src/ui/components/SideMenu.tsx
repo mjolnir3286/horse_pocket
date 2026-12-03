@@ -3,9 +3,13 @@ import { ChevronLeft, CircleHelp, Download, FileDown, FileUp, Info, RotateCcw, X
 import { backupFilename, buildBackup, readBackup, type ReadBackupResult } from '../../core/backup/format.ts';
 import { decryptBackup, encryptBackup, isEncryptedBackup } from '../../core/backup/crypto.ts';
 import { resetAppData, type ResetPlan } from '../../core/reset.ts';
-import { formatStorageSize, isStorageNearlyFull, LOCAL_STORAGE_LIMIT_CHARS, measureLocalStorage } from '../../core/saveStatus.ts';
+import { formatStorageSize, isStorageNearlyFull } from '../../core/saveStatus.ts';
+import { estimateStorage, type AppDatabase, type StorageEstimate } from '../../core/appDatabase.ts';
 import { downloadTextFile, readBackupFile } from '../../web/download.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+
+/** Backups bigger than this show their size, because an older copy of an app may refuse to import them. */
+const LARGE_BACKUP_CHARS = 5 * 1024 * 1024;
 
 export interface PendingImport {
   /** What will be replaced, in plain words. Shown before the person confirms. */
@@ -22,6 +26,8 @@ export interface SideMenuProps {
   restoreFocusRef: RefObject<HTMLElement | null>;
   appId: string;
   appName: string;
+  /** The app's database. The menu reads how much of it is used. */
+  database: AppDatabase;
   /** The app's logo, shown beside the name. */
   brand?: ReactNode;
   portalName: string;
@@ -51,6 +57,7 @@ export function SideMenu({
   restoreFocusRef,
   appId,
   appName,
+  database,
   brand,
   portalName,
   portalUrl,
@@ -86,7 +93,19 @@ export function SideMenu({
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const usage = useMemo(() => (open ? measureLocalStorage(appId) : null), [open, appId]);
+  const [estimate, setEstimate] = useState<StorageEstimate | null>(null);
+  const appBytes = useMemo(() => (open ? database.approxChars() : 0), [open, database]);
+
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    void estimateStorage().then((result) => {
+      if (current) setEstimate(result);
+    });
+    return () => {
+      current = false;
+    };
+  }, [open]);
 
   useFocusTrap(open, panelRef, onClose, closeRef, restoreFocusRef);
 
@@ -130,7 +149,10 @@ export function SideMenu({
       const encrypted = exportPassword.length > 0;
       if (encrypted) text = await encryptBackup(text, exportPassword);
       downloadTextFile(backupFilename(appId, new Date(), encrypted), text);
-      setStatus(encrypted ? 'Password-protected backup downloaded.' : 'Backup downloaded. It has your personal data, so keep it somewhere private.');
+      const size = text.length > LARGE_BACKUP_CHARS ? ` (${formatStorageSize(text.length)})` : '';
+      setStatus(
+        encrypted ? `Password-protected backup downloaded${size}.` : `Backup downloaded${size}. It has your personal data, so keep it somewhere private.`
+      );
     } catch {
       setError('The backup could not be created.');
     } finally {
@@ -263,13 +285,17 @@ export function SideMenu({
               Your Data
             </h3>
             <p className="drawer-data-note">{dataNote}</p>
-            {usage && (
-              <p className="drawer-data-note">
-                {appName} uses {formatStorageSize(usage.appChars)}. All Horse Pocket apps together use {formatStorageSize(usage.originChars)} of about{' '}
-                {formatStorageSize(LOCAL_STORAGE_LIMIT_CHARS)} your browser allows.
-                {isStorageNearlyFull(usage) && <span className="text-danger"> Storage is nearly full. Export a backup soon.</span>}
-              </p>
-            )}
+            <p className="drawer-data-note">
+              {appName} uses about {formatStorageSize(appBytes)}.
+              {estimate && (
+                <>
+                  {' '}
+                  All Horse Pocket apps together use {formatStorageSize(estimate.usage)} of the {formatStorageSize(estimate.quota)} your
+                  browser allows.
+                  {isStorageNearlyFull(estimate) && <span className="text-danger"> Storage is nearly full. Export a backup soon.</span>}
+                </>
+              )}
+            </p>
             <label className="drawer-data-note" htmlFor={passwordId}>
               Backup password (optional)
             </label>

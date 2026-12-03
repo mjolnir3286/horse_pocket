@@ -224,7 +224,10 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
   `wad_`, `shed_`, `loft_`, and the matching cache prefixes). New keys must be
   covered by **Reset app data** and by backup export/import. Never call
   `localStorage.clear()` or delete every cache.
-- Backup import hardening: refuse files over 5 MB, reject unsafe keys
+- IndexedDB (`@hp/shared` 0.8.0): user data goes in the app's own database,
+  `<prefix>_data` (`AppDatabase`), never in `localStorage`. Reset deletes that
+  database and no other one (Tesseract's `keyval-store` is not ours).
+- Backup import hardening: refuse files over 50 MB (`MAX_IMPORT_BYTES`), reject unsafe keys
   (`__proto__`, `constructor`, `prototype`), run URLs through `safeHttpUrl`,
   and rebuild objects from known fields only.
 - Secrets exist only as Cloudflare Worker secrets, never in code, in the
@@ -252,6 +255,6 @@ relay, and credits. As a bot, also:
       Closing keywords don't close it on a merge into `next`. The auditor
       closes it after the publish.
 - [ ] Bot and app labels are set
-- [ ] Import hardening is unchanged or extended (5 MB cap, unsafe keys,
+- [ ] Import hardening is unchanged or extended (50 MB cap, unsafe keys,
       `safeHttpUrl`, rebuild from known fields)
 - [ ] No merge and no push to `main`

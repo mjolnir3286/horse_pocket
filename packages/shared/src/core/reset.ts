@@ -1,10 +1,13 @@
+import { deleteAppDatabase } from './appDatabase.ts';
+
 /**
  * "Reset app data": clears only this app's own saved data on this device.
  *
  * Every Horse Pocket app shares one web origin (mjolnir3286.github.io), so this never calls
  * localStorage.clear() or deletes every cache. It removes only keys this app owns, only Cache
  * Storage entries with this app's prefix, and only the service worker registered for this app's
- * own folder, then reloads.
+ * own folder, then reloads. `createResetPlan` also deletes the app's own IndexedDB database
+ * (`<appId>_data`), and never any other database.
  */
 export interface ResetPlan {
   /** True for localStorage / sessionStorage keys this app owns. */
@@ -13,7 +16,7 @@ export interface ResetPlan {
   cachePrefix: string;
   /** This app's base path, e.g. "/horse_pocket/couch/". */
   basePath: string;
-  /** Optional extra cleanup (e.g. an IndexedDB entry). Failures are ignored. */
+  /** Optional extra cleanup. Failures are ignored. */
   extra?: () => Promise<void>;
 }
 
@@ -38,7 +41,10 @@ export function createResetPlan(options: PrefixResetOptions): ResetPlan {
     ownsKey: (key) => key.startsWith(keyPrefix) || legacy.has(key),
     cachePrefix: `${options.appId}-`,
     basePath: options.basePath,
-    extra: options.extra,
+    extra: async () => {
+      await deleteAppDatabase(options.appId);
+      await options.extra?.();
+    },
   };
 }
 

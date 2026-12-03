@@ -1,5 +1,5 @@
-/** Backups above this size are refused before they are read. Real backups are far smaller. */
-export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+/** Backups above this size are refused before they are read. A very heavy year of use is about 3 MB across all apps. */
+export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 

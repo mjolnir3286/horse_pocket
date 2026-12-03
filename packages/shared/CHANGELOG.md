@@ -11,6 +11,28 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+The app's own database. Step 3 of the storage plan (#140). Nothing in 0.7.0 is needed to use it, but
+apps that move to 0.8.0 must also move their user data into `AppDatabase`.
+
+### Added
+
+- `openAppDatabase` and `AppDatabase` (`core`): one IndexedDB database per app (`<appId>_data`), written without a library. `loadCollection` and `saveCollection` keep one record per id and write only what changed (`diffEntries`, `entriesById`, `recordSignature`). `loadDoc` and `saveDoc` keep one document. Saves are queued, reported to the failed-save banner, and the browser is asked once to keep the storage (`navigator.storage.persist()`) after the first real change a person saves.
+- `migrateFromLocalStorage` (`core`): moves old localStorage data into the database once. It copies, checks the record counts, marks the move done inside the database, and only then deletes the old keys. Two tabs take turns (Web Locks). A failed move keeps the old data and tries again at the next start.
+- `useStartupLoad` and `StartupScreen` (`ui`): the loading screen, and the message when the database can't open (`StorageUnavailableError`) or a load fails.
+- `deleteAppDatabase` (`core`) and `estimateStorage`: `createResetPlan` now deletes the app's own `<appId>_data` database (and no other), and the menu reads `navigator.storage.estimate()`.
+
+### Changed
+
+- The import size cap (`MAX_IMPORT_BYTES`) is 50 MB, up from 5 MB. The menu shows a backup's size when it is over 5 MB, because an older copy of an app may refuse a file that big.
+- `SideMenu` needs a `database` prop. Its usage line now shows the app's size and the whole site's usage against the browser's allowance, instead of localStorage characters.
+- `formatStorageSize` takes bytes and adds GB. `isStorageNearlyFull` takes `{ usage, quota }`.
+
+### Removed
+
+- `measureLocalStorage`, `LOCAL_STORAGE_LIMIT_CHARS`, and the `source` field of `readBackup`. Old single-app backup files (before the shared `horse-pocket-backup` format) are no longer read.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

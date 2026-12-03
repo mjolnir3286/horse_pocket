@@ -3,8 +3,9 @@ import { writeStorage } from './storage.ts';
 /**
  * Tracks whether the last save of the person's own data worked, so every app can show one
  * message when browser storage is full or blocked instead of failing silently.
- * Use `saveUserData` for data people create. Caches should keep using `writeStorage`: a failed
- * cache write is harmless and must not raise the alarm.
+ * Data people create goes in the app's IndexedDB database (`AppDatabase` reports its own saves).
+ * Use `saveUserData` for the small settings that stay in localStorage. Caches should keep using
+ * `writeStorage`: a failed cache write is harmless and must not raise the alarm.
  */
 
 type Listener = () => void;
@@ -38,50 +39,17 @@ export function saveUserData(key: string, value: unknown, storage?: Storage): bo
   return ok;
 }
 
-/**
- * Browsers allow about 5 MB of localStorage for the whole site, and every Horse Pocket app
- * shares it. This is the usual limit, not a promise.
- */
-export const LOCAL_STORAGE_LIMIT_CHARS = 5 * 1024 * 1024;
-
-/** Share of the limit at which the apps warn. */
+/** Share of the browser's allowance at which the apps warn. */
 export const STORAGE_WARN_RATIO = 0.8;
 
-export interface LocalStorageUsage {
-  /** Characters used by keys starting with the app prefix (keys plus values). */
-  appChars: number;
-  /** Characters used by every key on the site, other apps included. */
-  originChars: number;
+export function isStorageNearlyFull(estimate: { usage: number; quota: number }): boolean {
+  return estimate.quota > 0 && estimate.usage / estimate.quota >= STORAGE_WARN_RATIO;
 }
 
-/** Measures localStorage. Never throws: blocked storage reads as zero. */
-export function measureLocalStorage(appId: string, storage?: Storage): LocalStorageUsage {
-  const usage: LocalStorageUsage = { appChars: 0, originChars: 0 };
-  let store = storage;
-  try {
-    store ??= typeof window === 'undefined' ? undefined : window.localStorage;
-    if (!store) return usage;
-    const prefix = `${appId}_`;
-    for (let i = 0; i < store.length; i++) {
-      const key = store.key(i);
-      if (key === null) continue;
-      const chars = key.length + (store.getItem(key)?.length ?? 0);
-      usage.originChars += chars;
-      if (key.startsWith(prefix)) usage.appChars += chars;
-    }
-  } catch {
-    return usage;
-  }
-  return usage;
-}
-
-export function isStorageNearlyFull(usage: LocalStorageUsage): boolean {
-  return usage.originChars >= LOCAL_STORAGE_LIMIT_CHARS * STORAGE_WARN_RATIO;
-}
-
-/** "840 KB" or "1.3 MB". Counts characters as bytes, which is close enough for a gauge. */
-export function formatStorageSize(chars: number): string {
-  if (chars < 1024) return `${chars} B`;
-  if (chars < 1024 * 1024) return `${Math.round(chars / 1024)} KB`;
-  return `${(chars / (1024 * 1024)).toFixed(1)} MB`;
+/** "840 KB", "1.3 MB" or "2.0 GB". Counts characters as bytes, which is close enough for a gauge. */
+export function formatStorageSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }

@@ -3,8 +3,11 @@
  * `@hp/shared` imports, so `node --test` can run it. Replace `note` with your own fields.
  */
 
-/** Every key must start with the app prefix so Reset app data clears it. */
-export const DATA_KEY = 'my-app_data_v1';
+/**
+ * The app's data lives in its own IndexedDB database (`my-app_data`, named from `APP_ID`).
+ * This is the object store that holds it. Reset app data deletes the whole database.
+ */
+export const DATA_STORE = 'data';
 
 /** The app's own data version, written into backups. Bump it when the shape changes. */
 export const DATA_VERSION = 1;

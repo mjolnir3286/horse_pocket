@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.7.0"
+"@hp/shared": "file:../../packages/shared/published/0.8.0"
 ```
 
 That is the latest snapshot. Apps already in the repo stay on the version they pin
@@ -183,7 +183,7 @@ the copies still in the apps. Apps are not wired to this yet.
   clears it. It is not part of a backup. Bump `LEGAL_TERMS_VERSION` when the legal pages change.
 - **Backups.** `{ format: 'horse-pocket-backup', version: 1, exportedAt, apps: { <appId>: { version, data } } }`.
   An app reads and writes only its own section and rebuilds its data from known fields. Files over
-  5 MB are refused, `__proto__`, `constructor`, and `prototype` keys are rejected, and any URL
+  50 MB are refused, `__proto__`, `constructor`, and `prototype` keys are rejected, and any URL
   in imported data still goes through `safeHttpUrl`. Passwords are optional and never stored.
 - **No new hosts, no network calls, no secrets.**
 
@@ -209,21 +209,57 @@ when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together
 
 `SHARED_VERSION` is shown in each app's About sheet.
 
-## Failed saves and storage use (0.7.0)
+## Saved data: the app's own database (0.8.0)
 
-Browsers can refuse a save (storage full or blocked), and the apps used to ignore that.
-Save the person's own data with `saveUserData(key, value)` (core) instead of `writeStorage`. It
-returns `false` on failure, and a later good save clears the failure. Caches keep using `writeStorage`,
-because a failed cache write is harmless.
+The person's data lives in IndexedDB, one database per app (`<appId>_data`), not in localStorage
+(about 5 MB for the whole site, and every app shares it). Small view settings may stay in
+localStorage under the app's prefix, saved with `saveUserData`. Caches keep `writeStorage`.
 
-```tsx
-<SaveFailureBanner appId={APP_ID} exportData={exportData} />   // role="alert", offers Download backup
+```ts
+const database = await openAppDatabase({ appId: APP_ID, stores: ['log', 'foods', 'settings'] });
+const log = await database.loadCollection<LogEntry>('log');      // each record is keyed by its id
+const profile = await database.loadDoc<Profile>('settings');     // one document
+void database.saveCollection('log', log, (entry) => entry.id);   // writes only what changed
+void database.saveDoc('settings', profile);
 ```
 
-`SaveFailureBanner` shows while the last save failed. `useSaveFailed()` gives the same flag. `SideMenu`
-shows how much localStorage the app and the whole site use, and warns at 80% of the usual 5 MB limit
-(`measureLocalStorage`, `isStorageNearlyFull`). The limit is the browsers' usual value, not a promise.
-`downloadPlainBackup(appId, version, data)` (web) is the banner's backup button.
+- **Order.** Records come back in id order. Sort after loading, or keep a position field.
+- **Ids must be unique.** If two records share an id, the later one wins.
+- **One store, one kind.** Use a store for `saveCollection` or for `saveDoc`, not both.
+- **Saves report themselves.** A refused save shows the failed-save banner. Saves never overlap. Saving a
+  store again before its queued save starts writes only the newest state.
+- **Startup.** `useStartupLoad(load)` runs your load once and gives `loading`, `ready` or `failed`.
+  Show `StartupScreen` until it is ready. `load` opens the database, runs the move below, then reads the records.
+  If IndexedDB is unavailable the app shows a message. It does not fall back to localStorage for user data.
+- **Reset.** `createResetPlan` deletes `<appId>_data` and nothing else. Other databases on the site,
+  such as Tesseract's `keyval-store`, are never touched.
+- **Menu and banner.** `SideMenu` takes `database` and shows the app's size and the site's usage from
+  `navigator.storage.estimate()` (`estimateStorage`), warning at 80%. `SaveFailureBanner` and `useSaveFailed`
+  show a persistent alert with a Download backup button (`downloadPlainBackup`) while a save is refused.
+
+### Moving old localStorage data
+
+```ts
+const result = await migrateFromLocalStorage({
+  appId: APP_ID,
+  database,
+  keys: ['shed_log_v1', 'shed_foods_v1'],          // deleted only after a verified copy
+  copy: async (old) => {
+    const log = sanitizeLog(JSON.parse(old.shed_log_v1 ?? '[]'));
+    await database.saveCollection('log', log, (e) => e.id);
+    return { log: log.length };                      // expected record count per store
+  },
+});
+if (result === 'failed') throw new Error('Could not move saved data'); // stop: the old data is untouched
+```
+
+It copies, checks the counts, marks the move done inside the database, then deletes the old keys. A
+failed move keeps the old keys and is tried again at the next start. Treat `'failed'` as a startup
+failure: starting on an empty database would let a later retry overwrite new edits. Remove the helper
+and every call to it in a later release, once everyone has moved.
+
+Failed saves: `saveUserData`, `reportSaveResult`, `hasSaveFailed`, and `subscribeSaveStatus` (core) track whether
+the last save failed, and `AppDatabase` reports its own saves the same way.
 
 ## Floating add button (0.6.0)
 

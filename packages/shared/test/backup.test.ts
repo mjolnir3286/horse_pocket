@@ -16,7 +16,6 @@ test('round trip through the shared format', () => {
   const text = JSON.stringify(buildBackup('shed', 2, { foods: [1, 2] }, new Date('2026-11-30T12:00:00Z')));
   const r = readBackup(text, 'shed');
   assert.ok(r.ok);
-  assert.equal(r.source, 'horse-pocket');
   assert.equal(r.dataVersion, 2);
   assert.deepEqual(r.data, { foods: [1, 2] });
 });
@@ -46,13 +45,9 @@ test('wrong app, bad JSON, and future format are refused', () => {
   assert.ok(!junk.ok && junk.reason === 'not-a-backup');
 });
 
-test('legacy single-app files still read', () => {
+test('old single-app files are no longer read', () => {
   const r = readBackup(JSON.stringify({ app: 'shed', version: 1, exportedAt: 'x', foods: [] }), 'shed');
-  assert.ok(r.ok);
-  assert.equal(r.source, 'legacy');
-  assert.deepEqual(r.data, { foods: [] });
-  const wrong = readBackup(JSON.stringify({ app: 'couch', version: 1 }), 'shed');
-  assert.ok(!wrong.ok && wrong.reason === 'wrong-app');
+  assert.ok(!r.ok && r.reason === 'not-a-backup');
 });
 
 test('unsafe keys are rejected at any depth', () => {
@@ -64,7 +59,7 @@ test('unsafe keys are rejected at any depth', () => {
   let deep: unknown = {};
   for (let i = 0; i < 50_000; i++) deep = { n: deep };
   assert.equal(hasUnsafeKeys(deep), false);
-  assert.equal(MAX_IMPORT_BYTES, 5 * 1024 * 1024);
+  assert.equal(MAX_IMPORT_BYTES, 50 * 1024 * 1024);
 });
 
 test('encrypted backups report as encrypted, then decrypt', async () => {

@@ -6,10 +6,15 @@ the MIT License (see LICENSE).
 This file records third-party data sources and software that the apps use or
 bundle, and the credit those licenses or terms require. In-app credits stay
 compact in each app's About screen. This is an attribution audit as of
-28 November 2026 (#47), with credit wording updated 1 December 2026.
+28 November 2026 (#47), with credit wording updated 1 December 2026 and
+data-source terms for caching and collectors linked 2 December 2026 (#100).
 It is not legal advice.
 
-## Data sources and APIs
+## Data sources and terms
+
+The links below are the official terms or API pages that govern how we cache
+or collect from each source. Check them before changing the relay or a
+daily collector.
 
 ### The Movie Database (TMDB) — Couch
 
@@ -25,9 +30,14 @@ taken from the TMDB API Terms of Use:
 - TMDB: https://www.themoviedb.org
 - TMDB API terms: https://www.themoviedb.org/api-terms-of-use
 - JustWatch: https://www.justwatch.com
+- JustWatch terms: https://support.justwatch.com/article/just-watchs-terms-of-use
 
-Requests from the public site go through the couch-relay Cloudflare Worker so
-the TMDB token is never shipped in the app. See `apps/couch-relay/README.md`.
+Under those API terms, caching is allowed and stored data must be refreshed
+within 6 months. Do not republish TMDB data as a public file. Watch-provider
+data needs JustWatch credit on each title. Requests from the public site go
+through the couch-relay Cloudflare Worker so the TMDB token is never shipped
+in the app. The relay may cache allowed TMDB routes; see
+`apps/couch-relay/README.md`.
 
 ### TVmaze — Couch
 
@@ -36,7 +46,8 @@ schedule. TVmaze licenses that data under Creative Commons Attribution-ShareAlik
 (CC BY-SA). The API page does not name a version, so this project assumes
 CC BY-SA 4.0. Couch's About credits TVmaze and links the 4.0 license.
 
-The daily Upcoming collector publishes a static file with the site
+The data is CC BY-SA, so credit and link TVmaze. The daily Upcoming collector
+publishes a static file with the site
 (`apps/couch/public/data/upcoming-releases.json`). That file includes a
 file-level `attribution` field crediting TVmaze and linking CC BY-SA 4.0.
 Individual leads also keep their source URLs.
@@ -52,6 +63,13 @@ search feeds, Deadline, Variety, and TVLine) and public TVmaze data, then
 publishes a static Upcoming file with the site. That job does not use visitor
 data. Feed text and headlines belong to their publishers.
 
+- Google Terms of Service (Google News search feeds): https://policies.google.com/terms
+- Penske Media terms (Deadline, Variety, and TVLine are PMC sites): https://www.pmc.com/terms-of-use
+
+Site-specific terms URLs on deadline.com, variety.com, and tvline.com did not
+resolve to a terms page when checked on 2 December 2026, so the publisher's
+parent terms are linked instead.
+
 ### Open Library — Loft
 
 Loft uses Open Library's public JSON APIs (search, author search, works, and
@@ -61,6 +79,11 @@ volunteer-edited. Loft's About credits Open Library and the Internet Archive
 with a link. Covers are requested by cover id, as the Covers API asks, and
 requests are paced and cached. Most covers redirect to archive.org and
 *.us.archive.org; Loft's CSP allows those hosts in img-src only.
+
+The developer guidelines encourage caching. The daily collector must set a
+User-Agent with a public contact (it does: a project name and the GitHub
+repository URL, with no personal email). Hotlink covers and store cover IDs
+only; do not copy cover image files into the repository.
 
 The daily collector also publishes a small static file with the site
 (`apps/loft/public/data/open-library-lists.json`): recent books and the weekly
@@ -77,9 +100,10 @@ contributions may still carry other rights. The file-level credit points at
 that licensing note rather than claiming a single license for every record.
 
 - Open Library: https://openlibrary.org
-- API docs: https://openlibrary.org/developers/api
+- API docs / developer guidelines: https://openlibrary.org/developers/api
 - Licensing: https://openlibrary.org/developers/licensing
 - Covers API: https://openlibrary.org/dev/docs/api/covers
+- Internet Archive terms: https://archive.org/about/terms
 
 ### Tesseract.js — Shed
 
@@ -124,8 +148,14 @@ These sources were checked because they appear in project plans or earlier
 notes. They are not called by the apps today. If they are added, this file
 and the in-app credits must be updated first.
 
-- **USDA FoodData Central** — mentioned for possible future Shed food lookup.
-  Not integrated.
+- **USDA FoodData Central** — mentioned for possible future Shed food lookup
+  (#40). Not integrated.
+  - FoodData Central: https://fdc.nal.usda.gov/
+  - API guide (access, key rules, rate limits, and licensing): https://fdc.nal.usda.gov/api-guide/
+  - License (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+  - The API guide says the data are in the public domain under CC0, a
+    data.gov API key is required and must not be published in a repository,
+    and the default limit is 1,000 requests per hour.
 
 ## How to credit Horse Pocket
 

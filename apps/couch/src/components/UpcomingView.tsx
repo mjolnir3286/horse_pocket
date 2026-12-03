@@ -6,7 +6,7 @@ import { PlatformFilterMenu } from './PlatformFilterMenu';
 import { HideWatchedToggle } from './HideWatchedToggle';
 import { WatchlistOnlyToggle } from './WatchlistOnlyToggle';
 import { WatchedButton } from './WatchedButton';
-import { useMediaQuery } from '@hp/shared';
+import { EmptyMatches, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
 import { useMyServices } from '../services/myServices';
 import { compareLeadDates, episodeLine, leadDateDisplay } from '../lib/leadDate';
 import {
@@ -34,6 +34,8 @@ interface UpcomingViewProps {
   onToggleLeadWatched: (lead: UpcomingReleaseLead) => void;
   onOpenLead: (lead: UpcomingReleaseLead) => void;
   hideWatched: boolean;
+  /** Header search text. Filters the loaded releases by title. */
+  query: string;
   onHideWatchedChange: (hide: boolean) => void;
 }
 
@@ -47,6 +49,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   onToggleLeadWatched,
   onOpenLead,
   hideWatched,
+  query,
   onHideWatchedChange,
 }) => {
   const compactSort = useMediaQuery('(max-width: 520px)');
@@ -130,7 +133,8 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
     [isMinePlatforms, isAllPlatforms, isNonePlatforms, myServices, selectedPlatforms]
   );
 
-  const filteredLeads = useMemo(() => {
+  const searching = foldSearchText(query) !== '';
+  const { leads: filteredLeads, beforeSearchCount } = useMemo(() => {
     const platformMatched = isAllPlatforms
       ? statusFilteredLeads
       : isNonePlatforms
@@ -140,7 +144,8 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
             return effectivePlatforms.includes(key);
           });
 
-    const sorted = [...platformMatched];
+    const searched = searching ? platformMatched.filter((lead) => itemMatchesQuery(query, [lead.showTitle])) : platformMatched;
+    const sorted = [...searched];
     sorted.sort((a, b) => {
       if (sortKey === 'title-az') {
         return a.showTitle.localeCompare(b.showTitle, undefined, { sensitivity: 'base' });
@@ -155,8 +160,8 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
       }
       return compareLeadDates(a, b, sortKey === 'date-latest');
     });
-    return sorted;
-  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey]);
+    return { leads: sorted, beforeSearchCount: platformMatched.length };
+  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey, query, searching]);
 
   const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const selectAllPlatforms = () => setSelectedPlatforms(hasMine ? ['all'] : []);
@@ -241,7 +246,9 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
           : !isAllPlatforms && !isNonePlatforms && ` • ${effectivePlatforms.length} platform${effectivePlatforms.length === 1 ? '' : 's'} selected`}
       </div>
 
-      {filteredLeads.length === 0 ? (
+      {filteredLeads.length === 0 && searching && beforeSearchCount > 0 ? (
+        <EmptyMatches listName="Upcoming" />
+      ) : filteredLeads.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>
           No upcoming releases match the current filters. Try Platforms: All, or turn off Watchlist only.
         </div>

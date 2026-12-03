@@ -4,6 +4,7 @@ import type { PlatformId, StreamingPlatform } from '../types/streaming';
 import { PLATFORM_GROUPS } from '../data/platforms';
 import { useMyServices } from '../services/myServices';
 import { getPopularOnProvider, logoUrl, peekPopularOnProvider, type TmdbTitle } from '../services/tmdb';
+import { EmptyMatches, itemMatchesQuery } from '@hp/shared';
 import { WatchedButton } from './WatchedButton';
 import { safeHttpUrl } from '../lib/safeUrl';
 
@@ -13,6 +14,8 @@ interface PlatformPageProps {
   onToggleService: (id: PlatformId, checked: boolean) => void;
   isWatched: (t: TmdbTitle) => boolean;
   onToggleWatched: (t: TmdbTitle) => void;
+  /** Header search text. Filters the services by name. */
+  query: string;
 }
 
 const TOP = 3;
@@ -147,15 +150,18 @@ const PlatformCard: React.FC<{
   );
 };
 
-export const PlatformPage: React.FC<PlatformPageProps> = ({ platforms, onSelectTitle, onToggleService, isWatched, onToggleWatched }) => {
+export const PlatformPage: React.FC<PlatformPageProps> = ({ platforms, onSelectTitle, onToggleService, isWatched, onToggleWatched, query }) => {
   const { ids } = useMyServices();
+  const shown = platforms.filter((p) => itemMatchesQuery(query, [p.name]));
   return (
     <div className="platforms-page">
       <p className="platforms-intro">
         Check the services you have. Discover and the Upcoming filter start with them. Tap a service for what’s popular and a link to its site.
       </p>
+      {shown.length === 0 && <EmptyMatches listName="Platforms" />}
       {PLATFORM_GROUPS.map((group) => {
-        const list = platforms.filter((p) => p.group === group.id);
+        const list = shown.filter((p) => p.group === group.id);
+        if (list.length === 0) return null;
         return (
           <section key={group.id} aria-labelledby={`platform-group-${group.id}`}>
             <div className="section-heading">

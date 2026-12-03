@@ -11,7 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
-- Shed Journal (#42), off by default and turned on in Profile: Medication, Thoughts, and Note entries added from an expandable **Add journal entry** card on the Add tab, shown in History on their day, with a "last taken" line per medication at the top of History (a medication drops off 30 days after its last entry). Journal entries never change calories. Saved under `shed_journal_v1`, included in backup and import, and cleared by Reset. Shed's service worker cache is bumped to `shed-shell-v15`. See `apps/shed/CHANGELOG.md`.
+- Shed Journal (#42), off by default and turned on in Profile: Medication, Thoughts, and Note entries added from an expandable **Add journal entry** card on the Add tab, shown in History on their day, with a collapsed Journal card on the day (entry count, then title and time, and a last-taken note on medication rows) and a "last taken" line per medication at the top of History (a medication drops off 30 days after its last entry). History's meal cards now start collapsed. The legal notice mentions the Journal. Journal entries never change calories. Saved under `shed_journal_v1`, included in backup and import, and cleared by Reset. Shed's service worker cache is bumped to `shed-shell-v15`. See `apps/shed/CHANGELOG.md`.
 
 ## [batch-2026-12-02e] - 2026-12-02
 

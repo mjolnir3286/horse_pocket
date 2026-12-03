@@ -40,7 +40,7 @@ import {
   type Meal,
   type PlanEntry,
 } from './lib/storage';
-import { indexJournalByDate, type JournalData, type JournalEntry } from './lib/journal';
+import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry } from './lib/journal';
 import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
@@ -412,7 +412,7 @@ export default function App() {
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
-            journal={{ entries: journalEntries, dayEntries: journalIndex.get(date) ?? [] }}
+            journal={{ enabled: journal.enabled, entries: journalEntries, dayEntries: journalIndex.get(date) ?? [] }}
             onOpenJournal={(entry, trigger) => {
               journalTriggerRef.current = trigger;
               setJournalEditing(entry);
@@ -425,7 +425,6 @@ export default function App() {
               editTriggerRef.current = trigger;
               setEditing(entry);
             }}
-            onDelete={handleDeleteEntry}
             onCopyToToday={handleCopyToToday}
             onOpenProfile={() => goTab('profile')}
             pendingPlan={pendingPlan}
@@ -519,6 +518,7 @@ export default function App() {
         <JournalEntryModal
           key={journalEditing.id}
           entry={journalEditing}
+          note={lastTakenNote(journalEditing, journalEntries)}
           today={today}
           onClose={() => setJournalEditing(null)}
           onSave={handleSaveJournalEdit}

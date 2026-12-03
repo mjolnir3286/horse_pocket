@@ -8,6 +8,8 @@ import { JournalFields } from './JournalFields';
 
 interface JournalEntryModalProps {
   entry: JournalEntry;
+  /** For a medication: "last taken 5 hours ago". Shown under the title. */
+  note?: string | null;
   today: string;
   onClose: () => void;
   onSave: (entry: JournalEntry) => void;
@@ -16,7 +18,7 @@ interface JournalEntryModalProps {
 }
 
 /** Shows and edits one journal entry, including its exact date and time. */
-export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, today, onClose, onSave, onDelete, restoreFocusRef }) => {
+export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -57,6 +59,7 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, tod
             <h2 id={titleId} className="sheet-title">
               Journal entry
             </h2>
+            {note && <p className="muted small journal-note">{note}</p>}
           </div>
           <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
             <X size={16} aria-hidden="true" />

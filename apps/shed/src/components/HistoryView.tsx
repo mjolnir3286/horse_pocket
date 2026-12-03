@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { CopyPlus, Plus, Target, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, CopyPlus, Plus, Target } from 'lucide-react';
 import { EmptyMatches, applyListQuery } from '@hp/shared';
 import { byNameQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
@@ -11,6 +11,7 @@ import type { DaySummary } from '../lib/plan';
 import type { PlanEntry } from '../lib/storage';
 import type { WaterSettings } from '../lib/water';
 import { HistoryStrip } from './HistoryStrip';
+import { foodRow, isCardOpen, showJournalCard, type DayCardKey, type OpenCards } from '../lib/dayCards';
 import type { JournalEntry } from '../lib/journal';
 import { JournalDayCard } from './JournalDayCard';
 import { LastTakenCard } from './LastTakenCard';
@@ -31,11 +32,10 @@ interface HistoryViewProps {
   onWaterAdjust: (deltaFlOz: number) => void;
   onWaterToggleCollapsed: () => void;
   /** The Journal. `entries` is every visible entry (empty when it is off) and `dayEntries` is the shown day's. */
-  journal: { entries: readonly JournalEntry[]; dayEntries: readonly JournalEntry[] };
+  journal: { enabled: boolean; entries: readonly JournalEntry[]; dayEntries: readonly JournalEntry[] };
   onOpenJournal: (entry: JournalEntry, trigger: HTMLElement) => void;
   onAddToMeal: (meal: Meal) => void;
   onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
-  onDelete: (entry: LogEntry) => void;
   onCopyToToday: (entry: LogEntry) => void;
   onOpenProfile: () => void;
   /** Planned meals from the last past planned day, still waiting for an answer. */
@@ -91,7 +91,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onOpenJournal,
   onAddToMeal,
   onEdit,
-  onDelete,
   onCopyToToday,
   onOpenProfile,
   pendingPlan,
@@ -100,6 +99,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   query,
 }) => {
   const isToday = date === today;
+  const [openCards, setOpenCards] = useState<OpenCards>({});
+  const toggleCard = (key: DayCardKey) => setOpenCards((o) => ({ ...o, [key]: !isCardOpen(o, key, false) }));
   const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
   const visible = useMemo(() => applyListQuery(entries, byNameQuery(query)), [entries, query]);
   const searching = query.trim() !== '';
@@ -180,77 +181,90 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {searching && entries.length > 0 && visible.length === 0 ? (
         <EmptyMatches listName="History" />
       ) : (
-      MEALS.map((meal) => {
-        const list = visible.filter((e) => e.meal === meal.key);
-        if (searching && list.length === 0) return null;
-        const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
-        return (
-          <section key={meal.key} className="card meal-card" aria-labelledby={`meal-${meal.key}`}>
-            <div className="meal-head">
-              <h3 id={`meal-${meal.key}`} className="meal-title">
-                {meal.label}
-              </h3>
-              <span className="meal-kcal">{list.length > 0 ? `${fmt(kcal)} kcal` : ''}</span>
-              <button
-                type="button"
-                className="secondary-btn icon-btn"
-                aria-label={`Add food to ${meal.label}`}
-                onClick={() => onAddToMeal(meal.key)}
-              >
-                <Plus size={16} aria-hidden="true" />
-              </button>
-            </div>
-            {list.length === 0 ? (
-              <p className="meal-empty">Nothing logged.</p>
-            ) : (
-              <ul className="entry-list">
-                {list.map((e) => (
-                  <li key={e.id} className="entry-row">
-                    <button
-                      type="button"
-                      className="entry-main entry-edit"
-                      aria-label={`Edit ${e.name}`}
-                      onClick={(ev) => onEdit(e, ev.currentTarget)}
-                    >
-                      <span className="entry-name">{e.name}</span>
-                      <span className="entry-meta">
-                        {e.amountText}
-                        {e.nutrients.protein != null && ` · P ${fmt(e.nutrients.protein, 1)}`}
-                        {e.nutrients.carbs != null && ` · C ${fmt(e.nutrients.carbs, 1)}`}
-                        {e.nutrients.fat != null && ` · F ${fmt(e.nutrients.fat, 1)}`}
-                      </span>
-                    </button>
-                    <span className="entry-kcal">{fmt(e.nutrients.calories)}</span>
-                    {!isToday && (
-                      <button
-                        type="button"
-                        className="ghost-btn icon-btn"
-                        aria-label={`Add ${e.name} to today`}
-                        title="Add to today"
-                        onClick={() => onCopyToToday(e)}
-                      >
-                        <CopyPlus size={16} aria-hidden="true" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="ghost-btn icon-btn"
-                      aria-label={`Remove ${e.name}`}
-                      title="Remove"
-                      onClick={() => onDelete(e)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })
+        MEALS.map((meal) => {
+          const list = visible.filter((e) => e.meal === meal.key);
+          if (searching && list.length === 0) return null;
+          const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
+          const open = isCardOpen(openCards, meal.key, searching);
+          const listId = `meal-list-${meal.key}`;
+          return (
+            <section key={meal.key} className="card meal-card" aria-labelledby={`meal-${meal.key}`}>
+              <div className="meal-head">
+                <h3 className="meal-heading">
+                  <button
+                    type="button"
+                    className="summary-toggle meal-toggle"
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    onClick={() => toggleCard(meal.key)}
+                  >
+                    <span id={`meal-${meal.key}`} className="meal-title">
+                      {meal.label}
+                    </span>
+                    <span className="meal-kcal">{list.length > 0 ? `${fmt(kcal)} kcal` : ''}</span>
+                    <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${open ? 'is-open' : ''}`} />
+                  </button>
+                </h3>
+                <button
+                  type="button"
+                  className="secondary-btn icon-btn"
+                  aria-label={`Add food to ${meal.label}`}
+                  onClick={() => onAddToMeal(meal.key)}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              </div>
+              {open && (
+                <div id={listId}>
+                  {list.length === 0 ? (
+                    <p className="meal-empty">Nothing logged.</p>
+                  ) : (
+                    <ul className="entry-list">
+                      {list.map((e) => {
+                        const row = foodRow(e);
+                        return (
+                          <li key={e.id} className="entry-row">
+                            <button
+                              type="button"
+                              className="entry-main entry-edit day-row"
+                              aria-label={`Open ${e.name}, ${row.calories} kcal`}
+                              onClick={(ev) => onEdit(e, ev.currentTarget)}
+                            >
+                              <span className="entry-name">{row.name}</span>
+                              <span className="entry-kcal">{row.calories}</span>
+                            </button>
+                            {!isToday && (
+                              <button
+                                type="button"
+                                className="ghost-btn icon-btn"
+                                aria-label={`Add ${e.name} to today`}
+                                title="Add to today"
+                                onClick={() => onCopyToToday(e)}
+                              >
+                                <CopyPlus size={16} aria-hidden="true" />
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })
       )}
 
-      <JournalDayCard entries={journal.dayEntries} onOpen={onOpenJournal} />
+      {!searching && showJournalCard(journal.enabled, journal.dayEntries) && (
+        <JournalDayCard
+          entries={journal.dayEntries}
+          allEntries={journal.entries}
+          open={isCardOpen(openCards, 'journal', false)}
+          onToggle={() => toggleCard('journal')}
+          onOpen={onOpenJournal}
+        />
+      )}
     </div>
   );
 };

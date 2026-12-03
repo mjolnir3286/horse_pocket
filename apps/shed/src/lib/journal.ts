@@ -190,6 +190,20 @@ export function lastTakenLabel(atIso: string, now: Date = new Date()): string {
   return `${plural(Math.floor(diff / DAY_MS), 'day')} ago`;
 }
 
+/**
+ * The small note on a medication row and its details card: "last taken 5 hours ago", measured
+ * from that medication's latest entry, however old it is. Null for thoughts and notes.
+ */
+export function lastTakenNote(entry: JournalEntry, entries: readonly JournalEntry[], now: Date = new Date()): string | null {
+  if (entry.kind !== 'medication') return null;
+  const key = medKey(entry.title);
+  let latest = entry;
+  for (const e of entries) {
+    if (e.kind === 'medication' && medKey(e.title) === key && e.at > latest.at) latest = e;
+  }
+  return `last taken ${lastTakenLabel(latest.at, now)}`;
+}
+
 /** Text a header search can match on. */
 export function journalSearchText(e: JournalEntry): readonly string[] {
   return [e.title, e.dose, e.text, JOURNAL_KINDS.find((k) => k.key === e.kind)?.label ?? ''];

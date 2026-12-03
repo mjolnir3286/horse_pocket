@@ -1419,3 +1419,59 @@ select.input {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ---------- History day cards (collapsible) ---------- */
+.meal-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.meal-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.meal-toggle .meal-kcal {
+  margin-left: auto;
+}
+
+.day-row {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.entry-row .day-row:not(.journal-row) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.entry-row .day-row:not(.journal-row) .entry-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-row-line .entry-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-time {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.journal-note {
+  margin: 2px 0 0;
+}

@@ -20,8 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Journal (#42), off by default and turned on in Profile. On the Add tab, an expandable
   **Add journal entry** card sits beside **Add food**, with three templates: Medication (name,
   dose, and a date and time that start at now), Thoughts (title, date and time, an emoji mood,
-  and text), and Note (title, date and time, and text). Entries show in History on their day,
-  and tapping one edits or deletes it. A line at the top of History shows how long ago each
+  and text), and Note (title, date and time, and text). On a day with entries, History
+  has a Journal card that starts collapsed and shows the entry count. Opened, it lists each
+  entry's title and time, medication rows say when the medication was last taken, and tapping a
+  row opens the entry to edit or delete it (its details also show the last-taken note). A line at the top of History shows how long ago each
   medication was last taken ("just now", "25 min ago", "5 hours ago", "3 days ago"). Tapping it
   opens the entry with its exact date and time. A medication leaves that line 30 days after its
   last entry (`LAST_TAKEN_DAYS`), and its entries stay in History. A time set in the future
@@ -31,7 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Journal is saved under `shed_journal_v1`, included in backups and import (rebuilt from known
   fields, with the existing size cap and unsafe-key checks), and cleared by Reset app data.
   Older backups import with the Journal off.
+- The legal notice says the Journal is not medical advice or a reminder system and its entries
+  stay on this device.
 - The service worker cache is bumped to `shed-shell-v15`.
+
+### Changed
+
+- History's Breakfast, Lunch, Dinner, and Snacks cards start collapsed and show the title, the
+  calorie total, and the add button. Open one to list its foods as a name and calories, and tap a
+  food to see and edit it (delete is in that sheet). On other days a food still has its
+  add-to-today button. A header search opens the cards so matches are never hidden.
 
 ## [0.7.1] - 2026-12-02
 

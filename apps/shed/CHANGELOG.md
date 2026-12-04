@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
 ### Changed
 
 - Shed saves your profile, foods, log, plans, water, and journal in its own browser database (IndexedDB) instead of `localStorage`, so it no longer shares the 5 MB limit with the other apps and large logs fit. The first start moves your saved data across once, shows a short loading screen, and then removes the old copy. If the move or the browser's database fails, Shed says so instead of starting empty. The add button's spot stays on the device as before. Backups work as before, and Reset app data also deletes the database. Lists load back in a fixed order: saved foods newest first, log and plans oldest first. On `@hp/shared` 0.8.0, with the service worker cache bumped to `shed-shell-v18` (#140).

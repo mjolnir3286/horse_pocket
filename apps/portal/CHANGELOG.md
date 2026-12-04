@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-04
+
 ### Changed
 
 - The footer credit now says "Built with help from AI tools.", matching the other apps, instead of naming one tool.

@@ -1,9 +1,9 @@
 {
   "name": "loft",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "private": true,
-  "description": "Loft \u2014 find books, keep a Readlist, follow authors, and see new releases (Open Library)",
+  "description": "Loft — find books, keep a Readlist, follow authors, and see new releases (Open Library)",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 4181",

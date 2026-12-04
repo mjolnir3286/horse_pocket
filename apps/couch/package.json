@@ -1,9 +1,9 @@
 {
   "name": "couch",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "private": true,
-  "description": "Couch \u2014 Streaming Where-to-Watch & New Episode Alerts PWA",
+  "description": "Couch — Streaming Where-to-Watch & New Episode Alerts PWA",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 4173",

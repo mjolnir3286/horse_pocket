@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-04] - 2026-12-04
+
+Couch 0.5.0, Wad 0.2.0, Shed 0.10.0, and Loft 0.4.0 save their data in their own IndexedDB database instead of the shared 5 MB `localStorage` (#140), and show a "could not save" message with a Download backup button. Portal 0.3.3 fixes the footer credit. Shared 0.7.0 and 0.8.0 are published. Each app moves its saved data across once on first start. Reload any open tab after this update. No relay or CSP change.
+
 ### Added
 
 - Shared 0.7.0: apps can show a persistent message with a Download backup button when the browser refuses to save, and the menu shows how much browser storage is used. First step of the storage plan (#140). No app uses it yet.

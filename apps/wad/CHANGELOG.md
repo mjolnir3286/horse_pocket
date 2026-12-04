@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Changed
 
 - Wad saves your budget and plan in its own browser database (IndexedDB) instead of `localStorage`, so it no longer shares the 5 MB limit with the other apps. The first start moves your saved data across once, shows a short loading screen, and then removes the old copy. If the browser blocks its database, Wad says so instead of starting empty. Backups and Reset app data work as before, and Reset now also deletes the database. On `@hp/shared` 0.8.0 (#140).

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T12:11:28.037Z",
+  "generatedAt": "2026-12-04T12:08:20.845Z",
   "attribution": {
     "tvmaze": "Show data from TVmaze (https://www.tvmaze.com), licensed CC BY-SA",
     "license": "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -7,33 +7,33 @@
   "feedsPolled": [
     {
       "name": "TVmaze web schedule (global)",
-      "url": "https://api.tvmaze.com/schedule/web?country=&date=2026-11-26…2026-12-17",
+      "url": "https://api.tvmaze.com/schedule/web?country=&date=2026-11-27…2026-12-18",
       "status": "ok",
-      "itemCount": 842
+      "itemCount": 888
     },
     {
       "name": "TVmaze web schedule (US)",
-      "url": "https://api.tvmaze.com/schedule/web?country=US&date=2026-11-26…2026-12-17",
+      "url": "https://api.tvmaze.com/schedule/web?country=US&date=2026-11-27…2026-12-18",
       "status": "ok",
-      "itemCount": 200
+      "itemCount": 197
     },
     {
       "name": "Google News: Season Premieres",
       "url": "https://news.google.com/rss/search?q=%22season%20premiere%22%20(Netflix%20OR%20Hulu%20OR%20Disney%2B%20OR%20%22Prime%20Video%22%20OR%20%22HBO%20Max%22)&hl=en-US&gl=US&ceid=US:en",
       "status": "ok",
-      "itemCount": 71
+      "itemCount": 73
     },
     {
       "name": "Google News: Streaming Release Dates",
       "url": "https://news.google.com/rss/search?q=(%22coming%20to%20Netflix%22%20OR%20%22coming%20to%20Hulu%22%20OR%20%22coming%20to%20Disney%2B%22%20OR%20%22new%20season%22)%20%22release%20date%22&hl=en-US&gl=US&ceid=US:en",
       "status": "ok",
-      "itemCount": 58
+      "itemCount": 100
     },
     {
       "name": "Google News: Apple TV+ / Peacock / Paramount+",
       "url": "https://news.google.com/rss/search?q=(%22premieres%22%20OR%20%22new%20season%22)%20(%22Apple%20TV%22%20OR%20Peacock%20OR%20%22Paramount%2B%22)&hl=en-US&gl=US&ceid=US:en",
       "status": "ok",
-      "itemCount": 100
+      "itemCount": 53
     },
     {
       "name": "Deadline",
@@ -54,10 +54,10 @@
       "itemCount": 20
     }
   ],
-  "totalRawItems": 1313,
-  "totalLeads": 136,
-  "upcomingCount": 85,
-  "availableNowCount": 51,
+  "totalRawItems": 1353,
+  "totalLeads": 138,
+  "upcomingCount": 86,
+  "availableNowCount": 52,
   "leads": [
     {
       "id": "yellowjackets-paramount-plus",
@@ -89,7 +89,7 @@
         "nextEpisodeNumber": 3
       },
       "firstSeenAt": "2026-11-20T08:00:00.000Z",
-      "lastSeenAt": "2026-11-03T08:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "availabilityStatus": "upcoming"
     },
     {
@@ -174,7 +174,7 @@
         "premieres"
       ],
       "firstSeenAt": "2026-11-17T08:00:00.000Z",
-      "lastSeenAt": "2026-11-17T08:00:00.000Z",
+      "lastSeenAt": "2026-11-16T08:00:00.000Z",
       "availabilityStatus": "upcoming",
       "tvmaze": {
         "showId": 53277,
@@ -207,7 +207,7 @@
         "tvmaze-schedule"
       ],
       "firstSeenAt": "2026-10-29T07:00:00.000Z",
-      "lastSeenAt": "2026-11-04T08:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "availabilityStatus": "upcoming",
       "tvmaze": {
         "showId": 82227,
@@ -294,7 +294,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOLWlWOWtUZnVkeFlrM0hIaEI4OUV2YkpMY3U2NWNZWklQaWVkLVNxTHFxRjcwdVpDT25PLUtNcTMtX2FtZlpJT3FMR09NdzVwTFM4aWhKS0FrODVOci1MdDBYdlQ2OS03V1BiOGZlVVRNQVVYUjR6TnJQTDhfZ1d1cDZDNkV0TS1EWXZqa1UydTVwbVpsemlBY2h0WG9Kbmh4bldKSkpBRWRBSUN5TjZ0NkxURU9oS1ZXbktTY2hGY3l3STFiMkxzWk02QmVqRzN3Wk5DeDBkMlBOV1U5RmRvUE9mUnI4Z2NNeURDWVRMaEc?oc=5",
       "publishedAt": "2026-09-10T07:00:00.000Z",
       "firstSeenAt": "2026-09-10T07:00:00.000Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -393,7 +393,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3743595/tulsa-king-4x07-black-diamonds",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-10-19T07:00:00.000Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -426,7 +426,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3770034/peacock-nba-monday-2x06-los-angeles-lakers-at-houston-rockets",
       "publishedAt": "2026-11-30T00:00:00.000Z",
       "firstSeenAt": "2026-10-22T07:00:00.000Z",
-      "lastSeenAt": "2026-10-22T07:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-30",
       "parsedDateIso": "2026-12-07",
       "datePrecision": "exact",
@@ -443,7 +443,7 @@
         "language": "English",
         "webChannel": "Peacock",
         "nextEpisodeAirDate": "2026-12-07",
-        "nextEpisodeName": "TBD at TBD",
+        "nextEpisodeName": "Miami Heat at Indiana Pacers",
         "nextEpisodeSeason": 2,
         "nextEpisodeNumber": 7
       }
@@ -490,7 +490,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3803472/awkwafina-the-unlikely-cook-1x05-nora-learns-to-serve",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-05T08:00:00.000Z",
-      "lastSeenAt": "2026-11-05T08:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -522,9 +522,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3802755/days-of-our-lives-2026-11-24-ep-15516",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-02T08:00:00.000Z",
-      "lastSeenAt": "2026-11-02T08:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -538,10 +538,10 @@
         "matchedName": "Days of Our Lives",
         "language": "English",
         "webChannel": "Peacock",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "Ep. #15523",
+        "nextEpisodeAirDate": "2026-12-04",
+        "nextEpisodeName": "Ep. #15524",
         "nextEpisodeSeason": 2026,
-        "nextEpisodeNumber": 241
+        "nextEpisodeNumber": 242
       }
     },
     {
@@ -554,7 +554,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3802968/megastorm-1x07-valencia-floods",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -585,9 +585,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3823338/today-3rd-hour-2026-11-24-eduardo-franco-gesine-bullock-prado",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -600,10 +600,10 @@
         "matchedName": "Today 3rd Hour",
         "language": "English",
         "webChannel": "Peacock",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "Episode 239",
+        "nextEpisodeAirDate": "2026-12-04",
+        "nextEpisodeName": "Episode 240",
         "nextEpisodeSeason": 2026,
-        "nextEpisodeNumber": 239
+        "nextEpisodeNumber": 240
       }
     },
     {
@@ -647,7 +647,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3793145/phony-1x07-what-comes-up",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -678,9 +678,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3823363/gma3-6x305-dan-souza-morgan-bolling",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -693,10 +693,10 @@
         "matchedName": "GMA3",
         "language": "English",
         "webChannel": "Hulu",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "Hailee Steinfeld, Rashida Jones, Jodie Foster",
+        "nextEpisodeAirDate": "2026-12-04",
+        "nextEpisodeName": "Robert Downey Jr., Letitia Wright, Pedro Pascal, Anthony Mackie, Chef Edan Leshnick",
         "nextEpisodeSeason": 6,
-        "nextEpisodeNumber": 311
+        "nextEpisodeNumber": 312
       }
     },
     {
@@ -709,7 +709,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3791737/coast-2-coast-tuesday-2x10-boston-celtics-at-washington-wizards",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-10-22T07:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
       "parsedDateIso": "2026-12-15",
       "datePrecision": "exact",
@@ -741,9 +741,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3794034/the-circle-8x04-double-trouble",
       "publishedAt": "2026-11-24T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-24",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-08",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -756,10 +756,10 @@
         "matchedName": "The Circle",
         "language": "English",
         "webChannel": "Hulu",
-        "nextEpisodeAirDate": "2026-12-03",
+        "nextEpisodeAirDate": "2026-12-08",
         "nextEpisodeName": "TBA",
         "nextEpisodeSeason": 8,
-        "nextEpisodeNumber": 9
+        "nextEpisodeNumber": 10
       }
     },
     {
@@ -803,7 +803,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3806191/all-the-queens-men-5x15-tba",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-25",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -833,7 +833,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3795417/rivals-2x11-episode-11",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-11-11T08:00:00.000Z",
       "extractedDateText": "2026-11-25",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -865,12 +865,12 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3824519/nfl-play-action-1x12-nfl-play-action-week-12",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-25",
-      "parsedDateIso": "2026-12-02",
+      "parsedDateIso": "2026-12-09",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
-      "availabilityStatus": "available-now",
+      "availabilityStatus": "upcoming",
       "confidenceScore": 0.99,
       "matchedKeywords": [
         "tvmaze-schedule"
@@ -880,10 +880,10 @@
         "matchedName": "NFL Play Action",
         "language": "English",
         "webChannel": "Paramount+",
-        "nextEpisodeAirDate": "2026-12-02",
-        "nextEpisodeName": "NFL Play Action Week 13",
+        "nextEpisodeAirDate": "2026-12-09",
+        "nextEpisodeName": "NFL Play Action Week 14",
         "nextEpisodeSeason": 1,
-        "nextEpisodeNumber": 13
+        "nextEpisodeNumber": 14
       }
     },
     {
@@ -896,7 +896,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3801746/alls-fair-2x06-queens",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-25",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -927,9 +927,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3617953/thursday-night-football-on-prime-video-5x11-denver-broncos-at-pittsburgh-steelers",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-10",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -942,10 +942,10 @@
         "matchedName": "Thursday Night Football on Prime Video",
         "language": "English",
         "webChannel": "Prime Video",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "Kansas City Chiefs at Los Angeles Rams",
+        "nextEpisodeAirDate": "2026-12-10",
+        "nextEpisodeName": "Minnesota Vikings at New England Patriots",
         "nextEpisodeSeason": 5,
-        "nextEpisodeNumber": 12
+        "nextEpisodeNumber": 13
       }
     },
     {
@@ -958,9 +958,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3795798/aussie-shore-3x07-episode-7",
       "publishedAt": "2026-11-26T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-26",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-10",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -973,72 +973,10 @@
         "matchedName": "Aussie Shore",
         "language": "English",
         "webChannel": "Paramount+",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "Episode 8",
+        "nextEpisodeAirDate": "2026-12-10",
+        "nextEpisodeName": "Episode 9",
         "nextEpisodeSeason": 3,
-        "nextEpisodeNumber": 8
-      }
-    },
-    {
-      "id": "thealtruists-netflix",
-      "showTitle": "The Altruists",
-      "platformId": "netflix",
-      "platformName": "Netflix",
-      "rawHeadline": "The Altruists S1E1: Inappropriate Relationships",
-      "sourceName": "TVmaze web schedule",
-      "sourceUrl": "https://www.tvmaze.com/episodes/3698254/the-altruists-1x01-inappropriate-relationships",
-      "publishedAt": "2026-11-19T00:00:00.000Z",
-      "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-11-26T12:08:41.993Z",
-      "extractedDateText": "2026-11-19",
-      "parsedDateIso": "2026-11-19",
-      "datePrecision": "exact",
-      "confirmationStatus": "confirmed",
-      "availabilityStatus": "available-now",
-      "confidenceScore": 0.99,
-      "matchedKeywords": [
-        "tvmaze-schedule"
-      ],
-      "tvmaze": {
-        "showId": 85058,
-        "matchedName": "The Altruists",
-        "language": "English",
-        "webChannel": "Netflix",
-        "nextEpisodeAirDate": "2026-11-19",
-        "nextEpisodeName": "Inappropriate Relationships",
-        "nextEpisodeSeason": 1,
-        "nextEpisodeNumber": 1
-      }
-    },
-    {
-      "id": "thehowardsternshow-max",
-      "showTitle": "The Howard Stern Show",
-      "platformId": "max",
-      "platformName": "HBO Max (Max)",
-      "rawHeadline": "The Howard Stern Show S1E10: November 19, 2026: Zac Brown",
-      "sourceName": "TVmaze web schedule",
-      "sourceUrl": "https://www.tvmaze.com/episodes/3824949/the-howard-stern-show-1x10-november-19-2026-zac-brown",
-      "publishedAt": "2026-11-19T00:00:00.000Z",
-      "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-11-26T12:08:41.993Z",
-      "extractedDateText": "2026-11-19",
-      "parsedDateIso": "2026-11-19",
-      "datePrecision": "exact",
-      "confirmationStatus": "confirmed",
-      "availabilityStatus": "available-now",
-      "confidenceScore": 0.99,
-      "matchedKeywords": [
-        "tvmaze-schedule"
-      ],
-      "tvmaze": {
-        "showId": 94778,
-        "matchedName": "The Howard Stern Show",
-        "language": "English",
-        "webChannel": "HBO Max",
-        "nextEpisodeAirDate": "2026-11-19",
-        "nextEpisodeName": "November 19, 2026: Zac Brown",
-        "nextEpisodeSeason": 1,
-        "nextEpisodeNumber": 10
+        "nextEpisodeNumber": 9
       }
     },
     {
@@ -1051,9 +989,9 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3768858/the-kardashians-8x08-the-next-drama",
       "publishedAt": "2026-11-26T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-26",
-      "parsedDateIso": "2026-12-03",
+      "parsedDateIso": "2026-12-10",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
       "availabilityStatus": "upcoming",
@@ -1066,41 +1004,10 @@
         "matchedName": "The Kardashians",
         "language": "English",
         "webChannel": "Hulu",
-        "nextEpisodeAirDate": "2026-12-03",
-        "nextEpisodeName": "The Craziest 48 Hours",
+        "nextEpisodeAirDate": "2026-12-10",
+        "nextEpisodeName": "Episode 10",
         "nextEpisodeSeason": 8,
-        "nextEpisodeNumber": 9
-      }
-    },
-    {
-      "id": "nellyashantiwebelongtogether-peacock",
-      "showTitle": "Nelly & Ashanti: We Belong Together",
-      "platformId": "peacock",
-      "platformName": "Peacock",
-      "rawHeadline": "Nelly & Ashanti: We Belong Together S2E1: We Still Belong Together",
-      "sourceName": "TVmaze web schedule",
-      "sourceUrl": "https://www.tvmaze.com/episodes/3789879/nelly-ashanti-we-belong-together-2x01-we-still-belong-together",
-      "publishedAt": "2026-11-19T00:00:00.000Z",
-      "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-11-26T12:08:41.993Z",
-      "extractedDateText": "2026-11-19",
-      "parsedDateIso": "2026-11-19",
-      "datePrecision": "exact",
-      "confirmationStatus": "confirmed",
-      "availabilityStatus": "available-now",
-      "confidenceScore": 0.99,
-      "matchedKeywords": [
-        "tvmaze-schedule"
-      ],
-      "tvmaze": {
-        "showId": 84616,
-        "matchedName": "Nelly & Ashanti: We Belong Together",
-        "language": "English",
-        "webChannel": "Peacock",
-        "nextEpisodeAirDate": "2026-11-19",
-        "nextEpisodeName": "We Still Belong Together",
-        "nextEpisodeSeason": 2,
-        "nextEpisodeNumber": 1
+        "nextEpisodeNumber": 10
       }
     },
     {
@@ -1113,7 +1020,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3681443/percy-jackson-and-the-olympians-3x03-i-learn-how-to-grow-zombies",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -1145,7 +1052,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3665760/nocturne-1x06-only-connect",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-10-28T07:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-25",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -1240,7 +1147,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3828386/the-adam-ray-show-1x26-pete-davidson",
       "publishedAt": "2026-11-20T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-20",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -1333,7 +1240,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3440528/macys-thanksgiving-day-parade-2026-11-26-macys-thanksgiving-day-parade-2026",
       "publishedAt": "2026-11-26T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-26",
       "parsedDateIso": "2026-11-28",
       "datePrecision": "exact",
@@ -1364,7 +1271,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3586232/the-chosen-6x05-600am-700am",
       "publishedAt": "2026-11-29T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-29",
       "parsedDateIso": "2026-12-06",
       "datePrecision": "exact",
@@ -1395,7 +1302,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3717633/wwe-monday-night-raw-33x48-1748-simmons-bank-arena-in-north-little-rock-ar",
       "publishedAt": "2026-11-30T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-30",
       "parsedDateIso": "2026-12-07",
       "datePrecision": "exact",
@@ -1582,7 +1489,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3794912/batwheels-4x01-tba",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-11-27",
       "datePrecision": "exact",
@@ -1613,7 +1520,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3805665/alan-carrs-great-big-bucket-list-1x01-episode-1",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-11-27",
       "datePrecision": "exact",
@@ -1643,7 +1550,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3812508/salishs-12-games-of-christmas-1x01-tba",
       "publishedAt": "2026-11-28T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-28",
       "parsedDateIso": "2026-11-28",
       "datePrecision": "exact",
@@ -1674,7 +1581,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3794048/the-boy-who-stole-billions-1x01-tba",
       "publishedAt": "2026-11-30T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-30",
       "parsedDateIso": "2026-11-30",
       "datePrecision": "exact",
@@ -1705,7 +1612,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3823003/family-guy-hulu-exclusives-2026-11-30-holiday-special-2026-the-peter-clause",
       "publishedAt": "2026-11-30T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-30",
       "parsedDateIso": "2026-11-30",
       "datePrecision": "exact",
@@ -1736,7 +1643,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3824429/fbi-true-9x01-tba",
       "publishedAt": "2026-12-01T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-01",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -1767,7 +1674,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3804410/trinity-1x01-tba",
       "publishedAt": "2026-12-01T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-01",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -1798,7 +1705,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3803674/collect-praise-1x01-tba",
       "publishedAt": "2026-12-01T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-01",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -1829,7 +1736,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3705781/bad-monkey-2x01-tba",
       "publishedAt": "2026-12-02T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-02T02:33:13.000Z",
+      "lastSeenAt": "2026-12-02T02:31:47.000Z",
       "extractedDateText": "2026-12-02",
       "parsedDateIso": "2026-12-09",
       "datePrecision": "exact",
@@ -1862,7 +1769,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3823030/hot-ones-extra-heat-1x03-rob-lowe",
       "publishedAt": "2026-12-02T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-02",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -1893,7 +1800,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3460611/christmas-in-rockefeller-center-2026-12-02-94th-annual-christmas-in-rockefeller-center",
       "publishedAt": "2026-12-02T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-02",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -1924,12 +1831,12 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3765170/pride-and-prejudice-1x01-episode-1",
       "publishedAt": "2026-12-03T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-03",
       "parsedDateIso": "2026-12-03",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
-      "availabilityStatus": "upcoming",
+      "availabilityStatus": "available-now",
       "confidenceScore": 0.99,
       "matchedKeywords": [
         "tvmaze-schedule"
@@ -1955,12 +1862,12 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3814144/dance-moms-a-new-era-3x01-tba",
       "publishedAt": "2026-12-03T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-03",
       "parsedDateIso": "2026-12-03",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
-      "availabilityStatus": "upcoming",
+      "availabilityStatus": "available-now",
       "confidenceScore": 0.99,
       "matchedKeywords": [
         "tvmaze-schedule"
@@ -1985,12 +1892,12 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3803516/that-thrifting-show-with-lara-spencer-s01-special-holiday-edition-sleigh-the-family-room",
       "publishedAt": "2026-12-03T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-03",
       "parsedDateIso": "2026-12-03",
       "datePrecision": "exact",
       "confirmationStatus": "confirmed",
-      "availabilityStatus": "upcoming",
+      "availabilityStatus": "available-now",
       "confidenceScore": 0.99,
       "matchedKeywords": [
         "tvmaze-schedule"
@@ -2016,7 +1923,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3824325/selling-sunset-10x01-episode-1",
       "publishedAt": "2026-12-04T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-04-29T18:02:36.000Z",
       "extractedDateText": "2026-12-04",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -2024,7 +1931,8 @@
       "availabilityStatus": "upcoming",
       "confidenceScore": 0.99,
       "matchedKeywords": [
-        "tvmaze-schedule"
+        "tvmaze-schedule",
+        "new season"
       ],
       "tvmaze": {
         "showId": 41476,
@@ -2032,7 +1940,7 @@
         "language": "English",
         "webChannel": "Netflix",
         "nextEpisodeAirDate": "2026-12-04",
-        "nextEpisodeName": "Episode 1",
+        "nextEpisodeName": "Something Wicked This Way Comes",
         "nextEpisodeSeason": 10,
         "nextEpisodeNumber": 1
       }
@@ -2047,7 +1955,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3804446/the-devils-hour-3x01-episode-1",
       "publishedAt": "2026-12-04T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-04",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -2063,7 +1971,7 @@
         "language": "English",
         "webChannel": "Prime Video",
         "nextEpisodeAirDate": "2026-12-04",
-        "nextEpisodeName": "Episode 1",
+        "nextEpisodeName": "What Would Be",
         "nextEpisodeSeason": 3,
         "nextEpisodeNumber": 1
       }
@@ -2078,7 +1986,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3701329/diary-of-a-wimpy-kid-2026-12-04-diary-of-a-wimpy-kid-the-getaway",
       "publishedAt": "2026-12-04T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-04",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -2109,7 +2017,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3813648/the-elite-army-rangers-1x01-episode-1",
       "publishedAt": "2026-12-08T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-08",
       "parsedDateIso": "2026-12-08",
       "datePrecision": "exact",
@@ -2139,7 +2047,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3714462/only-murders-in-the-building-6x01-changing-of-the-guard",
       "publishedAt": "2026-12-08T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T03:45:34.272Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-08",
       "parsedDateIso": "2026-12-08",
       "datePrecision": "exact",
@@ -2170,7 +2078,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3790303/lil-kev-2x01-tba",
       "publishedAt": "2026-12-09T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T04:11:43.995Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-09",
       "parsedDateIso": "2026-12-09",
       "datePrecision": "exact",
@@ -2201,7 +2109,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3771214/gabbys-dollhouse-makers-and-bakers-holiday-1x01-episode-1",
       "publishedAt": "2026-12-09T00:00:00.000Z",
       "firstSeenAt": "2026-11-25T04:11:43.995Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-09",
       "parsedDateIso": "2026-12-09",
       "datePrecision": "exact",
@@ -2232,7 +2140,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMi5wJBVV95cUxPWjFja3VnMEFrUURxODJPVDFJUzhydjllWnFkWEpWSE5oeUNOS0hmN0czTnRLa3RvS3dYMS1nQ0dEbG5ORzZFcVFTTGFLWVFfNmZYZFUxMXZ0MjNEeDFkRUtudzBtZWpTLUd3bmdScF9PT0tqY1dhSThwSDMyOEVldnZORTdwVTRHdjFaMDZESkFiak8tZnZUcTVxdGpUSUF0QWUxVGFLRllGb1MyWUNRYWw3eGFoRmxKcmJYSk50WFU4bzVxS3pNNEhPWG0tNGJtVFF4SzE5SGVpc0JVNDdSWnV2anpvMEtDaVh2bUtfOGpPUU5LanRoY1Z1RHl4R04xNktTbGl6a1kzOXpGQnhCd3ltU2ZxWjlKMVNCRUg0Z0VyMERRRFo5TzZEalFXYm5uWHM0UEtJdW16bWNhaUl6Wk4zS2FMNkQ2ZUVLeWRjTmgyU19DX0pIWEplRDA4aFdLRHMtWlNnMA?oc=5",
       "publishedAt": "2026-11-20T14:41:03.000Z",
       "firstSeenAt": "2026-11-20T14:41:03.000Z",
-      "lastSeenAt": "2026-11-21T08:00:00.000Z",
+      "lastSeenAt": "2026-11-20T08:00:00.000Z",
       "extractedDateText": null,
       "parsedDateIso": "2027-02-19",
       "datePrecision": "exact",
@@ -2295,7 +2203,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPb2ZnS2lkb0xDWHJHaU5uRGF5N01QSFVnR2tmc3NodUp1SU8yblQ0RXhaRWRlVW4xa0xwS2wwRVZHREI2Z1U2R1hDMWJYWlZka04wQktya09hdmx2VzY1dDQwN3NRMkNXeVctcUVnOUtmMnpfdWxpbnBhWDJyNEV5X0FzYU41aEtLTl82dHBZcWp3UVZmLU13bDBhZFJwSlprSk9fMTlYWFdfSXZ6?oc=5",
       "publishedAt": "2026-08-05T07:00:00.000Z",
       "firstSeenAt": "2026-08-05T07:00:00.000Z",
-      "lastSeenAt": "2026-08-04T07:00:00.000Z",
+      "lastSeenAt": "2026-08-05T07:00:00.000Z",
       "extractedDateText": null,
       "parsedDateIso": "2026-11-29",
       "datePrecision": "exact",
@@ -2326,7 +2234,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3765169/the-murder-of-jonbenet-ramsey-1x01-tba",
       "publishedAt": "2026-12-10T00:00:00.000Z",
       "firstSeenAt": "2026-11-26T04:08:01.577Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-10",
       "parsedDateIso": "2026-12-10",
       "datePrecision": "exact",
@@ -2357,7 +2265,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3838347/allegedly-with-ellison-barber-1x31-karen-read-after-the-storm",
       "publishedAt": "2026-11-25T00:00:00.000Z",
       "firstSeenAt": "2026-11-27T12:09:10.980Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-25",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -2388,7 +2296,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3837930/bayou-classic-2026-11-28-the-53rd-annual-bayou-classic-grambling-state-tigers-vs-southern-jaguars",
       "publishedAt": "2026-11-28T00:00:00.000Z",
       "firstSeenAt": "2026-11-27T12:09:10.980Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-28",
       "parsedDateIso": "2026-11-28",
       "datePrecision": "exact",
@@ -2419,7 +2327,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3822829/garfield-1x01-episode-1",
       "publishedAt": "2026-12-11T00:00:00.000Z",
       "firstSeenAt": "2026-11-27T12:09:10.980Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-11",
       "parsedDateIso": "2026-12-11",
       "datePrecision": "exact",
@@ -2450,7 +2358,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3833976/timberlake-1x01-tba",
       "publishedAt": "2026-12-11T00:00:00.000Z",
       "firstSeenAt": "2026-11-27T12:09:10.980Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-11",
       "parsedDateIso": "2026-12-11",
       "datePrecision": "exact",
@@ -2481,7 +2389,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5lOFVMT0EzMHVBeWpsNm4tTzcxVzNOV3VrUFVhZmh3OXZjdEJOME1yLVdlTjBpU2o0X1lDc1hEdEZDc3JhTGtzYlZfeTQ2T2pjRnhQY2pFYnc3M0Qyd3R1dmFUWG5LYlp3WGtqaWgtQ3pKRVY3N0E?oc=5",
       "publishedAt": "2026-11-27T08:47:31.000Z",
       "firstSeenAt": "2026-11-27T08:47:31.000Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "Dec. 17",
       "parsedDateIso": "2026-12-17",
       "datePrecision": "exact",
@@ -2498,7 +2406,7 @@
         "language": "English",
         "webChannel": "Peacock",
         "nextEpisodeAirDate": "2026-12-17",
-        "nextEpisodeName": "A Star Is Burped",
+        "nextEpisodeName": "You Say You Want a Revolution",
         "nextEpisodeSeason": 1,
         "nextEpisodeNumber": 1
       }
@@ -2513,7 +2421,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3838654/dc-studios-showcase-the-official-podcast-2x14-episode-14",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-28T12:08:01.557Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-11-27",
       "datePrecision": "exact",
@@ -2544,7 +2452,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3838602/shop-what-happens-2x01-tba",
       "publishedAt": "2026-11-27T00:00:00.000Z",
       "firstSeenAt": "2026-11-28T12:08:01.557Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-11-27",
       "parsedDateIso": "2026-11-27",
       "datePrecision": "exact",
@@ -2608,7 +2516,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3809597/here-come-the-irish-3x01-tba",
       "publishedAt": "2026-12-14T00:00:00.000Z",
       "firstSeenAt": "2026-11-09T08:00:00.000Z",
-      "lastSeenAt": "2026-11-09T08:00:00.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-14",
       "parsedDateIso": "2026-12-14",
       "datePrecision": "exact",
@@ -2671,7 +2579,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3841298/tyler-perrys-ruthless-6x11-episode-11",
       "publishedAt": "2026-12-01T00:00:00.000Z",
       "firstSeenAt": "2026-12-01T12:11:36.468Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-01",
       "parsedDateIso": "2026-12-01",
       "datePrecision": "exact",
@@ -2702,7 +2610,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3841248/world-war-ii-behind-enemy-lines-1x01-tba",
       "publishedAt": "2026-12-02T00:00:00.000Z",
       "firstSeenAt": "2026-12-01T12:11:36.468Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-02",
       "parsedDateIso": "2026-12-02",
       "datePrecision": "exact",
@@ -2733,7 +2641,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3824006/my-next-guest-needs-no-introduction-7x01-tba",
       "publishedAt": "2026-12-15T00:00:00.000Z",
       "firstSeenAt": "2026-12-01T12:11:36.468Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-15",
       "parsedDateIso": "2026-12-15",
       "datePrecision": "exact",
@@ -2764,7 +2672,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3823746/beast-games-3x01-episode-1",
       "publishedAt": "2026-12-16T00:00:00.000Z",
       "firstSeenAt": "2026-12-02T12:11:24.538Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-16",
       "parsedDateIso": "2026-12-16",
       "datePrecision": "exact",
@@ -2795,7 +2703,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOaHBqXzRPWkkxaEtibE5CWHhqVUtMRzlWUGlyRVllSl84UU51SkJNNHRRYnJ1Y0ZqdHRLZVdILWZBdzFZeE5lXy1DVl8wdzlmaFJOenY0aDEtZk9rRnBHcmNlTk5XaUtBS2hEdHFRY0dkQ1pUQjdkWDdibVQteGNiNDlHSEp4elc3bVhYLUJwRXZFbE9Zd1B6cA?oc=5",
       "publishedAt": "2026-10-13T07:00:00.000Z",
       "firstSeenAt": "2026-10-13T07:00:00.000Z",
-      "lastSeenAt": "2026-10-13T07:00:00.000Z",
+      "lastSeenAt": "2026-11-24T08:00:00.000Z",
       "extractedDateText": null,
       "parsedDateIso": "2027-01-21",
       "datePrecision": "exact",
@@ -2804,7 +2712,8 @@
       "confidenceScore": 0.99,
       "matchedKeywords": [
         "new season",
-        "release date"
+        "release date",
+        "returns"
       ],
       "tvmaze": {
         "showId": 47549,
@@ -2827,7 +2736,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3843089/love-is-blind-south-africa-1x01-tba",
       "publishedAt": "2026-12-04T00:00:00.000Z",
       "firstSeenAt": "2026-12-03T12:11:28.037Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-04",
       "parsedDateIso": "2026-12-04",
       "datePrecision": "exact",
@@ -2843,7 +2752,7 @@
         "language": "English",
         "webChannel": "Netflix",
         "nextEpisodeAirDate": "2026-12-04",
-        "nextEpisodeName": "TBA",
+        "nextEpisodeName": "Go Get Yo'self a Husband",
         "nextEpisodeSeason": 1,
         "nextEpisodeNumber": 1
       }
@@ -2858,7 +2767,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3596222/rock-and-roll-hall-of-fame-induction-ceremony-2026-12-08-2026-induction-ceremony",
       "publishedAt": "2026-12-08T00:00:00.000Z",
       "firstSeenAt": "2026-12-03T12:11:28.037Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-08",
       "parsedDateIso": "2026-12-08",
       "datePrecision": "exact",
@@ -2889,7 +2798,7 @@
       "sourceUrl": "https://www.tvmaze.com/episodes/3766541/unaccustomed-earth-1x01-unaccustomed-earth",
       "publishedAt": "2026-12-17T00:00:00.000Z",
       "firstSeenAt": "2026-12-03T12:11:28.037Z",
-      "lastSeenAt": "2026-12-03T12:11:28.037Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
       "extractedDateText": "2026-12-17",
       "parsedDateIso": "2026-12-17",
       "datePrecision": "exact",
@@ -2907,6 +2816,196 @@
         "nextEpisodeAirDate": "2026-12-17",
         "nextEpisodeName": "Unaccustomed Earth",
         "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 1
+      }
+    },
+    {
+      "id": "friscoking-paramount-plus",
+      "showTitle": "Frisco King",
+      "platformId": "paramount-plus",
+      "platformName": "Paramount+",
+      "rawHeadline": "Frisco King S1E1: Life's a Bitch. And That Bitch Has Teeth",
+      "sourceName": "TVmaze web schedule",
+      "sourceUrl": "https://www.tvmaze.com/episodes/3789730/frisco-king-1x01-lifes-a-bitch-and-that-bitch-has-teeth",
+      "publishedAt": "2026-12-18T00:00:00.000Z",
+      "firstSeenAt": "2026-11-18T18:52:39.000Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
+      "extractedDateText": "2026-12-18",
+      "parsedDateIso": "2026-12-18",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "premieres",
+        "tvmaze-schedule"
+      ],
+      "tvmaze": {
+        "showId": 85216,
+        "matchedName": "Frisco King",
+        "language": "English",
+        "webChannel": "Paramount+",
+        "nextEpisodeAirDate": "2026-12-18",
+        "nextEpisodeName": "Life's a Bitch. And That Bitch Has Teeth",
+        "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 1
+      }
+    },
+    {
+      "id": "thetupactapeswithangiemartinez-netflix",
+      "showTitle": "The Tupac Tapes With Angie Martinez",
+      "platformId": "netflix",
+      "platformName": "Netflix",
+      "rawHeadline": "The Tupac Tapes With Angie Martinez S1E5: The Tapes",
+      "sourceName": "TVmaze web schedule",
+      "sourceUrl": "https://www.tvmaze.com/episodes/3844321/the-tupac-tapes-with-angie-martinez-1x05-the-tapes",
+      "publishedAt": "2026-12-03T00:00:00.000Z",
+      "firstSeenAt": "2026-12-04T12:08:20.845Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
+      "extractedDateText": "2026-12-03",
+      "parsedDateIso": "2026-12-03",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "available-now",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "tvmaze-schedule"
+      ],
+      "tvmaze": {
+        "showId": 96265,
+        "matchedName": "The Tupac Tapes With Angie Martinez",
+        "language": "English",
+        "webChannel": "Netflix",
+        "nextEpisodeAirDate": "2026-12-03",
+        "nextEpisodeName": "The Tapes",
+        "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 5
+      }
+    },
+    {
+      "id": "raisingthecannons-netflix",
+      "showTitle": "Raising The Cannons",
+      "platformId": "netflix",
+      "platformName": "Netflix",
+      "rawHeadline": "Raising The Cannons S1E1: Episode 1",
+      "sourceName": "TVmaze web schedule",
+      "sourceUrl": "https://www.tvmaze.com/episodes/3824292/raising-the-cannons-1x01-episode-1",
+      "publishedAt": "2026-12-18T00:00:00.000Z",
+      "firstSeenAt": "2026-12-04T12:08:20.845Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
+      "extractedDateText": "2026-12-18",
+      "parsedDateIso": "2026-12-18",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "tvmaze-schedule"
+      ],
+      "tvmaze": {
+        "showId": 95753,
+        "matchedName": "Raising The Cannons",
+        "language": "English",
+        "webChannel": "Netflix",
+        "nextEpisodeAirDate": "2026-12-18",
+        "nextEpisodeName": "Episode 1",
+        "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 1
+      }
+    },
+    {
+      "id": "livingthedream-netflix",
+      "showTitle": "Living the Dream",
+      "platformId": "netflix",
+      "platformName": "Netflix",
+      "rawHeadline": "Living the Dream S1E1: N/A",
+      "sourceName": "TVmaze web schedule",
+      "sourceUrl": "https://www.tvmaze.com/episodes/3824935/living-the-dream-1x01-na",
+      "publishedAt": "2026-12-18T00:00:00.000Z",
+      "firstSeenAt": "2026-12-04T12:08:20.845Z",
+      "lastSeenAt": "2026-12-04T12:08:20.845Z",
+      "extractedDateText": "2026-12-18",
+      "parsedDateIso": "2026-12-18",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "tvmaze-schedule"
+      ],
+      "tvmaze": {
+        "showId": 95766,
+        "matchedName": "Living the Dream",
+        "language": "English",
+        "webChannel": "Netflix",
+        "nextEpisodeAirDate": "2026-12-18",
+        "nextEpisodeName": "N/A",
+        "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 1
+      }
+    },
+    {
+      "id": "invincible-prime-video",
+      "showTitle": "Invincible",
+      "platformId": "prime-video",
+      "platformName": "Amazon Prime Video",
+      "rawHeadline": "Watch the teaser trailer for 'Invincible' Season 5, coming to Prime Video February 17 - About Amazon",
+      "sourceName": "Google News: Streaming Release Dates",
+      "sourceUrl": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9TTEMxSERIQU1Qd0htZGVuV2U4M3hEZm0tak9kSEpIQUh0WHFJSTFnSGFqZzBheGdWZ0ZldXpOekllRGRTOFFvVGxoUEdzS3hwWHpoRDJtaHRaXy1DWFBrU180NHNuWEVuRDV0Q0xrYm5sYm1Bb09QVA?oc=5",
+      "publishedAt": "2026-11-19T08:00:00.000Z",
+      "firstSeenAt": "2026-11-19T08:00:00.000Z",
+      "lastSeenAt": "2026-11-19T08:00:00.000Z",
+      "extractedDateText": "February 17",
+      "parsedDateIso": "2027-02-17",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "new season",
+        "coming to platform"
+      ],
+      "tvmaze": {
+        "showId": 37196,
+        "matchedName": "Invincible",
+        "language": "English",
+        "webChannel": "Prime Video",
+        "nextEpisodeAirDate": "2027-02-17",
+        "nextEpisodeName": "Episode 1",
+        "nextEpisodeSeason": 5,
+        "nextEpisodeNumber": 1
+      }
+    },
+    {
+      "id": "themorningshow-apple-tv-plus",
+      "showTitle": "The Morning Show",
+      "platformId": "apple-tv-plus",
+      "platformName": "Apple TV+",
+      "rawHeadline": "The Morning Show Sets Final Season Premiere Date — See New Photos",
+      "sourceName": "TVLine",
+      "sourceUrl": "https://www.tvline.com/2334396/the-morning-show-season-5-premiere-date-jennifer-aniston-reese-witherspoon-apple-tv/",
+      "publishedAt": "2026-12-03T15:00:00.000Z",
+      "firstSeenAt": "2026-12-03T15:00:00.000Z",
+      "lastSeenAt": "2026-12-03T15:00:00.000Z",
+      "extractedDateText": null,
+      "parsedDateIso": "2027-03-31",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.99,
+      "matchedKeywords": [
+        "season premiere",
+        "premieres",
+        "release date"
+      ],
+      "tvmaze": {
+        "showId": 41524,
+        "matchedName": "The Morning Show",
+        "language": "English",
+        "webChannel": "Apple TV",
+        "nextEpisodeAirDate": "2027-03-31",
+        "nextEpisodeName": "Episode 1",
+        "nextEpisodeSeason": 5,
         "nextEpisodeNumber": 1
       }
     },
@@ -2951,7 +3050,7 @@
       "parsedDateIso": "2026-12-03",
       "datePrecision": "exact",
       "confirmationStatus": "unconfirmed",
-      "availabilityStatus": "upcoming",
+      "availabilityStatus": "available-now",
       "confidenceScore": 0.96,
       "matchedKeywords": [
         "new season",
@@ -2995,36 +3094,6 @@
         "nextEpisodeName": "I Learn How to Grow Zombies",
         "nextEpisodeSeason": 3,
         "nextEpisodeNumber": 3
-      }
-    },
-    {
-      "id": "friscoking-paramount-plus",
-      "showTitle": "Frisco King",
-      "platformId": "paramount-plus",
-      "platformName": "Paramount+",
-      "rawHeadline": "Frisco King premieres on Paramount+ this December - Advanced Television",
-      "sourceName": "Google News: Apple TV+ / Peacock / Paramount+",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQTG1pbmo4Q3Bjb0pyS25lZ1Rob25BajQwcVBaa2JObXhQTTl1N05FVVZOeTdKcVJRN3dBOEFBeEJHTm44YURTR3BGelNoZUsyNkRldHVMTjVXYlN2T2xmQ3VZTmlNUTVtem5LV3AwZkJDc1Z5b1d2eTExanplOHgtVzlpUG40WFBnbkhxVEhhaW1kLXpsQ2w4bC1yaWU?oc=5",
-      "publishedAt": "2026-11-18T18:52:39.000Z",
-      "firstSeenAt": "2026-11-18T18:52:39.000Z",
-      "lastSeenAt": "2026-11-18T18:52:39.000Z",
-      "extractedDateText": "December",
-      "parsedDateIso": "2026-12-18",
-      "datePrecision": "exact",
-      "confirmationStatus": "confirmed",
-      "availabilityStatus": "upcoming",
-      "confidenceScore": 0.93,
-      "matchedKeywords": [
-        "premieres"
-      ],
-      "tvmaze": {
-        "showId": 85216,
-        "matchedName": "Frisco King",
-        "webChannel": "Paramount+",
-        "nextEpisodeAirDate": "2026-12-18",
-        "nextEpisodeName": "Life's a Bitch. And That Bitch Has Teeth",
-        "nextEpisodeSeason": 1,
-        "nextEpisodeNumber": 1
       }
     },
     {
@@ -3244,6 +3313,37 @@
       }
     },
     {
+      "id": "cupertino-paramount-plus",
+      "showTitle": "Cupertino",
+      "platformId": "paramount-plus",
+      "platformName": "Paramount+",
+      "rawHeadline": "‘Cupertino’ Creators on the ‘Shocking’ Things They’ve Learned About AI and Having Creative Freedom Under Skydance: ‘Not One Minute of Pushback’",
+      "sourceName": "Variety TV",
+      "sourceUrl": "https://variety.com/2026/tv/news/cupertino-spoilers-kings-terrifying-ai-stories-skydance-1236963766/",
+      "publishedAt": "2026-12-04T04:00:00.000Z",
+      "firstSeenAt": "2026-12-04T04:00:00.000Z",
+      "lastSeenAt": "2026-12-04T04:00:00.000Z",
+      "extractedDateText": null,
+      "parsedDateIso": "2027-01-17",
+      "datePrecision": "exact",
+      "confirmationStatus": "confirmed",
+      "availabilityStatus": "upcoming",
+      "confidenceScore": 0.87,
+      "matchedKeywords": [
+        "new season"
+      ],
+      "tvmaze": {
+        "showId": 79196,
+        "matchedName": "Cupertino",
+        "language": "English",
+        "webChannel": "CBS",
+        "nextEpisodeAirDate": "2027-01-17",
+        "nextEpisodeName": "Natalia & Kirk",
+        "nextEpisodeSeason": 1,
+        "nextEpisodeNumber": 10
+      }
+    },
+    {
       "id": "rickandmorty-netflix",
       "showTitle": "Rick and Morty",
       "platformId": "netflix",
@@ -3269,34 +3369,6 @@
         "matchedName": "Rick and Morty",
         "language": "English",
         "webChannel": "Adult Swim"
-      }
-    },
-    {
-      "id": "thelincolnlawyer-netflix",
-      "showTitle": "The Lincoln Lawyer",
-      "platformId": "netflix",
-      "platformName": "Netflix",
-      "rawHeadline": "The Lincoln Lawyer Season 5: Expected Netflix Release Date & What We Know About The Final Season - What's on Netflix",
-      "sourceName": "Google News: Streaming Release Dates",
-      "sourceUrl": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQLXVQMmQ3Q2tqV3BfV3JBTTVfWVRKSTcxSFl6Q1o4OW1JSHNwQk92bUpuX0l4THlfQy1iV1liTWNaRFpJMDhJQWpuNUtRM2RCeHQ4VVJ6bnlhSjdtSy1SZHV2VllPb25hd0ltMzhQemhmU1MwWEh4ekgtak5HbldSdTQ3N21GZEgtYW5RQ0M2V3M0UmpoZGhncGUtRk1SUllaV09BMnBRczFfaW0yXzlYMFU4d1NaZGRaTVZpNEZteGZUVnAtVExsNGdLemJaWTU2ay1nNndRN3dSWGplYnlzbzNyYktjZw?oc=5",
-      "publishedAt": "2026-11-19T08:00:00.000Z",
-      "firstSeenAt": "2026-11-19T08:00:00.000Z",
-      "lastSeenAt": "2026-11-19T08:00:00.000Z",
-      "extractedDateText": null,
-      "parsedDateIso": null,
-      "datePrecision": "none",
-      "confirmationStatus": "unconfirmed",
-      "availabilityStatus": "upcoming",
-      "confidenceScore": 0.81,
-      "matchedKeywords": [
-        "new season",
-        "release date"
-      ],
-      "tvmaze": {
-        "showId": 52910,
-        "matchedName": "The Lincoln Lawyer",
-        "language": "English",
-        "webChannel": "Netflix"
       }
     },
     {
@@ -3645,7 +3717,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMizAFBVV95cUxORndDOTN3aXBKYS1STS1IdEJwbVppWXJqN0dzUGpMT3RORFREVkpVYkN0Y0lUdjJ1ajJzNEViWGpGS05Zc3ExX1JCLW5ZRmt3M29BMmQ4WGRWMG4weXFHYlVKRklZTk5RT3A2Z1d0dHJETEgtWmw0U0lsQXRtNjJSM3N6eWNsX2k1cXI5NHBiU01xcFhXTlpvZUd4dUtPTi1iWWdmb0JwREdmTVpUVmhMbzY4eUV3VEF0UU5ILWNMcW1mZ1ltaE5jeHphN2o?oc=5",
       "publishedAt": "2025-09-30T07:00:00.000Z",
       "firstSeenAt": "2025-09-30T07:00:00.000Z",
-      "lastSeenAt": "2025-09-30T07:00:00.000Z",
+      "lastSeenAt": "2026-07-28T07:00:00.000Z",
       "extractedDateText": null,
       "parsedDateIso": "2027-01-05",
       "datePrecision": "exact",
@@ -4123,7 +4195,7 @@
       "sourceUrl": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxQLWUwNFp3Zm13bGFHMlpyUFU1dHdzS3ZwOHh4TDZMYlNyOHQ5TmUwcXFmN21DQ3dfMkF0eXl4VFVqR2xKcERkS1NJaWxxczdRSGlVaFhNeVZjMnd1eGJpYnZTOC12c0JFSTFhUC03dlg3Ylc3b2hPRXc4UW1zWDBRM18xeDBmOW1ocktreXRzMlZLWHZWamdlQXVfODF6ZVFZOXJ0RmtSM1RURlllLWt3UzVTcmJydnVLSlVRYVlLWksySlJvYml1VFNnRlRzMi1wbzNpOQ?oc=5",
       "publishedAt": "2026-12-02T23:05:23.000Z",
       "firstSeenAt": "2026-12-02T23:05:23.000Z",
-      "lastSeenAt": "2026-12-02T23:05:23.000Z",
+      "lastSeenAt": "2026-12-02T23:13:50.000Z",
       "extractedDateText": null,
       "parsedDateIso": null,
       "datePrecision": "none",

@@ -6,8 +6,10 @@
  *
  * - GET only, a short allowlist of TMDB v3 read endpoints, under /tmdb/...
  * - Query parameters are allowlisted too; anything else is dropped.
- * - CORS only for https://mjolnir3286.github.io. http://localhost:* / 127.0.0.1:* are allowed
- *   only when the ALLOW_LOCAL_ORIGINS var is "true" (local dev; off by default and in production).
+ * - CORS only for an exact-match set of production origins: https://mjolnir3286.github.io
+ *   (kept during the move), https://horsepocket.com, and https://www.horsepocket.com.
+ *   http://localhost:* / 127.0.0.1:* are allowed only when the ALLOW_LOCAL_ORIGINS var is "true"
+ *   (local dev; off by default and in production).
  *   Requests without an allowed Origin are refused with 403.
  * - Adds `Authorization: Bearer <TMDB_TOKEN>` (Worker secret) server-side.
  * - Edge cache (Workers Cache API, free, per data center): every allowed route is stored, so only the first
@@ -23,7 +25,11 @@
  */
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
-const PROD_ORIGIN = 'https://mjolnir3286.github.io';
+const PROD_ORIGINS = new Set([
+  'https://mjolnir3286.github.io',
+  'https://horsepocket.com',
+  'https://www.horsepocket.com',
+]);
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
 // [path regex, edge and browser cache seconds]
@@ -124,7 +130,7 @@ export async function checkRateLimit(request, env, weight = 1) {
 
 function isAllowedOrigin(origin, env) {
   if (!origin) return false;
-  if (origin === PROD_ORIGIN) return true;
+  if (PROD_ORIGINS.has(origin)) return true;
   return env?.ALLOW_LOCAL_ORIGINS === 'true' && LOCAL_ORIGIN.test(origin);
 }
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Allowed origins now include `https://horsepocket.com` and `https://www.horsepocket.com`, kept as
+  an exact-match set alongside `https://mjolnir3286.github.io` during the move to the custom domain.
+  Needs a relay deploy. Nothing in the apps changes.
+
+
 ## [0.1.0] - 2026-12-02
 
 First versioned release. It covers the per-client rate limit (#81, merged in

@@ -215,6 +215,53 @@ describe('worker with the rate limit', () => {
   });
 });
 
+describe('allowed production origins', () => {
+  const env = { TMDB_TOKEN: 't' };
+
+  for (const origin of [
+    'https://mjolnir3286.github.io',
+    'https://horsepocket.com',
+    'https://www.horsepocket.com',
+  ]) {
+    it(`allows ${origin} on OPTIONS and echoes Access-Control-Allow-Origin`, async () => {
+      const res = await worker.fetch(req('/tmdb/configuration', { origin, method: 'OPTIONS' }), env, ctx);
+      assert.equal(res.status, 204);
+      assert.equal(res.headers.get('Access-Control-Allow-Origin'), origin);
+    });
+
+    it(`allows ${origin} on GET and echoes Access-Control-Allow-Origin`, async () => {
+      const res = await worker.fetch(req('/tmdb/configuration', { origin }), env, ctx);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('Access-Control-Allow-Origin'), origin);
+    });
+  }
+
+  for (const origin of [
+    'https://horsepocket.com.evil.com',
+    'http://horsepocket.com',
+    'https://evilhorsepocket.com',
+  ]) {
+    it(`refuses ${origin} with 403`, async () => {
+      const res = await worker.fetch(req('/tmdb/configuration', { origin, method: 'OPTIONS' }), env, ctx);
+      assert.equal(res.status, 403);
+      assert.equal(res.headers.get('Access-Control-Allow-Origin'), null);
+    });
+  }
+
+  it('still allows localhost only when ALLOW_LOCAL_ORIGINS is true', async () => {
+    const local = 'http://localhost:4173';
+    const off = await worker.fetch(req('/tmdb/configuration', { origin: local, method: 'OPTIONS' }), env, ctx);
+    assert.equal(off.status, 403);
+    const on = await worker.fetch(
+      req('/tmdb/configuration', { origin: local, method: 'OPTIONS' }),
+      { ...env, ALLOW_LOCAL_ORIGINS: 'true' },
+      ctx,
+    );
+    assert.equal(on.status, 204);
+    assert.equal(on.headers.get('Access-Control-Allow-Origin'), local);
+  });
+});
+
 /** A working in-memory Cache API: stores what is put, keyed by URL, and records every key used. */
 function fakeCache() {
   const store = new Map();

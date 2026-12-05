@@ -11,6 +11,14 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-05
+
+The move to horsepocket.com is done, so the temporary notice is gone (#162).
+
+### Removed
+
+- `MoveNotice` (`ui`), `moveNoticeState` and `MOVE_NOTICE` (`core`), and the `.move-notice` styles. Apps on 0.9.0 are unaffected until they move; remove the `<MoveNotice>` line from `App.tsx` when you do.
+
 ## [0.9.0] - 2026-12-04
 
 A temporary notice for the move to horsepocket.com (#162).

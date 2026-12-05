@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- The moving-to-horsepocket.com notice and its styles (#162). It was already hidden on the new address.
+
 ## [0.4.0] - 2026-12-05
 
 ### Changed

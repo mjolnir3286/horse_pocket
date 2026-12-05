@@ -6,7 +6,6 @@ import {
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
-  MoveNotice,
   SideMenu,
   StartupScreen,
   acknowledgeLegalNotice,
@@ -926,7 +925,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       </main>
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
-      <MoveNotice appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="couch-side-menu"

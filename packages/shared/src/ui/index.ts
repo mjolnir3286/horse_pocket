@@ -10,7 +10,6 @@ export * from './help.ts';
 export * from './components/AboutSheet.tsx';
 export * from './components/SideMenu.tsx';
 export * from './components/SaveFailureBanner.tsx';
-export * from './components/MoveNotice.tsx';
 export * from './components/StartupScreen.tsx';
 export * from './components/TabBar.tsx';
 export * from './components/LegalNotice.tsx';

@@ -38,7 +38,7 @@ The relay is deployed separately with `npx wrangler deploy` from `apps/couch-rel
 
 Saved data (IndexedDB and `localStorage`) belongs to one origin, so it does not follow a domain change (#162).
 
-- **Before the move:** tell people to Download backup in each app and import it at the new address. `MoveNotice` in `@hp/shared` does this for the move to horsepocket.com. Remove it after the move.
+- **Before the move:** tell people to Download backup in each app and import it at the new address. The move to horsepocket.com used a temporary `MoveNotice` (`@hp/shared` 0.9.0, removed in 0.10.0). For another move, recover it from the `shared-v0.9.0` tag and remove it again afterwards.
 - **While a custom domain is active,** GitHub Pages answers the old github.io address with a 301 that nothing on the device can override. The old origin's data stays in the browser, and it returns only if the custom domain is removed again.
 - **Paths:** the site now serves from the domain root (`/`, `/couch/`, and so on), without the repository name. Keep every Vite `base`, `BASE_PATH`, and manifest `start_url`, `scope`, and icon path in step with that. GitHub forwards old `github.io/horse_pocket/<app>/` links to the same path on the domain.
 - **Service workers:** navigations are fetched with `cache: 'no-cache'` and a redirected response is never cached, so a 301 the browser's HTTP cache kept can't outlive the redirect. Keep that in each `public/sw.js` and in `templates/app/public/sw.js`.

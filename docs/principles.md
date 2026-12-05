@@ -21,3 +21,10 @@ Kale's own words override this file. If something looks wrong, ask him.
   tasks in full, with issue number and title, never by a bare letter or number.
 - **Workflow runs from a bot's push** can wait for approval. Kale approves them
   on the GitHub website, because the mobile app's approval doesn't work.
+- **Old publisher RSS data stays in git history.** The live site and current
+  files no longer carry it (#169, 5 December 2026), and the repo has no forks.
+  Kale chose not to rewrite history, since it is old news and a force-push
+  wouldn't clear PR refs or branches anyway. If a takedown or complaint
+  arrives, ask Kale: delete merged branches, ask GitHub Support to purge, and
+  only then weigh a rewrite. A rewrite needs his own words, because
+  force-pushes are a hard limit.

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/principles.md`: records the decision to leave the old publisher RSS data in git history (#169).
+
 ## [batch-2026-12-05d] - 2026-12-05
 
 Couch 0.6.2 and portal 0.4.2. Couch's Upcoming tab now holds only the TVmaze schedule, and publisher RSS data is gone from the published data file. Reload any open tab after this update. No relay or CSP change.

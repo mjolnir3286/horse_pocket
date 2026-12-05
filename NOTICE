@@ -56,20 +56,6 @@ Individual leads also keep their source URLs.
 - API: https://www.tvmaze.com/api
 - License: https://creativecommons.org/licenses/by-sa/4.0/
 
-### Public RSS feeds — Couch Upcoming collector
-
-A scheduled GitHub Actions job reads public RSS feeds (currently Google News
-search feeds, Deadline, Variety, and TVLine) and public TVmaze data, then
-publishes a static Upcoming file with the site. That job does not use visitor
-data. Feed text and headlines belong to their publishers.
-
-- Google Terms of Service (Google News search feeds): https://policies.google.com/terms
-- Penske Media terms (Deadline, Variety, and TVLine are PMC sites): https://www.pmc.com/terms-of-use
-
-Site-specific terms URLs on deadline.com, variety.com, and tvline.com did not
-resolve to a terms page when checked on 2 December 2026, so the publisher's
-parent terms are linked instead.
-
 ### Open Library — Loft
 
 Loft uses Open Library's public JSON APIs (search, author search, works, and

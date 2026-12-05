@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Removed
+
+- Public RSS feeds from the Couch Upcoming collector, and the matching section of `NOTICE` (#169).
+
 ### Changed
 
 - Secrets rule in `AGENTS.md`, `docs/team-lead.md`, and `CONTRIBUTING.md`: secrets are no longer required to live only as Cloudflare Worker secrets. The relay's secrets stay Worker secrets. Any other kind (for example Android signing keys) lives in a store Kale approves first (#57).

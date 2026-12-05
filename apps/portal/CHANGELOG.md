@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Legal page: Couch's Upcoming list is built from TVmaze data only, so the mention of public RSS feeds and RSS publishers is removed (#169).
+
 ## [0.4.1] - 2026-12-05
 
 ### Removed

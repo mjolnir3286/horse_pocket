@@ -62,7 +62,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         html: `<p>Some features request public information over the network:</p>
 <ul>
   <li><strong>Couch</strong> asks <a href="${tmdb}">The Movie Database (TMDB)</a> for title, image, and where-to-watch data through our small couch-relay Worker. It also asks <a href="${tvmaze}">TVmaze</a> for episode and schedule data. Those requests can include search terms and title identifiers. Your watchlist and notes are not uploaded.</li>
-  <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data and public RSS feeds; it does not use your device data.</li>
+  <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data; it does not use your device data.</li>
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device. It does not upload photos or log entries.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
   <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are built once a day and published with the site; your browser downloads that file, and asks Open Library only if it is missing or out of date. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
@@ -72,7 +72,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'Third-party services',
-        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, RSS publishers, <a href="${openlibrary}">Open Library</a>, the <a href="${archive}">Internet Archive</a>, GitHub, and Cloudflare are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
+        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, <a href="${openlibrary}">Open Library</a>, the <a href="${archive}">Internet Archive</a>, GitHub, and Cloudflare are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
       },
       {
         heading: 'Children',

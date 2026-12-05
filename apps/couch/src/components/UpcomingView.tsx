@@ -183,7 +183,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   if (!collectorData) {
     return (
       <div className="panel" style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 24 }}>
-        Loading collected release leads… Run <code>npm run collect</code> to poll RSS feeds.
+        Loading collected release leads… Run <code>npm run collect</code> to fetch the TVmaze schedule.
       </div>
     );
   }

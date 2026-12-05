@@ -11,6 +11,14 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+A temporary notice for the move to horsepocket.com (#162).
+
+### Added
+
+- `MoveNotice` (`ui`) and `moveNoticeState` / `MOVE_NOTICE` (`core`): a message above the tab bar saying Horse Pocket is moving to horsepocket.com at 9:00 pm EST on 4 Dec 2026, that saved data does not move with it, and offering Download backup. It closes for the visit, hides on the new address, and keeps showing for 12 hours after the move time in case the move runs late. Remove it after the move.
+
 ## [0.8.0] - 2026-12-03
 
 The app's own database. Step 3 of the storage plan (#140). Nothing in 0.7.0 is needed to use it, but

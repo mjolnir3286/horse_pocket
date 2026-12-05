@@ -2,6 +2,7 @@ import './style.css';
 import { mountLegalNotice } from '@hp/shared';
 import { PORTAL_APPS, PORTAL_META, type PortalApp } from './apps';
 import { appUrl, renderFooter, renderHeader } from './chrome';
+import { mountMoveNotice } from './moveNotice';
 
 const shedIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <polygon fill="var(--shed-outline)" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
@@ -51,4 +52,5 @@ if (root) {
     </div>
   `;
   mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/horse_pocket/' });
+  mountMoveNotice();
 }

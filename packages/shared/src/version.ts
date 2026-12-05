@@ -1,2 +1,2 @@
 /** Must match this package's package.json version. */
-export const SHARED_VERSION = '0.8.0';
+export const SHARED_VERSION = '0.9.0';

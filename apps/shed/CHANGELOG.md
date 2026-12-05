@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Shed is served from `/shed/` on horsepocket.com instead of `/horse_pocket/shed/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `shed-shell-v20` (#162).
+- Shed is served from `/shed/` on horsepocket.com instead of `/horse_pocket/shed/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `shed-shell-v20` (#162). The app is named "Shed from Horse Pocket" in the install name and page title, and About says "Made by Horse Pocket" (#160).
 
 ## [0.10.1] - 2026-12-05
 

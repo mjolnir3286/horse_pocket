@@ -12,7 +12,7 @@ export const SITE = {
     'Wad is a simple take-home budget, paycheck, and savings planner. Add income, taxes, and expenses, then try savings and growth calculators. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [

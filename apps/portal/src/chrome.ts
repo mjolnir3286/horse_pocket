@@ -71,7 +71,7 @@ export function renderFooter(): string {
   return `
     <footer class="portal-footer">
       <div class="portal-footer-credits">
-        <span>Made by <a href="${PORTAL_META.makerUrl}" target="_blank" rel="noopener noreferrer">${PORTAL_META.makerName}</a></span>
+        <span><a href="${PORTAL_META.makerUrl}" target="_blank" rel="noopener noreferrer">Open source on GitHub</a></span>
         <span aria-hidden="true">·</span>
         <span>${PORTAL_META.builtWith}</span>
       </div>

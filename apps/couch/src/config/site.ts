@@ -12,7 +12,7 @@ export const SITE = {
     'Couch helps you browse upcoming releases, find where movies and shows stream, see what’s popular on your services, and keep up with new episodes. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [

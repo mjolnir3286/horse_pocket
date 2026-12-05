@@ -11,7 +11,7 @@ export const SITE = {
   description: 'Find books, keep a Readlist, follow authors, and see new releases. No account; your lists stay on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',

@@ -12,7 +12,7 @@ export const SITE = {
     'Shed reads nutrition labels with your camera, works out what you actually ate, and keeps a simple daily log against a calorie target. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [

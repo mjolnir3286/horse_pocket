@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-05
+
 ### Added
 
 - A temporary message on the home page says Horse Pocket is moving to horsepocket.com at 9:00 pm EST on 4 Dec 2026, that saved data does not move with it, and to download a backup from each app's menu (#162). The portal has no service worker and holds no data.

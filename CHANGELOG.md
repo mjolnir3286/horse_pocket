@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-05] - 2026-12-05
+
+Couch 0.5.1, Wad 0.2.1, Shed 0.10.1, Loft 0.4.1, and portal 0.3.4 carry a temporary moving notice and a service worker redirect fix. Shared 0.9.0 is published. Reload any open tab after this update. No relay or CSP change.
+
 ### Added
 
 - Shared 0.9.0 and Couch, Wad, Shed, Loft, and portal: a temporary "Horse Pocket is moving to horsepocket.com at 9:00 pm EST on 4 Dec 2026, download a backup" message, since saved data belongs to one address and does not move (#162). Remove it after the move.

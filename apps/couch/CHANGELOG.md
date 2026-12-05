@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-05
+
 ### Removed
 
 - Publisher RSS feeds (Google News searches, Deadline, Variety TV, TVLine) from the daily Upcoming collector (#169). Upcoming now holds only the TVmaze schedule, so it has fewer entries. Older leads from those feeds are dropped from the data file. The service worker cache is bumped to `couch-shell-v28`. User-added feeds are planned in #170.

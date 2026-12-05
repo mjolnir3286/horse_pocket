@@ -8,7 +8,7 @@
  * Bump the version suffixes when the cached files change shape.
  */
 const PREFIX = 'shed';
-const SHELL_CACHE = `${PREFIX}-shell-v18`;
+const SHELL_CACHE = `${PREFIX}-shell-v19`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const OCR_CACHE = `${PREFIX}-ocr-v1`;
 const ASSET_MAX = 60;
@@ -23,9 +23,23 @@ const SHELL_ASSETS = [
   `${BASE}icons/icon-512.png`,
 ];
 
+/** Stores each shell file once, skipping anything that came back through a redirect. */
+async function precache(cache) {
+  await Promise.all(
+    SHELL_ASSETS.map(async (url) => {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (res.ok && !res.redirected) await cache.put(url, res);
+      } catch {
+        // offline during install: the next visit caches it
+      }
+    })
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => undefined)
+    caches.open(SHELL_CACHE).then(precache).catch(() => undefined)
   );
   self.skipWaiting();
 });
@@ -65,8 +79,9 @@ async function cacheFirst(event, cacheName, maxEntries) {
 
 async function networkFirstHtml(event) {
   try {
-    const res = await fetch(event.request);
-    if (res && res.ok) {
+    // Pages revalidate every time, so a redirect the browser's HTTP cache kept can't stick (#162).
+    const res = await fetch(event.request, { cache: 'no-cache' });
+    if (res && res.ok && !res.redirected) {
       const copy = res.clone();
       event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(`${BASE}index.html`, copy)));
     }

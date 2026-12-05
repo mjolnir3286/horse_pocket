@@ -6,6 +6,7 @@ export * from './appDatabase.ts';
 export * from './migrate.ts';
 export * from './url.ts';
 export * from './legal.ts';
+export * from './moveNotice.ts';
 export * from './backup/safety.ts';
 export * from './backup/format.ts';
 export * from './backup/crypto.ts';

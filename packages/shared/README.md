@@ -236,6 +236,7 @@ void database.saveDoc('settings', profile);
 - **Menu and banner.** `SideMenu` takes `database` and shows the app's size and the site's usage from
   `navigator.storage.estimate()` (`estimateStorage`), warning at 80%. `SaveFailureBanner` and `useSaveFailed`
   show a persistent alert with a Download backup button (`downloadPlainBackup`) while a save is refused.
+- **Moving notice (temporary).** `MoveNotice` (with `MOVE_NOTICE` in `core/moveNotice.ts`) tells people the site is moving to its own domain and offers a backup. It hides on the new address and after the move. Remove it once the move is done (#162).
 
 ### Moving old localStorage data
 

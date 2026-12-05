@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Shared 0.9.0 and Couch, Wad, Shed, Loft, and portal: a temporary "Horse Pocket is moving to horsepocket.com at 9:00 pm EST on 4 Dec 2026, download a backup" message, since saved data belongs to one address and does not move (#162). Remove it after the move.
+
+### Fixed
+
+- The service workers in Couch, Wad, Shed, Loft, and `templates/app` fetch pages without the browser's HTTP cache and never store a redirected response, so a permanent redirect can't stick after the address it points to is removed (#162). `docs/BOT_GUIDE.md` has a "Moving the site to another address" section, including recovery that never clears site data.
+
 ## [batch-2026-12-04] - 2026-12-04
 
 Couch 0.5.0, Wad 0.2.0, Shed 0.10.0, and Loft 0.4.0 save their data in their own IndexedDB database instead of the shared 5 MB `localStorage` (#140), and show a "could not save" message with a Download backup button. Portal 0.3.3 fixes the footer credit. Shared 0.7.0 and 0.8.0 are published. Each app moves its saved data across once on first start. Reload any open tab after this update. No relay or CSP change.

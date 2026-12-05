@@ -1,5 +1,5 @@
 /* Couch Service Worker: static assets, upcoming JSON, and relay/TVmaze/image caching. */
-const SHELL_CACHE = 'couch-shell-v24';
+const SHELL_CACHE = 'couch-shell-v25';
 const RELAY_CACHE = 'couch-relay-v1';
 // TVmaze responses only; the Upcoming file has its own cache so it is never evicted by TVmaze calls.
 const DATA_CACHE = 'couch-data-v2';
@@ -28,10 +28,22 @@ const SHELL_ASSETS = [
   `${BASE}icons/apple-touch-icon.png`,
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => undefined)
+/** Stores each shell file once, skipping anything that came back through a redirect. */
+async function precache(cache) {
+  await Promise.all(
+    SHELL_ASSETS.map(async (url) => {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (res.ok && !res.redirected) await cache.put(url, res);
+      } catch {
+        // offline during install: the next visit caches it
+      }
+    })
   );
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(SHELL_CACHE).then(precache).catch(() => undefined));
   self.skipWaiting();
 });
 
@@ -106,8 +118,9 @@ async function cacheFirst(event, cacheName, maxEntries) {
 async function networkFirst(event, cacheName) {
   const cache = await caches.open(cacheName);
   try {
-    const res = await fetch(event.request);
-    if (res && res.ok) event.waitUntil(cache.put(event.request, res.clone()));
+    // Pages revalidate every time, so a redirect the browser's HTTP cache kept can't stick (#162).
+    const res = await fetch(event.request, event.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined);
+    if (res && res.ok && !res.redirected) event.waitUntil(cache.put(event.request, res.clone()));
     return res;
   } catch (err) {
     const cached = await cache.match(event.request);

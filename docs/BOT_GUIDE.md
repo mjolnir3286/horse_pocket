@@ -34,6 +34,15 @@ To add an app: create `apps/<name>/` with Vite `base: '/horse_pocket/<name>/'`; 
 
 The relay is deployed separately with `npx wrangler deploy` from `apps/couch-relay/`. Do not redeploy it unless a change needs it.
 
+### Moving the site to another address
+
+Saved data (IndexedDB and `localStorage`) belongs to one origin, so it does not follow a domain change (#162).
+
+- **Before the move:** tell people to Download backup in each app and import it at the new address. `MoveNotice` in `@hp/shared` does this for the move to horsepocket.com. Remove it after the move.
+- **While a custom domain is active,** GitHub Pages answers the old github.io address with a 301 that nothing on the device can override. The old origin's data stays in the browser, and it returns only if the custom domain is removed again.
+- **Service workers:** navigations are fetched with `cache: 'no-cache'` and a redirected response is never cached, so a 301 the browser's HTTP cache kept can't outlive the redirect. Keep that in each `public/sw.js` and in `templates/app/public/sw.js`.
+- **If a stale 301 still sticks** after the domain is removed, never tell people to clear site data (that deletes their data). Open the app with a different URL on the old origin, for example `/couch/?recover=1`, or clear only "Cached images and files" in the browser. Then use Download backup first.
+
 ## Design
 
 Keep the look conservative and neutral. Follow the device light and dark setting (`prefers-color-scheme`); do not add a theme toggle unless the user asks. No ad banners. Keep credits compact in About, in fine print.

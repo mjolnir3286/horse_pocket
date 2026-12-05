@@ -213,8 +213,9 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
 ## Security
 
 - Never commit secrets, tokens, or personal data. The TMDB token and any
-  future Worker secrets live only as Cloudflare Worker secrets or
-  environment variables, never in the repo or a GitHub Pages build.
+  future Worker secrets live as Cloudflare Worker secrets or
+  environment variables, never in the repo or a GitHub Pages build. Any other
+  kind of secret needs a store Kale has approved (see `AGENTS.md`).
 - Do not log secrets.
 - If you need a new network host, say so in the pull request and add it to
   that app's Content-Security-Policy only after it is approved. Test the

@@ -44,8 +44,9 @@ relay may serve more than one app (Loft later).
 - Keep each app's allowed origins and paths separate, so adding an app does
   not widen what another app can call. Keep a table in the relay README of
   each app, its origins, its paths, and its secrets.
-- Secrets exist only as Cloudflare Worker secrets, never in code, in the
-  repo, or in a Pages build.
+- The relay's secrets are Cloudflare Worker secrets, never in code, in the
+  repo, or in a Pages build. Other kinds of secrets need a store Kale has
+  approved (see AGENTS.md).
 - Keep the TMDB path and query allowlist tight. The Worker already caches
   successful responses.
 - When the auditor runs a security pass, share the Cloudflare plan and recent

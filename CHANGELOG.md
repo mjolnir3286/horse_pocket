@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Secrets rule in `AGENTS.md`, `docs/team-lead.md`, and `CONTRIBUTING.md`: secrets are no longer required to live only as Cloudflare Worker secrets. The relay's secrets stay Worker secrets. Any other kind (for example Android signing keys) lives in a store Kale approves first (#57).
+
 ## [batch-2026-12-05c] - 2026-12-05
 
 Couch 0.6.1, Wad 0.3.1, Shed 0.11.1, Loft 0.5.1, and portal 0.4.1 drop the temporary moving notice. Shared 0.10.0 is published. Reload any open tab after this update. No relay or CSP change.

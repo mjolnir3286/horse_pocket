@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-05b] - 2026-12-05
+
+Couch 0.6.0, Wad 0.3.0, Shed 0.11.0, Loft 0.5.0, and portal 0.4.0 are built for the root of horsepocket.com and are named "<App> from Horse Pocket". Publish only once the custom domain is active: this build does not load from the github.io address. The Couch relay change (#165) is already deployed. Reload any open tab after this update.
+
 ### Changed
 
 - Couch, Wad, Shed, Loft, the portal, and `templates/app` build for the root of horsepocket.com (`/`, `/couch/`, and so on) instead of `/horse_pocket/…`. Publish this only after the custom domain is active, because the new build does not load from the github.io address (#162). `README.md` and `docs/BOT_GUIDE.md` use the new addresses. The four apps are named "<App> from Horse Pocket" in their install name and page title, and About and the template say "Made by Horse Pocket" (#160).

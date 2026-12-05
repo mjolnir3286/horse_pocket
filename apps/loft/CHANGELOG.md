@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
 ### Changed
 
 - Loft is served from `/loft/` on horsepocket.com instead of `/horse_pocket/loft/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `loft-shell-v7` (#162). The app is named "Loft from Horse Pocket" in the install name and page title, and About says "Made by Horse Pocket" (#160).

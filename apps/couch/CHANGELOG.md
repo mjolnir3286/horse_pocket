@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
 ### Changed
 
 - Couch is served from `/couch/` on horsepocket.com instead of `/horse_pocket/couch/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `couch-shell-v26` (#162). The app is named "Couch from Horse Pocket" in the install name and page title, and About says "Made by Horse Pocket" (#160).

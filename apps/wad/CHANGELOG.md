@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Changed
 
 - Wad is served from `/wad/` on horsepocket.com instead of `/horse_pocket/wad/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `wad-shell-v9` (#162). The app is named "Wad from Horse Pocket" in the install name and page title, and About says "Made by Horse Pocket" (#160).

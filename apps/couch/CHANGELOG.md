@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `src/lib/feedParser.ts`: the feed parser (RSS or Atom text to Upcoming leads), moved out of the collector with its behavior unchanged and covered by tests. Nothing imports it yet, so it is not in the app bundle. It is for the user-added feeds in #170.
+- `src/lib/feedMatching.ts`: the step that matched feed leads to TVmaze shows (tight name match, English only, confirmed date from the next episode), moved out of the collector with the same rules. It takes the show lookup as a parameter, so it does no network work. Also unused for now.
 
 ## [0.6.1] - 2026-12-05
 

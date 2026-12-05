@@ -70,7 +70,9 @@ async function run() {
 
   // Drop schedule leads (including older copies in the file) for shows that are not English or missing a language.
   const rejectedShowIds = new Set(tvmaze.rejectedShowIds);
-  allLeads = allLeads.filter((l) => !(l.tvmaze && rejectedShowIds.has(l.tvmaze.showId)));
+  allLeads = allLeads.filter(
+    (l) => !(l.sourceName === SCHEDULE_SOURCE && l.tvmaze && rejectedShowIds.has(l.tvmaze.showId))
+  );
 
   // If the schedule fetch failed or came back empty, keep its last good items (skip the last-mention expiry).
   const exemptSources = new Set<string>();

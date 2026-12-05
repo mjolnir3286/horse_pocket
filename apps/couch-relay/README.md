@@ -15,10 +15,11 @@ Live at `https://couch-relay.mjolnir3286.workers.dev`.
 ## What it allows
 
 - **Methods:** `GET` (and `OPTIONS` for CORS preflight). Everything else gets `405`.
-- **Origins:** `https://mjolnir3286.github.io` only. `http://localhost:*` and `http://127.0.0.1:*` are
-  allowed only when the `ALLOW_LOCAL_ORIGINS` var is `"true"`, which is off by default and in production
-  (for local dev: `npx wrangler dev --var ALLOW_LOCAL_ORIGINS:true`). Any other origin, or no `Origin`
-  header, gets `403`.
+- **Origins:** exact match only, no wildcards: `https://mjolnir3286.github.io` (kept during the
+  domain move), `https://horsepocket.com`, and `https://www.horsepocket.com`. `http://localhost:*` and
+  `http://127.0.0.1:*` are allowed only when the `ALLOW_LOCAL_ORIGINS` var is `"true"`, which is off
+  by default and in production (for local dev: `npx wrangler dev --var ALLOW_LOCAL_ORIGINS:true`).
+  Any other origin, or no `Origin` header, gets `403`.
 - **Paths** (prefixed with `/tmdb`), everything else gets `404`:
   - `/search/multi`, `/search/movie`, `/search/tv`
   - `/movie/{id}`, `/tv/{id}`

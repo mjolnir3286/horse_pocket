@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Book, FollowedAuthor, LibraryItem } from './books.ts';
 // The shared list helper from the pinned snapshot (pure TypeScript), so these tests run what the app runs.
-import { applyListQuery } from '../../../../packages/shared/published/0.4.0/src/ui/listQuery.ts';
+import { applyListQuery } from '../../../../packages/shared/published/0.10.0/src/ui/listQuery.ts';
 import {
   DEFAULT_VIEW,
   authorRowText,

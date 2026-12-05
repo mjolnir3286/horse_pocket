@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.10.0, which no longer carries the moving notice. The service worker cache is bumped to `wad-shell-v10`.
+
+### Removed
+
+- The moving-to-horsepocket.com notice (#162). It was already hidden on the new address.
+
 ## [0.3.0] - 2026-12-05
 
 ### Changed

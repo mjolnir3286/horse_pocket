@@ -193,6 +193,12 @@ Publishing `@hp/shared` to npm is an optional later step, not set up now.
 3. Adjust the app if the shared API changed, add a changelog entry, and
    show the new `SHARED_VERSION` in About (it comes from the snapshot).
 
+**Old snapshots.** Keep the current version and one or two before it, for
+rollback, plus any snapshot an app or `templates/app` still pins. Delete the
+rest in a cleanup PR. Before deleting, search for the folder name: some app
+tests import a snapshot's files by path, so point them at a kept version first.
+A deleted snapshot stays in git history and under its `shared-v<version>` tag.
+
 ## Testing
 
 - Add tests for logic you change or add (parsers, storage, sorting, and other

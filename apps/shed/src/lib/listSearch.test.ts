@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyListQuery } from '../../../../packages/shared/published/0.6.0/src/ui/listQuery.ts';
+import { applyListQuery } from '../../../../packages/shared/published/0.10.0/src/ui/listQuery.ts';
 import { emptyNutrients } from './nutrition.ts';
 import { byNameQuery, savedFoodsQuery, suggestFoods } from './listSearch.ts';
 import type { FoodItem, LogEntry } from './storage.ts';

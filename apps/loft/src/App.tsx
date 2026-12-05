@@ -7,7 +7,6 @@ import {
   LegalNotice,
   ModalSheet,
   SaveFailureBanner,
-  MoveNotice,
   SideMenu,
   StartupScreen,
   TabBar,
@@ -451,7 +450,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       )}
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
-      <MoveNotice appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="app-menu"

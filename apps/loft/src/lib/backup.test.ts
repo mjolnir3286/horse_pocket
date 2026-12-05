@@ -1,12 +1,12 @@
 /**
- * Backup import end to end: the shared reader (format, unsafe keys) from the pinned 0.4.0 snapshot,
- * then Loft's own rebuild from known fields. The 5 MB cap is enforced by the shared file reader
+ * Backup import end to end: the shared reader (format, unsafe keys) from the pinned shared snapshot,
+ * then Loft's own rebuild from known fields. The 50 MB cap is enforced by the shared file reader
  * before parsing; this checks Loft uses the same limit.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.4.0/src/core/backup/format.ts';
-import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.4.0/src/core/backup/safety.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.10.0/src/core/backup/format.ts';
+import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.10.0/src/core/backup/safety.ts';
 import { DATA_VERSION, backupVersionError, cleanLibrary, readLoftData } from './books.ts';
 import { sanitizeView } from './views.ts';
 
@@ -78,6 +78,6 @@ test('imported records are rebuilt from known fields; injected URLs and fields a
   assert.equal('extra' in data.follows[0], false, 'names are kept as plain text and rendered by React, never as HTML');
 });
 
-test('the import size cap is 5 MB', () => {
-  assert.equal(MAX_IMPORT_BYTES, 5 * 1024 * 1024);
+test('the import size cap is 50 MB', () => {
+  assert.equal(MAX_IMPORT_BYTES, 50 * 1024 * 1024);
 });

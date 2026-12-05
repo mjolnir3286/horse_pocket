@@ -7,7 +7,6 @@ import {
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
-  MoveNotice,
   SideMenu,
   StartupScreen,
   TabBar,
@@ -550,7 +549,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddFlow({ step: 'choose' })} />
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
-      <MoveNotice appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="shed-side-menu"

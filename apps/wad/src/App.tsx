@@ -16,7 +16,6 @@ import {
   useMediaQuery,
   useStartupLoad,
   SaveFailureBanner,
-  MoveNotice,
   StartupScreen,
   type AppDatabase,
   type TabDef,
@@ -244,7 +243,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       </main>
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
-      <MoveNotice appId={APP_ID} exportData={menuProps.exportData} />
 
       <SideMenu
         id="app-menu"

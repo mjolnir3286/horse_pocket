@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DATA_VERSION, readCouchData } from './backup.ts';
 // The shared backup reader, by path: the package entry also loads React, which these Node tests don't need.
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.5.0/src/core/backup/format.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.10.0/src/core/backup/format.ts';
 
 /** The real import path: the shared reader's checks, then Couch's rebuild from known fields. */
 function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
@@ -13,11 +13,13 @@ function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
 import { sanitizeWatched } from './watched.ts';
 import { safeHttpUrl } from '../lib/safeUrl.ts';
 
+/** A backup file in the shared format, as Download backup writes it. */
+function file(data: unknown): string {
+  return JSON.stringify(buildBackup('couch', DATA_VERSION, data, new Date('2026-11-25T00:00:00.000Z')));
+}
+
 function backup(follows: unknown[], watched: unknown = {}) {
-  return JSON.stringify({
-    app: 'couch',
-    version: 1,
-    exportedAt: '2026-11-25T00:00:00.000Z',
+  return file({
     watchlist: { follows, followedLeadNames: [], alerts: [], lastCheckedAt: null },
     watched,
     settings: { welcomeDismissed: true, discoverTypeFilter: 'all', hideWatched: false, myServices: [] },
@@ -91,10 +93,7 @@ test('import defaults watchlistSort and watchlistType for older backups without 
 });
 
 test('import keeps valid watchlistSort, watchlistType, and ISO releaseDate, and drops invalid ones', () => {
-  const raw = JSON.stringify({
-    app: 'couch',
-    version: 1,
-    exportedAt: '2026-11-25T00:00:00.000Z',
+  const raw = file({
     watchlist: {
       follows: [
         follow({ key: 'tv-1', releaseDate: '2024-05-12' }),
@@ -127,10 +126,7 @@ test('import keeps valid watchlistSort, watchlistType, and ISO releaseDate, and 
 });
 
 test('import falls back when watchlistSort or watchlistType is unknown', () => {
-  const raw = JSON.stringify({
-    app: 'couch',
-    version: 1,
-    exportedAt: '2026-11-25T00:00:00.000Z',
+  const raw = file({
     watchlist: { follows: [follow()], followedLeadNames: [], alerts: [], lastCheckedAt: null },
     watched: {},
     settings: { welcomeDismissed: true, discoverTypeFilter: 'all', hideWatched: false, myServices: [] },
@@ -151,14 +147,14 @@ test('import falls back when watchlistSort or watchlistType is unknown', () => {
 });
 
 test('a backup in the shared format round-trips', () => {
-  const legacy = parseCouchBackup(backup([follow()], { 'tv-1': { mediaType: 'tv', title: 'Show' } }));
-  assert.ok(legacy.ok);
-  if (!legacy.ok) return;
-  const text = JSON.stringify(buildBackup('couch', DATA_VERSION, legacy.data));
+  const first = parseCouchBackup(backup([follow()], { 'tv-1': { mediaType: 'tv', title: 'Show' } }));
+  assert.ok(first.ok);
+  if (!first.ok) return;
+  const text = file(first.data);
   assert.equal(JSON.parse(text).format, 'horse-pocket-backup');
   const res = parseCouchBackup(text);
   assert.ok(res.ok);
-  if (res.ok) assert.deepEqual(res.data, legacy.data);
+  if (res.ok) assert.deepEqual(res.data, first.data);
 });
 
 test('import refuses another app’s backup and a file with no Couch section', () => {

@@ -65,6 +65,11 @@ export function isMatchedLead(lead: { sourceName?: string; tvmaze?: unknown }): 
   return lead.sourceName === SCHEDULE_SOURCE || Boolean(lead.tvmaze);
 }
 
+/** The collected file holds TVmaze schedule leads only; anything from an older source is dropped. */
+export function onlyScheduleLeads<T extends { sourceName?: string }>(leads: T[]): T[] {
+  return leads.filter((l) => l.sourceName === SCHEDULE_SOURCE);
+}
+
 /**
  * Expiry for the data file. Matched leads stay until 14 days after their release date, or, with no
  * date, 14 days after a feed last mentioned them. Sources in `exemptSources` (a failed or empty fetch)

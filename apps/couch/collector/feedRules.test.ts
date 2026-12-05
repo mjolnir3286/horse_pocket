@@ -4,6 +4,7 @@ import {
   extractQuotedTitles,
   isEnglishOrMissing,
   isMatchedLead,
+  onlyScheduleLeads,
   pruneStaleLeads,
   splitMultiTitle,
   tightNameMatch,
@@ -56,6 +57,17 @@ test('#30 unmatched leads are not matched; schedule and TVmaze leads are', () =>
   assert.equal(isMatchedLead({ sourceName: 'Deadline' }), false);
   assert.equal(isMatchedLead({ sourceName: 'Deadline', tvmaze: { showId: 1 } }), true);
   assert.equal(isMatchedLead({ sourceName: 'TVmaze web schedule' }), true);
+});
+
+test('#169 only TVmaze schedule leads survive; headline leads go even when matched to a TVmaze show', () => {
+  const leads = [
+    { id: 'a', sourceName: 'TVmaze web schedule' },
+    { id: 'b', sourceName: 'Google News: Season Premieres' },
+    { id: 'c', sourceName: 'Deadline', tvmaze: { showId: 1 } },
+    { id: 'd', sourceName: 'Variety TV' },
+    { id: 'e' },
+  ];
+  assert.deepEqual(onlyScheduleLeads(leads).map((l) => l.id), ['a']);
 });
 
 test('#30 undated leads expire 14 days after the last mention; dated ones 14 days after release', () => {

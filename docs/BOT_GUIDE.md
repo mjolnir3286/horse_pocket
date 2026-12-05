@@ -99,7 +99,7 @@ Security: each app's `vite.config.ts` adds a `<meta>` Content-Security-Policy an
 
 ## Data and cost
 
-Nothing that costs money. Use free APIs and plans only. Do not scrape sites, and do not do anything that goes against a service's terms. Couch's collector uses the public TVmaze API and public RSS feeds, not HTML scraping. Loft's collector makes two paced Open Library JSON reads a day (recent books and the weekly popular list) and stores cover ids only.
+Nothing that costs money. Use free APIs and plans only. Do not scrape sites, and do not do anything that goes against a service's terms. Couch's collector uses the public TVmaze API only, not HTML scraping or publisher feeds (#169). Loft's collector makes two paced Open Library JSON reads a day (recent books and the weekly popular list) and stores cover ids only.
 
 Never put secrets in public code or in GitHub Pages builds. The TMDB token lives only as the Cloudflare Worker secret `TMDB_TOKEN` on `couch-relay` (free plan, 100,000 requests/day). The relay allowlists methods, origins, paths, and query params, and caches successful responses (30 minutes for search, 24 hours for the other allowed routes). Do not add paid Cloudflare features or upgrade the plan. The relay only allows `localhost`/`127.0.0.1` origins when the `ALLOW_LOCAL_ORIGINS` var is `"true"` (local dev only), and returns generic JSON errors instead of TMDB's error bodies.
 

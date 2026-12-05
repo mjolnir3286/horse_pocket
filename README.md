@@ -29,7 +29,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 ## Repository layout
 
 - `apps/portal/` — portal hub (`/`)
-- `apps/couch/` — Couch PWA (`/couch/`), plus the daily TVmaze/RSS collector in `apps/couch/collector/`
+- `apps/couch/` — Couch PWA (`/couch/`), plus the daily TVmaze collector in `apps/couch/collector/`
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
 - `apps/shed/` — Shed PWA (`/shed/`)
 - `apps/wad/` — Wad PWA (`/wad/`)

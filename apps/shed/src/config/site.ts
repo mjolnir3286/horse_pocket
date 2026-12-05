@@ -4,7 +4,7 @@
 export const APP_ID = 'shed';
 
 /** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
-export const BASE_PATH = '/horse_pocket/shed/';
+export const BASE_PATH = '/shed/';
 
 export const SITE = {
   name: 'Shed',

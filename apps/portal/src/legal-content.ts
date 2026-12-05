@@ -1,7 +1,7 @@
 import type { LegalPage } from '@hp/shared';
 import { legalPageUrl } from '@hp/shared';
 
-const UPDATED = '2 December 2026';
+const UPDATED = '5 December 2026';
 
 export interface LegalDocument {
   id: LegalPage;
@@ -11,8 +11,8 @@ export interface LegalDocument {
   sections: { heading?: string; html: string }[];
 }
 
-const privacy = legalPageUrl('privacy');
-const data = legalPageUrl('data');
+const privacy = legalPageUrl('privacy', import.meta.env.BASE_URL);
+const data = legalPageUrl('data', import.meta.env.BASE_URL);
 const repo = 'https://github.com/mjolnir3286/horse_pocket';
 const security = 'https://github.com/mjolnir3286/horse_pocket/security/advisories/new';
 const tmdb = 'https://www.themoviedb.org';
@@ -35,7 +35,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'Who we are',
-        html: `<p>Horse Pocket is published as open source at <a href="${repo}">${repo}</a> and hosted at <a href="https://mjolnir3286.github.io/horse_pocket/">https://mjolnir3286.github.io/horse_pocket/</a>. Contact is through GitHub issues, or private vulnerability reports on the repository <a href="${security}">Security tab</a>. We do not publish a contact email.</p>`,
+        html: `<p>Horse Pocket is published as open source at <a href="${repo}">${repo}</a> and hosted at <a href="https://horsepocket.com/">https://horsepocket.com/</a>. Contact is through GitHub issues, or private vulnerability reports on the repository <a href="${security}">Security tab</a>. We do not publish a contact email.</p>`,
       },
       {
         heading: 'Data stored on your device',

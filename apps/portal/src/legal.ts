@@ -44,5 +44,5 @@ if (description) description.setAttribute('content', doc.description);
 const root = document.getElementById('app');
 if (root) {
   root.innerHTML = renderLegalPage(page);
-  mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/horse_pocket/' });
+  mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/' });
 }

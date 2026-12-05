@@ -50,7 +50,7 @@ const HELP_ICON_NAMES = [
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.
-  base: '/horse_pocket/couch/',
+  base: '/couch/',
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   plugins: [react(), securityMeta({ csp: CSP, referrer: REFERRER }), helpMd({ icons: HELP_ICON_NAMES })],

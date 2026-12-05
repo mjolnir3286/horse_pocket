@@ -35,7 +35,7 @@ const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
 
 export default defineConfig({
-  base: '/horse_pocket/',
+  base: '/',
   plugins: [securityMeta()],
   build: {
     outDir: 'dist',

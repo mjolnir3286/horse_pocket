@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Shed is served from `/shed/` on horsepocket.com instead of `/horse_pocket/shed/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `shed-shell-v20` (#162).
+
 ## [0.10.1] - 2026-12-05
 
 ### Added

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The portal is served from the root of horsepocket.com instead of `/horse_pocket/`. The Vite base is `/`, and the legal page links and the "hosted at" line in the Data and Privacy text use the new address (#162).
+
 ## [0.3.4] - 2026-12-05
 
 ### Added

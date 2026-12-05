@@ -3,17 +3,17 @@
 **Horse Pocket** is a free set of small web apps that run in your browser.
 There are no accounts, no ads, and no tracking. Your data stays on your device.
 
-Live site: [https://mjolnir3286.github.io/horse_pocket/](https://mjolnir3286.github.io/horse_pocket/)
+Live site: [https://horsepocket.com/](https://horsepocket.com/)
 
 ## Apps
 
 | App | What it does | Live link |
 | --- | --- | --- |
-| **Portal** | Hub for every Horse Pocket app | [Open](https://mjolnir3286.github.io/horse_pocket/) |
-| **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://mjolnir3286.github.io/horse_pocket/couch/) |
-| **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://mjolnir3286.github.io/horse_pocket/shed/) |
-| **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://mjolnir3286.github.io/horse_pocket/wad/) |
-| **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://mjolnir3286.github.io/horse_pocket/loft/) |
+| **Portal** | Hub for every Horse Pocket app | [Open](https://horsepocket.com/) |
+| **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://horsepocket.com/couch/) |
+| **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://horsepocket.com/shed/) |
+| **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://horsepocket.com/wad/) |
+| **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://horsepocket.com/loft/) |
 
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
@@ -28,12 +28,12 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 
 ## Repository layout
 
-- `apps/portal/` — portal hub (`/horse_pocket/`)
-- `apps/couch/` — Couch PWA (`/horse_pocket/couch/`), plus the daily TVmaze/RSS collector in `apps/couch/collector/`
+- `apps/portal/` — portal hub (`/`)
+- `apps/couch/` — Couch PWA (`/couch/`), plus the daily TVmaze/RSS collector in `apps/couch/collector/`
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
-- `apps/shed/` — Shed PWA (`/horse_pocket/shed/`)
-- `apps/wad/` — Wad PWA (`/horse_pocket/wad/`)
-- `apps/loft/` — Loft PWA (`/horse_pocket/loft/`)
+- `apps/shed/` — Shed PWA (`/shed/`)
+- `apps/wad/` — Wad PWA (`/wad/`)
+- `apps/loft/` — Loft PWA (`/loft/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app and publishes one GitHub Pages site
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
@@ -60,7 +60,7 @@ cd apps/wad && npm ci && npm test && npm run build && npm run dev
 cd apps/loft && npm ci && npm test && npm run build && npm run dev
 ```
 
-Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
+Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has
 `npm run collect` to refresh Upcoming data.
 
 ## Docs and policies
@@ -69,7 +69,7 @@ Dev servers use `/horse_pocket/…` as the Vite base. Couch also has
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [License](LICENSE) (MIT) and [third-party notices](NOTICE)
 - [Security policy](SECURITY.md)
-- Legal pages (on the live site, after the next approved publish): [Terms of Use](https://mjolnir3286.github.io/horse_pocket/terms/), [Privacy Policy](https://mjolnir3286.github.io/horse_pocket/privacy/), [Data Collection](https://mjolnir3286.github.io/horse_pocket/data/)
+- Legal pages (on the live site, after the next approved publish): [Terms of Use](https://horsepocket.com/terms/), [Privacy Policy](https://horsepocket.com/privacy/), [Data Collection](https://horsepocket.com/data/)
 - [AGENTS.md](AGENTS.md) and [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md) — project workflow and design patterns
 
 ## Roadmap

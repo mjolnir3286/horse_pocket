@@ -33,7 +33,7 @@ const HELP_ICON_NAMES = ['BookMarked', 'Bookmark', 'CalendarClock', 'Check', 'Co
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.
-  base: '/horse_pocket/loft/',
+  base: '/loft/',
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: HELP_ICON_NAMES })],

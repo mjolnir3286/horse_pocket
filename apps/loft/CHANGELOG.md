@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Loft is served from `/loft/` on horsepocket.com instead of `/horse_pocket/loft/`. The Vite base, the manifest paths, and `BASE_PATH` follow, and the service worker cache is bumped to `loft-shell-v7` (#162).
+
 ## [0.4.1] - 2026-12-05
 
 ### Added

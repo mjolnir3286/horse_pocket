@@ -51,8 +51,11 @@ bend them.
   auditor's approved publish. No force-pushes. The auditor's release commit
   and merging `main` back into `next` are the only direct pushes to `next`.
 - Nothing that costs money, no scraping, no ads or tracking.
-- Secrets live only as Cloudflare Worker secrets. The relay and Cloudflare go
-  through Grok Bot.
+- Secrets never go in code, the repo, a Pages build, or an app bundle. Each
+  one lives in the store that suits its kind, with least privilege. The relay's
+  secrets are Cloudflare Worker secrets, and the relay and Cloudflare go
+  through Grok Bot. A new kind of secret (for example Android signing keys)
+  needs Kale's approval of where it lives first.
 - No personal data in commits, issues, or PRs. Commits use the GitHub noreply
   address.
 - The security rules in "Per-app rules" (CSP hosts, storage prefixes, Reset
@@ -230,8 +233,10 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
 - Backup import hardening: refuse files over 50 MB (`MAX_IMPORT_BYTES`), reject unsafe keys
   (`__proto__`, `constructor`, `prototype`), run URLs through `safeHttpUrl`,
   and rebuild objects from known fields only.
-- Secrets exist only as Cloudflare Worker secrets, never in code, in the
-  repo, or in a Pages build. Relay deploys go through Grok Bot.
+- Secrets never live in code, in the repo, in a Pages build, or in an app
+  bundle. The relay's secrets are Cloudflare Worker secrets. Any other kind
+  needs a store Kale has approved (see the hard limits). Relay deploys go
+  through Grok Bot.
 - Relay changes must be additive by default, say in the PR whether a deploy
   is needed, and flag a breaking change to Kale. Read
   [`apps/couch-relay/README.md`](apps/couch-relay/README.md) before you touch

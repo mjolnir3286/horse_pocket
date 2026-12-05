@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-05
+
 ### Changed
 
+- Dev dependency `minimatch` 11.0.10 (#164).
 - Moved to `@hp/shared` 0.10.0, which no longer carries the moving notice. The service worker cache is bumped to `wad-shell-v10`.
 
 ### Removed

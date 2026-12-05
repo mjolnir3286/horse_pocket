@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-05c] - 2026-12-05
+
+Couch 0.6.1, Wad 0.3.1, Shed 0.11.1, Loft 0.5.1, and portal 0.4.1 drop the temporary moving notice. Shared 0.10.0 is published. Reload any open tab after this update. No relay or CSP change.
+
 ### Removed
 
 - The moving-to-horsepocket.com notice from `@hp/shared` (now 0.10.0), Couch, Wad, Shed, Loft, and the portal (#162). Shared snapshots 0.2.0 to 0.7.0 are deleted: nothing pins them (the portal stays on 0.1.0, `templates/app` on 0.8.0, and the apps move to 0.10.0). Couch, Loft, and Shed tests that imported old snapshots by path now use 0.10.0, and the Couch backup tests use the shared file format. `CONTRIBUTING.md` records which snapshots to keep.

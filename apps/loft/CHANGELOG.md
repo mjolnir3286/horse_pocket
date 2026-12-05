@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
 ### Changed
 
 - Moved to `@hp/shared` 0.10.0, which no longer carries the moving notice. The service worker cache is bumped to `loft-shell-v8`.

@@ -1,9 +1,9 @@
 {
-  "name": "Loft",
+  "name": "Loft from Horse Pocket",
   "short_name": "Loft",
   "description": "Find books, keep a Readlist, and follow authors.",
-  "start_url": "/horse_pocket/loft/",
-  "scope": "/horse_pocket/loft/",
+  "start_url": "/loft/",
+  "scope": "/loft/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#241c16",
@@ -11,25 +11,25 @@
   "categories": ["books", "utilities"],
   "icons": [
     {
-      "src": "/horse_pocket/loft/icons/icon-192.png",
+      "src": "/loft/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/horse_pocket/loft/icons/icon-512.png",
+      "src": "/loft/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/horse_pocket/loft/icons/icon-192-maskable.png",
+      "src": "/loft/icons/icon-192-maskable.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/horse_pocket/loft/icons/icon-512-maskable.png",
+      "src": "/loft/icons/icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

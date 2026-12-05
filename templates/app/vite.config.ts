@@ -26,7 +26,7 @@ const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.ur
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.
-  base: '/horse_pocket/my-app/',
+  base: '/my-app/',
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.

@@ -4,14 +4,14 @@
 export const APP_ID = 'loft';
 
 /** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
-export const BASE_PATH = '/horse_pocket/loft/';
+export const BASE_PATH = '/loft/';
 
 export const SITE = {
   name: 'Loft',
   description: 'Find books, keep a Readlist, follow authors, and see new releases. No account; your lists stay on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',

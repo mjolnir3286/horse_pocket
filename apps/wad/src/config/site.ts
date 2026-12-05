@@ -4,7 +4,7 @@
 export const APP_ID = 'wad';
 
 /** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
-export const BASE_PATH = '/horse_pocket/wad/';
+export const BASE_PATH = '/wad/';
 
 export const SITE = {
   name: 'Wad',
@@ -12,7 +12,7 @@ export const SITE = {
     'Wad is a simple take-home budget, paycheck, and savings planner. Add income, taxes, and expenses, then try savings and growth calculators. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [

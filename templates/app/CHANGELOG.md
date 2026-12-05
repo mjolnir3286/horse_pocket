@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The base path, `BASE_PATH`, and manifest paths start from `/my-app/` instead of `/horse_pocket/my-app/`, because the site is served from the root of horsepocket.com (#162).
+
 ### Added
 
 - Starter shell from `templates/app`, pinned to `@hp/shared` 0.8.0, with saved data in the app's own IndexedDB database (#140).

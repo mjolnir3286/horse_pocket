@@ -51,6 +51,6 @@ if (root) {
       ${renderFooter()}
     </div>
   `;
-  mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/horse_pocket/' });
+  mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/' });
   mountMoveNotice();
 }

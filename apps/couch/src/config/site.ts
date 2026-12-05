@@ -4,7 +4,7 @@
 export const APP_ID = 'couch';
 
 /** Where the app is served. Must match `base` in vite.config.ts and the paths in public/manifest.webmanifest. */
-export const BASE_PATH = '/horse_pocket/couch/';
+export const BASE_PATH = '/couch/';
 
 export const SITE = {
   name: 'Couch',
@@ -12,7 +12,7 @@ export const SITE = {
     'Couch helps you browse upcoming releases, find where movies and shows stream, see what’s popular on your services, and keep up with new episodes. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
-  makerName: 'Kale G.',
+  makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [

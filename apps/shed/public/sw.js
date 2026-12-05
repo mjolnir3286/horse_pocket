@@ -8,7 +8,7 @@
  * Bump the version suffixes when the cached files change shape.
  */
 const PREFIX = 'shed';
-const SHELL_CACHE = `${PREFIX}-shell-v19`;
+const SHELL_CACHE = `${PREFIX}-shell-v20`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const OCR_CACHE = `${PREFIX}-ocr-v1`;
 const ASSET_MAX = 60;

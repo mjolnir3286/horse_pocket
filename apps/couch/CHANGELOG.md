@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Publisher RSS feeds (Google News searches, Deadline, Variety TV, TVLine) from the daily Upcoming collector (#169). Upcoming now holds only the TVmaze schedule, so it has fewer entries. Older leads from those feeds are dropped from the data file. The service worker cache is bumped to `couch-shell-v28`. User-added feeds are planned in #170.
 
+### Added
+
+- `src/lib/feedParser.ts`: the feed parser (RSS or Atom text to Upcoming leads), moved out of the collector with its behavior unchanged and covered by tests. Nothing imports it yet, so it is not in the app bundle. It is for the user-added feeds in #170.
+
 ## [0.6.1] - 2026-12-05
 
 ### Changed

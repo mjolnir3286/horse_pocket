@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-05T12:09:37.068Z",
+  "generatedAt": "2026-12-06T12:08:16.277Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-05T12:09:37.068Z",
+    "fetchedAt": "2026-12-06T12:08:16.277Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-05T12:09:37.068Z",
+    "fetchedAt": "2026-12-06T12:08:16.277Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -859,6 +859,25 @@
         "series": null
       },
       {
+        "key": "/works/OL82563W",
+        "title": "Harry Potter and the Philosopher's Stone",
+        "authors": [
+          {
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
+          }
+        ],
+        "year": 1997,
+        "coverId": 15155833,
+        "editionKey": "OL61027601M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Harry Potter"
+      },
+      {
         "key": "/works/OL43426400W",
         "title": "Sunrise on the Reaping",
         "authors": [
@@ -893,25 +912,6 @@
         ],
         "subjects": [],
         "series": null
-      },
-      {
-        "key": "/works/OL82563W",
-        "title": "Harry Potter and the Philosopher's Stone",
-        "authors": [
-          {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
-          }
-        ],
-        "year": 1997,
-        "coverId": 15155833,
-        "editionKey": "OL61027601M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Harry Potter"
       },
       {
         "key": "/works/OL27310398W",
@@ -950,25 +950,6 @@
         "series": null
       },
       {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL2629977W",
         "title": "The 7 Habits of Highly Effective People",
         "authors": [
@@ -980,6 +961,25 @@
         "year": 1989,
         "coverId": 10079937,
         "editionKey": "OL28136651M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1081,19 +1081,57 @@
         "series": null
       },
       {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
+        "key": "/works/OL273184W",
+        "title": "The Intelligent Investor",
         "authors": [
           {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
+            "key": "OL69672A",
+            "name": "Benjamin Graham"
+          }
+        ],
+        "year": 1949,
+        "coverId": 36434,
+        "editionKey": "OL7281896M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL18108064W",
+        "title": "Can't Hurt Me",
+        "authors": [
+          {
+            "key": "OL7440751A",
+            "name": "David Goggins"
           }
         ],
         "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
+        "coverId": 8305903,
+        "editionKey": "OL26618658M",
         "isbn": null,
         "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -1117,6 +1155,25 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
+        "key": "/works/OL2780331W",
+        "title": "The psychology of money",
+        "authors": [
+          {
+            "key": "OL410303A",
+            "name": "Henry Clay Lindgren"
+          }
+        ],
+        "year": 1991,
+        "coverId": 6694177,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL5782000W",
         "title": "A Thousand Splendid Suns",
         "authors": [
@@ -1128,63 +1185,6 @@
         "year": 2007,
         "coverId": 8579790,
         "editionKey": "OL26338622M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL498556W",
-        "title": "Die Verwandlung",
-        "authors": [
-          {
-            "key": "OL33146A",
-            "name": "Franz Kafka"
-          }
-        ],
-        "year": 1915,
-        "coverId": 12820198,
-        "editionKey": "OL26965562M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168007W",
-        "title": "Animal Farm",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1945,
-        "coverId": 11261770,
-        "editionKey": "OL23269355M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL273184W",
-        "title": "The Intelligent Investor",
-        "authors": [
-          {
-            "key": "OL69672A",
-            "name": "Benjamin Graham"
-          }
-        ],
-        "year": 1949,
-        "coverId": 36434,
-        "editionKey": "OL7281896M",
         "isbn": null,
         "formats": [
           "ebook"

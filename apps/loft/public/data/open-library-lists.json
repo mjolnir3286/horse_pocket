@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-06T12:08:16.277Z",
+  "generatedAt": "2026-12-07T12:08:55.229Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-06T12:08:16.277Z",
+    "fetchedAt": "2026-12-07T12:08:55.229Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-06T12:08:16.277Z",
+    "fetchedAt": "2026-12-07T12:08:55.229Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -878,23 +878,6 @@
         "series": "Harry Potter"
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2025,
-        "coverId": 14847912,
-        "editionKey": "OL57572489M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL527464W",
         "title": "Think and Grow Rich",
         "authors": [
@@ -929,6 +912,23 @@
         "formats": [],
         "subjects": [],
         "series": "Cat and Mouse Duet"
+      },
+      {
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2025,
+        "coverId": 14847912,
+        "editionKey": "OL57572489M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
       },
       {
         "key": "/works/OL796465W",
@@ -988,23 +988,6 @@
         "series": null
       },
       {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
-      },
-      {
         "key": "/works/OL25740044W",
         "title": "Esquire's The New Rules for Men",
         "authors": [
@@ -1024,6 +1007,23 @@
         "series": null
       },
       {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
+      },
+      {
         "key": "/works/OL19761410W",
         "title": "The Laws of Human Nature",
         "authors": [
@@ -1041,25 +1041,6 @@
         ],
         "subjects": [],
         "series": null
-      },
-      {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL1168083W",
@@ -1100,17 +1081,17 @@
         "series": null
       },
       {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
         "authors": [
           {
-            "key": "OL7440751A",
-            "name": "David Goggins"
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
           }
         ],
         "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
         "isbn": null,
         "formats": [],
         "subjects": [],
@@ -1128,6 +1109,44 @@
         "year": 2011,
         "coverId": 13290711,
         "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL2780331W",
+        "title": "The psychology of money",
+        "authors": [
+          {
+            "key": "OL410303A",
+            "name": "Henry Clay Lindgren"
+          }
+        ],
+        "year": 1991,
+        "coverId": 6694177,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1155,40 +1174,19 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL2780331W",
-        "title": "The psychology of money",
+        "key": "/works/OL18108064W",
+        "title": "Can't Hurt Me",
         "authors": [
           {
-            "key": "OL410303A",
-            "name": "Henry Clay Lindgren"
+            "key": "OL7440751A",
+            "name": "David Goggins"
           }
         ],
-        "year": 1991,
-        "coverId": 6694177,
-        "editionKey": null,
+        "year": 2018,
+        "coverId": 8305903,
+        "editionKey": "OL26618658M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL5782000W",
-        "title": "A Thousand Splendid Suns",
-        "authors": [
-          {
-            "key": "OL1412764A",
-            "name": "Khaled Hosseini"
-          }
-        ],
-        "year": 2007,
-        "coverId": 8579790,
-        "editionKey": "OL26338622M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
         "series": null
       }

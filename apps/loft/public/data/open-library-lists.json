@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-07T12:08:55.229Z",
+  "generatedAt": "2026-12-08T12:08:57.153Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-07T12:08:55.229Z",
+    "fetchedAt": "2026-12-08T12:08:57.153Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-07T12:08:55.229Z",
+    "fetchedAt": "2026-12-08T12:08:57.153Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -914,23 +914,6 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2025,
-        "coverId": 14847912,
-        "editionKey": "OL57572489M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -969,40 +952,19 @@
         "series": null
       },
       {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
         "authors": [
           {
-            "key": "OL21594A",
-            "name": "Jane Austen"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
+        "year": 2025,
+        "coverId": 14847912,
+        "editionKey": "OL57572489M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
-        "authors": [
-          {
-            "key": "OL3085520A",
-            "name": "Esquire"
-          }
-        ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1024,17 +986,36 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL236414A",
-            "name": "Robert Greene"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1062,6 +1043,25 @@
         "series": null
       },
       {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL273184W",
         "title": "The Intelligent Investor",
         "authors": [
@@ -1077,23 +1077,6 @@
         "formats": [
           "ebook"
         ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
-        "authors": [
-          {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
-          }
-        ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
-        "isbn": null,
-        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1117,25 +1100,6 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
         "key": "/works/OL2780331W",
         "title": "The psychology of money",
         "authors": [
@@ -1153,6 +1117,42 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL18108064W",
+        "title": "Can't Hurt Me",
+        "authors": [
+          {
+            "key": "OL7440751A",
+            "name": "David Goggins"
+          }
+        ],
+        "year": 2018,
+        "coverId": 8305903,
+        "editionKey": "OL26618658M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL8483260W",
@@ -1174,17 +1174,17 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
         "authors": [
           {
-            "key": "OL7440751A",
-            "name": "David Goggins"
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
           }
         ],
         "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
         "isbn": null,
         "formats": [],
         "subjects": [],

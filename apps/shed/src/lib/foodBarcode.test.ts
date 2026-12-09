@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withDeviceCache, FOOD_CACHE_KEY } from './foodCache.ts';
+import { clearCachedUpcMiss, TTL, withDeviceCache, FOOD_CACHE_KEY } from './foodCache.ts';
 import { barcodeCompareKey, barcodeFromField, fieldAfterMiss, findSavedFoodByBarcode, lookUpBarcode, scannedAfterLookup, startingBarcode } from './foodBarcode.ts';
 import { cleanFdcFood, cleanUpc, expandUpcE, normalizeBarcode, toFoodFields, type FdcFood, type FoodLookupClient } from './foodSearch.ts';
 import { readShedData } from './backup.ts';
@@ -125,9 +125,9 @@ test('errors from the lookup pass through', async () => {
   assert.equal(out.source, 'saved');
 });
 
-test('misses are never cached, so a later fix or saved food is not hidden', async () => {
+test('a barcode miss is cached on the device for 1 hour, then expires', async () => {
   const store = new MemStore();
-  let found: FdcFood | null = null;
+  let now = 1_000_000;
   let asked = 0;
   const client: FoodLookupClient = {
     async search(_q, page) {
@@ -135,24 +135,61 @@ test('misses are never cached, so a later fix or saved food is not hidden', asyn
     },
     async lookupUpc() {
       asked++;
-      return found;
+      return null;
     },
   };
-  const cached = withDeviceCache(client, store);
+  const cached = withDeviceCache(client, store, FOOD_CACHE_KEY, () => now);
+  assert.equal(TTL.upcMiss, 60 * 60 * 1000);
   assert.equal(await cached.lookupUpc('070847896180'), null);
-  assert.equal(store.getItem(FOOD_CACHE_KEY) === null || !store.getItem(FOOD_CACHE_KEY)!.includes('u:'), true, 'nothing stored for the miss');
+  assert.equal(asked, 1);
+  // Repeat scans of the same unknown code within the hour come from the device.
+  now += 59 * 60 * 1000;
   assert.equal(await cached.lookupUpc('070847896180'), null);
-  assert.equal(asked, 2, 'the second lookup asks again');
-  found = usdaFood;
-  assert.equal((await cached.lookupUpc('070847896180'))?.fdcId, 5, 'USDA adding the code shows up at once');
-  await cached.lookupUpc('070847896180');
-  assert.equal(asked, 3, 'a found food is still cached');
+  assert.equal(await cached.lookupUpc('0070847896180'), null, 'the same code written with an extra leading zero');
+  assert.equal(asked, 1, 'no new request within the hour');
+  // After an hour the miss is gone and USDA is asked again.
+  now += 2 * 60 * 1000;
+  assert.equal(await cached.lookupUpc('070847896180'), null);
+  assert.equal(asked, 2);
 });
 
-test('a miss stored by an earlier version is ignored', async () => {
+test('a saved food beats a cached miss', async () => {
+  const store = new MemStore();
+  const { client, calls } = countingClient(null);
+  const cached = withDeviceCache(client, store);
+  assert.deepEqual(await lookUpBarcode('070847896180', [], cached), { source: 'none' });
+  assert.equal(calls.length, 1);
+  // The user then saves their own food on that barcode (a 13-digit read of it).
+  const foods = [saved('mine', 'My energy drink', '0070847896180', '2026-12-09T00:00:00.000Z')];
+  const out = await lookUpBarcode('070847896180', foods, cached);
+  assert.equal(out.source, 'saved');
+  assert.equal(calls.length, 1, 'the cached miss is never consulted');
+});
+
+test("saving a food with a barcode clears that code's cached miss, and leaves other entries", () => {
+  const store = new MemStore();
+  const now = Date.now();
+  store.setItem(
+    FOOD_CACHE_KEY,
+    JSON.stringify({
+      'u:70847896180': { e: now + 60_000, t: now, v: null },
+      'u:12345': { e: now + 60_000, t: now, v: null },
+      'u:99999999': { e: now + 60_000, t: now, v: { fdcId: 1 } },
+    })
+  );
+  clearCachedUpcMiss(store, '0070847896180');
+  const left = JSON.parse(store.getItem(FOOD_CACHE_KEY)!);
+  assert.deepEqual(Object.keys(left).sort(), ['u:12345', 'u:99999999']);
+  clearCachedUpcMiss(store, '99999999');
+  assert.ok(JSON.parse(store.getItem(FOOD_CACHE_KEY)!)['u:99999999'], 'a cached found food is kept');
+});
+
+test('the cache key is v2, so 24-hour miss entries from the published v1 cache are never read', async () => {
+  assert.equal(FOOD_CACHE_KEY, 'shed_food_cache_v2');
   const store = new MemStore();
   const now = 1_000_000;
-  store.setItem(FOOD_CACHE_KEY, JSON.stringify({ 'u:70847896180': { e: now + 60_000, t: now, v: null } }));
+  // An old v1 entry saying "not found", valid for another 23 hours.
+  store.setItem('shed_food_cache_v1', JSON.stringify({ 'u:70847896180': { e: now + 23 * 60 * 60 * 1000, t: now, v: null } }));
   const { client, calls } = countingClient(usdaFood);
   const cached = withDeviceCache(client, store, FOOD_CACHE_KEY, () => now);
   assert.equal((await cached.lookupUpc('070847896180'))?.fdcId, 5);

@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-08T12:08:57.153Z",
+  "generatedAt": "2026-12-09T12:10:09.839Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-08T12:08:57.153Z",
+    "fetchedAt": "2026-12-09T12:10:09.839Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-08T12:08:57.153Z",
+    "fetchedAt": "2026-12-09T12:10:09.839Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -783,25 +783,6 @@
         "series": null
       },
       {
-        "key": "/works/OL5735363W",
-        "title": "The Hunger Games",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2008,
-        "coverId": 12646537,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL1968368W",
         "title": "The 48 Laws of Power",
         "authors": [
@@ -813,6 +794,25 @@
         "year": 1998,
         "coverId": 6424160,
         "editionKey": "OL24274306M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -961,10 +961,12 @@
           }
         ],
         "year": 2025,
-        "coverId": 14847912,
-        "editionKey": "OL57572489M",
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -1005,17 +1007,17 @@
         "series": null
       },
       {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
         "authors": [
           {
-            "key": "OL21594A",
-            "name": "Jane Austen"
+            "key": "OL236414A",
+            "name": "Robert Greene"
           }
         ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1043,25 +1045,6 @@
         "series": null
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL273184W",
         "title": "The Intelligent Investor",
         "authors": [
@@ -1081,23 +1064,42 @@
         "series": null
       },
       {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
         "authors": [
           {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
+            "key": "OL21594A",
+            "name": "Jane Austen"
           }
         ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL2780331W",
@@ -1136,23 +1138,23 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
           }
         ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": null
       },
       {
         "key": "/works/OL8483260W",
@@ -1174,19 +1176,21 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
           {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
+            "key": "OL2964000A",
+            "name": "Mark Manson"
           }
         ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       }

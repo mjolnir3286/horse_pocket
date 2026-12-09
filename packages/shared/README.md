@@ -185,6 +185,12 @@ the copies still in the apps. Apps are not wired to this yet.
   An app reads and writes only its own section and rebuilds its data from known fields. Files over
   50 MB are refused, `__proto__`, `constructor`, and `prototype` keys are rejected, and any URL
   in imported data still goes through `safeHttpUrl`. Passwords are optional and never stored.
+  The Your Data menu hides the password behind a "Protect with a password" checkbox (off by default).
+  Ticking it shows Password and Confirm password fields and a note that a forgotten password can't be
+  recovered. Unticking clears both. The rules live in `core/backup/exportProtection.ts`:
+  `setProtect(state, checked)` and `checkExportProtection(state)`, which returns `{ ok: true, password: null }`
+  for a normal file, `{ ok: true, password }` to encrypt, or `{ ok: false, message, field }`.
+  The encrypted file format (PBKDF2-SHA256 into AES-256-GCM) did not change in 0.11.0.
 - **No new hosts, no network calls, no secrets.**
 
 ## Test

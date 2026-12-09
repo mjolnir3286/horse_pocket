@@ -702,6 +702,34 @@ summary:focus-visible {
   font-size: 0.84rem;
 }
 
+.drawer-protect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.84rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.drawer-protect input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent, currentColor);
+}
+
+.drawer-protect input:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+
+.drawer-protect-fields {
+  display: grid;
+  gap: 6px;
+}
+
 .drawer-data-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

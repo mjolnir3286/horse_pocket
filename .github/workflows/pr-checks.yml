@@ -49,7 +49,7 @@ jobs:
         run: node scripts/ci/apps.mjs changed --base "$BASE" --head "$GITHUB_SHA"
 
   apps:
-    name: App
+    name: App ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.any == 'true'
     strategy:

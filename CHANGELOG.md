@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Portal: a short FAQ page at `/faq/`, linked from the portal footer, with common questions and the troubleshooting text from #172.
+
+### Changed
+
+- Portal: neutral wording on the home page, footer, and the Privacy, Terms and Data Collection pages (#172).
+
 ## [batch-2026-12-09c] - 2026-12-09
 
 Couch 0.6.4, Wad 0.3.3, Loft 0.6.0. Loft can add a book by scanning its ISBN barcode. Couch and Wad move to the latest shared code, and Couch uses the new relay address.

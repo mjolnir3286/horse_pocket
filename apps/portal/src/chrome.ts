@@ -64,7 +64,9 @@ export function renderLegalNav(): string {
     const href = legalPageUrl(page, BASE_URL);
     return `<a href="${href}">${LEGAL_PAGE_LABELS[page]}</a>`;
   }).join('<span aria-hidden="true">·</span>');
-  return `<nav class="portal-footer-legal" aria-label="Legal">${links}</nav>`;
+  // The FAQ is a portal-only page, so it isn't in shared's legal page list (#172).
+  const faq = `<a href="${appUrl('faq/')}">FAQ</a>`;
+  return `<nav class="portal-footer-legal" aria-label="Help and legal">${links}<span aria-hidden="true">·</span>${faq}</nav>`;
 }
 
 export function renderFooter(): string {
@@ -76,7 +78,7 @@ export function renderFooter(): string {
         <span>${PORTAL_META.builtWith}</span>
       </div>
       ${renderLegalNav()}
-      <span>Client-side apps · No accounts</span>
+      <span>No accounts · Data stays on your device</span>
       <div class="portal-footer-note">
         <p>${PORTAL_META.devNotice}</p>
         <p>

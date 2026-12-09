@@ -45,6 +45,7 @@ export default defineConfig({
         privacy: fileURLToPath(new URL('privacy/index.html', import.meta.url)),
         terms: fileURLToPath(new URL('terms/index.html', import.meta.url)),
         data: fileURLToPath(new URL('data/index.html', import.meta.url)),
+        faq: fileURLToPath(new URL('faq/index.html', import.meta.url)),
       },
     },
   },

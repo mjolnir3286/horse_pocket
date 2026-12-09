@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Food search on the Add food sheet (#40): search USDA FoodData Central by name, or look up a barcode by number or with the shared camera (where the browser can read barcodes). Tapping a result fills the editable form. Lookups go through the Horse Pocket relay (`/usda/search`, `/usda/upc/<digits>`), so the app never holds a key. Results are cached on the device (`shed_food_cache_v1`, cleared by Reset, not backed up). Local dev uses sample foods instead of the relay.
+
+### Changed
+
+- CSP `connect-src` adds `https://couch-relay.mjolnir3286.workers.dev`. About credits USDA FoodData Central. The first-visit notice says what food search sends. The service worker cache is bumped to `shed-shell-v22`.
+
 ## [0.11.1] - 2026-12-05
 
 ### Changed

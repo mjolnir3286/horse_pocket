@@ -45,6 +45,13 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Check] **I ate this**: Tap I ate this on a planned meal or item to copy it into your log. The plan stays unchanged, and only the log counts as eaten.
 - [Clock] **Did you eat these?**: After a planned day has passed, History asks about it. Log adds a meal to that day, and Dismiss removes what is left. Only the last planned day is asked about. Older plans are removed without asking. Your log is never removed.
 
+## Searching foods
+
+- [Search] **Search**: Type a food and tap Search to look it up in USDA FoodData Central. Results show the name, brand, calories, and serving. Tap one to fill in the form, then check it before adding.
+- [Keyboard] **Barcode**: Type the barcode number and tap Look up, or tap the barcode button to scan it with the camera where your browser can read barcodes. If there's no match, search by name or scan the label.
+- [Scale] **Per 100 g**: Plain foods, and drinks measured in ml, come in per 100 g. The serving is set to 100 g, so change the amount to what you ate.
+- [Info] **What's sent**: Only the words you type or the barcode number leave your device, through Horse Pocket's relay. Results are saved on this device so the same search is quick next time and works offline.
+
 ## Scanning a label
 
 - [Camera] **Take photo**: Opens the camera with a frame to line the label up in. Shed checks the picture while you aim. It saves what’s inside the frame plus a small margin, so a label that spills a little past the frame is still read.

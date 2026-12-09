@@ -22,7 +22,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [Bookmark] **Bookmark**: Adds a book to your Readlist. Tap it again to remove it; if the book has a rating or notes, Loft asks first.
 - [Check] **Finished**: Marks a book finished. Marking it also adds it to your Readlist.
 - [EyeOff] **Hide finished**: The eye in the filter row hides or shows finished books.
-- **Badge numbers**: The number on Upcoming counts releases by authors you follow. On Readlist it counts the books on your list. On Authors it counts the authors you follow. A number above 99 shows as 99+.
+- **Badge numbers**: The number on Upcoming counts releases by authors you follow, from last year onward. On Readlist it counts the books on your list. On Authors it counts the authors you follow. A number above 99 shows as 99+.
 - **Catalog**: Open Library is edited by volunteers, so details can be missing or wrong, and new editions can look like new books.
-- [Star] **Privacy**: Your lists stay on this device. Searches, ISBN lookups, and covers are loaded from Open Library.
+- [Star] **Privacy**: Your lists stay on this device. Searches, ISBN lookups, author pages, book details, and covers are loaded from Open Library.
 - **Your data**: Clearing app data erases your lists. Export a backup now and then.

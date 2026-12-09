@@ -149,6 +149,11 @@ export function getJson<T>(url: string, ttlMs: number, parse: (json: unknown) =>
   });
 }
 
+/** The cached value for a URL if it is cached and unexpired, else undefined. Never touches the network. */
+export function getCachedJson<T>(url: string): T | undefined {
+  return cacheGet<T>(store(), CACHE_KEY, url);
+}
+
 export function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
 }

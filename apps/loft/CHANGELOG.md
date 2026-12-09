@@ -7,12 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-09
-
 ### Added
 
 - Header **Install** button, the same block Wad and Shed use (`secondary-btn pill-btn` with the Download icon), shown only when Loft isn't installed (#175 item 1). The menu entry still works.
-- Tab number badges from the shared `TabBar` (#175 item 2): Upcoming counts releases by authors you follow from last year onward, Readlist counts the books on the list, Authors counts the authors you follow, and Discover has none. Above 99 shows "99+". Help explains them. The Upcoming count needs the followed authors' works, which were only fetched when the Followed authors filter or the Authors tab was opened, so with authors followed Loft now fetches them once at start (cached 6 hours by the Open Library cache). The badge stays hidden until they load. Pure logic: `src/lib/tabBadges.ts`, tested.
+- Tab number badges from the shared `TabBar` (#175 item 2): Upcoming counts releases by authors you follow from last year onward, Readlist counts the books on the list, Authors counts the authors you follow, and Discover has none. Above 99 shows "99+". Help explains them. At start the followed authors' works are read from the 6-hour Open Library cache only, with no network request; otherwise the existing lazy fetch (Authors tab, Followed authors filter) loads them and the badge shows once they are loaded (`src/lib/cachedFollowed.ts`, tested). A lazy load that failed is tried again the next time that tab or filter is opened.
 
 ### Changed
 

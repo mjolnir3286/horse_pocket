@@ -40,13 +40,14 @@ import {
   type FollowedAuthor,
   type LibraryItem,
 } from './lib/books';
-import { TTL, getJson } from './lib/client';
+import { TTL, getCachedJson, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
 import { LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
 import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { loftBadges } from './lib/tabBadges';
+import { followedChunkUrls, joinCachedChunks } from './lib/cachedFollowed';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -183,7 +184,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
 
   // Followed authors' newest works feed the Authors tab and the Followed authors only filter.
   const followKeys = follows.map((f) => f.key).join(',');
-  useEffect(() => setFollowedWorks(IDLE), [followKeys]);
+  // When the followed authors change (and at start), the works start over: from the 6-hour cache when every chunk
+  // is cached (no network request), otherwise idle. Otherwise the lazy fetch (Authors tab, Followed authors filter) loads them, and the
+  // badge shows once they are loaded.
+  useEffect(() => {
+    const cached = follows.length > 0 ? joinCachedChunks(followedChunkUrls(follows, new Date().getFullYear()).map((url) => getCachedJson<Book[]>(url))) : null;
+    setFollowedWorks(cached ? { status: 'done', data: cached } : IDLE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followKeys]);
+
   const loadFollowed = useCallback(() => {
     setFollowedWorks({ status: 'loading', data: [] });
     loadFollowedWorks(follows)
@@ -203,12 +212,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     const next = firstSeen(follows, latest);
     if (next) saveFollows(next);
   }, [followedWorks.status, latest, follows, saveFollows]);
-
-  // The Upcoming tab's badge counts releases by followed authors, which are only fetched when the Followed authors
-  // filter or the Authors tab is opened. With authors followed, fetch them once at start so the badge is there.
-  useEffect(() => {
-    if (follows.length > 0 && followedWorks.status === 'idle') loadFollowed();
-  }, [follows.length, followedWorks.status, loadFollowed]);
 
   const badges = useMemo(
     () =>

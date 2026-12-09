@@ -6,7 +6,7 @@ import { canReadIsbnBarcodes, readIsbnBarcode } from '../lib/barcode';
 import { TTL, errorMessage, getJson } from '../lib/client';
 import { checkIsbn } from '../lib/isbn';
 import { createIsbnLookup, type IsbnLookupResult } from '../lib/isbnLookup';
-import { finishedFor, liveCameraLost, readFailureText, scanMode, scanStep, type ShelfChoice } from '../lib/isbnScan';
+import { fillEmptyFields, finishedFor, liveCameraLost, readFailureText, scanMode, scanStep, type ShelfChoice } from '../lib/isbnScan';
 import { SCAN_THRESHOLDS } from '../config/scanThresholds';
 import { Cover } from './Cover';
 import { FinishedButton, ReadlistButton } from './Markers';
@@ -235,6 +235,22 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
     onClose();
   };
 
+  /** "Not this book": back to the form, with the empty fields filled from the remembered lookup so they can be edited. */
+  const leaveConfirm = () => {
+    const b = scanMatch;
+    setScanned(null);
+    scannedRef.current = null;
+    if (!b) return;
+    const next = fillEmptyFields(fields.current, {
+      title: b.title,
+      author: b.authors.map((a) => a.name).slice(0, 3).join(', '),
+      year: b.year ? String(b.year) : '',
+    });
+    setTitle(next.title);
+    setAuthor(next.author);
+    setYear(next.year);
+  };
+
   const addScanned = () => {
     if (!scanMatch || !validIsbn) return;
     onAdd({ ...scanMatch, isbn: validIsbn }, finishedFor(shelf));
@@ -290,10 +306,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
             <button
               type="button"
               className="secondary-btn"
-              onClick={() => {
-                setScanned(null);
-                scannedRef.current = null;
-              }}
+              onClick={leaveConfirm}
             >
               Not this book
             </button>

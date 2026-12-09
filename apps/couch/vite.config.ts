@@ -12,7 +12,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://image.tmdb.org",
-  "connect-src 'self' https://couch-relay.mjolnir3286.workers.dev https://api.tvmaze.com",
+  "connect-src 'self' https://relay.horsepocket.com https://api.tvmaze.com",
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",

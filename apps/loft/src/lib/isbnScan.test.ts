@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ISBN_BARCODE_FORMATS,
   classifyRead,
+  fillEmptyFields,
   finishedFor,
   isbnFromBarcode,
   liveCameraLost,
@@ -98,4 +99,15 @@ test('after a scanned lookup: a match is confirmed, anything else falls back to 
 test('To Read adds the book as not finished and Read adds it finished', () => {
   assert.equal(finishedFor('to-read'), false);
   assert.equal(finishedFor('read'), true);
+});
+
+test('fillEmptyFields fills only empty fields', () => {
+  const d = { title: 'Dune', author: 'Frank Herbert', year: '1965' };
+  assert.deepEqual(fillEmptyFields({ title: '', author: '', year: '' }, d), d);
+  assert.deepEqual(fillEmptyFields({ title: 'My title', author: '', year: '2000' }, d), { title: 'My title', author: 'Frank Herbert', year: '2000' });
+  assert.deepEqual(fillEmptyFields({ title: '  ', author: 'Typed author', year: '' }, d), { title: 'Dune', author: 'Typed author', year: '1965' });
+});
+
+test('fillEmptyFields leaves fields alone when the lookup has nothing for them', () => {
+  assert.deepEqual(fillEmptyFields({ title: '', author: '', year: '' }, { title: 'X', author: '', year: '' }), { title: 'X', author: '', year: '' });
 });

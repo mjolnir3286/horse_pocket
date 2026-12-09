@@ -84,3 +84,30 @@ export function scanStep(result: { status: 'match' | 'none' | 'error' }): ScanSt
 export type ShelfChoice = 'to-read' | 'read';
 
 export const finishedFor = (choice: ShelfChoice): boolean => choice === 'read';
+
+/** The three fields of the add form. */
+export interface FormFields {
+  title: string;
+  author: string;
+  year: string;
+}
+
+/** What a lookup found, in the form's shape. */
+export interface LookupDetails {
+  title: string;
+  /** Already joined, as the form shows it. */
+  author: string;
+  year: string;
+}
+
+/**
+ * The form after a lookup's details are offered: only fields that are still empty are filled, so nothing the
+ * person typed is overwritten. Used when leaving the scanned confirm card with "Not this book".
+ */
+export function fillEmptyFields(current: FormFields, details: LookupDetails): FormFields {
+  return {
+    title: current.title.trim() ? current.title : details.title,
+    author: current.author.trim() ? current.author : details.author,
+    year: current.year.trim() ? current.year : details.year,
+  };
+}

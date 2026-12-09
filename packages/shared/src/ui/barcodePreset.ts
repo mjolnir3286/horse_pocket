@@ -7,7 +7,7 @@ export const BARCODE_FRAME_ASPECT = 1.8;
 /** The saved photo is the frame plus this share of its size on each side, so a barcode near the edge keeps its quiet zone. */
 export const BARCODE_CAPTURE_PAD = 0.15;
 
-/** Hints worded for a barcode. */
+/** Hints worded for a barcode. The glare hint ("Tilt the package a little.") is product wording; apps that scan something else, such as Loft for books, override `hints.glare`. */
 export const BARCODE_SCAN_HINTS: ScanHints = {
   starting: 'Starting camera…',
   dark: 'Too dark. Find more light.',

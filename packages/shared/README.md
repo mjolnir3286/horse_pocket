@@ -363,7 +363,10 @@ const all = await readBarcodes(photo, FORMATS);   // every code in the photo, in
 `BarcodeCameraScanner` is `CameraScanner` with a barcode setup: a wide frame (`BARCODE_FRAME_ASPECT`, 1.8), a roomy saved photo
 (`BARCODE_CAPTURE_PAD`, 0.15), barcode hints (`BARCODE_SCAN_HINTS`), and barcode wording (`BARCODE_CAMERA_TEXT`). The app still
 passes `thresholds` and the handlers, and may override `frameAspect`, `capturePad`, `hints`, or `text`; an override replaces only
-what it names, down to a single camera problem message:
+what it names, down to a single camera problem message.
+
+The default glare hint, "Glare on the barcode. Tilt the package a little.", is product wording. Apps that scan something else,
+such as Loft for books, should override it (`hints={{ glare: '...' }}`).
 
 ```tsx
 <BarcodeCameraScanner

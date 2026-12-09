@@ -25,21 +25,26 @@ const detectorClass = (): DetectorClass | null =>
 /** What each detector class reports as supported. Keyed by class so a different detector never reuses an answer. */
 const supportedByClass = new WeakMap<DetectorClass, Promise<string[] | null>>();
 
-/** The detector's supported formats, or null when it can't say (then every requested format is tried). */
-function supportedFormats(D: DetectorClass): Promise<string[] | null> {
-  let known = supportedByClass.get(D);
-  if (!known) {
-    known = (async () => {
-      if (typeof D.getSupportedFormats !== 'function') return null;
-      try {
-        return await D.getSupportedFormats();
-      } catch {
-        return [];
-      }
-    })();
-    supportedByClass.set(D, known);
+/**
+ * The detector's supported formats, or null when it has no `getSupportedFormats` (then every requested format is tried).
+ * Only a successful answer is cached. A failed listing is not, so a later call asks again, and it rejects for this call.
+ */
+async function supportedFormats(D: DetectorClass): Promise<string[] | null> {
+  const known = supportedByClass.get(D);
+  if (known) return known;
+  if (typeof D.getSupportedFormats !== 'function') {
+    const none = Promise.resolve(null);
+    supportedByClass.set(D, none);
+    return none;
   }
-  return known;
+  const listing = Promise.resolve().then(() => D.getSupportedFormats!());
+  supportedByClass.set(D, listing);
+  try {
+    return await listing;
+  } catch (err) {
+    if (supportedByClass.get(D) === listing) supportedByClass.delete(D);
+    throw err;
+  }
 }
 
 /** The requested formats this browser can read, without repeats. Empty when there is no detector. */
@@ -47,7 +52,12 @@ async function usableFormats(formats: readonly string[]): Promise<string[]> {
   const D = detectorClass();
   if (!D) return [];
   const requested = [...new Set(formats)];
-  const supported = await supportedFormats(D);
+  let supported: string[] | null;
+  try {
+    supported = await supportedFormats(D);
+  } catch {
+    return [];
+  }
   return supported ? requested.filter((f) => supported.includes(f)) : requested;
 }
 

@@ -73,6 +73,25 @@ test('canReadBarcodes tries every format when the detector cannot list its own, 
   assert.equal(await canReadBarcodes(['ean_13']), false);
 });
 
+test('a failed supported-formats listing is not cached, so a later call tries again', async () => {
+  const calls = install({ found: [{ rawValue: '036000291452', format: 'upc_a' }] });
+  const D = g.BarcodeDetector as { getSupportedFormats?: () => Promise<string[]> };
+  const good = D.getSupportedFormats!;
+  let thrown = 0;
+  D.getSupportedFormats = async () => {
+    if (thrown === 0) {
+      thrown++;
+      throw new Error('listing failed');
+    }
+    return good();
+  };
+  assert.equal(await canReadBarcodes(['upc_a']), false, 'the call that hits the failure');
+  assert.equal(await canReadBarcodes(['upc_a']), true, 'the next call asks again and succeeds');
+  assert.deepEqual(await readBarcode(new Blob(['p']), ['upc_a']), { rawValue: '036000291452', format: 'upc_a' });
+  assert.equal(thrown, 1);
+  assert.equal(calls.supportedCalls, 1, 'after success the listing is cached');
+});
+
 test('the supported list is asked once per detector, not once per call', async () => {
   const calls = install({});
   await canReadBarcodes(['ean_13']);

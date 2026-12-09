@@ -66,7 +66,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const toastTimer = useRef<number | undefined>(undefined);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
-  const { install, installed } = useInstallPrompt(SITE.name);
+  const { install, installed } = useInstallPrompt(SITE.fullName);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -129,7 +129,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 <Menu size={20} aria-hidden="true" />
               </button>
               <div className="brand-identity">
-                <h1 className="brand-title">{SITE.name}</h1>
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -195,7 +198,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        appName={SITE.name}
+        appName={SITE.fullName}
         description={SITE.description}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}

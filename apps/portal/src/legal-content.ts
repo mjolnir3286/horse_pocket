@@ -20,6 +20,7 @@ const tvmaze = 'https://www.tvmaze.com';
 const justwatch = 'https://www.justwatch.com';
 const openlibrary = 'https://openlibrary.org';
 const archive = 'https://archive.org';
+const fdc = 'https://fdc.nal.usda.gov/';
 const notice = `${repo}/blob/main/NOTICE`;
 
 export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
@@ -63,16 +64,16 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <ul>
   <li><strong>Couch</strong> asks <a href="${tmdb}">The Movie Database (TMDB)</a> for title, image, and where-to-watch data through our small couch-relay Worker. It also asks <a href="${tvmaze}">TVmaze</a> for episode and schedule data. Those requests can include search terms and title identifiers. Your watchlist and notes are not uploaded.</li>
   <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data; it does not use your device data.</li>
-  <li><strong>Shed</strong> reads nutrition labels and camera frames on your device. It does not upload photos or log entries.</li>
+  <li><strong>Shed</strong> reads nutrition labels and camera frames on your device and does not upload photos. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Your food log, profile, and journal notes are not sent.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
   <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are built once a day and published with the site; your browser downloads that file, and asks Open Library only if it is missing or out of date. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
 </ul>
 <p>The apps are hosted on GitHub Pages. The couch-relay Worker runs on Cloudflare. Those providers may process technical request data, such as IP address and browser type, under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
-<p>The relay sees the request path and query (for example, a search term) and the site origin. It adds our TMDB token, returns TMDB's public data, and may cache those public responses for a short time. It does not store your lists, notes, or an account profile, and we do not use it to identify you.</p>`,
+<p>The relay sees the request path and query (for example, a search term or barcode number) and the site origin. It serves Couch’s lookups to TMDB and Shed’s food search and barcode lookups to USDA FoodData Central. It adds our TMDB token or USDA key, returns the public data, and may cache those public responses for a short time. It does not store your lists, notes, or an account profile, and we do not use it to identify you.</p>`,
       },
       {
         heading: 'Third-party services',
-        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, <a href="${openlibrary}">Open Library</a>, the <a href="${archive}">Internet Archive</a>, GitHub, and Cloudflare are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
+        html: `<p>TMDB, <a href="${justwatch}">JustWatch</a> (via TMDB), TVmaze, <a href="${openlibrary}">Open Library</a>, the <a href="${archive}">Internet Archive</a>, GitHub, Cloudflare, and <a href="${fdc}">USDA FoodData Central</a> are independent services with their own terms and privacy policies. We are not responsible for their practices. Required credits appear in About and in the <a href="${notice}">NOTICE</a> file in the repository.</p>`,
       },
       {
         heading: 'Children',
@@ -181,7 +182,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       {
         heading: 'Shed',
         html: `<p><strong>Stores on your device:</strong> calorie profile, saved foods, meal plan, daily log, and journal notes you enter (which may include medication or other health notes). Temporary camera frames and label photos used for on-device reading. The on-device text-reading model may be cached in IndexedDB.</p>
-<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. Label reading and camera processing happen on your device. Photos and log entries are not uploaded.</p>
+<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Label reading and camera processing happen on your device. Photos are not uploaded.</p>
 <p><strong>Does not send:</strong> your food log, profile, or journal notes.</p>
 <p>Shed is not medical advice. See the <a href="${privacy}">Privacy Policy</a> and Shed's About page.</p>`,
       },
@@ -200,10 +201,10 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'couch-relay',
-        html: `<p>This Cloudflare Worker exists so Couch can use TMDB without placing a secret token in the public website.</p>
-<p><strong>Sees:</strong> the HTTP method, path, allowlisted query string (which can include a search term), and the page origin.</p>
-<p><strong>Stores:</strong> short-lived cache entries of public TMDB responses. It does not store user accounts, lists, or backup files.</p>
-<p><strong>Does not see:</strong> the contents of your Couch watchlist unless you search for or open a title, which sends that title's lookup over the relay.</p>`,
+        html: `<p>This Cloudflare Worker lets Couch use TMDB, and Shed use USDA FoodData Central for food search and barcode lookup, without placing secret keys in the public website.</p>
+<p><strong>Sees:</strong> the HTTP method, path, allowlisted query string (which can include a search term) or barcode number, and the page origin.</p>
+<p><strong>Stores:</strong> short-lived cache entries of public TMDB and USDA responses. It does not store user accounts, lists, or backup files.</p>
+<p><strong>Does not see:</strong> the contents of your Couch watchlist unless you search for or open a title, which sends that title's lookup over the relay. It does not see Shed’s food log, profile, or journal.</p>`,
       },
       {
         heading: 'Exports and imports',

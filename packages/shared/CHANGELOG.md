@@ -13,8 +13,7 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [0.12.0] - 2026-12-09
 
-Local achievements, the shared module (#49). Built on 0.10.0: 0.11.0 (#56) is not on `next` yet, so
-the number is held for it and this release has none of its changes. Per-app lists come later (#125 to #128).
+Local achievements, the shared module (#49). Per-app lists come later (#125 to #128).
 
 ### Added
 
@@ -23,6 +22,20 @@ the number is held for it and this release has none of its changes. Per-app list
 - `SideMenu` takes an optional `extraItems` prop, rendered after About.
 - `saveCollection` takes an optional `{ quiet: true }`, which keeps that save's result out of the failed-save banner. Achievements use it.
 - `--achievement-gold` theme token and the achievement styles in `chrome.css`.
+
+## [0.11.0] - 2026-12-09
+
+The backup password is hidden by default (#56). The encrypted file format is unchanged, so every backup
+already made still opens, and files made by 0.11.0 open in older versions. Apps get the new menu when they
+move their pin to 0.11.0.
+
+### Changed
+
+- The Your Data menu (`SideMenu`) no longer shows a password field. A "Protect with a password" checkbox shows a Password field and a Confirm password field, with a note that a forgotten password can't be recovered. Unticking clears both fields, and Export JSON then makes a normal file. With the box ticked, export is refused with a plain message right under the Confirm password field if the password is empty or the two don't match. The fields at fault are marked for screen readers, and the message clears when the person edits a field or unticks the box.
+
+### Added
+
+- `ExportProtection`, `NO_EXPORT_PROTECTION`, `setProtect`, `checkExportProtection` and the `PASSWORD_*` messages (`core`): the checkbox and password rules as plain logic, with tests.
 
 ## [0.10.0] - 2026-12-05
 

@@ -6,6 +6,8 @@ workers_dev = true
 
 # Secret (not stored here): TMDB_TOKEN = TMDB v4 "API Read Access Token"
 # Set with: npx wrangler secret put TMDB_TOKEN   (or the Cloudflare dashboard)
+# Secret (not stored here): USDA_API_KEY = a free api.data.gov key for USDA FoodData Central (Shed's /usda/... routes)
+# Set with: npx wrangler secret put USDA_API_KEY   (or the Cloudflare dashboard)
 
 # Per-client rate limit (Workers Rate Limiting binding, free plan, no extra cost).
 # Limits are per client IP and per Cloudflare location, and approximate. Both must pass.

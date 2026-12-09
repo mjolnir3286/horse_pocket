@@ -21,6 +21,7 @@ the number is held for it and this release has none of its changes. Per-app list
 - `createAchievements` and `ACHIEVEMENTS_STORE` (`core`): the engine. An app passes its list (id, name, short hint) and calls `earn(id)` the first time a person uses a feature. Repeats and unknown ids are ignored, and an `earn` before load finishes is applied after. Records (`{ id, earnedAt }`) go in their own `achievements` object store in the app's `<appId>_data` database, so add `ACHIEVEMENTS_STORE` to the app's `stores` and raise its database `version`. They are not in backups (keep them out of `exportData`) and Reset clears them with the database. Ids that leave the list are removed on load. Nothing is awarded retroactively.
 - `useAchievements`, `AchievementToast`, `AchievementsMenuEntry`, `AchievementsScreen`, `AchievementToastToggle` and `TrophyIcon` (`ui`): one gold trophy for every achievement, a quiet toast (turn it off with the toggle, which is remembered in the database's meta store), a side-menu entry that stays locked until the first achievement, and a list where unearned ones show as locked and reveal nothing.
 - `SideMenu` takes an optional `extraItems` prop, rendered after About.
+- `saveCollection` takes an optional `{ quiet: true }`, which keeps that save's result out of the failed-save banner. Achievements use it.
 - `--achievement-gold` theme token and the achievement styles in `chrome.css`.
 
 ## [0.10.0] - 2026-12-05

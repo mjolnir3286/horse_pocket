@@ -37,6 +37,11 @@ export interface AppDatabaseOptions {
   version?: number;
 }
 
+export interface SaveOptions {
+  /** Don't report this save's result to the failed-save banner. */
+  quiet?: boolean;
+}
+
 export function databaseName(appId: string): string {
   return `${appId}_data`;
 }
@@ -59,7 +64,7 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
 export class AppDatabase {
   private readonly signatures = new Map<string, Map<string, string>>();
   private readonly loaded = new Set<string>();
-  private readonly pending = new Map<string, { entries: Map<string, unknown>; promise: Promise<boolean> }>();
+  private readonly pending = new Map<string, { entries: Map<string, unknown>; quiet: boolean; promise: Promise<boolean> }>();
   private queue: Promise<unknown> = Promise.resolve();
 
   private readonly db: IDBDatabase;
@@ -109,9 +114,12 @@ export class AppDatabase {
     return value;
   }
 
-  /** Saves the whole list. Only records that changed, appeared or vanished are written. */
-  saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean> {
-    return this.enqueue(store, entriesById(items, getId));
+  /**
+   * Saves the whole list. Only records that changed, appeared or vanished are written.
+   * `options.quiet` keeps the result out of the failed-save banner, for optional data such as achievements (#49).
+   */
+  saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string, options?: SaveOptions): Promise<boolean> {
+    return this.enqueue(store, entriesById(items, getId), options?.quiet === true);
   }
 
   /** Saves a document store's one record. Skips the write when nothing changed. Use a store for either `saveDoc` or `saveCollection`, not both. */
@@ -119,11 +127,11 @@ export class AppDatabase {
     return this.enqueue(store, new Map([[DOC_KEY, value]]));
   }
 
-  private enqueue(store: string, entries: Map<string, unknown>): Promise<boolean> {
+  private enqueue(store: string, entries: Map<string, unknown>, quiet = false): Promise<boolean> {
     try {
       this.assertStore(store);
     } catch {
-      reportSaveResult(false);
+      if (!quiet) reportSaveResult(false);
       return Promise.resolve(false);
     }
     const waiting = this.pending.get(store);
@@ -131,17 +139,17 @@ export class AppDatabase {
       waiting.entries = entries;
       return waiting.promise;
     }
-    const job = { entries, promise: Promise.resolve(false) };
+    const job = { entries, quiet, promise: Promise.resolve(false) };
     job.promise = this.queue.then(() => {
       this.pending.delete(store);
-      return this.write(store, job.entries);
+      return this.write(store, job.entries, job.quiet);
     });
     this.queue = job.promise;
     this.pending.set(store, job);
     return job.promise;
   }
 
-  private async write(store: string, entries: Map<string, unknown>): Promise<boolean> {
+  private async write(store: string, entries: Map<string, unknown>, quiet: boolean): Promise<boolean> {
     let tx: IDBTransaction | undefined;
     try {
       const saved = this.saved(store);
@@ -157,7 +165,7 @@ export class AppDatabase {
         for (const id of changes.deletes) saved.delete(id);
         if (this.loaded.has(store)) void this.requestPersistenceOnce();
       }
-      reportSaveResult(true);
+      if (!quiet) reportSaveResult(true);
       return true;
     } catch {
       try {
@@ -165,7 +173,7 @@ export class AppDatabase {
       } catch {
         // already finished
       }
-      reportSaveResult(false);
+      if (!quiet) reportSaveResult(false);
       return false;
     }
   }

@@ -6,6 +6,8 @@ import {
   buildBackup,
   createAchievements,
   createResetPlan,
+  hasSaveFailed,
+  reportSaveResult,
   readBackup,
   type AchievementsDatabase,
 } from '../src/core/index.ts';
@@ -170,4 +172,57 @@ test('Reset deletes the app database, which holds the achievements store', async
     delete (globalThis as { indexedDB?: unknown }).indexedDB;
   }
   assert.deepEqual(deleted, ['shed_data']);
+});
+
+test('earn after a failed load retries the load once, and the queued achievement is awarded', async () => {
+  const db = fakeDb();
+  let calls = 0;
+  const realLoad = db.loadCollection;
+  db.loadCollection = async (store: string) => {
+    calls++;
+    if (calls === 1) throw new Error('blocked');
+    return realLoad(store);
+  };
+  const a = createAchievements({ database: asDb(db), list: LIST, now: fixedNow });
+  await a.load();
+  assert.equal(a.getState().ready, false);
+  a.earn('add-food');
+  await tick();
+  await tick();
+  assert.equal(calls, 2);
+  assert.equal(a.getState().ready, true);
+  assert.ok(a.getState().earned['add-food']);
+  // Only one retry: if it fails again, later earns do not keep trying.
+  const db2 = fakeDb();
+  let calls2 = 0;
+  db2.loadCollection = async () => {
+    calls2++;
+    throw new Error('blocked');
+  };
+  const b = createAchievements({ database: asDb(db2), list: LIST });
+  await b.load();
+  b.earn('add-food');
+  await tick();
+  await tick();
+  b.earn('export');
+  await tick();
+  await tick();
+  assert.equal(calls2, 2);
+  assert.equal(b.getState().ready, false);
+});
+
+test('a failed achievements save never raises the app\'s "save failed" banner', async () => {
+  reportSaveResult(true);
+  const db = fakeDb();
+  // Stand-in for AppDatabase: an unknown store or a failed write reports failure unless the save is quiet.
+  db.saveCollection = async (_store: string, _items: readonly unknown[], _getId: (i: never) => string, options?: { quiet?: boolean }) => {
+    if (!options?.quiet) reportSaveResult(false);
+    return false;
+  };
+  const a = createAchievements({ database: asDb(db), list: LIST });
+  await a.load();
+  a.earn('add-food');
+  await tick();
+  assert.ok(a.getState().earned['add-food']);
+  assert.equal(hasSaveFailed(), false);
 });

@@ -43,7 +43,10 @@ export interface AchievementsState {
 }
 
 /** The parts of `AppDatabase` the engine uses. */
-export type AchievementsDatabase = Pick<AppDatabase, 'loadCollection' | 'saveCollection' | 'readMeta' | 'writeMeta'>;
+export type AchievementsDatabase = Pick<AppDatabase, 'loadCollection' | 'readMeta' | 'writeMeta'> & {
+  /** Saves are made with `{ quiet: true }`, so a failure never shows the app's "save failed" banner. */
+  saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string, options?: { quiet?: boolean }): Promise<boolean>;
+};
 
 export interface AchievementsOptions {
   database: AchievementsDatabase;
@@ -79,6 +82,15 @@ export function createAchievements(options: AchievementsOptions): Achievements {
   const queued: string[] = [];
   const listeners = new Set<() => void>();
   let loading: Promise<void> | null = null;
+  // After a failed load, earn() retries the load once. `loadFailed` stops earn() from starting a load that was never asked for.
+  let loadFailed = false;
+  let retried = false;
+  const retryLoadOnce = () => {
+    if (loadFailed && loading === null && !retried) {
+      retried = true;
+      void load();
+    }
+  };
   let state: AchievementsState = { ready: false, earned: {}, toasts: true, toast: null };
 
   const set = (patch: Partial<AchievementsState>) => {
@@ -86,7 +98,7 @@ export function createAchievements(options: AchievementsOptions): Achievements {
     for (const l of listeners) l();
   };
   const earnedMap = () => Object.fromEntries([...records.values()].map((r) => [r.id, r.earnedAt]));
-  const save = () => void database.saveCollection(ACHIEVEMENTS_STORE, [...records.values()], (r) => r.id);
+  const save = () => void database.saveCollection(ACHIEVEMENTS_STORE, [...records.values()], (r) => r.id, { quiet: true });
 
   const award = (id: string) => {
     const def = defs.get(id);
@@ -104,11 +116,15 @@ export function createAchievements(options: AchievementsOptions): Achievements {
         const toasts = (await database.readMeta(ACHIEVEMENT_TOASTS_KEY)) !== false;
         // A retired id is simply removed.
         if (records.size !== saved.length) save();
+        loadFailed = false;
         set({ ready: true, earned: earnedMap(), toasts });
         while (queued.length) award(queued.shift() as string);
       } catch {
         // Storage trouble: achievements are optional, so stay quiet and keep the app working.
+        loadFailed = true;
         loading = null;
+        // An earn arrived while this load was running: give it the one retry.
+        if (queued.length) retryLoadOnce();
       }
     })();
     return loading;
@@ -120,7 +136,11 @@ export function createAchievements(options: AchievementsOptions): Achievements {
     earn: (id) => {
       if (!defs.has(id)) return;
       if (state.ready) award(id);
-      else if (!queued.includes(id)) queued.push(id);
+      else {
+        if (!queued.includes(id)) queued.push(id);
+        // The load failed earlier: try it once more. A load still running is left alone.
+        retryLoadOnce();
+      }
     },
     setToasts: (on) => {
       set({ toasts: on, toast: on ? state.toast : null });

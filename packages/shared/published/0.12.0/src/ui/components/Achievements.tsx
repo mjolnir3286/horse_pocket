@@ -71,7 +71,7 @@ export interface AchievementsScreenProps {
   open: boolean;
   onClose: () => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
-  /** Defaults to the shared sheet's "Achievements". */
+  /** Defaults to "Just for fun". */
   kicker?: string;
 }
 

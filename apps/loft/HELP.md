@@ -12,7 +12,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [Bookmark] **Readlist**: Tap the bookmark on any book to add it to your Readlist. Tap it again to remove the book. If the book has a rating or notes, Loft asks first, because removing deletes them.
 - [Check] **Finished**: Tap the check when you finish a book. Marking a book Finished also adds it to your Readlist. Tap the check again to unmark it; the book stays on your Readlist.
 - [EyeOff] **Hide finished**: The eye in the filter row hides or shows finished books on the Readlist, Discover, and Upcoming. Finished books are hidden at first.
-- [Plus] **Add a book**: The **+** at the top of your Readlist opens **Add a Book by Title or ISBN#**. Type an ISBN and Loft checks it and, once you pause, looks it up on Open Library once to fill in the title, author, and year. You can also type everything yourself. Books you enter are saved on this device only.
+- [ScanBarcode] **Add a book**: The **+** at the top of your Readlist opens the add card. Tap **Scan barcode** and point the camera at the barcode on the back of the book, then tap the round button to take the photo. Loft shows the book it found. Choose **To Read** or **Read**, then tap **Add**. It can show a different edition, so check it first. The photo is read on your device. If your phone can't scan, or nothing matches, type the ISBN instead, or enter the book yourself. Books you enter are saved on this device only.
 
 ## Finding books
 

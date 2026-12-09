@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- Scan a book's ISBN barcode to add it (#104). **Scan barcode** at the top of the Readlist's add card opens the shared barcode camera (`BarcodeCameraScanner`, with a Loft glare hint and camera-problem words that offer typing the ISBN). The photo is read by the shared reader (`readBarcodes`, EAN-13 only) and only an EAN-13 that starts 978 or 979 with a good check digit is accepted (`src/lib/isbnScan.ts`, `src/lib/barcode.ts`). The ISBN goes through the same Open Library lookup as a typed one (paced, remembered for the session). A match shows on a confirm card, with its cover, authors and year, a **To Read / Read** picker (To Read adds it to the Readlist, Read adds it already finished), and **Add**, **Not this book** and **Cancel**. It also says when the book is already on the Readlist. With no match, or when the lookup fails, the form keeps the scanned ISBN and offers **Search by title** (which goes to Discover) and manual entry.
+- Fallbacks: with no `BarcodeDetector` there is no Scan button, and the ISBN field says to type it. With no live camera API, or after the camera is refused or missing, Scan barcode opens the phone's camera app (`capture`) and the camera dialog offers choosing a photo. A photo with no barcode, or with an EAN-13 that is not a book (not 978 or 979, or a bad check digit), says so and offers typing the ISBN.
+- Tests for the ISBN barcode rules and the fallback choices (`src/lib/isbnScan.test.ts`).
+- Review fix (#204): **Not this book** on the scanned confirm card now fills the empty Title, Author and Year fields from the remembered lookup, so they can be edited; anything already typed is kept (`fillEmptyFields` in `src/lib/isbnScan.ts`, tested).
+
+### Changed
+
+- Moved to `@hp/shared` 0.13.0 (from 0.10.0). This brings the Your Data menu's **Protect with a password** checkbox (#56), the barcode reader and camera preset, and `camera.css`. The password checkbox is the shared menu's, and the encrypted file format is unchanged.
+- Achievements (shared 0.12.0) stay off: Loft does not add `ACHIEVEMENTS_STORE`, so the `loft_data` database keeps its version (no `version` option, so 1) and its stores. Turning them on later (#126) needs an `ACHIEVEMENTS_STORE` entry and a `version` bump.
+- CSP: unchanged. The camera view and the photo need no new rule, and no new host (checked for violations in headless Chrome with a fake camera). Service worker cache bumped to `loft-shell-v10`.
+
 ## [0.5.2] - 2026-12-09
 
 ### Changed

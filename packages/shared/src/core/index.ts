@@ -11,3 +11,4 @@ export * from './backup/format.ts';
 export * from './backup/crypto.ts';
 export * from './backup/exportProtection.ts';
 export * from './frameAnalysis.ts';
+export * from './achievements.ts';

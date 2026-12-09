@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `@hp/shared` 0.12.0: local, just-for-fun achievements module (toast, menu entry, locked list). Apps adopt it in their own PRs (#49).
+
 ### Changed
 
 - `@hp/shared` 0.11.0: the backup password is hidden behind a "Protect with a password" checkbox in the Your Data menu, with a confirm field and a note that a forgotten password can't be recovered. The encrypted file format is unchanged. The `published/0.11.0` snapshot is included; apps adopt it in their own PRs (#56).

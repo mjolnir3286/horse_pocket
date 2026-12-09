@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner`, and the `FloatingAddButton` | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner`, the `FloatingAddButton`, and the achievements screen, toast and menu entry | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -340,3 +340,17 @@ The app needs `tesseract.js` and `@tesseract.js-data/eng` as dependencies, and i
 loads the worker from the app (`workerBlobURL: false`), so `'self'` is what it needs; Shed keeps `blob:` because nobody has checked in a
 browser that it can go. Assets come from the app itself, never a CDN. The app's Reset app data
 must delete the reader's IndexedDB model entry (`reader.cachePath`, see Shed's `src/lib/reset.ts`).
+
+## Achievements (0.12.0)
+
+Local, just-for-fun achievements (#49). `createAchievements({ database, list })` in `core` is the engine; `useAchievements`, `AchievementToast`, `AchievementsMenuEntry`, `AchievementsScreen` and `AchievementToastToggle` in `ui` are the pieces. Each app passes its own list (id, name, short hint) and calls `earn(id)` the first time a person uses a feature.
+
+Adoption checklist for each app (#125 to #128):
+
+- [ ] Add `ACHIEVEMENTS_STORE` (`'achievements'`) to the app's `stores` **and raise the app's database `version`**. `onupgradeneeded` only runs on a version change, so without the bump the store is never created. The bump is safe: existing stores and data are kept.
+- [ ] Create the engine once, call `load()` at startup, and call `earn(id)` where the person uses the feature.
+- [ ] Put `<AchievementsMenuEntry>` in `SideMenu`'s `extraItems`, render `<AchievementToast>` once, and open `<AchievementsScreen>` from the entry.
+- [ ] Keep achievements out of `exportData` and out of imports. Reset already clears them, because it deletes the whole `<appId>_data` database.
+- [ ] Bump the app's service worker cache.
+
+Saves of achievements are quiet: a failed one never shows the app's "save failed" banner. If the first load fails, `earn()` retries the load once.

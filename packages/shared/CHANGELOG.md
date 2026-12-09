@@ -11,6 +11,18 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
+Local achievements, the shared module (#49). Per-app lists come later (#125 to #128).
+
+### Added
+
+- `createAchievements` and `ACHIEVEMENTS_STORE` (`core`): the engine. An app passes its list (id, name, short hint) and calls `earn(id)` the first time a person uses a feature. Repeats and unknown ids are ignored, and an `earn` before load finishes is applied after. Records (`{ id, earnedAt }`) go in their own `achievements` object store in the app's `<appId>_data` database, so add `ACHIEVEMENTS_STORE` to the app's `stores` and raise its database `version`. They are not in backups (keep them out of `exportData`) and Reset clears them with the database. Ids that leave the list are removed on load. Nothing is awarded retroactively.
+- `useAchievements`, `AchievementToast`, `AchievementsMenuEntry`, `AchievementsScreen`, `AchievementToastToggle` and `TrophyIcon` (`ui`): one gold trophy for every achievement, a quiet toast (turn it off with the toggle, which is remembered in the database's meta store), a side-menu entry that stays locked until the first achievement, and a list where unearned ones show as locked and reveal nothing.
+- `SideMenu` takes an optional `extraItems` prop, rendered after About.
+- `saveCollection` takes an optional `{ quiet: true }`, which keeps that save's result out of the failed-save banner. Achievements use it.
+- `--achievement-gold` theme token and the achievement styles in `chrome.css`.
+
 ## [0.11.0] - 2026-12-09
 
 The backup password is hidden by default (#56). The encrypted file format is unchanged, so every backup

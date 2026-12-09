@@ -25,6 +25,7 @@
   --danger-text: #fca5a5;
   --header-bg: rgba(11, 14, 20, 0.88);
   --nav-bg: rgba(11, 14, 20, 0.94);
+  --achievement-gold: #e3b341;
   --toast-bg: #1e293b;
   --toast-border: rgba(129, 140, 248, 0.5);
   --modal-backdrop: rgba(2, 6, 15, 0.72);
@@ -57,6 +58,7 @@
     --danger-text: #b91c1c;
     --header-bg: rgba(244, 244, 245, 0.92);
     --nav-bg: rgba(250, 250, 250, 0.94);
+    --achievement-gold: #a16207;
     --toast-bg: #ffffff;
     --toast-border: rgba(79, 70, 229, 0.28);
     --modal-backdrop: rgba(24, 24, 27, 0.45);

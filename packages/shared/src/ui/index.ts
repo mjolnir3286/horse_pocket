@@ -22,3 +22,5 @@ export * from './components/EmptyMatches.tsx';
 export * from './components/CameraScanner.tsx';
 export * from './floatingPosition.ts';
 export * from './components/FloatingAddButton.tsx';
+export * from './hooks/useAchievements.ts';
+export * from './components/Achievements.tsx';

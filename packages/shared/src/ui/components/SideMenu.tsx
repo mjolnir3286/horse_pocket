@@ -36,6 +36,8 @@ export interface SideMenuProps {
   onOpenAbout: () => void;
   onInstall: () => void;
   installed: boolean;
+  /** Extra entries after About, for example `<AchievementsMenuEntry>`. */
+  extraItems?: ReactNode;
   /** Short note under "Your Data": what is saved here. */
   dataNote: ReactNode;
   /** Sentence in the reset box listing what will be erased. */
@@ -65,6 +67,7 @@ export function SideMenu({
   onOpenAbout,
   onInstall,
   installed,
+  extraItems,
   dataNote,
   resetDescription,
   resetPlan,
@@ -265,6 +268,7 @@ export function SideMenu({
               <Info size={17} aria-hidden="true" />
               <span>About</span>
             </button>
+            {extraItems}
             {!installed && (
               <button
                 type="button"

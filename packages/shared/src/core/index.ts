@@ -10,3 +10,4 @@ export * from './backup/safety.ts';
 export * from './backup/format.ts';
 export * from './backup/crypto.ts';
 export * from './frameAnalysis.ts';
+export * from './achievements.ts';

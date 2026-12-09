@@ -154,8 +154,8 @@ branches from an earlier session.
   branch merges into `next` only when the whole feature is complete and
   reviewed.
 - **Publishing.** Only the auditor publishes, one fast-forward of `main` from
-  `next` per approved batch, then `main` is merged back into `next` (the daily
-  collector commits to `main`). See "Release batches" in
+  `next` per approved batch. Afterwards `main` is merged back into `next` only
+  if it has commits `next` lacks (the daily collector commits to `main`). See "Release batches" in
   [docs/auditor.md](docs/auditor.md).
 - Labels:
   - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,

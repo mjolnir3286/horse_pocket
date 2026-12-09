@@ -4,18 +4,24 @@
 //       Read-only summary of the batch: PRs, changed apps, relay and CSP changes,
 //       service worker bumps, changelog entries, and CI state. Exits 1 on a blocker.
 //   node scripts/release/release.mjs prepare --summary "<text>" [--bump app=minor] [--date YYYY-MM-DD] [--relay-ok]
-//       On a clean local `next`: merge origin/main in if it is ahead, bump each changed app's
+//       On a clean local `next` (refuses if a batch is already prepared): merge origin/main in if it
+//       is ahead, bump each changed app's
 //       version, fold the changelogs under the new versions and `[batch-...]`, and commit.
 //   node scripts/release/release.mjs publish --approval "<Kale's words>" [--relay-ok] [--dry-run]
 //       Push `next`, then fast-forward `main`. Refuses unless the commit is covered by green CI.
 //   node scripts/release/release.mjs tag --approval "<Kale's words>" [--dry-run]
-//       After the Deploy run succeeds: tag the batch and each app version, and push the tags.
+//       After the Deploy run succeeds: tag the batch and each app version, push the tags, then
+//       run merge-back.
+//   node scripts/release/release.mjs merge-back
+//       Merge origin/main into `next` and push it, only when main has commits next lacks
+//       (the daily collector commits to main).
 //
 // Nothing here replaces Kale's approval. `publish` and `tag` need his quoted words, and the
 // Deploy run still waits for his approval on the GitHub website.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { loadManifest } from '../ci/apps.mjs';
 
@@ -73,11 +79,31 @@ const CI_SAFE = [
   /^[^/]+\.md$/,
   /^docs\//,
   /^apps\/[^/]+\/(CHANGELOG|README)\.md$/,
-  /^apps\/[^/]+\/package(-lock)?\.json$/,
   /^apps\/couch\/public\/data\/upcoming-releases\.json$/,
   /^apps\/loft\/public\/data\/open-library-lists\.json$/,
 ];
 export const isCiSafe = (file) => CI_SAFE.some((re) => re.test(file));
+
+const PACKAGE_FILE = /^apps\/[^/]+\/package(-lock)?\.json$/;
+
+/** True when two package.json (or lockfile) texts differ only in the version fields. */
+export function isVersionOnlyChange(oldText, newText) {
+  if (oldText == null || newText == null) return false;
+  const strip = (text) => {
+    const json = JSON.parse(text);
+    delete json.version;
+    if (json.packages?.['']) delete json.packages[''].version;
+    return json;
+  };
+  try {
+    return isDeepStrictEqual(strip(oldText), strip(newText));
+  } catch {
+    return false;
+  }
+}
+
+/** Batch names (batch-...) that a root changelog has a heading for. */
+export const batchHeadings = (text) => [...(text ?? '').matchAll(/^## \[(batch-[^\]]+)\]/gm)].map((m) => m[1]);
 
 /** Hosts that a diff adds to Content-Security-Policy lines (a host that only moved between lines doesn't count). */
 export function cspHostsAdded(diffText) {
@@ -159,6 +185,13 @@ function runConclusions(sha, name) {
   }
 }
 
+/** Files changed from one commit to another that a hand rebuild would have to cover. */
+function unsafeChanges(from, to) {
+  return lines(git('diff', '--no-renames', '--name-only', from, to)).filter(
+    (f) => !(isCiSafe(f) || (PACKAGE_FILE.test(f) && isVersionOnlyChange(show(from, f), show(to, f)))),
+  );
+}
+
 /**
  * The newest commit on HEAD's first-parent chain with a green "PR checks" run, and the files
  * changed since it. Those files must all be CI-safe, so no hand rebuild is needed.
@@ -168,8 +201,7 @@ function ciCoverage(head) {
     const conclusions = runConclusions(sha, CHECKS);
     if (conclusions === null) return { ok: false, why: 'could not read CI state from GitHub (is `gh` signed in?)' };
     if (!conclusions.includes('success')) continue;
-    const files = lines(git('diff', '--no-renames', '--name-only', sha, head));
-    const unsafe = files.filter((f) => !isCiSafe(f));
+    const unsafe = unsafeChanges(sha, head);
     return unsafe.length
       ? { ok: false, sha, why: `files changed since the last green CI run (${sha.slice(0, 7)}) need a hand rebuild: ${unsafe.slice(0, 8).join(', ')}` }
       : { ok: true, sha };
@@ -212,13 +244,14 @@ function gather(head) {
         csp: cspHostsAdded(gitOk('diff', `${base}...${head}`, '--', `${app.path}/vite.config.ts`) ?? ''),
       };
     });
-  const mainFiles = lines(git('diff', '--no-renames', '--name-only', `${head}...${base}`));
+  const mergeBase = gitOk('merge-base', head, base) ?? head;
   return {
     head,
     prs: lines(git('log', '--no-merges', '--format=%s', `${base}..${head}`)),
     apps,
     relay: files.filter((f) => f.startsWith('apps/couch-relay/') && !/\.md$/.test(f)),
-    mainUnsafe: mainFiles.filter((f) => !isCiSafe(f)),
+    mainUnsafe: unsafeChanges(mergeBase, base),
+    other: files.filter((f) => /^(\.github\/|packages\/shared\/)/.test(f)),
     mainAhead: !isAncestor(base, head),
   };
 }
@@ -245,6 +278,7 @@ function report(data, args) {
     for (const host of app.csp) out.push(`    ! CSP host added: ${host} (Kale must have approved it)`);
   }
   if (!data.apps.some((a) => a.changed.length)) out.push('  (no app changed)');
+  if (data.other.length) out.push(`Also changed (not in any app): ${data.other.slice(0, 8).join(', ')}${data.other.length > 8 ? ', ...' : ''}`);
   if (data.relay.length) {
     out.push(`Relay changed: ${data.relay.join(', ')}`);
     if (!args['relay-ok']) blockers.push('the relay changed: confirm its deploy is done (Grok Bot), then pass --relay-ok');
@@ -257,6 +291,7 @@ function plan(args) {
   const head = args.head ?? 'origin/next';
   const { text, blockers } = report(gather(head), args);
   const coverage = ciCoverage(head);
+  console.log(`Checked ${git('rev-parse', '--short', head)} (${head})`);
   console.log(text);
   console.log(`CI: ${coverage.ok ? `green on ${coverage.sha.slice(0, 7)}; later changes need no rebuild` : `NOT OK, ${coverage.why}`}`);
   if (!coverage.ok) blockers.push(coverage.why);
@@ -279,6 +314,12 @@ function prepare(args) {
   requireCleanNext();
   fetchAll();
   git('merge', '--ff-only', 'origin/next');
+  const unpublished = batchHeadings(readFile('CHANGELOG.md')).filter((b) => !batchHeadings(show('origin/main', 'CHANGELOG.md')).includes(b));
+  if (unpublished.length || git('log', '-1', '--format=%s').startsWith('docs(repo): record the')) {
+    throw new Error(`A batch is already prepared (${unpublished.join(', ') || 'HEAD is a release commit'}). Publish it, or reset local next to origin/next to start over.`);
+  }
+  const mainRisk = unsafeChanges(gitOk('merge-base', 'HEAD', 'origin/main') ?? 'HEAD', 'origin/main');
+  if (mainRisk.length) throw new Error(`Not preparing: main has changes beyond data, docs and versions: ${mainRisk.slice(0, 8).join(', ')}`);
   if (!isAncestor('origin/main', 'HEAD')) {
     try {
       git(...gitIdentity, 'merge', '--no-gpg-sign', 'origin/main', '-m', 'Merge main into next before the batch', '-m', TRAILER);
@@ -292,7 +333,8 @@ function prepare(args) {
   if (blockers.length) throw new Error(`Not preparing: ${blockers.join('; ')}`);
   const changed = data.apps.filter((a) => a.changed.length && !(a.depsOnly && a.versionHead === a.versionMain));
   if (!changed.length) throw new Error('No app changed, so there is no version to record.');
-  const date = args.date ?? new Date().toISOString().slice(0, 10);
+  // The date is Kale's (Eastern) day, not UTC's.
+  const date = args.date ?? new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
   const versions = [];
   const touched = ['CHANGELOG.md'];
@@ -374,12 +416,34 @@ function tag(args) {
     const version = JSON.parse(show(tip, `${app.path}/package.json`)).version;
     if (!existing.has(`${app.name}-v${version}`)) tags.push({ name: `${app.name}-v${version}`, message: `${app.name} ${version} (${batch}). ${note}` });
   }
-  if (!tags.length) return console.log('Everything is already tagged.');
-  console.log(`Tags on ${tip.slice(0, 7)}: ${tags.map((t) => t.name).join(', ')}`);
-  if (args['dry-run']) return console.log('Dry run: nothing created.');
-  for (const t of tags) git(...gitIdentity, 'tag', '-a', '--no-sign', t.name, tip, '-m', t.message);
-  git('push', 'origin', ...tags.map((t) => t.name));
-  console.log('Tags pushed.');
+  if (!tags.length) console.log('Everything is already tagged.');
+  else {
+    console.log(`Tags on ${tip.slice(0, 7)}: ${tags.map((t) => t.name).join(', ')}`);
+    if (!args['dry-run']) {
+      for (const t of tags) git(...gitIdentity, 'tag', '-a', '--no-sign', t.name, tip, '-m', t.message);
+      git('push', 'origin', ...tags.map((t) => t.name));
+      console.log('Tags pushed.');
+    }
+  }
+  mergeBack(args);
+}
+
+/** Merge main into next only when main has commits next lacks (collector commits). A normal merge, never a force-push. */
+function mergeBack(args = {}) {
+  fetchAll();
+  const behind = Number(git('rev-list', '--count', 'origin/next..origin/main'));
+  if (!behind) return console.log('Merge back: main has nothing next lacks, skipped.');
+  if (args['dry-run']) return console.log(`Dry run: would merge ${behind} commit(s) from main into next.`);
+  requireCleanNext();
+  git('merge', '--ff-only', 'origin/next');
+  try {
+    git(...gitIdentity, 'merge', '--no-gpg-sign', 'origin/main', '-m', 'Merge main into next', '-m', TRAILER);
+  } catch (error) {
+    gitOk('merge', '--abort');
+    throw new Error(`Merging origin/main into next conflicted. Resolve it by hand. ${error.message}`);
+  }
+  git('push', 'origin', 'HEAD:refs/heads/next');
+  console.log(`Merge back: merged ${behind} commit(s) from main into next and pushed.`);
 }
 
 async function main(argv) {
@@ -389,8 +453,9 @@ async function main(argv) {
   else if (command === 'prepare') prepare(args);
   else if (command === 'publish') await publish(args);
   else if (command === 'tag') tag(args);
+  else if (command === 'merge-back') mergeBack(args);
   else {
-    console.error('Usage: release.mjs plan|prepare|publish|tag ... (see the top of this file)');
+    console.error('Usage: release.mjs plan|prepare|publish|tag|merge-back ... (see the top of this file)');
     process.exitCode = 2;
   }
 }

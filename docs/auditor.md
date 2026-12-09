@@ -238,7 +238,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    commits since `main`, the apps that changed and the version each will get,
    relay changes, CSP hosts added, a service worker cache that wasn't bumped,
    changelog gaps, and whether the green "PR checks" run still covers the
-   exact commit (only docs, changelogs, versions and collector data may
+   exact commit (only docs, changelogs, version-only bumps and collector data may
    follow it; anything else needs a hand rebuild: `npm ci`, tests and
    `npm run build` in each app `deploy.yml` builds). It exits 1 on blockers.
    Also confirm nothing on `next` is half-done. Multi-PR features stay on
@@ -267,14 +267,22 @@ checkout of the repo; it never force-pushes and never touches the relay.
 6. **Tag.** After the Deploy run succeeds,
    `node scripts/release/release.mjs tag --approval "<Kale's words>"` tags
    the batch and each published app version, quoting the approval. It refuses
-   if the Deploy run for `main` hasn't succeeded.
+   if the Deploy run for `main` hasn't succeeded. It then runs
+   `merge-back` (also runnable alone): only if
+   `git rev-list --count origin/next..origin/main` is above 0, it merges
+   `main` into `next` (a normal merge, never a force-push) and pushes `next`.
+   If the count is 0 it does nothing.
 7. **Close out.** One short comment on each issue that needs a status, close
    the ones the batch finishes, and tell Kale it is live. Kale checks the
    live apps on his phone. State plainly what I couldn't check.
 
-Because `prepare` merges `main` into `next` before `main` is fast-forwarded
-to it, there is no merge back. If the collector commits in between, `main` is
-simply ahead; the next `prepare` merges it.
+`prepare` merges `main` into `next` before the fast-forward, so the merge back
+is usually a no-op. It matters only when the collector commits to `main`
+between `publish` and `tag`. `prepare` refuses to run twice (a batch heading
+not yet on `main`, or HEAD already a release commit), and it blocks when
+`main` carries anything beyond data, docs and version bumps. A change to
+`package.json` or a lockfile counts as safe only if nothing but `version`
+changed; any other change needs a green CI run on that commit.
 
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.

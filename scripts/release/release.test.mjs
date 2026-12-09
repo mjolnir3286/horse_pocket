@@ -10,7 +10,9 @@ import {
   cspHostsAdded,
   foldAppChangelog,
   foldRootChangelog,
+  batchHeadings,
   isCiSafe,
+  isVersionOnlyChange,
   nextBatchName,
   parseArgs,
   setPackageVersion,
@@ -50,12 +52,28 @@ test('nextBatchName picks the first free suffix', () => {
 });
 
 test('isCiSafe allows docs, versions and collector data, and nothing shipped', () => {
-  for (const f of ['CHANGELOG.md', 'docs/auditor.md', 'apps/shed/CHANGELOG.md', 'apps/shed/package.json', 'apps/loft/package-lock.json', 'apps/couch/public/data/upcoming-releases.json']) {
+  for (const f of ['CHANGELOG.md', 'docs/auditor.md', 'apps/shed/CHANGELOG.md', 'apps/couch/public/data/upcoming-releases.json']) {
     assert.ok(isCiSafe(f), f);
   }
-  for (const f of ['apps/shed/src/App.tsx', 'apps/shed/HELP.md', 'apps/shed/public/sw.js', '.github/workflows/deploy.yml', 'packages/shared/src/index.ts', 'apps/couch-relay/src/worker.js']) {
+  for (const f of ['apps/shed/package.json', 'apps/loft/package-lock.json', 'apps/shed/src/App.tsx', 'apps/shed/HELP.md', 'apps/shed/public/sw.js', '.github/workflows/deploy.yml', 'packages/shared/src/index.ts', 'apps/couch-relay/src/worker.js']) {
     assert.ok(!isCiSafe(f), f);
   }
+});
+
+test('isVersionOnlyChange accepts version fields only', () => {
+  const pkg = (version, deps = {}) => JSON.stringify({ name: 'x', version, dependencies: deps });
+  assert.ok(isVersionOnlyChange(pkg('1.0.0'), pkg('1.1.0')));
+  assert.ok(!isVersionOnlyChange(pkg('1.0.0'), pkg('1.1.0', { left: '^1.0.0' })));
+  assert.ok(!isVersionOnlyChange(null, pkg('1.0.0')));
+  const lock = (version, extra = {}) => JSON.stringify({ name: 'x', version, packages: { '': { name: 'x', version }, ...extra } });
+  assert.ok(isVersionOnlyChange(lock('1.0.0'), lock('1.0.1')));
+  assert.ok(!isVersionOnlyChange(lock('1.0.0'), lock('1.0.1', { 'node_modules/y': { version: '2.0.0' } })));
+  assert.ok(!isVersionOnlyChange('not json', pkg('1.0.0')));
+});
+
+test('batchHeadings lists batch headings only', () => {
+  assert.deepEqual(batchHeadings('## [Unreleased]\n\n## [batch-2026-01-02b] - x\n## [batch-2026-01-02] - x\n## [1.0.0]\n'), ['batch-2026-01-02b', 'batch-2026-01-02']);
+  assert.deepEqual(batchHeadings(null), []);
 });
 
 test('cspHostsAdded reports only hosts a diff adds', () => {
@@ -138,7 +156,15 @@ function scratch() {
   g(work, 'commit', '-m', 'feat(shed): a new thing');
   g(work, 'push', 'origin', 'next');
   const release = (...args) => spawnSync('node', [path.join(here, 'release.mjs'), ...args], { cwd: work, encoding: 'utf8' });
-  return { work, g: (...a) => g(work, ...a), put, release, read: (f) => readFileSync(path.join(work, f), 'utf8') };
+  const onMain = (change, message) => {
+    g(work, 'checkout', 'main');
+    change();
+    g(work, 'add', '-A');
+    g(work, 'commit', '-m', message);
+    g(work, 'push', 'origin', 'main');
+    g(work, 'checkout', 'next');
+  };
+  return { onMain, work, g: (...a) => g(work, ...a), put, release, read: (f) => readFileSync(path.join(work, f), 'utf8') };
 }
 
 test('prepare merges main in, bumps changed apps, folds changelogs, and commits', () => {
@@ -171,4 +197,49 @@ test('publish and tag refuse without Kale\'s words', () => {
   const s = scratch();
   assert.match(s.release('publish').stderr, /--approval/);
   assert.match(s.release('tag').stderr, /--approval/);
+});
+
+test('prepare twice is refused: one batch heading and one release commit', () => {
+  const s = scratch();
+  assert.equal(s.release('prepare', '--summary', 'x', '--date', '2026-01-02').status, 0);
+  const head = s.g('rev-parse', 'HEAD');
+  const again = s.release('prepare', '--summary', 'x', '--date', '2026-01-02');
+  assert.notEqual(again.status, 0);
+  assert.match(again.stderr, /already prepared/);
+  assert.equal(s.g('rev-parse', 'HEAD'), head);
+  assert.equal((s.read('CHANGELOG.md').match(/^## \[batch-/gm) ?? []).length, 1);
+  assert.equal(s.g('log', '--format=%s', '--grep=record the').split('\n').length, 1);
+});
+
+test('prepare refuses a dependency change on main, and accepts a version-only bump', () => {
+  const dep = scratch();
+  dep.onMain(() => dep.put('apps/shed/package.json', JSON.stringify({ name: 'shed', version: '0.1.0', dependencies: { left: '^1.0.0' } }, null, 2) + '\n'), 'chore(deps): add left');
+  const refused = dep.release('prepare', '--summary', 'x', '--date', '2026-01-02');
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /apps\/shed\/package\.json/);
+  assert.equal(dep.g('log', '-1', '--format=%s'), 'feat(shed): a new thing');
+
+  const ver = scratch();
+  ver.onMain(() => {
+    ver.put('apps/portal/package.json', JSON.stringify({ name: 'portal', version: '0.1.1' }, null, 2) + '\n');
+    ver.put('apps/portal/package-lock.json', JSON.stringify({ name: 'portal', version: '0.1.1', packages: { '': { name: 'portal', version: '0.1.1' } } }, null, 2) + '\n');
+  }, 'chore(portal): bump');
+  assert.equal(ver.release('prepare', '--summary', 'x', '--date', '2026-01-02').status, 0);
+});
+
+test('merge-back merges main into next only when main has commits next lacks', () => {
+  const s = scratch();
+  // The scratch main starts one collector commit ahead of next.
+  const first = s.release('merge-back');
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /merged 1 commit/);
+  const none = s.release('merge-back');
+  assert.equal(none.status, 0, none.stderr);
+  assert.match(none.stdout, /skipped/);
+  s.onMain(() => s.put('apps/couch/public/data/upcoming-releases.json', '{"n":2}\n'), 'chore: update daily collector data');
+  const r = s.release('merge-back');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /merged 1 commit/);
+  assert.equal(s.g('rev-list', '--count', 'origin/next..origin/main'), '0');
+  assert.equal(s.g('rev-parse', 'HEAD'), s.g('rev-parse', 'origin/next'));
 });

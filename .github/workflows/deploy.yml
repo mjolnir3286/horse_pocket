@@ -26,8 +26,53 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Per-app (#161): Pages publishes ONE artifact, so every deploy still assembles the whole
+# site. To save build time each app is built by app-build.yml with a cache key made from
+# its own folder, the shared snapshot it pins, and the CI files. On a hit the previous
+# (already tested) output is reused; on a miss the app is installed, tested, and built.
+# `assemble` then fails rather than publish a site with a missing or empty app.
 jobs:
+  plan:
+    name: Plan app builds
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Test the CI scripts
+        run: node --test scripts/ci/*.test.mjs
+      - name: List the apps on the site, with cache keys
+        id: plan
+        run: node scripts/ci/apps.mjs all --keys --deploy
+
+  apps:
+    name: App ${{ matrix.name }}
+    needs: plan
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/app-build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      app-path: ${{ matrix.path }}
+      node-version: ${{ matrix.node }}
+      install-command: ${{ matrix.install }}
+      test-command: ${{ matrix.test }}
+      build-command: ${{ matrix.build }}
+      output-dir: ${{ matrix.output }}
+      artifact-name: site-${{ matrix.name }}
+      cache-key: ${{ matrix.cacheKey }}
+
   build:
+    name: Assemble site
+    needs: apps
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,51 +83,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            apps/portal/package-lock.json
-            apps/couch/package-lock.json
-            apps/wad/package-lock.json
-            apps/shed/package-lock.json
-            apps/loft/package-lock.json
-      - name: Install and build portal
-        working-directory: apps/portal
-        run: |
-          npm ci
-          npm run build
-      - name: Install, test, and build Couch
-        working-directory: apps/couch
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Wad
-        working-directory: apps/wad
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Shed
-        working-directory: apps/shed
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Loft
-        working-directory: apps/loft
-        run: |
-          npm ci
-          npm test
-          npm run build
+      - name: Download app builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: site-*
+          path: artifacts
       - name: Assemble GitHub Pages site
-        run: |
-          rm -rf www
-          mkdir -p www/couch www/wad www/shed www/loft
-          cp -r apps/portal/dist/. www/
-          cp -r apps/couch/dist/. www/couch/
-          cp -r apps/wad/dist/. www/wad/
-          cp -r apps/shed/dist/. www/shed/
-          cp -r apps/loft/dist/. www/loft/
+        run: node scripts/ci/apps.mjs assemble --artifacts artifacts --out www
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload artifact

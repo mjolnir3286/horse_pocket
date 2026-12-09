@@ -35,7 +35,8 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/wad/` — Wad PWA (`/wad/`)
 - `apps/loft/` — Loft PWA (`/loft/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
-- `.github/workflows/deploy.yml` — builds every app and publishes one GitHub Pages site
+- `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
+- `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
 
 Each app has its own `package.json` and lockfile. There is no root workspace.

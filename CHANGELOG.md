@@ -9,8 +9,16 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `@hp/shared` 0.13.0: a generic barcode reader and camera preset, moved out of Shed so Loft can reuse it (#104, #40). Apps adopt it in their own PRs.
+- `@hp/shared` 0.12.0: local, just-for-fun achievements module (toast, menu entry, locked list). Apps adopt it in their own PRs (#49).
+
 ### Changed
 
+- `@hp/shared` 0.11.0: the backup password is hidden behind a "Protect with a password" checkbox in the Your Data menu, with a confirm field and a note that a forgotten password can't be recovered. The encrypted file format is unchanged. The `published/0.11.0` snapshot is included; apps adopt it in their own PRs (#56).
+- CI and deploys now build only the apps whose inputs changed (#161). An app's inputs are its folder, the frozen `@hp/shared` snapshot its `package.json` pins, and the CI files. PR checks run one job per changed app through a new reusable `app-build.yml`, and the required check "Build and test apps" always runs and reports (skipped apps count as passed). The Pages deploy still publishes the whole site: each app is built with a cache key from its inputs, an unchanged app reuses its last tested output, and the assemble step refuses to publish if any app's output is missing. The app list and rules live in `.github/ci-apps.json` and `scripts/ci/apps.mjs`, with tests. No app code changed.
+- CI change detection no longer hides renamed files (a file moved between apps selects both), and an optional `extraInputs` list per app adds other folders to an app's inputs. Couch, Shed, and Loft list `packages/shared/src`, because their tests import it (#161, review).
 - Docs rule in `AGENTS.md`, `docs/BOT_GUIDE.md`, `docs/auditor.md`, and the PR template: user docs (About and Help) stay short and plain, technical docs (READMEs and repo docs) can be long and technical, and every PR updates both.
 
 ## [batch-2026-12-05d] - 2026-12-05

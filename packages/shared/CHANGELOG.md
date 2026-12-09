@@ -11,6 +11,42 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-09
+
+A generic barcode reader, moved out of Shed so Loft can reuse it for ISBN scanning (#104, #40). Nothing here checks or cleans a
+code: UPC and ISBN rules stay in the apps.
+
+### Added
+
+- `canReadBarcodes(formats)`, `readBarcode(photo, formats)`, and `readBarcodes(photo, formats)` (`web`): read a still photo with the browser's `BarcodeDetector` and return the raw value and format (`{ rawValue, format }`, or `null` / `[]` when nothing is found). Only the requested formats the browser supports are asked for, and `canReadBarcodes` is true when at least one is supported. Runs on the device.
+- `BarcodeCameraScanner`, `barcodeCameraProps`, `BARCODE_FRAME_ASPECT`, `BARCODE_CAPTURE_PAD`, `BARCODE_SCAN_HINTS`, and `BARCODE_CAMERA_TEXT` (`ui`): `CameraScanner` with a wide frame, barcode hints and words, and a roomy capture. The app keeps `thresholds` and can override `frameAspect`, `capturePad`, `hints`, and `text`.
+
+## [0.12.0] - 2026-12-09
+
+Local achievements, the shared module (#49). Per-app lists come later (#125 to #128).
+
+### Added
+
+- `createAchievements` and `ACHIEVEMENTS_STORE` (`core`): the engine. An app passes its list (id, name, short hint) and calls `earn(id)` the first time a person uses a feature. Repeats and unknown ids are ignored, and an `earn` before load finishes is applied after. Records (`{ id, earnedAt }`) go in their own `achievements` object store in the app's `<appId>_data` database, so add `ACHIEVEMENTS_STORE` to the app's `stores` and raise its database `version`. They are not in backups (keep them out of `exportData`) and Reset clears them with the database. Ids that leave the list are removed on load. Nothing is awarded retroactively.
+- `useAchievements`, `AchievementToast`, `AchievementsMenuEntry`, `AchievementsScreen`, `AchievementToastToggle` and `TrophyIcon` (`ui`): one gold trophy for every achievement, a quiet toast (turn it off with the toggle, which is remembered in the database's meta store), a side-menu entry that stays locked until the first achievement, and a list where unearned ones show as locked and reveal nothing.
+- `SideMenu` takes an optional `extraItems` prop, rendered after About.
+- `saveCollection` takes an optional `{ quiet: true }`, which keeps that save's result out of the failed-save banner. Achievements use it.
+- `--achievement-gold` theme token and the achievement styles in `chrome.css`.
+
+## [0.11.0] - 2026-12-09
+
+The backup password is hidden by default (#56). The encrypted file format is unchanged, so every backup
+already made still opens, and files made by 0.11.0 open in older versions. Apps get the new menu when they
+move their pin to 0.11.0.
+
+### Changed
+
+- The Your Data menu (`SideMenu`) no longer shows a password field. A "Protect with a password" checkbox shows a Password field and a Confirm password field, with a note that a forgotten password can't be recovered. Unticking clears both fields, and Export JSON then makes a normal file. With the box ticked, export is refused with a plain message right under the Confirm password field if the password is empty or the two don't match. The fields at fault are marked for screen readers, and the message clears when the person edits a field or unticks the box.
+
+### Added
+
+- `ExportProtection`, `NO_EXPORT_PROTECTION`, `setProtect`, `checkExportProtection` and the `PASSWORD_*` messages (`core`): the checkbox and password rules as plain logic, with tests.
+
 ## [0.10.0] - 2026-12-05
 
 The move to horsepocket.com is done, so the temporary notice is gone (#162).

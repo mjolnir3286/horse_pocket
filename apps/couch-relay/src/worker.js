@@ -1,8 +1,9 @@
 /**
- * Couch TMDB relay (Cloudflare Worker, free plan).
+ * Horse Pocket relay (Cloudflare Worker, free plan). Named couch-relay because Couch came first.
  *
  * Couch (a static site on GitHub Pages) calls this Worker instead of TMDB,
- * so the TMDB read access token never ships to browsers.
+ * so the TMDB read access token never ships to browsers. Shed calls the /usda/... routes in the same way,
+ * so the USDA FoodData Central key (USDA_API_KEY, a Worker secret) never ships to browsers either.
  *
  * - GET only, a short allowlist of TMDB v3 read endpoints, under /tmdb/...
  * - Query parameters are allowlisted too; anything else is dropped.
@@ -20,6 +21,8 @@
  * - Per-client rate limit (Workers Rate Limiting bindings RATE_BURST and RATE_SUSTAINED, free plan),
  *   checked once for every request that passes the Origin check, before routing and before the cache lookup.
  *   Too many requests get a generic 429. A limiter error and every blocked request are logged (no IPs, no token). Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
+ * - /usda/search and /usda/upc/<digits> (see handleUsda): GET only, strict input checks, the key sent in the
+ *   X-Api-Key header, and a trimmed JSON shape. They share the Origin check, CORS, and rate limit above.
  * - Returns only TMDB's JSON body for 200s. Other upstream statuses become a generic JSON error
  *   (404 stays 404, 429 stays 429, everything else is 502) so TMDB error details never pass through.
  */
@@ -187,6 +190,268 @@ function sanitizeQuery(searchParams, tmdbPath = '') {
   return out;
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// USDA FoodData Central (Shed's food search and barcode lookup). Public-domain data (CC0).
+// ---------------------------------------------------------------------------------------------------------
+const USDA_BASE = 'https://api.nal.usda.gov/fdc/v1';
+const USDA_DATA_TYPES = ['Branded', 'Foundation', 'SR Legacy', 'Survey (FNDDS)'];
+const USDA_PAGE_SIZE = 25;
+const USDA_MAX_PAGE = 20;
+const USDA_SEARCH_TTL = 1 * HOUR;
+const USDA_UPC_TTL = DAY;
+const USDA_UPC_PADS = [12, 13, 14];
+
+// Nutrients Shed stores (apps/shed/src/lib/nutrition.ts). FDC nutrient numbers; the first match wins.
+// 957 and 958 are the Atwater energy values some Foundation foods use when 208 is absent.
+const USDA_NUTRIENTS = {
+  calories: { numbers: ['208', '957', '958'], unit: 'KCAL' },
+  fat: { numbers: ['204'], unit: 'G' },
+  satFat: { numbers: ['606'], unit: 'G' },
+  cholesterol: { numbers: ['601'], unit: 'MG' },
+  sodium: { numbers: ['307'], unit: 'MG' },
+  carbs: { numbers: ['205'], unit: 'G' },
+  fiber: { numbers: ['291'], unit: 'G' },
+  sugar: { numbers: ['269', '269.3'], unit: 'G' },
+  protein: { numbers: ['203'], unit: 'G' },
+};
+
+function cleanText(value, max = 200) {
+  if (typeof value !== 'string') return null;
+  const t = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, max) : null;
+}
+
+function finiteOrNull(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+// Same precision Shed uses for label values: whole kcal, mg; one decimal for grams.
+function roundNutrient(key, value) {
+  if (key === 'calories' || key === 'sodium' || key === 'cholesterol') return Math.round(value);
+  return Math.round(value * 10) / 10;
+}
+
+/** FDC lists nutrients per 100 g (per 100 ml for some drinks). Returns Shed's nutrient keys, null when unknown. */
+function nutrientsPer100(foodNutrients) {
+  const list = Array.isArray(foodNutrients) ? foodNutrients : [];
+  const out = {};
+  for (const [key, rule] of Object.entries(USDA_NUTRIENTS)) {
+    let found = null;
+    for (const number of rule.numbers) {
+      const n = list.find((x) => x && String(x.nutrientNumber) === number && String(x.unitName || '').toUpperCase() === rule.unit);
+      const v = finiteOrNull(n?.value);
+      if (v !== null) {
+        found = roundNutrient(key, v);
+        break;
+      }
+    }
+    out[key] = found;
+  }
+  return out;
+}
+
+/** Per-serving values when the serving is given in grams; null otherwise (milliliters and missing sizes). */
+function servingGramsOf(size, unit) {
+  const u = String(unit || '').toLowerCase();
+  const n = finiteOrNull(size);
+  if (n === null || n <= 0) return null;
+  if (u === 'g' || u === 'grm') return n;
+  return null;
+}
+
+function trimFood(f) {
+  if (!f || typeof f !== 'object') return null;
+  const fdcId = Number(f.fdcId);
+  if (!Number.isInteger(fdcId) || fdcId <= 0) return null;
+  const per100g = nutrientsPer100(f.foodNutrients);
+  const servingSize = finiteOrNull(f.servingSize);
+  const servingSizeUnit = cleanText(f.servingSizeUnit, 20);
+  const servingGrams = servingGramsOf(f.servingSize, f.servingSizeUnit);
+  let perServing = null;
+  if (servingGrams !== null) {
+    perServing = {};
+    for (const key of Object.keys(per100g)) {
+      perServing[key] = per100g[key] === null ? null : roundNutrient(key, (per100g[key] * servingGrams) / 100);
+    }
+  }
+  return {
+    fdcId,
+    description: cleanText(f.description),
+    brandOwner: cleanText(f.brandOwner),
+    brandName: cleanText(f.brandName),
+    gtinUpc: /^\d{8,14}$/.test(String(f.gtinUpc ?? '')) ? String(f.gtinUpc) : null,
+    dataType: cleanText(f.dataType, 40),
+    servingSize,
+    servingSizeUnit,
+    householdServingFullText: cleanText(f.householdServingFullText),
+    servingGrams,
+    per100g,
+    perServing,
+  };
+}
+
+function trimFoods(list) {
+  return (Array.isArray(list) ? list : []).map(trimFood).filter(Boolean);
+}
+
+/** Search text: 1 to 100 characters after trimming, no control characters. Lowercased so case shares a cache entry. */
+function cleanSearchText(value) {
+  if (typeof value !== 'string') return null;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  const t = value.replace(/\s+/g, ' ').trim().toLowerCase();
+  return t.length >= 1 && t.length <= 100 ? t : null;
+}
+
+/** Same barcode with leading zeros removed, so a UPC-A, EAN-13, and GTIN-14 of one product compare equal. */
+function stripZeros(digits) {
+  return digits.replace(/^0+/, '') || '0';
+}
+
+function upcCandidates(digits) {
+  const out = [digits];
+  for (const len of USDA_UPC_PADS) {
+    if (digits.length < len) out.push(digits.padStart(len, '0'));
+  }
+  return [...new Set(out)];
+}
+
+/** One FDC search. The key goes in the X-Api-Key header, never in the URL. Returns parsed JSON or { failure }. */
+async function usdaSearch(env, body) {
+  let upstream;
+  try {
+    upstream = await fetch(`${USDA_BASE}/foods/search`, {
+      method: 'POST',
+      headers: { 'X-Api-Key': env.USDA_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { failure: 502 };
+  }
+  if (upstream.status !== 200) {
+    await upstream.body?.cancel().catch(() => undefined);
+    // 429 stays 429; everything else (including a 403 for a bad key) is a generic 502.
+    return { failure: upstream.status === 429 ? 429 : 502 };
+  }
+  if (!(upstream.headers.get('Content-Type') || '').includes('application/json')) return { failure: 502 };
+  try {
+    return { data: await upstream.json() };
+  } catch {
+    return { failure: 502 };
+  }
+}
+
+function usdaFailure(status, origin) {
+  if (status === 429) return jsonError(429, 'Rate limited, try again later', origin);
+  return jsonError(502, 'Upstream error', origin);
+}
+
+/** Cache lookup that never throws. */
+async function cacheMatch(cache, key) {
+  try {
+    const hit = await cache.match(key);
+    return hit && hit.status === 200 ? hit : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * /usda/search?q=<text>&page=<1-20>  and  /usda/upc/<8-14 digits>
+ * Returns a Response, or null when the path is not a /usda route.
+ */
+async function handleUsda(url, env, ctx, origin) {
+  const searchMatch = url.pathname === '/usda/search';
+  const upcMatch = /^\/usda\/upc\/([^/]+)$/.exec(url.pathname);
+  if (!searchMatch && !upcMatch) return jsonError(404, 'Endpoint not allowed', origin);
+
+  // Validate first, so a bad request never needs the key or reaches USDA.
+  let cacheKey;
+  let ttl;
+  let q = null;
+  let page = 1;
+  let digits = null;
+  if (searchMatch) {
+    q = cleanSearchText(url.searchParams.get('q'));
+    if (!q) return jsonError(400, 'Invalid search text', origin);
+    const rawPage = url.searchParams.get('page');
+    if (rawPage !== null) {
+      if (!/^\d{1,2}$/.test(rawPage) || Number(rawPage) < 1 || Number(rawPage) > USDA_MAX_PAGE) {
+        return jsonError(400, 'Invalid page', origin);
+      }
+      page = Number(rawPage);
+    }
+    ttl = USDA_SEARCH_TTL;
+    cacheKey = new Request(`https://couch-relay.cache/usda/search?page=${page}&q=${encodeURIComponent(q)}`, { method: 'GET' });
+  } else {
+    digits = upcMatch[1];
+    if (!/^\d{8,14}$/.test(digits)) return jsonError(400, 'Invalid barcode', origin);
+    ttl = USDA_UPC_TTL;
+    cacheKey = new Request(`https://couch-relay.cache/usda/upc/${stripZeros(digits)}`, { method: 'GET' });
+  }
+
+  if (!env.USDA_API_KEY) return jsonError(503, 'Relay not configured', origin);
+
+  const cache = caches.default;
+  const cached = await cacheMatch(cache, cacheKey);
+  let body;
+  let cacheState = 'MISS';
+  if (cached) {
+    body = await cached.text();
+    cacheState = 'HIT';
+  } else {
+    let result;
+    if (searchMatch) {
+      const r = await usdaSearch(env, {
+        query: q,
+        dataType: USDA_DATA_TYPES,
+        pageSize: USDA_PAGE_SIZE,
+        pageNumber: page,
+      });
+      if (r.failure) return usdaFailure(r.failure, origin);
+      const totalHits = Number.isInteger(r.data?.totalHits) && r.data.totalHits >= 0 ? r.data.totalHits : 0;
+      result = {
+        totalHits,
+        page,
+        pageSize: USDA_PAGE_SIZE,
+        totalPages: Math.ceil(totalHits / USDA_PAGE_SIZE),
+        foods: trimFoods(r.data?.foods),
+      };
+    } else {
+      const wanted = stripZeros(digits);
+      let match = null;
+      for (const candidate of upcCandidates(digits)) {
+        const r = await usdaSearch(env, {
+          query: candidate,
+          dataType: ['Branded'],
+          pageSize: USDA_PAGE_SIZE,
+          pageNumber: 1,
+        });
+        if (r.failure) return usdaFailure(r.failure, origin);
+        match = trimFoods(r.data?.foods).find((f) => f.gtinUpc && stripZeros(f.gtinUpc) === wanted) ?? null;
+        if (match) break;
+      }
+      if (!match) return jsonError(404, 'Not found', origin);
+      result = { food: match };
+    }
+    body = JSON.stringify(result);
+    const toCache = new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}` },
+    });
+    ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined));
+  }
+
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${ttl}`,
+      'X-Relay-Cache': cacheState,
+      ...corsHeaders(origin),
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
@@ -210,6 +475,7 @@ export default {
     if (request.method !== 'GET') return jsonError(405, 'Method not allowed', origin);
 
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/usda/')) return handleUsda(url, env, ctx, origin);
     if (!url.pathname.startsWith('/tmdb/')) return jsonError(404, 'Not found', origin);
     const tmdbPath = url.pathname.slice('/tmdb'.length);
     const route = ROUTES.find(([re]) => re.test(tmdbPath));

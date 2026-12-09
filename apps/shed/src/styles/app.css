@@ -1720,3 +1720,82 @@ select.input {
 .app-main {
   padding-bottom: 72px;
 }
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Food search (#40) ---------- */
+.lookup-card .muted.small {
+  margin: -2px 0 10px;
+}
+
+.lookup-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.lookup-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.lookup-row > button {
+  flex-shrink: 0;
+}
+
+.lookup-row .icon-only {
+  padding-inline: 10px;
+}
+
+.lookup-barcode {
+  margin-top: 12px;
+}
+
+.lookup-status:not(:empty) {
+  margin-top: 8px;
+}
+
+.lookup-results {
+  margin: 10px 0 0;
+}
+
+.lookup-more {
+  margin-top: 6px;
+}
+
+/* USDA names are long ("Chicken, broiler, breast, meat only, roasted"): wrap them instead of cutting them off. */
+.lookup-results .entry-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* No barcode scanning in this browser: the barcode field's label is shown above it. */
+.lookup-barcode {
+  flex-wrap: wrap;
+}
+
+.lookup-barcode-label {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.lookup-more-error {
+  margin-top: 8px;
+}
+
+.lookup-barcode .input::placeholder {
+  font-size: 0.8rem;
+}

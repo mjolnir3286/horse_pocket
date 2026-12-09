@@ -2,13 +2,24 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Loader2, ScanBarcode, Search, TriangleAlert } from 'lucide-react';
 import type { CameraProblem } from '@hp/shared';
 import { foodLookup, FOOD_SEARCH_MOCK } from '../config/foodSearch';
-import { canReadBarcodes, readBarcode } from '../lib/barcode';
+import { canReadProductBarcodes, readProductBarcode } from '../lib/barcode';
 import { brandOf, cleanQuery, cleanUpc, LookupError, QUERY_MAX, readableName, toFoodFields, type FdcFood, type FoodFields } from '../lib/foodSearch';
-import { BarcodeCamera } from './BarcodeCamera';
+import { BarcodeCameraScanner } from '@hp/shared';
+import { SCAN_THRESHOLDS } from '../config/scanThresholds';
 import { createRequestLane } from '../lib/requestLane';
 
 /** Wait this long after Search is pressed before asking the relay, so repeated taps send one request. */
 export const SEARCH_DEBOUNCE_MS = 350;
+
+/** Shed's camera-problem wording: it offers typing the barcode number, which the shared barcode preset doesn't mention. */
+const BARCODE_TEXT = {
+  problems: {
+    denied: 'Camera access is off for this site. You can turn it on in your browser settings, or type the barcode number.',
+    none: 'No camera was found. You can choose a photo of the barcode or type the number.',
+    busy: 'The camera is in use by another app. Close it and try again, or type the barcode number.',
+    other: 'The camera couldn’t start. You can use your camera app or type the barcode number.',
+  },
+} as const;
 
 const liveCameraApiAvailable = () =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
@@ -67,7 +78,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
 
   useEffect(() => {
     let active = true;
-    void canReadBarcodes().then((ok) => active && setCanScan(ok));
+    void canReadProductBarcodes().then((ok) => active && setCanScan(ok));
     return () => {
       active = false;
       searchLane.current.cancel();
@@ -142,7 +153,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
     barcodeLane.current.cancel(); // a photo replaces a typed lookup still in flight
     setBarcode({ kind: 'loading' });
     try {
-      const code = await readBarcode(photo);
+      const code = await readProductBarcode(photo);
       if (code) lookUp(code);
       else setBarcode({ kind: 'message', text: 'Couldn’t read a barcode. Fill the frame with it, or type the number.', warn: true });
     } catch (e) {
@@ -306,7 +317,9 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
       </div>
 
       {cameraOpen && (
-        <BarcodeCamera
+        <BarcodeCameraScanner
+          thresholds={SCAN_THRESHOLDS}
+          text={BARCODE_TEXT}
           onClose={() => setCameraOpen(false)}
           onCapture={(photo) => {
             setCameraOpen(false);

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Food search on the Add food sheet (#40): search USDA FoodData Central by name, or look up a barcode by number or with the shared camera (where the browser can read barcodes). Tapping a result fills the editable form. Lookups go through the Horse Pocket relay (`/usda/search`, `/usda/upc/<digits>`), so the app never holds a key. Results are cached on the device (`shed_food_cache_v1`, cleared by Reset, not backed up). Local dev uses sample foods instead of the relay.
+- Moved to `@hp/shared` 0.13.0, which brings in 0.11.0 (the "Protect with a password" checkbox on backup export) and 0.12.0 (the achievements module, not wired into Shed yet). Barcode reading from a photo now uses the shared reader (`canReadBarcodes`, `readBarcodes`) and the barcode camera is the shared `BarcodeCameraScanner`, with Shed's four camera-problem messages passed as overrides so they still offer "type the barcode number". Shed keeps `cleanUpc`, `expandUpcE` and the relay lookup, and `BarcodeCamera.tsx` is removed.
 
 ### Changed
 

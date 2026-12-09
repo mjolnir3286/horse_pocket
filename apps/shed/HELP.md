@@ -15,7 +15,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Plus] **Meal plus**: The small plus on a History meal opens the food form on the day you are viewing. The round add button always starts at today.
 - [Check] **Tags**: Each food has one meal tag (Breakfast, Lunch, Dinner, or Snack) and one food tag (Protein, Veggie, Grain, or Side). Shed picks them for you, and you can change them in the form, in a food's details, or when you edit a logged food. The food tag is a guess from the nutrition numbers, and Side when it is not clear.
 - [Repeat2] **Log again**: In a food's details, a logged food, or a journal entry, Log again opens the add form filled in with that entry. Change anything, then Add.
-- [Search] **Find a food**: In the food form, type a name and tap Search, or type a barcode number (or tap the barcode button if your browser can scan). Tap a result to fill in the form, then check it.
+- [Search] **Find a food**: In the food form, type a name and tap Search, or type a barcode number (or tap the barcode button, if your device can read barcodes). Tap a result to fill in the form, then check it. Names are shortened, and a result shows its package size when USDA lists it.
 - [Info] **Barcodes**: A food you save keeps its barcode, which you can edit or clear. When you scan it again, Shed checks your saved foods first.
 - [Info] **Not in USDA**: If a scanned barcode isn’t found, enter the food yourself or search by name. Search results show each barcode and serving size.
 - [Scale] **Per 100 g**: Plain foods, and drinks measured in ml, come in per 100 g. Change the amount to what you ate.
@@ -56,7 +56,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Camera] **Take photo**: Opens the camera with a frame to line the label up in. Shed checks the picture while you aim. It saves what’s inside the frame plus a small margin, so a label that spills a little past the frame is still read.
 - [ImageUp] **Choose photo**: Pick a photo you already took. If the camera is blocked or your device has none, Take photo opens your camera app or file picker instead.
 - [Keyboard] **Check the numbers**: Reading happens on your device and can misread digits, especially a “g” as a “9”. Fields Shed is unsure about are highlighted. Everything stays editable, and you can type a label in by hand.
-- [Download] **First scan**: The first scan downloads the label reader (about 7 MB) from this site. After that it’s cached and works offline.
+- [Download] **First scan**: The first scan downloads the label reader (about 7 MB) to your device. After that it works offline.
 
 ## Getting a good scan
 
@@ -64,7 +64,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [SunMedium] **Light**: Use bright, even light. If Shed says it’s too dark, move closer to a light or turn on the flashlight button when your phone has one.
 - [Lightbulb] **Glare**: Shiny wrappers reflect light and hide numbers. Tilt the package a little until the bright spot moves off the label.
 - [Hand] **Hold steady**: Hold still until the frame turns green and the hint says “Looks good”. If it says blurry, move back a little so the camera can focus. You can still take the photo anytime, but it may not read well.
-- [Camera] **Camera access**: The camera only runs while the scan screen is open, and pictures stay on your device. If you said no to camera access, turn it back on in your browser’s site settings.
+- [Camera] **Camera access**: The camera only runs while the scan screen is open, and pictures stay on your device. If you said no to camera access, turn it back on in your device’s settings.
 
 ## Amounts and targets
 
@@ -89,8 +89,8 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - **Protein, carbs, fat**: The three macros. The share bar on History shows what percent of calories came from each.
 - **Planned and eaten**: Planned items are meals you set ahead of time. Eaten items are the ones in your log, and only those count toward your day.
 
-## Install and your data
+## Install and data
 
-- [Download] **Install**: Use Install in the menu or your browser’s “Add to Home Screen” option to open Shed like an app.
+- [Download] **Install**: Use Install in the menu to add Shed to your home screen and open it like an app.
 - [FileDown] **Backups**: Everything is saved on this device only. Use Export in the menu to keep a backup, and Import to restore it here or on another device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, water, journal, food search results, and add button position on this device and starts fresh. Export first to keep a copy.

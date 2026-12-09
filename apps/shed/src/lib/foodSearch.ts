@@ -11,6 +11,9 @@
  */
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 
+/** The relay caps `packageWeight` at 60 characters; Shed does the same on read. */
+const PACKAGE_WEIGHT_MAX = 60;
+
 /** One food as the relay returns it, rebuilt from known fields only. */
 export interface FdcFood {
   fdcId: number;
@@ -22,6 +25,8 @@ export interface FdcFood {
   servingSize: number | null;
   servingSizeUnit: string | null;
   householdServingFullText: string | null;
+  /** USDA's package size text for branded foods, like "18 ONZ" (#208). Shown only; never part of the food name or saved. Null when the relay sends none. */
+  packageWeight: string | null;
   /** Grams in one serving. Null when the serving isn't in grams or USDA gives none. */
   servingGrams: number | null;
   per100g: Nutrients;
@@ -127,6 +132,7 @@ export function cleanFdcFood(v: unknown): FdcFood | null {
     servingSize: num(o.servingSize),
     servingSizeUnit: text(o.servingSizeUnit),
     householdServingFullText: text(o.householdServingFullText),
+    packageWeight: text(o.packageWeight)?.replace(/\p{Cc}/gu, ' ').trim().slice(0, PACKAGE_WEIGHT_MAX) || null,
     // Both or neither: a per-serving set only makes sense with the serving weight it was scaled to.
     servingGrams: perServing && servingGrams ? servingGrams : null,
     per100g: cleanNutrientSet(o.per100g) ?? emptyNutrients(),
@@ -148,20 +154,51 @@ export function readableName(s: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
+/** Longest name a picked food gets (#207). Cut at a word boundary. */
+export const NAME_MAX = 60;
+
+/** Size units that can end a USDA description: "13 Ounce", "12 fl oz", "18 ONZ", "2 lb", "6 ct", "12 pack". */
+const SIZE_UNIT = '(?:fl\\.?\\s*oz|fluid\\s+ounces?|ounces?|ozs?|onz|fz|pounds?|lbs?|grams?|gr|g|kg|ml|liters?|litres?|l|gal(?:lons?)?|quarts?|qt|pints?|pt|count|ct|pack|pk)';
+/** Package words that can follow the unit, or follow a number on their own: "13 Ounce Plastic Bag", "12 Cans". */
+const PACKAGE_WORD = '(?:plastic|glass|paper|metal|aluminum|resealable|bags?|bottles?|boxe?s?|cans?|jars?|cartons?|pouche?s?|containers?|tubs?|cups?|trays?|canisters?|jugs?|packages?|packs?|sleeves?)';
 /**
- * The name a picked food gets in the form and, once saved. Branded foods are "<brand> <description>",
- * with the brand name, or the brand owner when there's no brand name, so look-alike items stay distinct.
- * The brand isn't repeated when the description already starts with it ("Kellogg's Corn Flakes").
- * Generic foods keep the plain description.
+ * A package tail at the very end: a number, then a size unit and any package words ("13 Ounce Plastic Bag",
+ * "12 fl oz Bottle", "18 ONZ"), or a number and a package word ("12 Cans"). It may be in brackets or follow a comma
+ * or dash. A size in the middle of a name has words after it, so it never matches.
+ */
+const PACKAGE_TAIL = new RegExp(
+  `[\\s,;:\\-\u2013\\u2014]*[(\\[]?\\s*\\d+(?:[.,/]\\d+)?[\\s-]*(?:${SIZE_UNIT}(?:\\s+${PACKAGE_WORD})*|${PACKAGE_WORD}(?:\\s+${PACKAGE_WORD})*)\\.?\\s*[)\\]]?\\s*$`,
+  'iu'
+);
+
+/** Drops a trailing package tail ("... 13 Ounce Plastic Bag"). Never empties the name, and strips at most two tails. */
+export function stripPackageTail(name: string): string {
+  let out = name.trim();
+  for (let i = 0; i < 2; i += 1) {
+    const cut = out.replace(PACKAGE_TAIL, '').replace(/[\s,;:\-\u2013\u2014]+$/u, '');
+    if (cut === out || !/[\p{L}]/u.test(cut)) break;
+    out = cut;
+  }
+  return out;
+}
+
+/** Cuts a name to `max` characters at a word boundary (a single very long word is cut as is), without trailing punctuation. */
+export function capName(name: string, max: number = NAME_MAX): string {
+  if (name.length <= max) return name;
+  let cut = name.slice(0, max + 1);
+  const space = cut.search(/\s\S*$/u);
+  cut = space > 0 ? cut.slice(0, space) : cut.slice(0, max);
+  return cut.replace(/[\s,;:\-\u2013\u2014(\[]+$/u, '');
+}
+
+/**
+ * The name a picked food gets in the form and, once saved (#207): USDA's description with no brand in front
+ * (the brand is shown on the result's second line), all-caps tidied, a trailing package tail removed
+ * ("13 Ounce Plastic Bag", "18 ONZ"), and cut to about 60 characters at a word boundary. The same rule
+ * serves barcode scans and search picks. Foods already saved keep the name they have.
  */
 export function savedName(f: FdcFood): string {
-  const description = readableName(f.description);
-  const brand = brandOf(f);
-  if (!brand) return description;
-  const d = description.toLowerCase();
-  const b = brand.toLowerCase();
-  if (d === b || (d.startsWith(b) && !/[\p{L}\p{N}]/u.test(d.charAt(b.length)))) return description;
-  return `${brand} ${description}`;
+  return capName(readableName(stripPackageTail(f.description)));
 }
 
 /** Brand to show: the brand name, else the owner. */

@@ -274,7 +274,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
         kind: 'error',
         message: navigator.onLine
           ? 'Couldn’t read that photo. Try again with the label flat and well lit, or type the values in.'
-          : 'The label reader needs to download once before it works offline. Connect and try again, or type the values in.',
+          : 'The label reader needs to download once. Connect and try again, or type the values in.',
       });
     }
   };

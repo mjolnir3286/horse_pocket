@@ -16,7 +16,7 @@ export const SEARCH_DEBOUNCE_MS = 350;
 /** Shed's camera-problem wording: it offers typing the barcode number, which the shared barcode preset doesn't mention. */
 const BARCODE_TEXT = {
   problems: {
-    denied: 'Camera access is off for this site. You can turn it on in your browser settings, or type the barcode number.',
+    denied: 'Camera access is off. You can type the barcode number.',
     none: 'No camera was found. You can choose a photo of the barcode or type the number.',
     busy: 'The camera is in use by another app. Close it and try again, or type the barcode number.',
     other: 'The camera couldn’t start. You can use your camera app or type the barcode number.',
@@ -49,11 +49,11 @@ type Barcode =
   /** Neither the saved foods nor USDA have this barcode: offer to enter the food or search by name (#196). */
   | { kind: 'miss' };
 
-/** The second line under a result: its barcode and the serving size USDA lists, so it can be compared with the package. No dates. */
+/** The second line under a result: its barcode, the serving size USDA lists and the package size, so it can be compared with the package in hand. No dates. */
 function resultCodeLine(f: FdcFood): string {
   const code = (f.gtinUpc && normalizeBarcode(f.gtinUpc)) || '';
   const size = f.servingSize != null && f.servingSizeUnit ? `${f.servingSize} ${f.servingSizeUnit.toLowerCase()}` : '';
-  return [code ? `Barcode ${code}` : '', size ? `Serving size ${size}` : ''].filter(Boolean).join(' · ');
+  return [code ? `Barcode ${code}` : '', size ? `Serving size ${size}` : '', f.packageWeight ? `Package ${f.packageWeight}` : ''].filter(Boolean).join(' · ');
 }
 
 /** One line under a result: brand, serving, and calories. */
@@ -153,7 +153,9 @@ export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, on
     onPick(fields);
     if (how === 'search') setResults({ kind: 'idle' });
     const note = fields.per100g ? ' Values are for 100 g, so check the serving.' : ' Check the numbers before adding.';
-    setBarcode({ kind: 'message', text: `Filled in ${fields.name}.${note}`, warn: false });
+    // The package size is shown, not saved, and kept out of the name (#208).
+    const pack = f.packageWeight ? ` Package ${f.packageWeight}.` : '';
+    setBarcode({ kind: 'message', text: `Filled in ${fields.name}.${pack}${note}`, warn: false });
   };
 
   const lookUp = (raw: string) => {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -57,8 +58,9 @@ test('the wording says a forgotten password cannot be recovered', () => {
   assert.match(PASSWORD_RECOVERY_WARNING, /no way to recover a forgotten password/);
 });
 
-test('shared version is 0.11.0', () => {
-  assert.equal(SHARED_VERSION, '0.11.0');
+test('SHARED_VERSION matches the version in package.json', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+  assert.equal(SHARED_VERSION, pkg.version);
 });
 
 // A file made by 0.10.0's encryptBackup('{"hello":"horse"}', 'correct horse'). The format must not change.

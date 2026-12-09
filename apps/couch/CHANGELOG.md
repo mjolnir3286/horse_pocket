@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Neutral wording (#172): no "browser" in the data note ("Clearing app data erases them"), the notification messages (Blocked, Not supported), the first-visit notice, or Help's install line. The first-visit notice uses the agreed relay sentence.
 - About shows the TVmaze license once, as a link (#175 item 5).
 - Service worker cache bumped from `couch-shell-v30` to `couch-shell-v31`.
+- Help: the Back up line says "under Data", and the Install line reads "Use Install in the header or the menu, or Add to Home screen." (review on #213).
 
 ### Added
 

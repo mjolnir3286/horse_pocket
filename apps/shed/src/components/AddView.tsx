@@ -18,6 +18,8 @@ import { Segmented } from './Segmented';
 import { TagFields } from './TagFields';
 import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
+import { FoodLookupCard } from './FoodLookupCard';
+import type { FoodFields } from '../lib/foodSearch';
 
 /** Short words for the "taken before the checks passed" note. */
 const ISSUE_WORDS: Record<Exclude<ScanIssue, 'ok'>, string> = {
@@ -281,6 +283,29 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     window.requestAnimationFrame(() => nameRef.current?.focus({ preventScroll: true }));
   };
 
+  /** Fills the form from a food search or barcode result. Everything stays editable. */
+  const loadFields = (f: FoodFields) => {
+    setDraft({
+      name: f.name,
+      servingSize: f.servingSize,
+      servingGrams: numStr(f.servingGrams),
+      servingsPerContainer: '',
+      per: Object.fromEntries(NUTRIENT_FIELDS.map((x) => [x.key, numStr(f.per[x.key])])) as Record<NutrientKey, string>,
+    });
+    setFoodId(null);
+    setTagMeal(null);
+    setTagType(null);
+    setUncertain(new Set());
+    setAmount('1');
+    setMode('servings');
+    setScan({ kind: 'idle' });
+    setCaptureIssue(null);
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    setPhotoUrl(null);
+    setFormError(null);
+    window.requestAnimationFrame(() => nameRef.current?.focus());
+  };
+
   const suggestions = useMemo(
     () => (foodId || draft.name.trim().length < SUGGEST_MIN_LETTERS ? [] : suggestFoods(foods, log, draft.name)),
     [foods, log, foodId, draft.name]
@@ -334,6 +359,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
 
   return (
     <div className="add-food">
+      <FoodLookupCard onPick={loadFields} onCameraOpenChange={onCameraOpenChange} />
+
       <section className="card scan-card" aria-labelledby="scan-title">
         <div className="card-head">
           <h3 id="scan-title" className="card-title">

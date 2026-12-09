@@ -89,7 +89,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const toastTimer = useRef<number | undefined>(undefined);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
-  const { install, installed } = useInstallPrompt(SITE.name);
+  const { install, installed } = useInstallPrompt(SITE.fullName);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -176,12 +176,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               </button>
               <div className="brand-identity">
                 <img className="wad-mark" src={`${import.meta.env.BASE_URL}wad-icon.png`} alt="" width="28" height="28" />
-                <h1 className="brand-title">{SITE.name}</h1>
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
               </div>
             </div>
             {!installed && (
               <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.name}`}>
+                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
                   <Download size={13} aria-hidden="true" />
                   Install
                 </button>
@@ -274,7 +277,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        appName={SITE.name}
+        appName={SITE.fullName}
         description={SITE.description}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}

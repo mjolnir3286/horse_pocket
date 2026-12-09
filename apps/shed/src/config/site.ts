@@ -8,6 +8,10 @@ export const BASE_PATH = '/shed/';
 
 export const SITE = {
   name: 'Shed',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'Shed from Horse Pocket',
   description:
     'Shed reads nutrition labels with your camera, works out what you actually ate, and keeps a simple daily log against a calorie target. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
@@ -17,6 +21,7 @@ export const SITE = {
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [
     { text: 'Label reading: Tesseract.js (Apache 2.0)', url: 'https://github.com/naptha/tesseract.js' },
+    { text: 'Food data: USDA FoodData Central', url: 'https://fdc.nal.usda.gov/' },
     { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
   ],
   formulaNote: 'Daily target: Mifflin-St Jeor equation with standard activity factors.',
@@ -26,4 +31,4 @@ export const SITE = {
 
 /** Shown on the first-visit notice. */
 export const LEGAL_DETAILS =
-  'Shed saves your profile, saved foods, meal plans, and food log on this device only. It reads labels on your device and does not send photos or data anywhere. It is not medical or nutrition advice. The Journal is not medical advice or a reminder system, and its entries stay on this device.';
+  'Shed saves your profile, saved foods, meal plans, and food log on this device only. It reads labels on your device and never sends photos. Food search sends only the words you type or the barcode number, through Horse Pocket, to USDA FoodData Central. It is not medical or nutrition advice. The Journal is not medical advice or a reminder system, and its entries stay on this device.';

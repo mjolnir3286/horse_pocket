@@ -6,7 +6,8 @@ import { helpMd, securityMeta } from '@hp/shared/vite';
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
  * approval first. Shed runs label reading (OCR) on the device: Tesseract's WebAssembly needs
- * 'wasm-unsafe-eval', and camera frames and photos use blob: and mediastream:. It makes no network calls.
+ * 'wasm-unsafe-eval', and camera frames and photos use blob: and mediastream:. The only network host is the Horse Pocket relay
+ * (couch-relay), for food search and barcode lookup (#40); it must match FOOD_RELAY_URL in src/config/foodSearch.ts.
  */
 const CSP = [
   "default-src 'self'",
@@ -14,7 +15,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob: mediastream:",
-  "connect-src 'self' data: blob:",
+  "connect-src 'self' data: blob: https://relay.horsepocket.com",
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self' blob:",

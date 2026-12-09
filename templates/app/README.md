@@ -30,6 +30,7 @@ It uses `@hp/shared` through a pinned snapshot
 2. Rename every `my-app` / `My App`:
    - `package.json` name
    - `src/config/site.ts` (`APP_ID`, `BASE_PATH`, `SITE`, `LEGAL_DETAILS`)
+     `SITE.brandLine` is the small line under the app name, and `SITE.fullName` is the full name ("<App> from Horse Pocket") used for the About title and the install texts (#160).
    - `vite.config.ts` (`base`)
    - `public/manifest.webmanifest` and `public/sw.js` (`PREFIX`, cache names)
    - `index.html` titles

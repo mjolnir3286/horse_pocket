@@ -219,3 +219,30 @@ test('a file moved from one app to another selects both (renames are not hidden)
   const out = Object.fromEntries(readFileSync(path.join(tmp, 'out'), 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
   assert.deepEqual(JSON.parse(out.matrix).include.map((e) => e.name).sort(), ['couch', 'wad']);
 });
+
+test('each app counts the snapshot it really pins today as its input (real repo)', () => {
+  const readText = (p) => readFileSync(path.join(root, p), 'utf8');
+  const expect = {};
+  for (const app of manifest.apps) {
+    const pkg = JSON.parse(readText(`${app.path}/package.json`));
+    const dep = pkg.dependencies?.['@hp/shared'];
+    const pinned = pinnedPaths(app, readText);
+    if (dep) {
+      assert.match(dep, /^file:\.\.\/\.\.\/packages\/shared\/published\//, app.name);
+      assert.deepEqual(pinned, [dep.replace('file:../../', '')], app.name);
+    } else {
+      assert.deepEqual(pinned, [], app.name);
+    }
+    for (const p of pinned) assert.ok(existsSync(path.join(root, p)), `${app.name} pins ${p}, which exists`);
+    expect[app.name] = pinned;
+  }
+  // A change inside a pinned snapshot selects exactly the apps that pin it.
+  const snapshots = [...new Set(Object.values(expect).flat())];
+  for (const snap of snapshots) {
+    const wanted = Object.entries(expect).filter(([, p]) => p.includes(snap)).map(([n]) => n).sort();
+    const got = affectedApps(manifest, [`${snap}/src/index.ts`], readText).map((a) => a.name).sort();
+    assert.deepEqual(got, wanted, snap);
+  }
+  // Live shared source selects the apps whose tests import it (their extraInputs), whichever snapshot they pin.
+  assert.deepEqual(affectedApps(manifest, ['packages/shared/src/index.ts'], readText).map((a) => a.name).sort(), ['couch', 'loft', 'shed']);
+});

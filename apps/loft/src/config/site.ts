@@ -8,6 +8,10 @@ export const BASE_PATH = '/loft/';
 
 export const SITE = {
   name: 'Loft',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'Loft from Horse Pocket',
   description: 'Find books, keep a Readlist, follow authors, and see new releases. No account; your lists stay on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',

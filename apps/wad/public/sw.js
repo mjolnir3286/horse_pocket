@@ -6,7 +6,7 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'wad';
-const SHELL_CACHE = `${PREFIX}-shell-v10`;
+const SHELL_CACHE = `${PREFIX}-shell-v11`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const ASSET_MAX = 60;
 const BASE = self.registration.scope;

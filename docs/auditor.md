@@ -151,6 +151,10 @@ approval.
 - **Visual check.** Headless pass at 360px and 1280px, in light and dark
   (device `prefers-color-scheme`). Look for wrapping, overflow, contrast,
   and broken empty states.
+- **Docs split.** A user-facing change has a short, plain `HELP.md` or About
+  update with no developer language, and the technical change is in the
+  `CHANGELOG` and the relevant README or guide. Flag user docs that are long
+  or technical, and any change with no docs.
 
 Request changes for anything that would ship wrong. Small polish can be a
 follow-up commit by the PR author.
@@ -197,7 +201,10 @@ review would not reach:
 
 **Process flow**
 
-- The docs match what we do. Templates and labels are in use.
+- The docs match what we do. User docs (About and Help) stay short and
+  plain, and technical detail lives in the READMEs and repo docs (see
+  "Kale's rules" in [AGENTS.md](../AGENTS.md)). Templates and labels are in
+  use.
 - CI covers what the docs claim.
 - Stale branches, stale issues, and PRs missing their checklist items.
 

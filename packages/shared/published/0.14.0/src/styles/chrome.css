@@ -1128,8 +1128,14 @@ summary:focus-visible {
 }
 
 @media (min-width: 768px) {
+  /* Desktop tabs are a row: icon, label, then badge, as in Couch's own nav. */
+  .nav-tab > span:not(.nav-badge) {
+    order: 2;
+  }
+
   .nav-badge {
     position: static;
     margin-left: 2px;
+    order: 3;
   }
 }

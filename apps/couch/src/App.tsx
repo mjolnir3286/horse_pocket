@@ -3,6 +3,7 @@ import { Bookmark, Download, Film, Layers, Menu, Rss } from 'lucide-react';
 import {
   AboutSheet,
   HeaderSearch,
+  formatTabBadge,
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
@@ -91,6 +92,11 @@ import {
 
 type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
+
+/** Accessible name for a tab that shows a number badge. */
+function tabLabel(name: string, badge: string | null): string {
+  return badge ? `${name}, ${badge}` : name;
+}
 
 function normalizeTitle(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -727,10 +733,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     const result = await requestEpisodeNotificationPermission();
     setPermissionState(result);
     if (result === 'granted') showToast('Episode alerts turned on.');
-    else if (result === 'denied') showToast('Notifications are blocked in browser settings. Alerts will still show in the Watchlist.');
+    else if (result === 'denied') showToast('Notifications are blocked. Alerts will still show in the Watchlist.');
   };
 
   const tvFollowCount = follows.filter((f) => f.mediaType === 'tv').length;
+  // Tab badges: shown by the number, "99+" above 99. Watchlist counts new-episode alerts, or saved titles when there are none.
+  const upcomingBadge = formatTabBadge(matchedUpcomingLeads.length);
+  const watchlistBadge = formatTabBadge(alerts.length > 0 ? alerts.length : tvFollowCount > 0 ? follows.length : 0);
 
   return (
     <MyServicesContext.Provider value={myServicesValue}>
@@ -767,10 +776,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
               </div>
             </div>
             <div className="header-actions">
-              <button type="button" className="pill-btn install-btn" onClick={handleInstallClick} title={`Install ${SITE.fullName}`}>
-                <Download size={13} />
-                Install
-              </button>
+              {!installed && (
+                <button type="button" className="secondary-btn pill-btn" onClick={handleInstallClick} title={`Install ${SITE.fullName}`}>
+                  <Download size={13} aria-hidden="true" />
+                  Install
+                </button>
+              )}
             </div>
           </div>
           <HeaderSearch
@@ -786,18 +797,18 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
         <nav className="primary-nav" aria-label="Primary navigation" {...navSwipe}>
           <div className="primary-nav-inner">
-            <button type="button" className={`nav-tab ${activeTab === 'upcoming' ? 'active' : ''}`} aria-current={activeTab === 'upcoming' ? 'page' : undefined} onClick={() => setActiveTab('upcoming')}>
+            <button type="button" className={`nav-tab ${activeTab === 'upcoming' ? 'active' : ''}`} aria-label={tabLabel('Upcoming', upcomingBadge)} aria-current={activeTab === 'upcoming' ? 'page' : undefined} onClick={() => setActiveTab('upcoming')}>
               <Rss size={19} />
-              {matchedUpcomingLeads.length > 0 && <span className="nav-badge">{matchedUpcomingLeads.length}</span>}
+              {upcomingBadge && <span className="nav-badge" aria-hidden="true">{upcomingBadge}</span>}
               <span>Upcoming</span>
             </button>
             <button type="button" className={`nav-tab ${activeTab === 'discover' ? 'active' : ''}`} aria-current={activeTab === 'discover' ? 'page' : undefined} onClick={() => setActiveTab('discover')}>
               <Film size={19} />
               <span>Discover</span>
             </button>
-            <button type="button" className={`nav-tab ${activeTab === 'watchlist' ? 'active' : ''}`} aria-current={activeTab === 'watchlist' ? 'page' : undefined} onClick={() => setActiveTab('watchlist')}>
+            <button type="button" className={`nav-tab ${activeTab === 'watchlist' ? 'active' : ''}`} aria-label={tabLabel('Watchlist', watchlistBadge)} aria-current={activeTab === 'watchlist' ? 'page' : undefined} onClick={() => setActiveTab('watchlist')}>
               <Bookmark size={19} />
-              {(alerts.length > 0 || tvFollowCount > 0) && <span className="nav-badge">{alerts.length > 0 ? alerts.length : follows.length}</span>}
+              {watchlistBadge && <span className="nav-badge" aria-hidden="true">{watchlistBadge}</span>}
               <span>Watchlist</span>
             </button>
             <button type="button" className={`nav-tab ${activeTab === 'platforms' ? 'active' : ''}`} aria-current={activeTab === 'platforms' ? 'page' : undefined} onClick={() => setActiveTab('platforms')}>
@@ -936,6 +947,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
         appName={SITE.name}
+        installName={SITE.fullName}
         brand={
           <span className="couch-mark">
             <CouchMarkIcon />
@@ -947,7 +959,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstallClick()}
         installed={installed}
-        dataNote="Your lists are saved on this device only. Clearing browser data erases them."
+        dataNote="Your lists are saved on this device only. Clearing app data erases them."
         resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
         resetPlan={COUCH_RESET_PLAN}
         database={database}

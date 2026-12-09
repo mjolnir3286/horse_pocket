@@ -9,7 +9,7 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 
 ## Tips
 
-- [Film] **Search**: The bar at the top searches the tab you’re on. On Upcoming, Watchlist, and Platforms it filters that list as you type, on this device only. On Discover it searches online when you press Enter or tap Search. Escape or the x clears it, and it clears when you switch tabs.
+- [Film] **Search**: The bar at the top searches the tab you’re on. On Upcoming, Watchlist, and Platforms it filters that list as you type, on this device only. On Discover it searches online when you press Enter or tap the magnifier. Escape or the x clears it, and it clears when you switch tabs.
 - [SquareCheck] **My services**: Check your services on the Platforms tab. Discover shows a Popular row for each, Upcoming starts filtered to them (Platforms: Mine), and where-to-watch lists them first with a check.
 - [Check] **Watched**: Tap the check on a title to mark it watched, including on Popular rows, More like this, and Watch Next. For a show, that marks every aired episode and adds it to your Watchlist. Marking one episode only affects that episode.
 - [BellRing] **New episodes**: A watched mark means you’re caught up as of then. New episodes show as unwatched, and Hide watched leaves them visible.
@@ -21,7 +21,7 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 - [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.
 - [Backup] **Back up**: In the menu under Your Data, Export saves a file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
-- [Download] **Install**: Use Install in the header or the menu, or your browser’s “Add to Home screen” option.
+- [Download] **Install**: Use Install in the header or the menu. It leaves the header once Couch is installed.
 
 ## Symbols and terms
 
@@ -32,4 +32,4 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 - [RefreshCw] **Check now**: On the Watchlist tab, checks your shows for new episodes right away.
 - [TrendingUp] **Trending and Popular**: Rows of titles that are popular this week, overall or on one service.
 - **Unconfirmed**: An Upcoming date that is rough or missing, so it may change.
-- **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts new-episode alerts, or your saved titles when there are no alerts.
+- **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts new-episode alerts, or your saved titles when there are no alerts. Above 99 it shows 99+.

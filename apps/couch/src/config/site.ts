@@ -20,7 +20,7 @@ export const SITE = {
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [
-    { text: 'Show data: TVmaze (CC BY-SA 4.0)', url: 'https://www.tvmaze.com' },
+    { text: 'Show data: TVmaze', url: 'https://www.tvmaze.com' },
     { text: 'Where to watch: JustWatch', url: 'https://www.justwatch.com' },
     { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
   ],
@@ -34,4 +34,4 @@ export const SITE = {
 
 /** Shown on the first-visit notice. */
 export const LEGAL_DETAILS =
-  'Couch saves your Watchlist, watched marks, services, and settings on this device only. To look up titles, it sends your searches and title IDs to its relay (for TMDB) and to TVmaze. Your lists are not uploaded.';
+  'Couch saves your Watchlist, watched marks, services, and settings on this device only. Your lists are not uploaded. Searches go to TMDB through the Horse Pocket relay, a small service that passes requests along. Nothing about you is stored or sent with them. Show and episode lookups go to TVmaze.';

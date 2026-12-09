@@ -170,6 +170,36 @@ describe('/usda/search', () => {
     assert.ok(!('ignoredField' in b));
   });
 
+  it('passes packageWeight through, trimmed and capped at 60 characters, and omits it when missing (#199)', async () => {
+    const long = '  12   fl oz/355 mL  ' + 'x'.repeat(80);
+    respond = () =>
+      json({
+        totalHits: 4,
+        foods: [
+          { ...BRANDED, packageWeight: ' 12 fl oz/355 mL ' },
+          { ...FOUNDATION, packageWeight: long },
+          { ...MILK, packageWeight: '   ' },
+          { ...MILK, fdcId: 444444, packageWeight: 12 },
+        ],
+      });
+    const body = await (await run('/usda/search?q=oat')).json();
+    const [b, f, m, n] = body.foods;
+    assert.equal(b.packageWeight, '12 fl oz/355 mL');
+    assert.equal(f.packageWeight.length, 60);
+    assert.ok(f.packageWeight.startsWith('12 fl oz/355 mL x'));
+    assert.ok(!('packageWeight' in m), 'blank packageWeight is omitted');
+    assert.ok(!('packageWeight' in n), 'non-string packageWeight is omitted');
+  });
+
+  it('passes packageWeight through on the barcode route (#199)', async () => {
+    respond = () => json({ totalHits: 1, foods: [{ ...BRANDED, packageWeight: '16 oz' }] });
+    const body = await (await run('/usda/upc/012345678905')).json();
+    assert.equal(body.food.packageWeight, '16 oz');
+    respond = () => json({ totalHits: 1, foods: [{ ...MILK, gtinUpc: '999999999999' }] }); // a different code, so not the cached hit above
+    const plain = await (await run('/usda/upc/999999999999')).json();
+    assert.ok(!('packageWeight' in plain.food));
+  });
+
   it('does not take kJ or a wrong unit as kcal', async () => {
     respond = () => json({ totalHits: 1, foods: [{ fdcId: 5, description: 'X', foodNutrients: [N('208', 'KJ', 999)] }] });
     const body = await (await run('/usda/search?q=x')).json();
@@ -263,15 +293,74 @@ describe('/usda/upc/<digits>', () => {
     assert.deepEqual(upstream.map((c) => c.body.query), ['12345678905', '012345678905', '0012345678905']);
   });
 
-  it('returns a 404 JSON error when nothing matches exactly, and does not cache it', async () => {
+  it('returns a 404 JSON error when nothing matches exactly, and caches the miss for 6 hours (#199)', async () => {
     respond = () => json({ totalHits: 1, foods: [{ ...BRANDED, gtinUpc: '999999999999' }] });
     const res = await run('/usda/upc/012345678905');
     assert.equal(res.status, 404);
     assert.deepEqual(await res.json(), { error: 'Not found' });
-    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=21600');
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
-    assert.equal(cache.puts.length, 0);
+    assert.equal(res.headers.get('X-Relay-Cache'), 'MISS');
+    assert.equal(cache.puts.length, 1);
+    assert.equal(cache.puts[0].url, 'https://couch-relay.cache/usda/upc/12345678905');
+    assert.equal(cache.puts[0].cacheControl, 'public, max-age=21600');
     assert.ok(upstream.length <= 4);
+  });
+
+  it('serves a cached miss as the same 404 without calling USDA, across zero-padded forms (#199)', async () => {
+    respond = () => json({ totalHits: 0, foods: [] });
+    await run('/usda/upc/012345678905');
+    const calls = upstream.length;
+    assert.ok(calls >= 1);
+    for (const code of ['012345678905', '0012345678905', '12345678905']) {
+      const res = await run(`/usda/upc/${code}`);
+      assert.equal(res.status, 404, code);
+      assert.deepEqual(await res.json(), { error: 'Not found' });
+      assert.equal(res.headers.get('Cache-Control'), 'public, max-age=21600');
+      assert.equal(res.headers.get('X-Relay-Cache'), 'HIT');
+      assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    }
+    assert.equal(upstream.length, calls);
+    // The stored entry is an internal 200 marker, never sent to clients.
+    const stored = await cache.store.get('https://couch-relay.cache/usda/upc/12345678905').clone().json();
+    assert.deepEqual(stored, { relayCache: 'usda-upc-miss' });
+  });
+
+  it('does not cache a USDA error or 429 on the barcode route, so the next lookup tries USDA again (#199)', async () => {
+    for (const [status, expected] of [[500, 502], [429, 429]]) {
+      cache.store.clear();
+      cache.puts.length = 0;
+      upstream.length = 0;
+      respond = () => new Response('upstream down', { status });
+      const res = await run('/usda/upc/012345678905');
+      assert.equal(res.status, expected);
+      assert.equal(res.headers.get('Cache-Control'), 'no-store');
+      assert.equal(cache.puts.length, 0);
+      respond = () => json({ totalHits: 1, foods: [BRANDED] });
+      const again = await run('/usda/upc/012345678905');
+      assert.equal(again.status, 200);
+    }
+    // A network failure (timeout) is a 502 and is not cached either.
+    cache.store.clear();
+    cache.puts.length = 0;
+    const mocked = globalThis.fetch;
+    globalThis.fetch = async () => {
+      throw new Error('timeout');
+    };
+    const res = await run('/usda/upc/012345678905');
+    assert.equal(res.status, 502);
+    assert.equal(cache.puts.length, 0);
+    globalThis.fetch = mocked;
+  });
+
+  it('a cached miss for one barcode does not affect another barcode, and a hit is still 24 hours (#199)', async () => {
+    respond = () => json({ totalHits: 0, foods: [] });
+    assert.equal((await run('/usda/upc/012345678905')).status, 404);
+    respond = () => json({ totalHits: 1, foods: [{ ...MILK, gtinUpc: '999999999999' }] });
+    const hit = await run('/usda/upc/999999999999');
+    assert.equal(hit.status, 200);
+    assert.equal(hit.headers.get('Cache-Control'), 'public, max-age=86400');
+    assert.equal((await hit.json()).food.fdcId, 333333);
   });
 
   for (const bad of ['1234567', '123456789012345', 'abc12345678', '1234-5678', '12345678a']) {

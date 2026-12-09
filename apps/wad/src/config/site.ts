@@ -8,6 +8,10 @@ export const BASE_PATH = '/wad/';
 
 export const SITE = {
   name: 'Wad',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'Wad from Horse Pocket',
   description:
     'Wad is a simple take-home budget, paycheck, and savings planner. Add income, taxes, and expenses, then try savings and growth calculators. No account; everything stays on your device.',
   portalName: 'Horse Pocket',

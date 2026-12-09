@@ -20,6 +20,8 @@ export * from './components/SortSelect.tsx';
 export * from './components/ListControls.tsx';
 export * from './components/EmptyMatches.tsx';
 export * from './components/CameraScanner.tsx';
+export * from './components/BarcodeCameraScanner.tsx';
+export * from './barcodePreset.ts';
 export * from './floatingPosition.ts';
 export * from './components/FloatingAddButton.tsx';
 export * from './hooks/useAchievements.ts';

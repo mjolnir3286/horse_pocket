@@ -11,6 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
+- `@hp/shared` 0.13.0: a generic barcode reader and camera preset, moved out of Shed so Loft can reuse it (#104, #40). Apps adopt it in their own PRs.
 - `@hp/shared` 0.12.0: local, just-for-fun achievements module (toast, menu entry, locked list). Apps adopt it in their own PRs (#49).
 
 ### Changed

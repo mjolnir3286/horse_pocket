@@ -34,7 +34,7 @@ test('a stale password is ignored when the box is not ticked', () => {
 
 test('export is blocked when the box is ticked and the password is empty', () => {
   const empty = checkExportProtection({ protect: true, password: '', confirm: '' });
-  assert.deepEqual(empty, { ok: false, message: PASSWORD_EMPTY_MESSAGE, field: 'password' });
+  assert.deepEqual(empty, { ok: false, message: PASSWORD_EMPTY_MESSAGE, field: 'password', invalid: ['password'] });
   const onlyConfirm = checkExportProtection({ protect: true, password: '', confirm: 'x' });
   assert.equal(onlyConfirm.ok, false);
 });
@@ -42,7 +42,7 @@ test('export is blocked when the box is ticked and the password is empty', () =>
 test('export is blocked when the two passwords differ, with no trimming or normalizing', () => {
   for (const confirm of ['', 'secre', 'Secret', 'secret ']) {
     const r = checkExportProtection({ protect: true, password: 'secret', confirm });
-    assert.deepEqual(r, { ok: false, message: PASSWORD_MISMATCH_MESSAGE, field: 'confirm' });
+    assert.deepEqual(r, { ok: false, message: PASSWORD_MISMATCH_MESSAGE, field: 'confirm', invalid: ['password', 'confirm'] });
   }
 });
 

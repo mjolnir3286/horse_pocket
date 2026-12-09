@@ -19,7 +19,7 @@ move their pin to 0.11.0.
 
 ### Changed
 
-- The Your Data menu (`SideMenu`) no longer shows a password field. A "Protect with a password" checkbox shows a Password field and a Confirm password field, with a note that a forgotten password can't be recovered. Unticking clears both fields, and Export JSON then makes a normal file. With the box ticked, export is refused with a plain message if the password is empty or the two don't match.
+- The Your Data menu (`SideMenu`) no longer shows a password field. A "Protect with a password" checkbox shows a Password field and a Confirm password field, with a note that a forgotten password can't be recovered. Unticking clears both fields, and Export JSON then makes a normal file. With the box ticked, export is refused with a plain message right under the Confirm password field if the password is empty or the two don't match. The fields at fault are marked for screen readers, and the message clears when the person edits a field or unticks the box.
 
 ### Added
 

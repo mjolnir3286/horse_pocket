@@ -725,6 +725,17 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+.drawer-protect-error {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--danger-text);
+}
+
+.drawer-password[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}
+
 .drawer-protect-fields {
   display: grid;
   gap: 6px;

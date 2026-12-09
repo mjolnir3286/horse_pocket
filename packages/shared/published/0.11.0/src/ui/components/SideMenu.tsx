@@ -7,6 +7,7 @@ import {
   PASSWORD_RECOVERY_WARNING,
   checkExportProtection,
   setProtect,
+  type PasswordField,
   type ExportProtection,
 } from '../../core/backup/exportProtection.ts';
 import { resetAppData, type ResetPlan } from '../../core/reset.ts';
@@ -14,6 +15,8 @@ import { formatStorageSize, isStorageNearlyFull } from '../../core/saveStatus.ts
 import { estimateStorage, type AppDatabase, type StorageEstimate } from '../../core/appDatabase.ts';
 import { downloadTextFile, readBackupFile } from '../../web/download.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+
+type ExportPasswordProblem = { message: string; invalid: PasswordField[] };
 
 /** Backups bigger than this show their size, because an older copy of an app may refuse to import them. */
 const LARGE_BACKUP_CHARS = 5 * 1024 * 1024;
@@ -83,6 +86,7 @@ export function SideMenu({
   const passwordId = useId();
   const protectId = useId();
   const protectNoteId = useId();
+  const passwordErrorId = useId();
   const resetTitleId = useId();
   const resetDescId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -97,6 +101,7 @@ export function SideMenu({
   const [lockedText, setLockedText] = useState<string | null>(null);
   const [unlockPassword, setUnlockPassword] = useState('');
   const [protection, setProtection] = useState<ExportProtection>(NO_EXPORT_PROTECTION);
+  const [passwordError, setPasswordError] = useState<ExportPasswordProblem | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +132,7 @@ export function SideMenu({
       setLockedText(null);
       setUnlockPassword('');
       setProtection(NO_EXPORT_PROTECTION);
+      setPasswordError(null);
       setError(null);
       setStatus(null);
     }
@@ -147,6 +153,7 @@ export function SideMenu({
   const clearMessages = () => {
     setError(null);
     setStatus(null);
+    setPasswordError(null);
   };
 
   const exportNow = async () => {
@@ -155,7 +162,7 @@ export function SideMenu({
     setLockedText(null);
     const check = checkExportProtection(protection);
     if (!check.ok) {
-      setError(check.message);
+      setPasswordError({ message: check.message, invalid: check.invalid });
       (check.field === 'password' ? passwordRef : confirmPasswordRef).current?.focus();
       return;
     }
@@ -321,7 +328,7 @@ export function SideMenu({
                 aria-describedby={protection.protect ? protectNoteId : undefined}
                 onChange={(e) => {
                   setProtection((current) => setProtect(current, e.target.checked));
-                  setError(null);
+                  setPasswordError(null);
                 }}
               />
               <span>Protect with a password</span>
@@ -341,7 +348,12 @@ export function SideMenu({
                   className="drawer-password"
                   autoComplete="new-password"
                   value={protection.password}
-                  onChange={(e) => setProtection({ ...protection, password: e.target.value })}
+                  aria-invalid={passwordError?.invalid.includes('password') || undefined}
+                  aria-describedby={passwordError ? passwordErrorId : undefined}
+                  onChange={(e) => {
+                    setProtection({ ...protection, password: e.target.value });
+                    setPasswordError(null);
+                  }}
                 />
                 <label className="drawer-data-note" htmlFor={`${passwordId}-confirm`}>
                   Confirm password
@@ -353,8 +365,18 @@ export function SideMenu({
                   className="drawer-password"
                   autoComplete="new-password"
                   value={protection.confirm}
-                  onChange={(e) => setProtection({ ...protection, confirm: e.target.value })}
+                  aria-invalid={passwordError?.invalid.includes('confirm') || undefined}
+                  aria-describedby={passwordError ? passwordErrorId : undefined}
+                  onChange={(e) => {
+                    setProtection({ ...protection, confirm: e.target.value });
+                    setPasswordError(null);
+                  }}
                 />
+                {passwordError && (
+                  <p id={passwordErrorId} className="drawer-protect-error" role="status">
+                    {passwordError.message}
+                  </p>
+                )}
               </div>
             )}
             <div className="drawer-data-actions">

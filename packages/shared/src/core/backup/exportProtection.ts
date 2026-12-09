@@ -21,14 +21,19 @@ export function setProtect(state: ExportProtection, protect: boolean): ExportPro
   return protect ? { ...state, protect: true } : NO_EXPORT_PROTECTION;
 }
 
+/** Which password field is at fault. */
+export type PasswordField = 'password' | 'confirm';
+
 export type ExportPasswordCheck =
   | { ok: true; password: string | null }
-  | { ok: false; message: string; field: 'password' | 'confirm' };
+  | { ok: false; message: string; field: PasswordField; invalid: PasswordField[] };
 
 /** Decides what Download does: no password (plain file), a password to encrypt with, or a plain message why not. */
 export function checkExportProtection(state: ExportProtection): ExportPasswordCheck {
   if (!state.protect) return { ok: true, password: null };
-  if (state.password.length === 0) return { ok: false, message: PASSWORD_EMPTY_MESSAGE, field: 'password' };
-  if (state.password !== state.confirm) return { ok: false, message: PASSWORD_MISMATCH_MESSAGE, field: 'confirm' };
+  if (state.password.length === 0) return { ok: false, message: PASSWORD_EMPTY_MESSAGE, field: 'password', invalid: ['password'] };
+  if (state.password !== state.confirm) {
+    return { ok: false, message: PASSWORD_MISMATCH_MESSAGE, field: 'confirm', invalid: ['password', 'confirm'] };
+  }
   return { ok: true, password: state.password };
 }

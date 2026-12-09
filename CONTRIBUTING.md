@@ -151,6 +151,10 @@ public API may change). Wad was normalized to `0.1.0` when it was rebuilt
   add a new tag.
 - Move items out of `Unreleased` in the changelog when the version or batch
   is tagged.
+- `scripts/release/release.mjs` does the version bumps, changelog folding,
+  push and tagging for a batch (see "Release batches" in
+  [docs/auditor.md](docs/auditor.md)). Don't bump versions or fold the
+  changelog by hand in a feature PR unless the PR needs it.
 
 ### Shared library (`@hp/shared`)
 

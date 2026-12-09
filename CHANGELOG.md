@@ -11,6 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
+- `scripts/release/release.mjs`: one script for the publish steps (`plan`, `prepare`, `publish`, `tag`), with tests. It checks CI coverage, relay changes, CSP hosts and service worker bumps, bumps versions, folds changelogs, and refuses to push or tag without Kale's approval quoted (#205). "Release batches" in `docs/auditor.md` is shortened to match.
 - `@hp/shared` 0.14.0: optional number badges on the shared `TabBar` ("99+" above 99), and an optional `installName` for the side menu's Install entry, so it can read "Install <App> from Horse Pocket" (#175 item 2, #160). Apps adopt it in their own PRs.
 
 ### Changed

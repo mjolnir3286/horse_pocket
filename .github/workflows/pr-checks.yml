@@ -39,8 +39,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Test the CI scripts
-        run: node --test scripts/ci/*.test.mjs
+      - name: Test the CI and release scripts
+        run: node --test scripts/ci/*.test.mjs scripts/release/*.test.mjs
       - name: Work out which apps changed
         id: plan
         env:

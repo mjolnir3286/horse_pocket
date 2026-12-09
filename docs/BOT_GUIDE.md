@@ -17,6 +17,7 @@ when the patterns change.
 - `.github/workflows/pr-checks.yml` — on every PR into `next` and every push to `next`: builds and tests only the changed apps, then reports the required check "Build and test apps".
 - `.github/workflows/app-build.yml` — the reusable per-app build both of those call (see "CI and deploy per app" below).
 - `.github/ci-apps.json` and `scripts/ci/` — the list of apps and the script that decides what changed.
+- `scripts/release/` — the auditor's release script (`plan`, `prepare`, `publish`, `tag`) and its tests. See "Release batches" in `docs/auditor.md`.
 - `.github/workflows/collect.yml` — runs daily at 12:00 UTC (7:00 AM America/New_York). Couch's collector commits `apps/couch/public/data/upcoming-releases.json` when it changes. The same workflow then runs Loft's collector, which commits `apps/loft/public/data/open-library-lists.json` when a list was fetched. A failed Loft step does not block the Couch commit. Either change calls deploy.
 
 Each app has its own `package.json` and lockfile. Vite bases are `/`, `/couch/`, `/wad/`, `/shed/`, and `/loft/`. Each app's `BASE_PATH` in `src/config/site.ts` and the paths in its `public/manifest.webmanifest` must match its base. Build output: `dist/` in every app. Those folders are gitignored.

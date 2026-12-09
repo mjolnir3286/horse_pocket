@@ -1,6 +1,6 @@
 {
   "name": "couch",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "license": "MIT",
   "private": true,
   "description": "Couch — Streaming Where-to-Watch & New Episode Alerts PWA",

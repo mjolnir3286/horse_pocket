@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-09
+
 ### Changed
 
 - Privacy and Data Collection: Shed's food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket's relay, to USDA FoodData Central. The relay is described as serving Couch's TMDB lookups and Shed's USDA lookups, and USDA FoodData Central is listed with the third-party services (#40).

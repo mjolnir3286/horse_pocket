@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
 ### Added
 
 - Medication name suggestions in Add > Journal > Medication (#194): from the first typed letter, an in-app combobox lists medications already in the journal whose name starts with what was typed, matched and grouped by the shared `medKey` (trimmed, lowercased), the same key At a glance and the medication colors use, so "Vitamin D" and "VitaminD" stay separate. Most-logged first, ties to the most recently logged, capped at 6 (`src/lib/medSuggestions.ts`). Picking one fills the name as last saved and that medication's most recent non-empty dose (blank only if none of its entries has a dose); the time stays at now and both fields stay editable. Keyboard: Down/Up move, Enter picks a highlighted suggestion, Escape closes only the list (a second Escape closes the sheet), Tab closes it. Uses `role="combobox"`, `aria-activedescendant`, a listbox, and a polite live region for the count; `autocomplete="off"`, no `<datalist>`. No new storage, network, or backup change. The service worker cache is bumped to `shed-shell-v24`.

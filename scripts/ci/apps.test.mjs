@@ -46,7 +46,7 @@ test('a pinned shared snapshot affects exactly the apps that pin it', () => {
 });
 
 test('shared source, an unpinned snapshot, docs, and the template affect no app', () => {
-  assert.deepEqual(names(['packages/shared/src/index.ts', 'packages/shared/published/0.11.0/package.json']), []);
+  assert.deepEqual(names(['packages/shared/published/0.11.0/package.json']), []);
   assert.deepEqual(names(['README.md', 'docs/BOT_GUIDE.md', 'CHANGELOG.md', 'templates/app/src/App.tsx']), []);
   assert.deepEqual(names([]), []);
 });
@@ -67,6 +67,19 @@ test('workflow and script changes rebuild every app', () => {
   assert.deepEqual(names(['.github/workflows/collect.yml', '.github/workflows/shared.yml']), []);
 });
 
+test('live shared source affects the apps whose tests import it, and no others', () => {
+  assert.deepEqual(names(['packages/shared/src/core/migrate.ts']).sort(), ['couch', 'loft', 'shed']);
+  for (const app of manifest.apps) {
+    const expected = ['couch', 'loft', 'shed'].includes(app.name) ? ['packages/shared/src'] : [];
+    assert.deepEqual(app.extraInputs, expected, app.name);
+  }
+  // Every app whose test files import the live shared source must list it.
+  const grep = execFileSync('git', ['grep', '-l', '-E', "packages/shared/src"], { cwd: root, encoding: 'utf8' })
+    .split('\n').filter((f) => /^apps\//.test(f) && /\.test\.[cm]?[jt]sx?$/.test(f));
+  const importing = [...new Set(grep.map((f) => f.split('/')[1]))].sort();
+  assert.deepEqual(importing, ['couch', 'loft', 'shed']);
+});
+
 test('cache key follows the app, its pinned snapshot, and the global inputs', () => {
   const hashes = { 'apps/couch': 'a1', 'packages/shared/published/0.10.0': 'b1', '.github/workflows/app-build.yml': 'c1' };
   const key = (h) => cacheKey(manifest, manifest.apps.find((a) => a.name === 'couch'), read, (p) => h[p] ?? 'g');
@@ -77,6 +90,14 @@ test('cache key follows the app, its pinned snapshot, and the global inputs', ()
   assert.notEqual(base, key({ ...hashes, 'packages/shared/published/0.10.0': 'b2' }));
   assert.notEqual(base, key({ ...hashes, '.github/workflows/app-build.yml': 'c2' }));
   assert.equal(base, key({ ...hashes, 'apps/wad': 'zzz' }));
+});
+
+test('the cache key also follows an app extraInputs path', () => {
+  const shed = manifest.apps.find((a) => a.name === 'shed');
+  const wad = manifest.apps.find((a) => a.name === 'wad');
+  const k = (app, h) => cacheKey(manifest, app, read, (p) => h[p] ?? 'g');
+  assert.notEqual(k(shed, {}), k(shed, { 'packages/shared/src': 's2' }));
+  assert.equal(k(wad, {}), k(wad, { 'packages/shared/src': 's2' }));
 });
 
 test('the real manifest matches the repo', () => {
@@ -172,4 +193,33 @@ test('the CLI picks apps from a real git diff and falls back to every app', () =
   const entries = JSON.parse(outputs().matrix).include;
   assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft']);
   assert.ok(entries.every((e) => /^hp-app-/.test(e.cacheKey)));
+});
+
+test('a file moved from one app to another selects both (renames are not hidden)', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-rename-'));
+  const env = { ...process.env, GITHUB_OUTPUT: path.join(tmp, 'out') };
+  const run = (cmd, ...a) => execFileSync(cmd, a, { cwd: tmp, encoding: 'utf8', env });
+  const commit = () => {
+    run('git', 'add', '-A');
+    run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x');
+  };
+  mkdirSync(path.join(tmp, '.github'));
+  writeFileSync(path.join(tmp, '.github/ci-apps.json'), readFileSync(path.join(root, '.github/ci-apps.json')));
+  for (const [p, body] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true });
+    writeFileSync(path.join(tmp, p), body);
+  }
+  writeFileSync(path.join(tmp, 'apps/couch/moved.ts'), 'export const x = 1;\n'.repeat(20));
+  run('git', 'init', '-q');
+  commit();
+  const first = run('git', 'rev-parse', 'HEAD').trim();
+  run('git', 'mv', 'apps/couch/moved.ts', 'apps/wad/moved.ts');
+  commit();
+  run('node', path.join(root, 'scripts/ci/apps.mjs'), 'changed', '--base', first, '--head', 'HEAD');
+  const out = Object.fromEntries(readFileSync(path.join(tmp, 'out'), 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  assert.deepEqual(JSON.parse(out.matrix).include.map((e) => e.name).sort(), ['couch', 'wad']);
+});
+
+test('the app manifest is valid JSON', () => {
+  assert.ok(manifest.apps.length >= 5);
 });

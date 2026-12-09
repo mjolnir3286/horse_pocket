@@ -14,11 +14,47 @@
     "scripts/ci"
   ],
   "apps": [
-    { "name": "portal", "path": "apps/portal", "test": null, "site": "" },
-    { "name": "couch", "path": "apps/couch", "site": "couch" },
-    { "name": "wad", "path": "apps/wad", "site": "wad" },
-    { "name": "shed", "path": "apps/shed", "site": "shed" },
-    { "name": "loft", "path": "apps/loft", "site": "loft" },
-    { "name": "couch-relay", "path": "apps/couch-relay", "install": null, "build": null, "site": null }
+    {
+      "name": "portal",
+      "path": "apps/portal",
+      "test": null,
+      "site": ""
+    },
+    {
+      "name": "couch",
+      "path": "apps/couch",
+      "site": "couch",
+      "extraInputs": [
+        "packages/shared/src"
+      ]
+    },
+    {
+      "name": "wad",
+      "path": "apps/wad",
+      "site": "wad"
+    },
+    {
+      "name": "shed",
+      "path": "apps/shed",
+      "site": "shed",
+      "extraInputs": [
+        "packages/shared/src"
+      ]
+    },
+    {
+      "name": "loft",
+      "path": "apps/loft",
+      "site": "loft",
+      "extraInputs": [
+        "packages/shared/src"
+      ]
+    },
+    {
+      "name": "couch-relay",
+      "path": "apps/couch-relay",
+      "install": null,
+      "build": null,
+      "site": null
+    }
   ]
 }

@@ -28,6 +28,7 @@ export function loadManifest(file) {
       test: merged.test ?? '',
       build: merged.build ?? '',
       output: merged.output,
+      extraInputs: merged.extraInputs ?? [],
       // site: folder under the Pages root ('' is the root), or null when the app is not published.
       site: merged.site ?? null,
     };
@@ -56,7 +57,8 @@ export function pinnedPaths(app, readText) {
 
 /** Everything whose change must rebuild this app. */
 export function inputPaths(manifest, app, readText) {
-  return [app.path, ...pinnedPaths(app, readText), ...manifest.globalInputs];
+  // extraInputs: optional per-app list, e.g. live shared source that an app's tests import.
+  return [app.path, ...pinnedPaths(app, readText), ...(app.extraInputs ?? []), ...manifest.globalInputs];
 }
 
 const touches = (file, input) => file === input || file.startsWith(`${input.replace(/\/$/, '')}/`);
@@ -149,7 +151,7 @@ function main(argv) {
     } else {
       try {
         git(root, 'cat-file', '-e', `${base}^{commit}`);
-        files = git(root, 'diff', '--name-only', base, head).split('\n').filter(Boolean);
+        files = git(root, 'diff', '--no-renames', '--name-only', base, head).split('\n').filter(Boolean);
       } catch {
         reason = 'could not diff against the base, building everything';
       }

@@ -1768,3 +1768,13 @@ select.input {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* No barcode scanning in this browser: the barcode field's label is shown above it. */
+.lookup-barcode {
+  flex-wrap: wrap;
+}
+
+.lookup-barcode-label {
+  flex-basis: 100%;
+  margin: 0;
+}

@@ -134,6 +134,22 @@ export function readableName(s: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
+/**
+ * The name a picked food gets in the form and, once saved. Branded foods are "<brand> <description>",
+ * with the brand name, or the brand owner when there's no brand name, so look-alike items stay distinct.
+ * The brand isn't repeated when the description already starts with it ("Kellogg's Corn Flakes").
+ * Generic foods keep the plain description.
+ */
+export function savedName(f: FdcFood): string {
+  const description = readableName(f.description);
+  const brand = brandOf(f);
+  if (!brand) return description;
+  const d = description.toLowerCase();
+  const b = brand.toLowerCase();
+  if (d === b || (d.startsWith(b) && !/[\p{L}\p{N}]/u.test(d.charAt(b.length)))) return description;
+  return `${brand} ${description}`;
+}
+
 /** Brand to show: the brand name, else the owner. */
 export function brandOf(f: FdcFood): string {
   const b = f.brandName ?? f.brandOwner;
@@ -156,7 +172,7 @@ export interface FoodFields {
  * treated as g.
  */
 export function toFoodFields(f: FdcFood): FoodFields {
-  const name = readableName(f.description);
+  const name = savedName(f);
   if (f.perServing && f.servingGrams) {
     const household = f.householdServingFullText;
     const measured = f.servingSize != null && f.servingSizeUnit ? `${f.servingSize} ${f.servingSizeUnit.toLowerCase()}` : '';

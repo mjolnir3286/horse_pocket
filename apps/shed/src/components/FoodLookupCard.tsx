@@ -254,15 +254,15 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
           lookUp(upcText);
         }}
       >
-        <label className="visually-hidden" htmlFor={upcId}>
-          Barcode number
+        <label className={canScan ? 'visually-hidden' : 'field-label lookup-barcode-label'} htmlFor={upcId}>
+          Type the barcode number
         </label>
         <input
           id={upcId}
           className="input"
           inputMode="numeric"
           enterKeyHint="go"
-          placeholder="Barcode number"
+          placeholder="Type the barcode number"
           autoComplete="off"
           maxLength={20}
           value={upcText}

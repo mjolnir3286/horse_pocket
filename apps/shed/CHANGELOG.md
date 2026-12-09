@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Food search follow-ups for review on #189: a picked branded food fills the name as "<brand> <description>" (the brand name, or the brand owner if there's none), without repeating a brand the description already starts with. In browsers that can't read barcodes, the barcode field now has a visible "Type the barcode number" label.
+
+### Changed
+
 - CSP `connect-src` adds `https://couch-relay.mjolnir3286.workers.dev`. About credits USDA FoodData Central. The first-visit notice says what food search sends. The service worker cache is bumped to `shed-shell-v22`.
 
 ## [0.11.1] - 2026-12-05

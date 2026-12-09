@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { brandOf, cleanFdcFood, cleanUpc, createRelayClient, expandUpcE, LookupError, readableName, toFoodFields, upcKey, type FetchLike } from './foodSearch.ts';
+import { brandOf, cleanFdcFood, cleanUpc, createRelayClient, expandUpcE, LookupError, readableName, savedName, toFoodFields, upcKey, type FetchLike } from './foodSearch.ts';
 import { createMockRelayFetch, mockFoods } from './foodSearchMock.ts';
 import { scaleNutrients } from './nutrition.ts';
 
@@ -80,7 +80,7 @@ test('a perServing without servingGrams is not trusted', () => {
 
 test('toFoodFields uses perServing and the household serving when the serving is in grams', () => {
   const fields = toFoodFields(cleanFdcFood(contractFood)!);
-  assert.equal(fields.name, 'Oat cereal');
+  assert.equal(fields.name, 'Example Oat cereal');
   assert.equal(fields.servingSize, '1 cup');
   assert.equal(fields.servingGrams, 40);
   assert.equal(fields.per.calories, 150);
@@ -115,6 +115,22 @@ test('readableName and brandOf tame all-caps USDA names', () => {
   assert.equal(brandOf(cleanFdcFood(contractFood)!), 'Example');
   assert.equal(brandOf(cleanFdcFood({ ...contractFood, brandName: null })!), 'Example Foods Inc.');
   assert.equal(brandOf(cleanFdcFood({ fdcId: 2, description: 'x' })!), '');
+});
+
+test('branded foods are saved as "<brand> <description>", generic foods as the description', () => {
+  assert.equal(savedName(cleanFdcFood(contractFood)!), 'Example Oat cereal');
+  assert.equal(savedName(cleanFdcFood({ ...contractFood, brandName: null })!), 'Example Foods Inc. Oat cereal');
+  assert.equal(savedName(cleanFdcFood({ ...contractFood, brandName: null, brandOwner: null })!), 'Oat cereal');
+  assert.equal(toFoodFields(cleanFdcFood(contractFood)!).name, 'Example Oat cereal');
+});
+
+test('the brand is not doubled when the description already starts with it', () => {
+  const f = (description: string, brandName = 'EXAMPLE') => savedName(cleanFdcFood({ ...contractFood, description, brandName })!);
+  assert.equal(f('EXAMPLE OAT CEREAL'), 'Example oat cereal');
+  assert.equal(f("Example's Oat Cereal", "Example's"), "Example's Oat Cereal");
+  assert.equal(f('example, oat cereal'), 'example, oat cereal');
+  assert.equal(f('Example'), 'Example');
+  assert.equal(f('EXAMPLES OF CEREAL'), 'Example Examples of cereal', 'a longer word is not the brand');
 });
 
 test('search calls /usda/search with q and page, GET, no credentials', async () => {

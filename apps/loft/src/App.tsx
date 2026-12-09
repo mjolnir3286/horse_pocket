@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, Compass, Menu, UserRound } from 'lucide-react';
+import { BookMarked, CalendarClock, Compass, Download, Menu, UserRound } from 'lucide-react';
 import {
   AboutSheet,
   HeaderSearch,
@@ -46,6 +46,7 @@ import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFil
 import { LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
 import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
+import { loftBadges } from './lib/tabBadges';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -134,6 +135,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
+  const handleInstall = () => install().then((result) => showToast(result.message));
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -201,6 +203,27 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     const next = firstSeen(follows, latest);
     if (next) saveFollows(next);
   }, [followedWorks.status, latest, follows, saveFollows]);
+
+  // The Upcoming tab's badge counts releases by followed authors, which are only fetched when the Followed authors
+  // filter or the Authors tab is opened. With authors followed, fetch them once at start so the badge is there.
+  useEffect(() => {
+    if (follows.length > 0 && followedWorks.status === 'idle') loadFollowed();
+  }, [follows.length, followedWorks.status, loadFollowed]);
+
+  const badges = useMemo(
+    () =>
+      loftBadges({
+        libraryCount: library.length,
+        followCount: follows.length,
+        followedWorks: followedWorks.status === 'done' ? followedWorks.data : null,
+        thisYear: new Date().getFullYear(),
+      }),
+    [library.length, follows.length, followedWorks]
+  );
+  const tabs = useMemo<readonly TabDef<TabKey>[]>(
+    () => TABS.map((t) => ({ ...t, badge: t.key === 'upcoming' ? badges.upcoming : t.key === 'readlist' ? badges.readlist : t.key === 'authors' ? badges.authors : undefined })),
+    [badges]
+  );
 
   const openBook = useCallback((b: Book) => {
     setDetailKey(b.key);
@@ -311,6 +334,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
                 </div>
               </div>
             </div>
+            {!installed && (
+              <div className="header-actions">
+                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
+                  <Download size={13} aria-hidden="true" />
+                  Install
+                </button>
+              </div>
+            )}
           </div>
           <HeaderSearch
             tabKey={tab}
@@ -322,7 +353,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             busy={discoverBusy}
           />
         </header>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+        <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">
@@ -472,9 +503,10 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
-        onInstall={() => void install().then((result) => showToast(result.message))}
+        onInstall={() => void handleInstall()}
+        installName={SITE.fullName}
         installed={installed}
-        dataNote="Your Readlist, ratings, notes, and followed authors are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        dataNote="Your Readlist, ratings, notes, and followed authors are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} Readlist, followed authors, sort choices, and saved Open Library results on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
@@ -492,8 +524,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         builtWith={SITE.builtWith}
         devNotice={SITE.devNotice}
         credits={[...SITE.credits]}
-        creditsNote={SITE.creditsNote}
-        disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />
 

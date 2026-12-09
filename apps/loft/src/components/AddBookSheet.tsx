@@ -21,7 +21,7 @@ export const ISBN_PAUSE_MS = 600;
 const SCAN_HINTS = { glare: 'Glare on the barcode. Tilt the book a little.' };
 const SCAN_TEXT = {
   problems: {
-    denied: 'Camera access is off for this site. You can turn it on in your browser settings, or type the ISBN.',
+    denied: 'Camera access is off. You can type the ISBN instead.',
     none: 'No camera was found. You can choose a photo of the barcode or type the ISBN.',
     busy: 'The camera is in use by another app. Close it and try again, or type the ISBN.',
     other: 'The camera couldn’t start. You can use your camera app or type the ISBN.',
@@ -203,7 +203,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
 
   const isbnHint =
     canScan === false && !validIsbn && check.status !== 'invalid'
-      ? 'This browser can’t scan barcodes. Type the ISBN, ISBN-10 or ISBN-13.'
+      ? 'Scanning isn’t available. Type the ISBN, ISBN-10 or ISBN-13.'
       : check.status === 'invalid'
       ? 'That isn’t a valid ISBN. Check the digits.'
       : !validIsbn

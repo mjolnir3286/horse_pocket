@@ -213,6 +213,16 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
   (`prefers-color-scheme`). No theme toggle unless Kale asks.
 - Compact credits in About.
 - Short, plain wording.
+- Two kinds of docs, kept apart. About and Help (each app's `HELP.md` and
+  the in-app text) are for users: short and plain, only what a person needs
+  to use and enjoy the app, with no code, file names, versions, library
+  names, or design language. READMEs and repo docs (`CHANGELOG.md`, package
+  and app READMEs, `docs/*`, the relay README) are for developers: they can
+  be long and use code and design language. Don't put developer detail in
+  user docs, and don't skip the technical docs for a change.
+- Every PR updates both: a short user line if what people see or do changed,
+  and the technical docs for the change. A batch isn't handed to Kale until
+  its docs are updated.
 - Push back on bad design or a request that would hurt the app. Do not just
   build it.
 

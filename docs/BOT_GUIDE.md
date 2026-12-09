@@ -79,6 +79,8 @@ Each mini app should have a left SideMenu with:
 
 Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Kale G.", the shared "built with" line, links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
 
+Help and About are user docs: keep each Help entry to a line or two in plain words, and keep technical detail (formulas, file names, versions, how it works) in the READMEs and this guide.
+
 `@hp/shared` 0.4.0 adds the header search (`HeaderSearch`) and the sort menu and filter chips (`SortSelect`, `FilterChips`, `ListControls`). List tabs filter loaded data on the device. Discover still searches online when the field is submitted. The text is not saved and clears when the tab changes. Loft uses them (#108). The other apps keep their own controls until a later migration.
 
 `@hp/shared` 0.5.0 adds the live camera and on-device text reading (#109), moved out of Shed: `CameraScanner` with `@hp/shared/styles/camera.css`, the frame checks, `createOcrReader`, and `copyOcrAssets` (`@hp/shared/ocr-assets`). The app passes the frame shape, limits, hint wording, and a `loadTesseract: () => import('tesseract.js')`, so shared has no limits of its own and tesseract.js stays lazy and local. The app's CSP needs `'wasm-unsafe-eval'` and `worker-src 'self'` (Shed uses `worker-src 'self' blob:`) and no extra host. Each app names its model entry through `app` (`shed-ocr`) and adds that key to its Reset app data. Shed is the first app on it.

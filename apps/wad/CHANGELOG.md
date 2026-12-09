@@ -95,4 +95,3 @@ backups, and CSV files are not carried over.
 ## [0.0.0]
 
 Current version when this changelog was added.
-

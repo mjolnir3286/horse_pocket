@@ -14,12 +14,13 @@ Live at `https://relay.horsepocket.com` (Workers Custom Domain, added 2026-12-09
 and at `https://couch-relay.mjolnir3286.workers.dev`. Both serve the same Worker with the same Origin
 allowlist, routes and rate limit. The workers.dev address stays on so Couch keeps working.
 
-| App | Paths | Secret |
-| --- | --- | --- |
-| Couch | `/tmdb/...` | `TMDB_TOKEN` |
-| Shed | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
+| App | Origins | Paths | Secret |
+| --- | --- | --- | --- |
+| Couch | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/tmdb/...` | `TMDB_TOKEN` |
+| Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
 
-All apps share the same origin allowlist, CORS, and rate limit.
+The origin allowlist is one list shared by all routes today, so both rows are the same. CORS and the rate
+limit are shared too. If an app ever needs its own origins, split them per route (see "Changing the relay").
 
 ## What it allows
 
@@ -170,24 +171,20 @@ npm test   # Node's built-in test runner, no dependencies
 
 ## Secrets
 
-Both are encrypted Worker secrets, never in this repo. Set them with `npx wrangler secret put <NAME>` or in
-the dashboard. A route whose secret is missing answers `503 {"error":"Relay not configured"}`.
+Both are encrypted Worker secrets, never in this repo. A route whose secret is missing answers
+`503 {"error":"Relay not configured"}`. To set or rotate either one in the dashboard: **Workers & Pages →
+couch-relay → Settings → Variables and Secrets → Add → Type: Secret, Name: `<NAME>`, Value: (paste) → Deploy**.
+Or from a terminal, in `apps/couch-relay`: `npx wrangler secret put <NAME>` (paste when prompted).
 
-`USDA_API_KEY` = a free key from https://api.data.gov/signup/ for USDA FoodData Central (Shed's `/usda/...`).
-Tests use a made-up value and never call USDA.
+### TMDB_TOKEN
 
-`TMDB_TOKEN` = the TMDB **API Read Access Token** (v4, the long one) from
-https://www.themoviedb.org/settings/api. It's stored as an encrypted Worker secret, never in this repo.
+The TMDB **API Read Access Token** (v4, the long one), from https://www.themoviedb.org/settings/api.
+Couch's `/tmdb/...` routes use it.
 
-Set or rotate it in the dashboard: **Workers & Pages → couch-relay → Settings → Variables and Secrets →
-Add → Type: Secret, Name: `TMDB_TOKEN`, Value: (paste) → Deploy**. Or from a terminal:
+### USDA_API_KEY
 
-```bash
-cd apps/couch-relay
-npx wrangler secret put TMDB_TOKEN   # paste when prompted
-```
-
-If the secret is missing the relay answers `503 {"error":"Relay not configured"}`.
+A free api.data.gov key for USDA FoodData Central, from https://api.data.gov/signup/. Shed's `/usda/...`
+routes use it. Tests use a made-up value and never call USDA.
 
 ## Deploy
 

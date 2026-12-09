@@ -16,6 +16,10 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Check] **Tags**: Each food has one meal tag (Breakfast, Lunch, Dinner, or Snack) and one food tag (Protein, Veggie, Grain, or Side). Shed picks them for you, and you can change them in the form, in a food's details, or when you edit a logged food. The food tag is a guess from the nutrition numbers, and Side when it is not clear.
 - [Repeat2] **Log again**: In a food's details, a logged food, or a journal entry, Log again opens the add form filled in with that entry. Change anything, then Add.
 
+- [Search] **Find a food**: In the food form, type a name and tap Search, or type a barcode number (or tap the barcode button if your browser can scan). Tap a result to fill in the form, then check it.
+- [Scale] **Per 100 g**: Plain foods, and drinks measured in ml, come in per 100 g. Change the amount to what you ate.
+- [Info] **What’s sent**: Only the words you type or the barcode number leave your device, through Horse Pocket. Results are saved here, so repeat searches are quick and work offline.
+
 ## Finding foods
 
 - [Search] **Search**: The field at the top. On History it replaces the day with every food you have saved or logged that matches, and tapping a result shows its details. On Plan it filters that day's planned foods, and today's logged foods when you are looking at today. On Journal it finds entries from every day. It clears when you change tabs. Profile has no search.
@@ -44,13 +48,6 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Utensils] **Four meal slots**: Each day has Breakfast, Lunch, Dinner, and Snacks. Add saved foods with a serving or gram amount to plan ahead.
 - [Check] **I ate this**: Tap I ate this on a planned meal or item to copy it into your log. The plan stays unchanged, and only the log counts as eaten.
 - [Clock] **Did you eat these?**: After a planned day has passed, History asks about it. Log adds a meal to that day, and Dismiss removes what is left. Only the last planned day is asked about. Older plans are removed without asking. Your log is never removed.
-
-## Searching foods
-
-- [Search] **Search**: Type a food and tap Search to look it up in USDA FoodData Central. Results show the name, brand, calories, and serving. Tap one to fill in the form, then check it before adding.
-- [Keyboard] **Barcode**: Type the barcode number and tap Look up, or tap the barcode button to scan it with the camera where your browser can read barcodes. If there's no match, search by name or scan the label.
-- [Scale] **Per 100 g**: Plain foods, and drinks measured in ml, come in per 100 g. The serving is set to 100 g, so change the amount to what you ate.
-- [Info] **What's sent**: Only the words you type or the barcode number leave your device, through Horse Pocket's relay. Results are saved on this device so the same search is quick next time and works offline.
 
 ## Scanning a label
 
@@ -94,4 +91,4 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 - [Download] **Install**: Use Install in the menu or your browser’s “Add to Home Screen” option to open Shed like an app.
 - [FileDown] **Backups**: Everything is saved on this device only. Use Export in the menu to keep a backup, and Import to restore it here or on another device.
-- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, water, journal, and add button position on this device and starts fresh. Export first to keep a copy.
+- [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s profile, saved foods, meal plans, log, water, journal, food search results, and add button position on this device and starts fresh. Export first to keep a copy.

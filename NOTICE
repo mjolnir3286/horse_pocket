@@ -98,8 +98,9 @@ Foundation, SR Legacy, and Survey (FNDDS) foods). FoodData Central data is in
 the public domain under CC0 1.0. Requests go through the couch-relay Cloudflare
 Worker, which holds the free api.data.gov key as a Worker secret, so no key is
 shipped in the app. Only the typed search text or the barcode number is sent.
-Results are cached on the device and at the relay. Shed's About gives the
-citation USDA asks for:
+Results are cached on the device and at the relay.
+This NOTICE keeps the citation USDA asks for, and Shed's About has a short
+"Food data: USDA FoodData Central" credit:
 
 > U.S. Department of Agriculture, Agricultural Research Service. FoodData Central.
 

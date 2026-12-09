@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.13.0 (#56). This brings in the shared 0.11.0 backup change: the Your Data menu no longer shows a password field by default. A "Protect with a password" checkbox shows a Password field and a Confirm password field, with a note that a forgotten password can't be recovered. Export is refused with a plain message if the box is ticked and the passwords are empty or don't match. The encrypted backup format is unchanged, so earlier password-protected backups still open. Shared 0.12.0 (the achievements module) is not wired into Wad; it comes later (#127), and Wad's database keeps its stores and version. Backup import checks (`prepareImport` and `sanitizeData`) are unchanged. Help's Back up line mentions the checkbox. Service worker cache bumped to `wad-shell-v12`.
+
 ## [0.3.2] - 2026-12-09
 
 ### Changed

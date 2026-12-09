@@ -8,6 +8,10 @@ export const BASE_PATH = '/my-app/';
 
 export const SITE = {
   name: 'My App',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'My App from Horse Pocket',
   description: 'One or two plain sentences about what this app does. No account; everything stays on your device.',
   portalName: 'Horse Pocket',
   portalUrl: '../',

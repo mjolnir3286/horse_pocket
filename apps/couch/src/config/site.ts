@@ -8,6 +8,10 @@ export const BASE_PATH = '/couch/';
 
 export const SITE = {
   name: 'Couch',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'Couch from Horse Pocket',
   description:
     'Couch helps you browse upcoming releases, find where movies and shows stream, see what’s popular on your services, and keep up with new episodes. No account; everything stays on your device.',
   portalName: 'Horse Pocket',

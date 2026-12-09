@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- `@hp/shared` 0.11.0: the backup password is hidden behind a "Protect with a password" checkbox in the Your Data menu, with a confirm field and a note that a forgotten password can't be recovered. The encrypted file format is unchanged. The `published/0.11.0` snapshot is included; apps adopt it in their own PRs (#56).
+
 ## [batch-2026-12-05d] - 2026-12-05
 
 Couch 0.6.2 and portal 0.4.2. Couch's Upcoming tab now holds only the TVmaze schedule, and publisher RSS data is gone from the published data file. Reload any open tab after this update. No relay or CSP change.

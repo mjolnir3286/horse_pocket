@@ -702,6 +702,45 @@ summary:focus-visible {
   font-size: 0.84rem;
 }
 
+.drawer-protect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.84rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.drawer-protect input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent, currentColor);
+}
+
+.drawer-protect input:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+
+.drawer-protect-error {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--danger-text);
+}
+
+.drawer-password[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}
+
+.drawer-protect-fields {
+  display: grid;
+  gap: 6px;
+}
+
 .drawer-data-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -995,4 +1034,74 @@ summary:focus-visible {
   margin: 0;
   max-width: 34rem;
   line-height: 1.5;
+}
+
+/* ---------- Achievements (#49) ---------- */
+.achievement-trophy {
+  color: var(--achievement-gold);
+  flex-shrink: 0;
+}
+
+.achievement-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.achievements-entry.is-locked {
+  color: var(--text-soft);
+  cursor: default;
+}
+
+.achievements-entry.is-locked:hover {
+  background: transparent;
+}
+
+.achievements-entry-note {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.achievements-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.achievement-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.achievement-row p {
+  margin: 2px 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.achievement-row small {
+  color: var(--text-soft);
+}
+
+.achievement-row.is-locked {
+  opacity: 0.6;
+  color: var(--text-soft);
+  background: transparent;
+}
+
+.achievements-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  min-height: 42px;
 }

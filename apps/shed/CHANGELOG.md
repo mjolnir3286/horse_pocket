@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A picked branded food fills the name as "<brand> <description>" (the brand name, or the brand owner if there's none), without repeating a brand the description already starts with. In browsers that can't read barcodes, the barcode field has a visible "Type the barcode number" label and a short placeholder.
 - CSP `connect-src` adds `https://relay.horsepocket.com`. About credits USDA FoodData Central. The first-visit notice says what food search sends. The service worker cache is bumped to `shed-shell-v23`.
 - Docs pass: Shed Help folds food search into the Adding section (three short bullets), and its Reset line lists food search results. Help and the first-visit notice say "through Horse Pocket" instead of "relay". About's USDA credit is shortened to "Food data: USDA FoodData Central"; `NOTICE` keeps the full citation.
+- Header: a small muted "from Horse Pocket" line sits under the app name, at every width. The About title and the install texts say "<App> from Horse Pocket". The menu's "Install <App>" entry comes from the shared package and is unchanged for now (#160).
 
 ## [0.11.1] - 2026-12-05
 

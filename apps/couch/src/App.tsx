@@ -161,7 +161,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [checking, setChecking] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(readLastCheck);
   const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
-  const { install, installed } = useInstallPrompt(SITE.name);
+  const { install, installed } = useInstallPrompt(SITE.fullName);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -760,11 +760,14 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                 <span className="couch-mark">
                   <CouchMarkIcon />
                 </span>
-                <h1 className="brand-title">{SITE.name}</h1>
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
               </div>
             </div>
             <div className="header-actions">
-              <button type="button" className="pill-btn install-btn" onClick={handleInstallClick} title={`Install ${SITE.name}`}>
+              <button type="button" className="pill-btn install-btn" onClick={handleInstallClick} title={`Install ${SITE.fullName}`}>
                 <Download size={13} />
                 Install
               </button>
@@ -968,7 +971,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        appName={SITE.name}
+        appName={SITE.fullName}
         description={SITE.description}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}

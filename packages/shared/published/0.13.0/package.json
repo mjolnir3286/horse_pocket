@@ -1,0 +1,36 @@
+{
+  "name": "@hp/shared",
+  "version": "0.13.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/theme.css": "./src/styles/theme.css",
+    "./styles/chrome.css": "./src/styles/chrome.css",
+    "./vite": {
+      "types": "./src/vite/index.d.mts",
+      "default": "./src/vite/index.mjs"
+    },
+    "./virtual-help": {
+      "types": "./src/vite/virtual-help.d.ts"
+    },
+    "./styles/camera.css": "./src/styles/camera.css",
+    "./ocr-assets": {
+      "types": "./src/vite/ocrAssets.d.mts",
+      "default": "./src/vite/ocrAssets.mjs"
+    },
+    "./frame-analysis": "./src/core/frameAnalysis.ts"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "peerDependencies": {
+    "lucide-react": "^1.84.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "files": [
+    "src"
+  ]
+}

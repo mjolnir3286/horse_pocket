@@ -1,7 +1,7 @@
 # couch-relay
 
-A tiny Cloudflare Worker (free Workers plan) that lets Couch use TMDB without
-putting the TMDB token in the public site.
+A tiny Cloudflare Worker (free Workers plan) that lets Couch use TMDB, and Shed use USDA FoodData
+Central, without putting the TMDB token or the USDA key in the public site.
 
 ```
 Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-relay (Cloudflare)
@@ -10,7 +10,17 @@ Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-rela
                                                         api.themoviedb.org/3
 ```
 
-Live at `https://couch-relay.mjolnir3286.workers.dev`.
+Live at `https://relay.horsepocket.com` (Workers Custom Domain, added 2026-12-09 with Kale's approval)
+and at `https://couch-relay.mjolnir3286.workers.dev`. Both serve the same Worker with the same Origin
+allowlist, routes and rate limit. The workers.dev address stays on so Couch keeps working.
+
+| App | Origins | Paths | Secret |
+| --- | --- | --- | --- |
+| Couch | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/tmdb/...` | `TMDB_TOKEN` |
+| Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
+
+The origin allowlist is one list shared by all routes today, so both rows are the same. CORS and the rate
+limit are shared too. If an app ever needs its own origins, split them per route (see "Changing the relay").
 
 ## What it allows
 
@@ -20,7 +30,8 @@ Live at `https://couch-relay.mjolnir3286.workers.dev`.
   `http://127.0.0.1:*` are allowed only when the `ALLOW_LOCAL_ORIGINS` var is `"true"`, which is off
   by default and in production (for local dev: `npx wrangler dev --var ALLOW_LOCAL_ORIGINS:true`).
   Any other origin, or no `Origin` header, gets `403`.
-- **Paths** (prefixed with `/tmdb`), everything else gets `404`:
+- **Paths:** `/usda/...` has its own section below. Couch's paths are prefixed with `/tmdb`, and everything
+  else gets `404`:
   - `/search/multi`, `/search/movie`, `/search/tv`
   - `/movie/{id}`, `/tv/{id}`
   - `/movie/{id}/watch/providers`, `/tv/{id}/watch/providers`
@@ -34,6 +45,47 @@ Live at `https://couch-relay.mjolnir3286.workers.dev`.
   (and `append_to_response` only with `watch/providers` / `external_ids`). Others are dropped.
 - When TMDB answers with an error, the relay returns a generic `{"error": ...}` instead of TMDB's body:
   `404` stays `404`, `429` stays `429`, anything else is `502`. The success body is TMDB's JSON only.
+
+## USDA FoodData Central routes (Shed)
+
+Shed's food search and barcode lookup. The data is USDA FoodData Central (public domain, CC0). Credit it in
+the app's About and in `NOTICE`. Live since 2026-12-09, with the `USDA_API_KEY` secret set by Kale. The relay adds `X-Api-Key: <USDA_API_KEY>` (a Worker secret) when it calls
+`https://api.nal.usda.gov/fdc/v1/foods/search`. The key is never in a URL, a log, or an error body.
+
+- `GET /usda/search?q=<text>&page=<n>`
+  - `q`: required, 1 to 100 characters after trimming, no control characters. It is lowercased and spaces are
+    collapsed, so equivalent searches share a cache entry.
+  - `page`: optional, whole number 1 to 20, default 1. 25 foods per page.
+  - Searches Branded, Foundation, SR Legacy, and Survey (FNDDS) foods. Any other parameter is ignored.
+- `GET /usda/upc/<digits>`
+  - `<digits>`: 8 to 14 digits. The relay searches Branded foods for it, then for the 12, 13, and 14-digit
+    zero-padded forms if needed (at most 4 USDA calls), and returns the food whose `gtinUpc` matches
+    exactly once leading zeros are ignored. No match is `404 {"error":"Not found"}`.
+- Anything else under `/usda/` is `404`. `400` means the input failed validation (`Invalid search text`,
+  `Invalid page`, `Invalid barcode`); USDA is not called. A missing secret is `503 Relay not configured`.
+  A USDA error becomes `429` (USDA rate limit) or `502` (everything else), with a generic message only.
+
+Search answers `{ totalHits, page, pageSize, totalPages, foods: [...] }`. The barcode route answers
+`{ food: {...} }`. Each food:
+
+| Field | Meaning |
+| --- | --- |
+| `fdcId`, `description`, `dataType` | USDA id, name, and type (`Branded`, `Foundation`, `SR Legacy`, `Survey (FNDDS)`). |
+| `brandOwner`, `brandName`, `gtinUpc` | Branded foods only; `null` otherwise. |
+| `servingSize`, `servingSizeUnit`, `householdServingFullText` | As USDA gives them (for example `40`, `g`, `1 cup`). Branded only; `null` otherwise. |
+| `servingGrams` | `servingSize` when the unit is grams, else `null` (milliliters and missing sizes). |
+| `per100g` | Shed's `Nutrients` keys (`calories`, `fat`, `satFat`, `cholesterol`, `sodium`, `carbs`, `fiber`, `sugar`, `protein`), per 100 g, `null` when USDA has no value. kcal, mg, and g. |
+| `perServing` | The same keys for one serving, worked out from `per100g` and `servingGrams`. `null` when there is no gram serving. |
+
+Notes: USDA's search results list nutrients per 100 g (for some drinks, per 100 ml), so `perServing` is
+worked out here and can differ slightly from the printed label. Foundation, SR Legacy, and Survey foods have
+no serving size in search results, so the app uses `per100g` and a 100 g amount.
+
+Cache: search 1 hour, barcode 24 hours (the same `X-Relay-Cache` and `Cache-Control` behavior as `/tmdb`). The
+barcode key ignores leading zeros. Errors and 404s are never cached.
+
+USDA allows 1,000 requests per hour per key. Caching and the shared per-client rate limit keep normal use
+far below that. A barcode miss can use up to 4 of them.
 
 ## Edge cache
 
@@ -117,20 +169,22 @@ cd apps/couch-relay
 npm test   # Node's built-in test runner, no dependencies
 ```
 
-## Secret
+## Secrets
 
-`TMDB_TOKEN` = the TMDB **API Read Access Token** (v4, the long one) from
-https://www.themoviedb.org/settings/api. It's stored as an encrypted Worker secret, never in this repo.
+Both are encrypted Worker secrets, never in this repo. A route whose secret is missing answers
+`503 {"error":"Relay not configured"}`. To set or rotate either one in the dashboard: **Workers & Pages →
+couch-relay → Settings → Variables and Secrets → Add → Type: Secret, Name: `<NAME>`, Value: (paste) → Deploy**.
+Or from a terminal, in `apps/couch-relay`: `npx wrangler secret put <NAME>` (paste when prompted).
 
-Set or rotate it in the dashboard: **Workers & Pages → couch-relay → Settings → Variables and Secrets →
-Add → Type: Secret, Name: `TMDB_TOKEN`, Value: (paste) → Deploy**. Or from a terminal:
+### TMDB_TOKEN
 
-```bash
-cd apps/couch-relay
-npx wrangler secret put TMDB_TOKEN   # paste when prompted
-```
+The TMDB **API Read Access Token** (v4, the long one), from https://www.themoviedb.org/settings/api.
+Couch's `/tmdb/...` routes use it.
 
-If the secret is missing the relay answers `503 {"error":"Relay not configured"}`.
+### USDA_API_KEY
+
+A free api.data.gov key for USDA FoodData Central, from https://api.data.gov/signup/. Shed's `/usda/...`
+routes use it. Tests use a made-up value and never call USDA.
 
 ## Deploy
 

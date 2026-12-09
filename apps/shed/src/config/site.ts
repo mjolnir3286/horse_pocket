@@ -8,6 +8,10 @@ export const BASE_PATH = '/shed/';
 
 export const SITE = {
   name: 'Shed',
+  /** Small muted line under the app name in the header (#160). */
+  brandLine: 'from Horse Pocket',
+  /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
+  fullName: 'Shed from Horse Pocket',
   description:
     'Shed reads nutrition labels with your camera, works out what you actually ate, and keeps a simple daily log against a calorie target. No account; everything stays on your device.',
   portalName: 'Horse Pocket',

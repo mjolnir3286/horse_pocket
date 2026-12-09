@@ -77,7 +77,7 @@ Each mini app should have a left SideMenu with:
 - Install, only if the app is a PWA (Couch, Wad, Shed, and Loft all are)
 - a Your Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
 
-Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Kale G.", the shared "built with" line, links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. Dialogs use a focus trap.
+Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Horse Pocket", the shared "built with" line, links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. The header shows a small muted `SITE.brandLine` ("from Horse Pocket") under the app name, and the About title and the install texts use `SITE.fullName` ("<App> from Horse Pocket") (#160). Dialogs use a focus trap.
 
 `@hp/shared` 0.4.0 adds the header search (`HeaderSearch`) and the sort menu and filter chips (`SortSelect`, `FilterChips`, `ListControls`). List tabs filter loaded data on the device. Discover still searches online when the field is submitted. The text is not saved and clears when the tab changes. Loft uses them (#108). The other apps keep their own controls until a later migration.
 

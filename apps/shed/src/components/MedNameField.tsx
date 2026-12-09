@@ -7,7 +7,7 @@ interface MedNameFieldProps {
   /** Journal entries already saved on this device. The suggestions are built from these. */
   entries: readonly JournalEntry[];
   onChange: (title: string) => void;
-  /** A suggestion was picked: fill the name and that medication's most recent dose. */
+  /** A suggestion was picked: fill the name and that medication's most recent non-empty dose. */
   onPick: (suggestion: MedSuggestion) => void;
   /** The Dose field, placed beside the name; the list spans the full row under both. */
   doseField: React.ReactNode;

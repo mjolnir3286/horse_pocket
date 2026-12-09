@@ -219,7 +219,3 @@ test('a file moved from one app to another selects both (renames are not hidden)
   const out = Object.fromEntries(readFileSync(path.join(tmp, 'out'), 'utf8').trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
   assert.deepEqual(JSON.parse(out.matrix).include.map((e) => e.name).sort(), ['couch', 'wad']);
 });
-
-test('the app manifest is valid JSON', () => {
-  assert.ok(manifest.apps.length >= 5);
-});

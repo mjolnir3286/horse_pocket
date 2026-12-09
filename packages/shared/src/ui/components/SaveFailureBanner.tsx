@@ -14,7 +14,7 @@ export function SaveFailureBanner({ appId, exportData }: SaveFailureBannerProps)
   if (!failed) return null;
   return (
     <div className="save-failure" role="alert">
-      <p className="save-failure-text">Your latest changes could not be saved. Browser storage may be full or blocked. Download a backup so nothing is lost.</p>
+      <p className="save-failure-text">Your latest changes could not be saved. Storage may be full or blocked. Download a backup so nothing is lost.</p>
       <button
         type="button"
         className="secondary-btn save-failure-btn"

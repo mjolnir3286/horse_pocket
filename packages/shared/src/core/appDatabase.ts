@@ -22,7 +22,7 @@ const DOC_KEY = 'doc';
 
 /** IndexedDB is missing or blocked (private browsing, a browser setting, a full disk). */
 export class StorageUnavailableError extends Error {
-  constructor(message = 'Browser storage is unavailable.') {
+  constructor(message = 'Storage is unavailable.') {
     super(message);
     this.name = 'StorageUnavailableError';
   }

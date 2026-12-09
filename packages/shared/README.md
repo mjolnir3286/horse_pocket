@@ -119,6 +119,11 @@ Put the string in component state. Pass `tabKey`; changing it clears the field.
 | `local` | List tabs | Search this list | Magnifying glass | Filters loaded rows as you type |
 | `online` | Discover | Discover something new | Globe | Calls `onSubmit` with the trimmed text. The app runs its existing search |
 
+Since 0.14.0 (#175 item 3) an icon-only magnifier submit button (accessible name "Search") sits beside
+the field in both modes, so the bar looks the same on every tab. Enter still submits. In `online` mode
+the button is disabled only while `busy` is true, and submitting empty text does nothing. In `local` mode submitting only
+closes the on-screen keyboard, because the list already filters as you type.
+
 Local matching is case- and accent-insensitive. The app chooses the fields (`textOf`):
 title, plus author for books, or name for authors. `applyListQuery` runs the active
 filters, then that search, then the active sort. `EmptyMatches` says "No matches in your
@@ -213,7 +218,7 @@ with `npm run snapshot` and tagged `shared-v<version>`. Apps pin one snapshot an
 when ready. Update `package.json`, `src/version.ts`, and `CHANGELOG.md` together. See
 [CONTRIBUTING.md](../../CONTRIBUTING.md). Do not publish to npm or use Actions artifacts.
 
-`SHARED_VERSION` is shown in each app's About sheet.
+`SHARED_VERSION` is exported for code that needs the version. Since 0.14.0 the About sheet does not show it (#175 item 7).
 
 ## Saved data: the app's own database (0.8.0)
 
@@ -401,3 +406,16 @@ such as Loft for books, should override it (`hints={{ glare: '...' }}`).
 as for any camera. Shared has no barcode `thresholds` of its own: the light and focus limits are the app's, and Shed reuses its
 label-scanner limits until someone tunes them on a real phone. Remember the CSP and Reset rules do not change: no new host and
 no stored data.
+
+## 0.14.0: tab badges, menu labels, neutral text (#175, #172)
+
+- **`TabBar` badges.** A tab definition takes an optional `badge` number. It is hidden when missing or 0,
+  and shows "99+" above 99 (`formatTabBadge` in `ui/tabBadge.ts`). The badge is read with the tab label.
+- **`SideMenu` install name.** Optional `installName` is the name in the menu's Install entry
+  ("Install <installName>"). It defaults to `appName`. Pass the full name ("Couch from Horse Pocket") to match
+  the header Install button (#160). The menu title, storage line and reset text still use `appName`.
+- **`SideMenu` data heading.** "Your Data" is now "Data" (#175 item 10).
+- **Neutral text (#172).** Startup, failed-save, legal notice and camera-denied messages, the default
+  `StorageUnavailableError` message, and the iOS install instructions no longer say "browser", "this site" or
+  "tap". The non-iOS install instructions keep "browser menu", an install step. The browser-specific
+  troubleshooting (private browsing, blocked storage) moves to the portal FAQ in an app-side follow-up.

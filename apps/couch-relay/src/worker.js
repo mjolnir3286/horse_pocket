@@ -22,7 +22,9 @@
  *   checked once for every request that passes the Origin check, before routing and before the cache lookup.
  *   Too many requests get a generic 429. A limiter error and every blocked request are logged (no IPs, no token). Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
  * - /usda/search and /usda/upc/<digits> (see handleUsda): GET only, strict input checks, the key sent in the
- *   X-Api-Key header, and a trimmed JSON shape. They share the Origin check, CORS, and rate limit above.
+ *   X-Api-Key header, and a trimmed JSON shape (with optional packageWeight, #199). They share the Origin
+ *   check, CORS, and rate limit above. Barcode hits are cached 24 hours; a barcode not-found is cached 6 hours
+ *   (#199) as an internal 200 marker and still answered as 404. USDA errors and 429s are never cached.
  * - Returns only TMDB's JSON body for 200s. Other upstream statuses become a generic JSON error
  *   (404 stays 404, 429 stays 429, everything else is 502) so TMDB error details never pass through.
  */
@@ -199,6 +201,9 @@ const USDA_PAGE_SIZE = 25;
 const USDA_MAX_PAGE = 20;
 const USDA_SEARCH_TTL = 1 * HOUR;
 const USDA_UPC_TTL = DAY;
+// A barcode miss (#199) is remembered at the edge for 6 hours, so repeat scans of a code USDA lacks
+// (up to 4 USDA calls each) don't spend the shared key's hourly allowance.
+const USDA_UPC_MISS_TTL = 6 * HOUR;
 const USDA_UPC_PADS = [12, 13, 14];
 
 // Nutrients Shed stores (apps/shed/src/lib/nutrition.ts). FDC nutrient numbers; the first match wins.
@@ -259,6 +264,25 @@ function servingGramsOf(size, unit) {
   return null;
 }
 
+function packageWeightField(value) {
+  const packageWeight = cleanText(value, 60);
+  return packageWeight ? { packageWeight } : {};
+}
+
+/**
+ * Stored edge entry for a barcode miss. It is a 200 with this marker body, because the Workers Cache API
+ * only guarantees storage for 200s; the client still gets today's 404 {"error":"Not found"}.
+ */
+const UPC_MISS_MARKER = JSON.stringify({ relayCache: 'usda-upc-miss' });
+
+function isUpcMissMarker(body) {
+  try {
+    return JSON.parse(body)?.relayCache === 'usda-upc-miss';
+  } catch {
+    return false;
+  }
+}
+
 function trimFood(f) {
   if (!f || typeof f !== 'object') return null;
   const fdcId = Number(f.fdcId);
@@ -284,6 +308,9 @@ function trimFood(f) {
     servingSize,
     servingSizeUnit,
     householdServingFullText: cleanText(f.householdServingFullText),
+    // Optional (#199): USDA's package size text, for example "12 fl oz/355 mL". Left out when missing,
+    // so older cached entries and clients see the same shape as before.
+    ...packageWeightField(f.packageWeight),
     servingGrams,
     per100g,
     perServing,
@@ -355,6 +382,14 @@ async function cacheMatch(cache, key) {
   }
 }
 
+/** The client-facing barcode miss: the same 404 JSON error as before, now cacheable for 6 hours. */
+function upcMissResponse(origin, cacheState) {
+  return jsonError(404, 'Not found', origin, {
+    'Cache-Control': `public, max-age=${USDA_UPC_MISS_TTL}`,
+    'X-Relay-Cache': cacheState,
+  });
+}
+
 /**
  * /usda/search?q=<text>&page=<1-20>  and  /usda/upc/<8-14 digits>
  * Returns a Response, or null when the path is not a /usda route.
@@ -398,6 +433,7 @@ async function handleUsda(url, env, ctx, origin) {
   if (cached) {
     body = await cached.text();
     cacheState = 'HIT';
+    if (upcMatch && isUpcMissMarker(body)) return upcMissResponse(origin, 'HIT');
   } else {
     let result;
     if (searchMatch) {
@@ -430,7 +466,18 @@ async function handleUsda(url, env, ctx, origin) {
         match = trimFoods(r.data?.foods).find((f) => f.gtinUpc && stripZeros(f.gtinUpc) === wanted) ?? null;
         if (match) break;
       }
-      if (!match) return jsonError(404, 'Not found', origin);
+      if (!match) {
+        // Remember the miss for 6 hours under the same (leading-zero-stripped) key as a hit.
+        const missEntry = new Response(UPC_MISS_MARKER, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': `public, max-age=${USDA_UPC_MISS_TTL}`,
+          },
+        });
+        ctx.waitUntil(cache.put(cacheKey, missEntry).catch(() => undefined));
+        return upcMissResponse(origin, 'MISS');
+      }
       result = { food: match };
     }
     body = JSON.stringify(result);

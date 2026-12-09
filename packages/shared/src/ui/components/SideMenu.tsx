@@ -46,9 +46,15 @@ export interface SideMenuProps {
   onOpenAbout: () => void;
   onInstall: () => void;
   installed: boolean;
+  /**
+   * Name in the menu's Install entry ("Install <installName>"). Defaults to `appName`.
+   * Pass the full name, for example "Couch from Horse Pocket", to match the header Install button (#160).
+   * The menu title, storage line and reset text keep using `appName`.
+   */
+  installName?: string;
   /** Extra entries after About, for example `<AchievementsMenuEntry>`. */
   extraItems?: ReactNode;
-  /** Short note under "Your Data": what is saved here. */
+  /** Short note under the "Data" heading: what is saved here. */
   dataNote: ReactNode;
   /** Sentence in the reset box listing what will be erased. */
   resetDescription: ReactNode;
@@ -77,6 +83,7 @@ export function SideMenu({
   onOpenAbout,
   onInstall,
   installed,
+  installName,
   extraItems,
   dataNote,
   resetDescription,
@@ -303,14 +310,14 @@ export function SideMenu({
                 }}
               >
                 <Download size={17} aria-hidden="true" />
-                <span>Install {appName}</span>
+                <span>Install {installName ?? appName}</span>
               </button>
             )}
           </div>
 
           <section className="drawer-data-section" aria-labelledby={dataHeadingId}>
             <h3 id={dataHeadingId} className="drawer-section-heading">
-              Your Data
+              Data
             </h3>
             <p className="drawer-data-note">{dataNote}</p>
             <p className="drawer-data-note">

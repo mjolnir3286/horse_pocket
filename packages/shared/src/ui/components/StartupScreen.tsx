@@ -18,7 +18,7 @@ export function StartupScreen({ appName, failure }: StartupScreenProps) {
       <h1 className="startup-title">{appName} can’t open your data</h1>
       <p className="startup-text">
         {failure.unavailable
-          ? `${appName} saves your data in your browser’s database, and the browser isn’t allowing it. Private browsing and some privacy settings block it. Try a normal window or another browser.`
+          ? `${appName} can’t use the data saved on this device. Nothing was changed. Reload to try again.`
           : `Something went wrong while loading your data. Your data is still on this device and nothing was changed. Reload to try again.`}
       </p>
       <button type="button" className="primary-btn" onClick={() => window.location.reload()}>

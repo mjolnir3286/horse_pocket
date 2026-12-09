@@ -12,6 +12,7 @@ export * from './components/SideMenu.tsx';
 export * from './components/SaveFailureBanner.tsx';
 export * from './components/StartupScreen.tsx';
 export * from './components/TabBar.tsx';
+export * from './tabBadge.ts';
 export * from './components/LegalNotice.tsx';
 export * from './listQuery.ts';
 export * from './components/HeaderSearch.tsx';

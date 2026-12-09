@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Optional `packageWeight` (USDA's package size text, trimmed, capped at 60 characters, left out when
+  missing) in the trimmed food shape for `/usda/search` and `/usda/upc` (#199). Additive: older clients
+  ignore it. Shed showing "Package" is a follow-up.
+
 - USDA FoodData Central routes for Shed's food search and barcode lookup (#40). Needs the
   new `USDA_API_KEY` Worker secret (set by Kale in the Cloudflare dashboard, never in the repo). Additive: `/tmdb/...` is unchanged.
   - `GET /usda/search?q=<text>&page=<1-20>`: Branded, Foundation, SR Legacy and Survey (FNDDS) foods, 25 per
@@ -33,7 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Allowed origins now include `https://horsepocket.com` and `https://www.horsepocket.com`, kept as
   an exact-match set alongside `https://mjolnir3286.github.io` during the move to the custom domain.
   Needs a relay deploy. Nothing in the apps changes.
-
+- A `/usda/upc` not-found result is cached at the edge for 6 hours, under the same leading-zero-stripped
+  key as a hit (#199). It is stored as a 200 with a marker body and answered to clients as the same
+  `404 {"error":"Not found"}`, now with `Cache-Control: public, max-age=21600`. USDA errors, timeouts,
+  429s and other 404s stay uncached. The Origin allowlist, routes and rate limits are unchanged, and
+  `/tmdb` is untouched. Needs a relay deploy by Grok Bot after merge, with Kale's OK.
 
 ## [0.1.0] - 2026-12-02
 

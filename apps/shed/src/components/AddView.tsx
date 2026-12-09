@@ -20,7 +20,7 @@ import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
 import { FoodLookupCard } from './FoodLookupCard';
 import type { FoodFields } from '../lib/foodSearch';
-import { barcodeFromField, startingBarcode } from '../lib/foodBarcode';
+import { barcodeFromField, fieldAfterMiss, scannedAfterLookup, startingBarcode } from '../lib/foodBarcode';
 
 /** Short words for the "taken before the checks passed" note. */
 const ISSUE_WORDS: Record<Exclude<ScanIssue, 'ok'>, string> = {
@@ -139,7 +139,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const pickerRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const barcodeRef = useRef<HTMLInputElement>(null);
-  /** The barcode last scanned or typed in Look up in this flow. A ref, so a lookup that finishes later still sees it. Clear forgets it. */
+  /** The barcode of an unmatched lookup (neither the saved foods nor USDA had it) in this flow; a code scanned in this flow and found nowhere else. A ref, so a lookup that finishes later still sees it. Clear, loadFood, a new lookup, and a lookup that finds a food forget it. */
   const scannedRef = useRef<string | null>(null);
   const takePhotoRef = useRef<HTMLButtonElement>(null);
   const [cameraOpen, setCameraOpenState] = useState(false);
@@ -280,6 +280,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   };
 
   const loadFood = (f: FoodItem) => {
+    scannedRef.current = null;
     const tags = resolveTags(f, firstMeals);
     setDraft(draftFromFood(f));
     setFoodId(f.id);
@@ -318,8 +319,11 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     window.requestAnimationFrame(() => nameRef.current?.focus());
   };
 
-  /** USDA has no match for a scanned barcode: the form starts with it, ready for the user to enter the food. */
-  const onBarcodeMiss = (code: string) => setField({ barcode: code });
+  /** USDA has no match for a scanned barcode: remember it, and start the form's Barcode field with it (not over a saved food's own barcode). */
+  const onBarcodeMiss = (code: string) => {
+    scannedRef.current = scannedAfterLookup(code, 'miss');
+    setDraft((d) => ({ ...d, barcode: fieldAfterMiss(d.barcode, foodId, code) }));
+  };
 
   const enterYourself = () => {
     nameRef.current?.focus();
@@ -390,8 +394,11 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
         foods={foods}
         onPick={loadFields}
         onPickSaved={loadFood}
-        onScanned={(code) => {
-          scannedRef.current = code;
+        onLookupStart={() => {
+          scannedRef.current = null;
+        }}
+        onFound={() => {
+          scannedRef.current = null;
         }}
         onMiss={onBarcodeMiss}
         onEnterYourself={enterYourself}

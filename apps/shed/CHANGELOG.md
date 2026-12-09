@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Barcode review fixes (#196, PR #198). The "scanned code wins" rule only remembers a code whose lookup found nothing (neither the saved foods nor USDA). A new lookup, a lookup that finds a food (saved or USDA), Clear, and loading a saved food all forget it, so a stale code can no longer be attached to an unrelated food. Saved-food matching compares barcodes with every leading zero dropped on both sides, the way the relay and the cache key do, so a food saved with the 11-digit `12345678905` matches a scan of `012345678905` (saving still stores the normalized form). A miss no longer overwrites the Barcode field of a saved food that is open for editing when that field already has a barcode.
+
 ### Added
 
 - Barcodes on saved foods and a way forward when USDA misses (#196). The Add food form has a visible, editable **Barcode (optional)** field (`inputmode="numeric"`, 8-14 digits). A food saved with it keeps `barcode` (the normalized digits); clearing the field stores none, and a value that isn't 8-14 digits is refused with a short message. It starts filled from the barcode scanned or typed in Look up in that flow, or, when none was, from the picked USDA result's `gtinUpc`; a scanned code wins, and Clear forgets it. The field is part of backup export and import. It is optional on existing records, so there is **no IndexedDB or backup `DATA_VERSION` change** (the stores and `DATA_VERSION = 1` stay): `cleanFood` rebuilds it from known fields on every read and import, and older backups and saved foods without it still load.

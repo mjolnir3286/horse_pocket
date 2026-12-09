@@ -72,10 +72,12 @@ interface Props {
   onPick: (fields: FoodFields) => void;
   /** A scanned or typed barcode matched a saved food: open it, as picking it from the name suggestions does. */
   onPickSaved: (food: FoodItem) => void;
-  /** A barcode was scanned or typed in Look up. The form uses it as the Barcode field's start when a food is picked from search. */
-  onScanned: (code: string) => void;
-  /** The barcode is in neither the saved foods nor USDA: the form's Barcode field starts with it. */
+  /** A barcode lookup started: any earlier unmatched code is forgotten. */
+  onLookupStart: () => void;
+  /** The barcode is in neither the saved foods nor USDA. The form remembers it for the "scanned code wins" rule. */
   onMiss: (code: string) => void;
+  /** The lookup found a food (saved or USDA). Any earlier unmatched code is forgotten. */
+  onFound: () => void;
   /** "Enter it myself": move to the food form. */
   onEnterYourself: () => void;
   /** Tells the sheet when the full-screen camera is open, so only one focus trap is live. */
@@ -83,7 +85,7 @@ interface Props {
 }
 
 /** Search USDA FoodData Central by name or barcode, through the relay. */
-export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, onScanned, onMiss, onEnterYourself, onCameraOpenChange }) => {
+export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, onLookupStart, onMiss, onFound, onEnterYourself, onCameraOpenChange }) => {
   const titleId = useId();
   const upcId = useId();
   const [query, setQuery] = useState('');
@@ -161,7 +163,7 @@ export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, on
       return;
     }
     setUpcText(code);
-    onScanned(code);
+    onLookupStart();
     setBarcode({ kind: 'loading' });
     // Saved foods first (no network), then the device cache and USDA.
     void barcodeLane.current.run((signal) => lookUpBarcode(code, foods, foodLookup, signal)).then((out) => {
@@ -169,9 +171,11 @@ export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, on
       if (!out.ok) {
         setBarcode({ kind: 'message', text: problemText(out.error, 'barcode'), warn: true });
       } else if (out.value.source === 'saved') {
+        onFound();
         onPickSaved(out.value.food);
         setBarcode({ kind: 'message', text: `Found ${out.value.food.name} in your saved foods.`, warn: false });
       } else if (out.value.source === 'usda') {
+        onFound();
         pick(out.value.food, 'barcode');
       } else {
         onMiss(code);

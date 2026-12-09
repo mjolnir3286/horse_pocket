@@ -7,7 +7,7 @@
  *   2. The device cache, then the relay (USDA FoodData Central). Both are inside `client`
  *      (`withDeviceCache`), which only keeps foods it found, never a miss.
  */
-import { normalizeBarcode, type FdcFood, type FoodLookupClient } from './foodSearch.ts';
+import { normalizeBarcode, upcKey, type FdcFood, type FoodLookupClient } from './foodSearch.ts';
 import type { FoodItem } from './storage.ts';
 
 export type BarcodeLookup =
@@ -16,16 +16,23 @@ export type BarcodeLookup =
   /** Neither the saved foods nor USDA know this barcode. */
   | { source: 'none' };
 
+/** A barcode with every leading zero dropped, the way the relay and the cache key compare codes. Null when it isn't a barcode. */
+export function barcodeCompareKey(code: string): string | null {
+  const n = normalizeBarcode(code);
+  return n ? upcKey(n) : null;
+}
+
 /**
- * The saved food with this barcode. Both sides are compared in the normalized form. When several saved
- * foods share the barcode, the most recently used one wins, then the most recently created.
+ * The saved food with this barcode, compared with every leading zero dropped on both sides (so a food saved
+ * with the 11-digit `12345678905` matches a scan of `012345678905`). When several saved foods share the
+ * barcode, the most recently used one wins, then the most recently created.
  */
 export function findSavedFoodByBarcode(foods: readonly FoodItem[], code: string): FoodItem | null {
-  const want = normalizeBarcode(code);
+  const want = barcodeCompareKey(code);
   if (!want) return null;
   let best: FoodItem | null = null;
   for (const f of foods) {
-    if (!f.barcode || normalizeBarcode(f.barcode) !== want) continue;
+    if (!f.barcode || barcodeCompareKey(f.barcode) !== want) continue;
     if (!best || f.lastUsedAt > best.lastUsedAt || (f.lastUsedAt === best.lastUsedAt && f.createdAt > best.createdAt)) best = f;
   }
   return best;
@@ -60,4 +67,25 @@ export function barcodeFromField(text: string): { ok: true; barcode: string | nu
   if (!text.trim()) return { ok: true, barcode: null };
   const code = normalizeBarcode(text);
   return code ? { ok: true, barcode: code } : { ok: false };
+}
+
+/** How one barcode lookup ended, for remembering an unmatched scanned code. */
+export type LookupOutcome = 'start' | 'saved' | 'usda' | 'miss' | 'error';
+
+/**
+ * The code remembered from this flow for the "scanned code wins" rule (#196 review). Only a lookup that
+ * found nothing (neither the saved foods nor USDA) remembers its code: it is the unmatched package in hand.
+ * A new lookup starts over, and a lookup that found a food forgets any earlier miss, so a stale code can't be
+ * attached to an unrelated food.
+ */
+export function scannedAfterLookup(code: string, outcome: LookupOutcome): string | null {
+  return outcome === 'miss' ? code : null;
+}
+
+/**
+ * The Barcode field after a lookup misses. A saved food open for editing (`foodId` set) keeps a barcode it
+ * already has; otherwise the field starts with the unmatched code.
+ */
+export function fieldAfterMiss(field: string, foodId: string | null, code: string): string {
+  return foodId && field.trim() ? field : code;
 }

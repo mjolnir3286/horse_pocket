@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { withDeviceCache, FOOD_CACHE_KEY } from './foodCache.ts';
-import { barcodeFromField, findSavedFoodByBarcode, lookUpBarcode, startingBarcode } from './foodBarcode.ts';
+import { barcodeCompareKey, barcodeFromField, fieldAfterMiss, findSavedFoodByBarcode, lookUpBarcode, scannedAfterLookup, startingBarcode } from './foodBarcode.ts';
 import { cleanFdcFood, cleanUpc, expandUpcE, normalizeBarcode, toFoodFields, type FdcFood, type FoodLookupClient } from './foodSearch.ts';
 import { readShedData } from './backup.ts';
 import { cleanFood, type FoodItem } from './storage.ts';
@@ -193,4 +193,46 @@ test('a saved food keeps its barcode through a backup, and older backups without
   // A bad barcode in a backup is dropped, not trusted.
   const bad = readShedData({ foods: [{ id: 'q', name: 'Bad', per: { calories: 1 }, barcode: '<script>' }] });
   assert.equal(bad?.foods[0].barcode, undefined);
+});
+
+test('a food saved with an 11-digit code matches a 12-digit scan, and the other way round (all leading zeros ignored)', () => {
+  assert.equal(barcodeCompareKey('12345678905'), '12345678905');
+  assert.equal(barcodeCompareKey('012345678905'), '12345678905');
+  assert.equal(barcodeCompareKey('0012345678905'), '12345678905');
+  const savedEleven = [saved('e', 'Saved without its zero', '12345678905', '2026-12-01T00:00:00.000Z')];
+  assert.equal(findSavedFoodByBarcode(savedEleven, '012345678905')?.id, 'e');
+  assert.equal(findSavedFoodByBarcode(savedEleven, '0012345678905')?.id, 'e');
+  const savedTwelve = [saved('t', 'Saved with its zero', '012345678905', '2026-12-01T00:00:00.000Z')];
+  assert.equal(findSavedFoodByBarcode(savedTwelve, '12345678905')?.id, 't');
+  assert.equal(findSavedFoodByBarcode(savedTwelve, '012345678906'), null);
+  assert.equal(barcodeCompareKey('abc'), null);
+});
+
+test('scan found, then pick an unrelated food: no barcode is attached', () => {
+  // Look up 012345678905, which USDA finds. The code is not remembered.
+  let remembered = scannedAfterLookup('012345678905', 'start');
+  remembered = scannedAfterLookup('012345678905', 'usda');
+  assert.equal(remembered, null);
+  // Name search "broccoli", pick it: the USDA entry has no barcode, so the field stays empty.
+  assert.equal(startingBarcode(remembered, ''), '');
+  // Same when the lookup found a saved food.
+  remembered = scannedAfterLookup('012345678905', 'saved');
+  assert.equal(startingBarcode(remembered, ''), '');
+  // A new lookup also forgets an earlier miss until it misses again.
+  remembered = scannedAfterLookup('070847896180', 'miss');
+  assert.equal(scannedAfterLookup('012345678905', 'start'), null);
+  // A failed lookup does not remember a code either.
+  assert.equal(scannedAfterLookup('012345678905', 'error'), null);
+});
+
+test('scan missed, then pick a result from a name search: the scanned code wins', () => {
+  const remembered = scannedAfterLookup('070847896180', 'miss');
+  assert.equal(startingBarcode(remembered, '012000001291'), '070847896180');
+});
+
+test('a miss does not overwrite the Barcode field of a saved food that is open for editing', () => {
+  assert.equal(fieldAfterMiss('012345678905', 'food-1', '070847896180'), '012345678905');
+  assert.equal(fieldAfterMiss('', 'food-1', '070847896180'), '070847896180', 'an open saved food with no barcode gets the code');
+  assert.equal(fieldAfterMiss('012345678905', null, '070847896180'), '070847896180', 'no saved food open: the code is filled in');
+  assert.equal(fieldAfterMiss('', null, '070847896180'), '070847896180');
 });

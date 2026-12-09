@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-09c] - 2026-12-09
+
+Couch 0.6.4, Wad 0.3.3, Loft 0.6.0. Loft can add a book by scanning its ISBN barcode. Couch and Wad move to the latest shared code, and Couch uses the new relay address.
+
 ### Added
 
 - `scripts/release/release.mjs`: one script for the publish steps (`plan`, `prepare`, `publish`, `tag`, `merge-back`), with tests. It checks CI coverage, relay changes, CSP hosts and service worker bumps, bumps versions, folds changelogs, and refuses to push or tag without Kale's approval quoted (#205). "Release batches" in `docs/auditor.md` is shortened to match.

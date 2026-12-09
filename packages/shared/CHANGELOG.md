@@ -11,6 +11,16 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-09
+
+A generic barcode reader, moved out of Shed so Loft can reuse it for ISBN scanning (#104, #40). Nothing here checks or cleans a
+code: UPC and ISBN rules stay in the apps. Builds on 0.11.0 and 0.12.0 (merge order: #186, #184, then this).
+
+### Added
+
+- `canReadBarcodes(formats)`, `readBarcode(photo, formats)`, and `readBarcodes(photo, formats)` (`web`): read a still photo with the browser's `BarcodeDetector` and return the raw value and format (`{ rawValue, format }`, or `null` / `[]` when nothing is found). Only the requested formats the browser supports are asked for, and `canReadBarcodes` is true when at least one is supported. Runs on the device.
+- `BarcodeCameraScanner`, `barcodeCameraProps`, `BARCODE_FRAME_ASPECT`, `BARCODE_CAPTURE_PAD`, `BARCODE_SCAN_HINTS`, and `BARCODE_CAMERA_TEXT` (`ui`): `CameraScanner` with a wide frame, barcode hints and words, and a roomy capture. The app keeps `thresholds` and can override `frameAspect`, `capturePad`, `hints`, and `text`.
+
 ## [0.10.0] - 2026-12-05
 
 The move to horsepocket.com is done, so the temporary notice is gone (#162).

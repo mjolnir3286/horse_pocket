@@ -8,8 +8,8 @@ time. It is modules only, not an app. The portal does not use it.
 | Folder | What | Needs React |
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
-| `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner`, and the `FloatingAddButton` | yes |
+| `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), and the `FloatingAddButton` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -334,3 +334,47 @@ The app needs `tesseract.js` and `@tesseract.js-data/eng` as dependencies, and i
 loads the worker from the app (`workerBlobURL: false`), so `'self'` is what it needs; Shed keeps `blob:` because nobody has checked in a
 browser that it can go. Assets come from the app itself, never a CDN. The app's Reset app data
 must delete the reader's IndexedDB model entry (`reader.cachePath`, see Shed's `src/lib/reset.ts`).
+
+## Barcodes (0.13.0)
+
+`readBarcode` reads a barcode from a still photo with the browser's `BarcodeDetector` (Chrome and Edge on Android, ChromeOS,
+and macOS; not Safari or Firefox). It runs on the device and uploads nothing. It is generic: it returns what the detector saw,
+and the app does its own checks (Shed cleans and validates UPC and EAN digits, Loft will check ISBNs: 978 or 979, EAN-13).
+
+```ts
+import { canReadBarcodes, readBarcode, readBarcodes } from '@hp/shared';
+
+const FORMATS = ['ean_13', 'upc_a', 'ean_8', 'upc_e'];
+const canScan = await canReadBarcodes(FORMATS);   // false: show a "type the number" field instead
+const code = await readBarcode(photo, FORMATS);   // { rawValue: '036000291452', format: 'upc_a' } or null
+const all = await readBarcodes(photo, FORMATS);   // every code in the photo, in the detector's order
+```
+
+- `canReadBarcodes(formats)` is true when `BarcodeDetector` exists and reads **at least one** of the formats. `readBarcode`
+  asks the detector only for the formats it supports (an unsupported name makes the browser throw), so a browser without
+  `upc_e` can still read the rest. The detector's supported list is asked once.
+- `photo` is a Blob (what `CameraScanner` gives `onCapture`, or a chosen file) or anything `createImageBitmap` accepts. A Blob is
+  decoded to a bitmap and closed afterward; a bitmap you pass in stays yours.
+- No code, an empty `formats` list, or no `BarcodeDetector` gives `null` (`[]` for `readBarcodes`). A photo that can't be
+  decoded throws, so catch it and say the photo couldn't be read.
+- Format names are the detector's (`ean_13`, `ean_8`, `upc_a`, `upc_e`, `code_128`, `qr_code`, ...). Shared does not list or
+  check them.
+
+`BarcodeCameraScanner` is `CameraScanner` with a barcode setup: a wide frame (`BARCODE_FRAME_ASPECT`, 1.8), a roomy saved photo
+(`BARCODE_CAPTURE_PAD`, 0.15), barcode hints (`BARCODE_SCAN_HINTS`), and barcode wording (`BARCODE_CAMERA_TEXT`). The app still
+passes `thresholds` and the handlers, and may override `frameAspect`, `capturePad`, `hints`, or `text`; an override replaces only
+what it names, down to a single camera problem message:
+
+```tsx
+<BarcodeCameraScanner
+  thresholds={SCAN_THRESHOLDS}
+  text={{ problems: { none: 'No camera was found. Choose a photo or type the number.' } }}
+  onCapture={(photo) => { close(); void readBarcode(photo, FORMATS).then(/* ... */); }}
+  onUnavailable={() => {}} onUseCameraApp={() => {}} onChoosePhoto={() => {}} onClose={close}
+/>
+```
+
+`barcodeCameraProps(overrides)` returns the merged props if you use `CameraScanner` directly. Import `@hp/shared/styles/camera.css`
+as for any camera. Shared has no barcode `thresholds` of its own: the light and focus limits are the app's, and Shed reuses its
+label-scanner limits until someone tunes them on a real phone. Remember the CSP and Reset rules do not change: no new host and
+no stored data.

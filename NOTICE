@@ -91,6 +91,23 @@ that licensing note rather than claiming a single license for every record.
 - Covers API: https://openlibrary.org/dev/docs/api/covers
 - Internet Archive terms: https://archive.org/about/terms
 
+### USDA FoodData Central — Shed
+
+Shed's food search and barcode lookup use USDA FoodData Central (Branded,
+Foundation, SR Legacy, and Survey (FNDDS) foods). FoodData Central data is in
+the public domain under CC0 1.0. Requests go through the couch-relay Cloudflare
+Worker, which holds the free api.data.gov key as a Worker secret, so no key is
+shipped in the app. Only the typed search text or the barcode number is sent.
+Results are cached on the device and at the relay.
+This NOTICE keeps the citation USDA asks for, and Shed's About has a short
+"Food data: USDA FoodData Central" credit:
+
+> U.S. Department of Agriculture, Agricultural Research Service. FoodData Central.
+
+- FoodData Central: https://fdc.nal.usda.gov/
+- API guide (access, key rules, rate limits, and licensing): https://fdc.nal.usda.gov/api-guide/
+- CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
 ### Tesseract.js — Shed
 
 Shed reads nutrition labels on the device with Tesseract.js (Apache License
@@ -134,14 +151,7 @@ These sources were checked because they appear in project plans or earlier
 notes. They are not called by the apps today. If they are added, this file
 and the in-app credits must be updated first.
 
-- **USDA FoodData Central** — mentioned for possible future Shed food lookup
-  (#40). Not integrated.
-  - FoodData Central: https://fdc.nal.usda.gov/
-  - API guide (access, key rules, rate limits, and licensing): https://fdc.nal.usda.gov/api-guide/
-  - License (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
-  - The API guide says the data are in the public domain under CC0, a
-    data.gov API key is required and must not be published in a repository,
-    and the default limit is 1,000 requests per hour.
+None right now.
 
 ## How to credit Horse Pocket
 

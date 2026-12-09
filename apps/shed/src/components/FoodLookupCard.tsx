@@ -5,14 +5,13 @@ import { foodLookup, FOOD_SEARCH_MOCK } from '../config/foodSearch';
 import { canReadBarcodes, readBarcode } from '../lib/barcode';
 import { brandOf, cleanQuery, cleanUpc, LookupError, QUERY_MAX, readableName, toFoodFields, type FdcFood, type FoodFields } from '../lib/foodSearch';
 import { BarcodeCamera } from './BarcodeCamera';
+import { createRequestLane } from '../lib/requestLane';
 
 /** Wait this long after Search is pressed before asking the relay, so repeated taps send one request. */
 export const SEARCH_DEBOUNCE_MS = 350;
 
 const liveCameraApiAvailable = () =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
-
-const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
 
 function problemText(e: unknown, what: 'search' | 'barcode'): string {
   const p = e instanceof LookupError ? e.problem : 'unavailable';
@@ -24,9 +23,11 @@ function problemText(e: unknown, what: 'search' | 'barcode'): string {
 
 type Results =
   | { kind: 'idle' }
-  | { kind: 'loading'; query: string; more: FdcFood[] }
+  /** `more` holds the results already on screen while another page loads. */
+  | { kind: 'loading'; query: string; more: FdcFood[]; page: number; totalPages: number }
   | { kind: 'done'; query: string; foods: FdcFood[]; page: number; totalPages: number }
-  | { kind: 'error'; message: string };
+  /** `kept` holds results already on screen when a "More results" request fails. */
+  | { kind: 'error'; message: string; kept?: { query: string; foods: FdcFood[]; page: number; totalPages: number } };
 
 type Barcode = { kind: 'idle' } | { kind: 'loading' } | { kind: 'message'; text: string; warn: boolean };
 
@@ -57,8 +58,9 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
   const [canScan, setCanScan] = useState(false);
   const [cameraOpen, setCameraOpenState] = useState(false);
   const [liveCameraOff, setLiveCameraOff] = useState(() => !liveCameraApiAvailable());
-  const timer = useRef<number | null>(null);
-  const ctrl = useRef<AbortController | null>(null);
+  /** Separate lanes: starting a search never cancels a barcode lookup, and the other way round. */
+  const searchLane = useRef(createRequestLane());
+  const barcodeLane = useRef(createRequestLane());
   const scanRef = useRef<HTMLButtonElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const pickerInput = useRef<HTMLInputElement>(null);
@@ -68,8 +70,8 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
     void canReadBarcodes().then((ok) => active && setCanScan(ok));
     return () => {
       active = false;
-      if (timer.current) window.clearTimeout(timer.current);
-      ctrl.current?.abort();
+      searchLane.current.cancel();
+      barcodeLane.current.cancel();
     };
   }, []);
 
@@ -78,30 +80,22 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
     onCameraOpenChange?.(open, scanRef.current);
   };
 
-  /** Starts a request, cancelling the one before it. */
-  const begin = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    ctrl.current?.abort();
-    const c = new AbortController();
-    ctrl.current = c;
-    return c;
-  };
-
-  const runSearch = (q: string, page: number, before: FdcFood[]) => {
-    const c = begin();
-    setResults({ kind: 'loading', query: q, more: before });
-    timer.current = window.setTimeout(() => {
-      foodLookup
-        .search(q, page, c.signal)
-        .then((res) => {
-          if (c.signal.aborted) return;
+  const runSearch = (q: string, page: number, before: FdcFood[], totalPages: number) => {
+    setResults({ kind: 'loading', query: q, more: before, page: page - 1, totalPages });
+    void searchLane.current
+      .run((signal) => foodLookup.search(q, page, signal), page === 1 ? SEARCH_DEBOUNCE_MS : 0)
+      .then((out) => {
+        if (!out) return; // replaced by a newer search, or the card closed
+        if (out.ok) {
+          const res = out.value;
           setResults({ kind: 'done', query: q, foods: [...before, ...res.foods], page: res.page, totalPages: res.totalPages });
-        })
-        .catch((e) => {
-          if (isAbort(e) || c.signal.aborted) return;
-          setResults({ kind: 'error', message: problemText(e, 'search') });
-        });
-    }, page === 1 ? SEARCH_DEBOUNCE_MS : 0);
+        } else if (before.length > 0) {
+          // A failed "More results" keeps the pages already on screen.
+          setResults({ kind: 'error', message: problemText(out.error, 'search'), kept: { query: q, foods: before, page: page - 1, totalPages } });
+        } else {
+          setResults({ kind: 'error', message: problemText(out.error, 'search') });
+        }
+      });
   };
 
   const onSearch = (event: React.FormEvent) => {
@@ -111,8 +105,9 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
       setResults({ kind: 'error', message: 'Type a food to search for.' });
       return;
     }
-    if (results.kind === 'done' && results.query === q) return; // already showing these
-    runSearch(q, 1, []);
+    const shownQuery = results.kind === 'done' ? results.query : results.kind === 'error' ? results.kept?.query : undefined;
+    if (shownQuery === q) return; // already showing these; after a failed "More results", that button retries
+    runSearch(q, 1, [], 1);
   };
 
   const pick = (f: FdcFood, how: 'search' | 'barcode') => {
@@ -130,22 +125,21 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
       return;
     }
     setUpcText(code);
-    const c = begin();
     setBarcode({ kind: 'loading' });
-    foodLookup
-      .lookupUpc(code, c.signal)
-      .then((food) => {
-        if (c.signal.aborted) return;
-        if (food) pick(food, 'barcode');
-        else setBarcode({ kind: 'message', text: `No match for ${code}. Search by name, or scan the label.`, warn: true });
-      })
-      .catch((e) => {
-        if (isAbort(e) || c.signal.aborted) return;
-        setBarcode({ kind: 'message', text: problemText(e, 'barcode'), warn: true });
-      });
+    void barcodeLane.current.run((signal) => foodLookup.lookupUpc(code, signal)).then((out) => {
+      if (!out) return; // replaced by a newer lookup, or the card closed
+      if (!out.ok) {
+        setBarcode({ kind: 'message', text: problemText(out.error, 'barcode'), warn: true });
+      } else if (out.value) {
+        pick(out.value, 'barcode');
+      } else {
+        setBarcode({ kind: 'message', text: `No match for ${code}. Search by name, or scan the label.`, warn: true });
+      }
+    });
   };
 
   const readPhoto = async (photo: Blob) => {
+    barcodeLane.current.cancel(); // a photo replaces a typed lookup still in flight
     setBarcode({ kind: 'loading' });
     try {
       const code = await readBarcode(photo);
@@ -173,7 +167,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
     input.current?.click();
   };
 
-  const shown = results.kind === 'done' ? results.foods : results.kind === 'loading' ? results.more : [];
+  const shown = results.kind === 'done' ? results.foods : results.kind === 'loading' ? results.more : results.kind === 'error' ? results.kept?.foods ?? [] : [];
 
   return (
     <section className="card lookup-card" aria-labelledby={titleId}>
@@ -215,7 +209,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
         {results.kind === 'done' && results.foods.length > 0 && (
           <p className="visually-hidden">{`${results.foods.length} ${results.foods.length === 1 ? 'food' : 'foods'} found.`}</p>
         )}
-        {results.kind === 'error' && (
+        {results.kind === 'error' && !results.kept && (
           <p className="scan-line text-danger">
             <TriangleAlert size={16} aria-hidden="true" /> {results.message}
           </p>
@@ -234,15 +228,25 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
               </li>
             ))}
           </ul>
-          {(results.kind === 'loading' || (results.kind === 'done' && results.page < results.totalPages)) && (
+          {(results.kind === 'loading' && results.more.length > 0) ||
+          (results.kind === 'done' && results.page < results.totalPages) ||
+          (results.kind === 'error' && results.kept && results.kept.page < results.kept.totalPages) ? (
             <button
               type="button"
               className="ghost-btn lookup-more"
               disabled={results.kind === 'loading'}
-              onClick={() => results.kind === 'done' && runSearch(results.query, results.page + 1, results.foods)}
+              onClick={() => {
+                const r = results.kind === 'done' ? results : results.kind === 'error' ? results.kept : undefined;
+                if (r) runSearch(r.query, r.page + 1, r.foods, r.totalPages);
+              }}
             >
               {results.kind === 'loading' ? <Loader2 size={15} className="spin" aria-hidden="true" /> : null} More results
             </button>
+          ) : null}
+          {results.kind === 'error' && results.kept && (
+            <p className="scan-line text-danger lookup-more-error" role="status">
+              <TriangleAlert size={16} aria-hidden="true" /> {results.message}
+            </p>
           )}
         </>
       )}
@@ -262,7 +266,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
           className="input"
           inputMode="numeric"
           enterKeyHint="go"
-          placeholder="Type the barcode number"
+          placeholder="e.g. 012345678905"
           autoComplete="off"
           maxLength={20}
           value={upcText}

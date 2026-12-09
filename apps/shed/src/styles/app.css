@@ -1755,8 +1755,6 @@ select.input {
 
 .lookup-results {
   margin: 10px 0 0;
-  max-height: 320px;
-  overflow-y: auto;
 }
 
 .lookup-more {
@@ -1777,4 +1775,12 @@ select.input {
 .lookup-barcode-label {
   flex-basis: 100%;
   margin: 0;
+}
+
+.lookup-more-error {
+  margin-top: 8px;
+}
+
+.lookup-barcode .input::placeholder {
+  font-size: 0.8rem;
 }

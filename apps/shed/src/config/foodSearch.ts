@@ -6,7 +6,7 @@ import { withDeviceCache, FOOD_CACHE_KEY } from '../lib/foodCache';
  * The Horse Pocket relay that holds the USDA key (#40, relay PR #185). This origin is also in
  * connect-src in vite.config.ts; change both together.
  */
-export const FOOD_RELAY_URL = 'https://couch-relay.mjolnir3286.workers.dev';
+export const FOOD_RELAY_URL = 'https://relay.horsepocket.com';
 
 /**
  * Local dev (`npm run dev`) and builds made with VITE_FOOD_SEARCH=mock use made-up sample foods

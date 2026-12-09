@@ -78,6 +78,12 @@ export function createMockRelayFetch(delayMs = 250): FetchLike {
       if (!/^\d+$/.test(pageText) || page < 1 || page > 20) return json(400, { error: 'Invalid page' });
       if (q.toLowerCase() === 'busy') return json(429, { error: 'Too many requests' });
       if (q.toLowerCase() === 'broken') return json(502, { error: 'Upstream error' });
+      // Paging test: "pages" has 2 pages, and "brokenmore" fails on page 2.
+      if (q.toLowerCase() === 'pages' || q.toLowerCase() === 'brokenmore') {
+        if (q.toLowerCase() === 'brokenmore' && page === 2) return json(429, { error: 'Too many requests' });
+        const foods = Array.from({ length: 3 }, (_, i) => generic(910000 + page * 10 + i, `Sample food ${(page - 1) * 3 + i + 1}`, n(100, 1, 0, 0, 10, 20, 2, 1, 3)));
+        return json(200, { totalHits: 6, page, pageSize: 3, totalPages: 2, foods });
+      }
       const words = q.toLowerCase().split(/\s+/);
       const matches = MOCK_FOODS.filter((f) => {
         const hay = `${f.description} ${f.brandName ?? ''}`.toLowerCase();

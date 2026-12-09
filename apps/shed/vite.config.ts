@@ -15,7 +15,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob: mediastream:",
-  "connect-src 'self' data: blob: https://couch-relay.mjolnir3286.workers.dev",
+  "connect-src 'self' data: blob: https://relay.horsepocket.com",
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self' blob:",

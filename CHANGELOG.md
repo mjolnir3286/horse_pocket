@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-09b] - 2026-12-09
+
+Shed 0.13.0. Barcodes are remembered on saved foods, scanned codes are cleaned up before lookup, and a USDA miss no longer leaves you stuck. Reload any open tab after this update. No relay or CSP change.
+
 ## [batch-2026-12-09] - 2026-12-09
 
 Portal 0.4.3, Couch 0.6.3, Wad 0.3.2, Shed 0.12.0, and Loft 0.5.2. Shed gets food search and barcode lookup through the Horse Pocket relay to USDA FoodData Central, medication name suggestions, and the backup password checkbox. All apps show "from Horse Pocket" under the app name. The legal pages are updated for food search. CI now builds only the apps that changed. The relay already runs the USDA routes and `relay.horsepocket.com`. Shed adds `https://relay.horsepocket.com` to its CSP. Reload any open tab after this update.

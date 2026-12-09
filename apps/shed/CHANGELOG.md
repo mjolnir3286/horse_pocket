@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-09
+
 ### Changed
 - The old `shed_food_cache_v1` cache (and its `_mock` copy, up to 300 KB) is deleted once from localStorage when Shed starts, now that the device cache uses `shed_food_cache_v2` (#196 review).
 

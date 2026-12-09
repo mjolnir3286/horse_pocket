@@ -13,7 +13,7 @@
     "test": "tsx --test 'src/**/*.test.ts' 'collector/**/*.test.ts'"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.10.0",
+    "@hp/shared": "file:../../packages/shared/published/0.13.0",
     "chrono-node": "^2.10.3",
     "fast-xml-parser": "^5.12.1",
     "lucide-react": "^1.88.0",

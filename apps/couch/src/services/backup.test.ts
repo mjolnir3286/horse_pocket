@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DATA_VERSION, readCouchData } from './backup.ts';
 // The shared backup reader, by path: the package entry also loads React, which these Node tests don't need.
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.10.0/src/core/backup/format.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.13.0/src/core/backup/format.ts';
+import { decryptBackup, encryptBackup } from '../../../../packages/shared/published/0.13.0/src/core/backup/crypto.ts';
 
 /** The real import path: the shared reader's checks, then Couch's rebuild from known fields. */
 function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
@@ -178,4 +179,20 @@ test('import rejects malformed Couch data', () => {
 test('import needs watchlistOnly; the old upcomingStatus chip alone is refused', () => {
   const text = backup([follow()]).replace('"watchlistOnly":false', '"upcomingStatus":"followed"');
   assert.equal(parseCouchBackup(text).ok, false);
+});
+
+test('a password-protected backup asks for the password, then goes through the same Couch checks', async () => {
+  const plain = backup([follow()]);
+  const protectedFile = await encryptBackup(plain, 'correct horse');
+  const first = readBackup(protectedFile, 'couch', 'Couch');
+  assert.equal(first.ok, false);
+  if (!first.ok) assert.equal(first.reason, 'encrypted');
+  const wrong = await decryptBackup(protectedFile, 'nope');
+  assert.equal(wrong.ok, false);
+  const right = await decryptBackup(protectedFile, 'correct horse');
+  assert.equal(right.ok, true);
+  if (right.ok) {
+    const result = parseCouchBackup(right.text);
+    assert.equal(result.ok, true);
+  }
 });

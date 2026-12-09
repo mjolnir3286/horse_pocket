@@ -55,8 +55,9 @@ This repo uses a trunk-style flow with a staging branch:
 | Short-lived feature branches | Your work. Branch off the latest `origin/next`. |
 | `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
 
-After a batch is published, `main` is merged back into `next` (the daily
-Couch collector can commit to `main`).
+After a batch is published, `main` is merged back into `next` only if it has
+commits `next` lacks (the daily collectors commit to `main`). Otherwise there
+is nothing to merge.
 
 ### Branch names
 
@@ -151,6 +152,10 @@ public API may change). Wad was normalized to `0.1.0` when it was rebuilt
   add a new tag.
 - Move items out of `Unreleased` in the changelog when the version or batch
   is tagged.
+- `scripts/release/release.mjs` does the version bumps, changelog folding,
+  push and tagging for a batch (see "Release batches" in
+  [docs/auditor.md](docs/auditor.md)). Don't bump versions or fold the
+  changelog by hand in a feature PR unless the PR needs it.
 
 ### Shared library (`@hp/shared`)
 

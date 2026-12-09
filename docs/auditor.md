@@ -231,44 +231,58 @@ hold a half-done feature that would block a bug-fix release.
 The auditor publishes, and only when Kale asks in a session. Scheduled or
 unattended publishing is not allowed.
 
-1. **Confirm the batch.** Nothing on `next` is half-done. Multi-PR features
-   stay on their `feature/<name>` branch until complete. Ready fixes ride
-   along but never publish alone.
-2. **Check the combined `next`.** PR checks test each PR on its own, and the
-   same workflow runs again on every push to `next`. A green "PR checks" run
-   on the exact commit you will publish (`git rev-parse origin/next`) is
-   enough. If the run is missing, red, or for another commit, rebuild by hand
-   from the latest `origin/next`: `npm ci`, the tests, and `npm run build` in
-   every app that `deploy.yml` builds. Do not ask for approval until they
-   pass.
-3. **Check for relay changes.** Run
-   `git diff --name-only origin/main origin/next -- apps/couch-relay/`. If it
-   lists files, the relay needs a deploy. Open an issue titled "Deploy relay
-   for batch YYYY-MM-DD", labeled `grok-bot`, that links the PRs and names
-   the apps that use the relay. Grok Bot reads it at the start of its session.
-4. **Tell Kale what is in it.** List the PRs, the issues they close, any
-   risk (relay deploy, CSP change, storage shape change, workflow change),
-   and the results of the checks above.
-5. **Get approval in Kale's own words**, in this session. Not another bot's
-   relay of it, and not an earlier session.
-6. **Relay first.** If the relay needs a deploy, Kale approves it with Grok
-   Bot, and Grok Bot deploys and comments on the issue. Publish after that.
-   A relay change is additive by default, so it works with the live apps
-   before the new apps ship. If one can't be, flag it to Kale in step 4.
-7. **Prepare `next`.** Fetch first. If `main` is ahead (collector commits),
-   merge it into `next`. Move the changelog `[Unreleased]` entries under a
-   `[batch-YYYY-MM-DD]` heading, and push `next`.
-8. **Fast-forward `main`**: `git merge --ff-only origin/next`, then push. Never
-   force-push `main` or `next`. Never rewind `main`.
-9. **Watch the rollout.** Follow the Pages workflow from `deploy.yml`. A batch
-   that only touches `docs/**`, markdown, or `apps/couch-relay/` does not
-   trigger Pages (`paths-ignore`). That is expected. Check the changed live
-   apps.
-10. **Close out.** Tag the batch `batch-YYYY-MM-DD` with a note that quotes
-    Kale's approval. Also tag each app whose version changed, as
-    `<app>-v<version>` (see CONTRIBUTING.md). Comment on and close the
-    issues, and tell Kale it is live in a short status.
-11. **Merge `main` back into `next`** and push `next`.
+`scripts/release/release.mjs` does the mechanical work. Run it from a clean
+checkout of the repo; it never force-pushes and never touches the relay.
+
+1. **Plan.** `node scripts/release/release.mjs plan`. It fetches, lists the
+   commits since `main`, the apps that changed and the version each will get,
+   relay changes, CSP hosts added, a service worker cache that wasn't bumped,
+   changelog gaps, and whether the green "PR checks" run still covers the
+   exact commit (only docs, changelogs, version-only bumps and collector data may
+   follow it; anything else needs a hand rebuild: `npm ci`, tests and
+   `npm run build` in each app `deploy.yml` builds). It exits 1 on blockers.
+   Also confirm nothing on `next` is half-done. Multi-PR features stay on
+   their `feature/<name>` branch, and ready fixes never publish alone.
+2. **Relay.** If the plan lists relay changes, the relay needs a deploy
+   first. Open an issue titled "Deploy relay for batch YYYY-MM-DD", labeled
+   `grok-bot`, linking the PRs. Kale approves it with Grok Bot, who deploys
+   and comments. A relay change is additive by default; if one can't be,
+   say so in step 3. Re-run `plan --relay-ok` once it is deployed.
+3. **Tell Kale and ask once.** Reply with the plan in plain words: what is in
+   it, the risks (relay, CSP, storage shape, workflow), and what was and
+   wasn't verified. Kale's own words in this session approve it ("Publish"
+   is enough once he has seen the plan). Not another bot's relay of it, and
+   not an earlier session.
+4. **Prepare.** `node scripts/release/release.mjs prepare --summary "<plain
+   sentence>"`. It fast-forwards `next`, merges `main` in (collector commits),
+   bumps each changed app's version (minor with `### Added`, else patch;
+   `--bump app=minor` overrides), folds the changelogs, and commits. Review
+   `git show` before pushing.
+5. **Publish.** `node scripts/release/release.mjs publish --approval "<Kale's
+   words>"`. It pushes `next`, then fast-forwards `main`, and prints the
+   Deploy run. My push shows `action_required`; Kale approves it on the
+   GitHub website (his mobile app's approval doesn't work). A batch that only
+   touches `docs/**`, markdown or `apps/couch-relay/` does not trigger Pages
+   (`paths-ignore`), so there is nothing to approve.
+6. **Tag.** After the Deploy run succeeds,
+   `node scripts/release/release.mjs tag --approval "<Kale's words>"` tags
+   the batch and each published app version, quoting the approval. It refuses
+   if the Deploy run for `main` hasn't succeeded. It then runs
+   `merge-back` (also runnable alone): only if
+   `git rev-list --count origin/next..origin/main` is above 0, it merges
+   `main` into `next` (a normal merge, never a force-push) and pushes `next`.
+   If the count is 0 it does nothing.
+7. **Close out.** One short comment on each issue that needs a status, close
+   the ones the batch finishes, and tell Kale it is live. Kale checks the
+   live apps on his phone. State plainly what I couldn't check.
+
+`prepare` merges `main` into `next` before the fast-forward, so the merge back
+is usually a no-op. It matters only when the collector commits to `main`
+between `publish` and `tag`. `prepare` refuses to run twice (a batch heading
+not yet on `main`, or HEAD already a release commit), and it blocks when
+`main` carries anything beyond data, docs and version bumps. A change to
+`package.json` or a lockfile counts as safe only if nothing but `version`
+changed; any other change needs a green CI run on that commit.
 
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.

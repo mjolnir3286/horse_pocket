@@ -13,7 +13,7 @@ import {
   type WatchlistSortableItem,
   type WatchlistSortKey,
 } from './watchlistView.ts';
-import { itemMatchesQuery } from '../../../../packages/shared/published/0.10.0/src/ui/listQuery.ts';
+import { itemMatchesQuery } from '../../../../packages/shared/published/0.13.0/src/ui/listQuery.ts';
 
 function item(
   partial: Partial<WatchlistSortableItem> & Pick<WatchlistSortableItem, 'key' | 'title'>

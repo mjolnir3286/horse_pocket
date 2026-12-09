@@ -4,7 +4,7 @@
  */
 export const RELAY_URL: string =
   (import.meta.env?.VITE_RELAY_URL as string | undefined)?.replace(/\/$/, '') ||
-  'https://couch-relay.mjolnir3286.workers.dev';
+  'https://relay.horsepocket.com';
 
 export const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
 export const WATCH_REGION = 'US';

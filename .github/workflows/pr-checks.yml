@@ -3,6 +3,11 @@ name: PR checks
 # Runs on every pull request into next, so the check can be required by the
 # ruleset, and again on every push to next, so the combined result of merged
 # PRs is tested. Do not add a paths filter: a skipped required check blocks the merge.
+#
+# Per-app (#161): `changes` works out which apps' inputs changed (their folder, the shared
+# snapshot they pin, or the CI files; see scripts/ci/apps.mjs), `apps` builds and tests only
+# those through app-build.yml, and `build-and-test` always runs and reports the one result
+# the ruleset requires. Skipped apps count as passed.
 on:
   pull_request:
     branches: [next]
@@ -19,52 +24,65 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-and-test:
-    name: Build and test apps
+  changes:
+    name: Find changed apps
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            apps/portal/package-lock.json
-            apps/couch/package-lock.json
-            apps/wad/package-lock.json
-            apps/shed/package-lock.json
-            apps/loft/package-lock.json
-      - name: Test relay
-        working-directory: apps/couch-relay
-        run: npm test
-      - name: Install and build portal
-        working-directory: apps/portal
+      - name: Test the CI scripts
+        run: node --test scripts/ci/*.test.mjs
+      - name: Work out which apps changed
+        id: plan
+        env:
+          # A PR runs on the merge commit, so diffing it against the base shows only the PR's changes.
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/ci/apps.mjs changed --base "$BASE" --head "$GITHUB_SHA"
+
+  apps:
+    name: App
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    uses: ./.github/workflows/app-build.yml
+    with:
+      app-path: ${{ matrix.path }}
+      node-version: ${{ matrix.node }}
+      install-command: ${{ matrix.install }}
+      test-command: ${{ matrix.test }}
+      build-command: ${{ matrix.build }}
+      output-dir: ${{ matrix.output }}
+
+  # The required check. It runs even when every app job was skipped, and fails when
+  # any job it depends on failed or was cancelled.
+  build-and-test:
+    name: Build and test apps
+    needs: [changes, apps]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APPS: ${{ needs.apps.result }}
+          ANY: ${{ needs.changes.outputs.any }}
         run: |
-          npm ci
-          npm run build
-      - name: Install, test, and build Couch
-        working-directory: apps/couch
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Wad
-        working-directory: apps/wad
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Shed
-        working-directory: apps/shed
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install, test, and build Loft
-        working-directory: apps/loft
-        run: |
-          npm ci
-          npm test
-          npm run build
+          echo "changes=$CHANGES apps=$APPS any=$ANY"
+          [ "$CHANGES" = success ] || { echo "::error::Finding changed apps did not succeed ($CHANGES)"; exit 1; }
+          if [ "$ANY" = true ]; then
+            [ "$APPS" = success ] || { echo "::error::An app build did not succeed ($APPS)"; exit 1; }
+          else
+            [ "$APPS" = skipped ] || { echo "::error::No app changed but the app jobs ran ($APPS)"; exit 1; }
+            echo "No app inputs changed; nothing to build."
+          fi

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- CI and deploys now build only the apps whose inputs changed (#161). An app's inputs are its folder, the frozen `@hp/shared` snapshot its `package.json` pins, and the CI files. PR checks run one job per changed app through a new reusable `app-build.yml`, and the required check "Build and test apps" always runs and reports (skipped apps count as passed). The Pages deploy still publishes the whole site: each app is built with a cache key from its inputs, an unchanged app reuses its last tested output, and the assemble step refuses to publish if any app's output is missing. The app list and rules live in `.github/ci-apps.json` and `scripts/ci/apps.mjs`, with tests. No app code changed.
+
 ## [batch-2026-12-05d] - 2026-12-05
 
 Couch 0.6.2 and portal 0.4.2. Couch's Upcoming tab now holds only the TVmaze schedule, and publisher RSS data is gone from the published data file. Reload any open tab after this update. No relay or CSP change.

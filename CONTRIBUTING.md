@@ -207,8 +207,11 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
 - Run `npm run build` in every app you touch.
 - The portal does not have automated tests yet; add them when you introduce
   new logic, and treat manual light/dark and width checks as required.
-- The deploy workflow runs the Couch, Shed, Wad, and Loft tests before publishing. A failing
-  test should block the change.
+- CI builds and tests only the apps whose folder or pinned `@hp/shared` snapshot changed
+  (see "CI and deploy per app" in [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md)). The required check
+  "Build and test apps" still reports on every pull request into `next`. The deploy builds any
+  app it has no tested output for, and runs its tests first. A failing test should block the change.
+- Run `node --test scripts/ci/*.test.mjs` after changing `scripts/ci/` or `.github/ci-apps.json`.
 
 ## Security
 

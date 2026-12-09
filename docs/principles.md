@@ -21,4 +21,3 @@ Kale's own words override this file. If something looks wrong, ask him.
   tasks in full, with issue number and title, never by a bare letter or number.
 - **Workflow runs from a bot's push** can wait for approval. Kale approves them
   on the GitHub website, because the mobile app's approval doesn't work.
-

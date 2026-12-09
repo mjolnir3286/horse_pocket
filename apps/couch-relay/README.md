@@ -73,6 +73,7 @@ Search answers `{ totalHits, page, pageSize, totalPages, foods: [...] }`. The ba
 | `fdcId`, `description`, `dataType` | USDA id, name, and type (`Branded`, `Foundation`, `SR Legacy`, `Survey (FNDDS)`). |
 | `brandOwner`, `brandName`, `gtinUpc` | Branded foods only; `null` otherwise. |
 | `servingSize`, `servingSizeUnit`, `householdServingFullText` | As USDA gives them (for example `40`, `g`, `1 cup`). Branded only; `null` otherwise. |
+| `packageWeight` | Optional (#199). USDA's package size text for Branded foods, for example `12 fl oz/355 mL`. Trimmed, control characters removed, capped at 60 characters. The field is left out when USDA has none, so older clients see the same shape as before. |
 | `servingGrams` | `servingSize` when the unit is grams, else `null` (milliliters and missing sizes). |
 | `per100g` | Shed's `Nutrients` keys (`calories`, `fat`, `satFat`, `cholesterol`, `sodium`, `carbs`, `fiber`, `sugar`, `protein`), per 100 g, `null` when USDA has no value. kcal, mg, and g. |
 | `perServing` | The same keys for one serving, worked out from `per100g` and `servingGrams`. `null` when there is no gram serving. |
@@ -81,8 +82,14 @@ Notes: USDA's search results list nutrients per 100 g (for some drinks, per 100 
 worked out here and can differ slightly from the printed label. Foundation, SR Legacy, and Survey foods have
 no serving size in search results, so the app uses `per100g` and a 100 g amount.
 
-Cache: search 1 hour, barcode 24 hours (the same `X-Relay-Cache` and `Cache-Control` behavior as `/tmdb`). The
-barcode key ignores leading zeros. Errors and 404s are never cached.
+Cache: search 1 hour, barcode hits 24 hours (the same `X-Relay-Cache` and `Cache-Control` behavior as
+`/tmdb`). The barcode key ignores leading zeros. Since #199, a barcode **not-found** is also cached, for
+6 hours, under the same key. The stored entry is a 200 with a marker body (`{"relayCache":"usda-upc-miss"}`),
+because the Workers Cache API only guarantees storage for 200s. Clients still get the same
+`404 {"error":"Not found"}` as before, now with `Cache-Control: public, max-age=21600` and `X-Relay-Cache`
+`MISS` or `HIT`. Shed treats any 404 from this route as "no match", so nothing changes for it. Other 404s
+(unknown paths), validation errors, USDA errors (5xx, timeouts) and 429s are never cached. A repeat scan of a
+code USDA lacks therefore makes no USDA call for 6 hours per Cloudflare location.
 
 USDA allows 1,000 requests per hour per key. Caching and the shared per-client rate limit keep normal use
 far below that. A barcode miss can use up to 4 of them.

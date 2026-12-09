@@ -34,6 +34,7 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 
 - [Info] **Not medical advice**: The Journal is a plain record. Shed gives no medical advice, reminders, or dose limits, and never says when it is safe to take anything. The Journal is saved on this device only, so back it up.
 - [Pill] **Add an entry**: Tap the add button, choose Journal, and pick Medication, Thoughts, or Note. The date and time start at now and you can change them.
+- [Pill] **Medication suggestions**: When you add a medication, start typing its name and Shed suggests medications you've logged before. Pick one to fill in the name and its last dose. You can still change both.
 - [BookOpen] **Day, Week, Month**: Day lists that day's entries. Week shows seven days at a glance. Month is a calendar with a colored dot for each kind of entry, and tapping a day opens it. Use the arrows to move and Today to come back.
 - [Info] **Colors**: A medication keeps the same color everywhere in the Journal, set by its name. Thoughts and notes have their own colors. Colors are never the only clue, since names are always shown.
 - [Clock] **Types**: The Medications, Thoughts, and Notes buttons choose what to show. Shed remembers your choice, and at least one stays on.

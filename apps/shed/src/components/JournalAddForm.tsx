@@ -9,12 +9,14 @@ const KIND_ICONS = { medication: Pill, thoughts: MessageSquareText, note: Sticky
 interface JournalAddFormProps {
   /** Set by Log again, so the type step is skipped and the form starts filled in. */
   initial?: JournalForm;
+  /** Saved journal entries, for medication name suggestions (#194). */
+  journalEntries: readonly JournalEntry[];
   onAdd: (entry: JournalEntry) => void;
   onCancel: () => void;
 }
 
 /** Add a journal entry: pick Medication, Thoughts, or Note, then fill in that form. The time starts at now. */
-export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, onAdd, onCancel }) => {
+export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, journalEntries, onAdd, onCancel }) => {
   const [form, setForm] = useState<JournalForm | null>(initial ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,7 +58,7 @@ export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, onAdd, 
     <section className="card journal-card" aria-label={`New ${JOURNAL_KINDS.find((k) => k.key === form.kind)?.label.toLowerCase()} entry`}>
       <p className="muted small">Saved on this device only. Journal entries never change your calories.</p>
       <form className="journal-form" onSubmit={submit} noValidate>
-        <JournalFields form={form} onChange={patch} hideKind />
+        <JournalFields form={form} onChange={patch} hideKind medEntries={journalEntries} />
         {error && (
           <p className="form-error" role="alert">
             {error}

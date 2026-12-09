@@ -58,7 +58,7 @@ export const FAQ_PAGE = {
     {
       id: 'camera',
       question: 'The camera doesn’t work. What can I do?',
-      html: `<p>Shed’s label scanner and Loft’s barcode scanner use the camera. If camera access is off, allow it for Horse Pocket in your device or browser settings. You can also pick a photo you already took, or take one with your camera app instead. Pictures stay on your device.</p>`,
+      html: `<p>Shed’s label scanner and barcode scanner, and Loft’s barcode scanner, use the camera. If camera access is off, allow it for Horse Pocket in your device or browser settings. You can also pick a photo you already took, or take one with your camera app instead. Pictures stay on your device.</p>`,
     },
     {
       id: 'notifications',

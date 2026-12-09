@@ -48,7 +48,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
-<p>You can export, import, or reset an app's data from its menu. Clearing app data, or switching to another device, also removes it. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
+<p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
       },
       {
         heading: 'Health notes in Shed',
@@ -69,7 +69,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are prepared once a day and come with the app. If that list is missing or out of date, Loft asks Open Library for it. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
 </ul>
 <p>GitHub hosts the apps, and Cloudflare hosts the Horse Pocket relay. Those providers may process technical request data under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
-<p>Searches go to TMDB through the relay, and Shed’s food search and barcode lookups go to USDA FoodData Central through the relay the same way. Nothing about you is stored or sent with them.</p>`,
+`,
       },
       {
         heading: 'Third-party services',
@@ -166,7 +166,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       {
         heading: 'Portal',
         html: `<p><strong>Stores on your device:</strong> the legal-notice acknowledgment described above.</p>
-<p><strong>Sends:</strong> page requests to GitHub Pages to load the site. Nothing else.</p>`,
+<p><strong>Sends:</strong> requests to load the pages. Nothing else.</p>`,
       },
       {
         heading: 'Couch',
@@ -182,27 +182,26 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       {
         heading: 'Shed',
         html: `<p><strong>Stores on your device:</strong> calorie profile, saved foods, meal plan, daily log, and journal notes you enter (which may include medication or other health notes). Temporary camera frames and label photos used for on-device reading. The on-device label reader may be saved for later scans.</p>
-<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Label reading and camera processing happen on your device. Photos are not uploaded.</p>
+<p><strong>Sends:</strong> requests to load the app. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Label reading and camera processing happen on your device. Photos are not uploaded.</p>
 <p><strong>Does not send:</strong> your food log, profile, or journal notes.</p>
 <p>Shed is not medical advice. See the <a href="${privacy}">Privacy Policy</a> and Shed's About page.</p>`,
       },
       {
         heading: 'Wad',
         html: `<p><strong>Stores on your device:</strong> income, tax, expense, and plan figures, plus any backup file you import after it is read on your device.</p>
-<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. No bank or payroll connections.</p>
+<p><strong>Sends:</strong> requests to load the app. No bank or payroll connections.</p>
 <p><strong>Does not send:</strong> your budget data or imported backups.</p>
 <p>Wad is not tax or financial advice. See the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
         heading: 'Loft',
-        html: `<p><strong>Stores on your device:</strong> your Readlist (<code>loft_library_v1</code>), followed authors (<code>loft_follows_v1</code>), and sort and filter choices (<code>loft_view_v1</code>), plus a short-lived Open Library cache (<code>loft_cache_v1</code>, not included in backups) and a first-visit legal-notice acknowledgment (<code>loft_legal_ack_v1</code>). A backup you import is also stored after it is read on your device.</p>
-<p><strong>Sends:</strong> search, ISBN, author, followed-author, and book-detail lookups to <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>). Those requests may include search text, an ISBN you type when adding a book (looked up once it is valid), and book or author IDs. The shared Upcoming list and the weekly Popular list are downloaded with the app from GitHub Pages. If that file is missing or out of date, Loft asks Open Library for that list. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect.</p>
+        html: `<p><strong>Stores on your device:</strong> your Readlist, followed authors, and sort and filter choices, plus a short-lived Open Library cache (not included in backups) and a first-visit legal-notice acknowledgment. A backup you import is also stored after it is read on your device.</p>
+<p><strong>Sends:</strong> search, ISBN, author, followed-author, and book-detail lookups to <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>). Those requests may include search text, an ISBN you type when adding a book (looked up once it is valid), and book or author IDs. The shared Upcoming list and the weekly Popular list come with the app. If that list is missing or out of date, Loft asks Open Library for it. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect.</p>
 <p><strong>Does not send:</strong> your Readlist, notes, follows, or backup files. Loft has no accounts and does not use tracking scripts.</p>`,
       },
       {
         heading: 'Horse Pocket relay',
-        html: `<p>Couch’s searches go to TMDB through the Horse Pocket relay, a small service that passes requests along. Shed’s food search and barcode lookup go to USDA FoodData Central through the relay the same way. Nothing about you is stored or sent with them.</p>
-<p><strong>Does not see:</strong> your Couch watchlist unless you search for or open a title, which sends that title's lookup through the relay. It does not see Shed’s food log, profile, or journal.</p>`,
+        html: `<p>Couch’s searches go to TMDB through the Horse Pocket relay, a small service that passes requests along. Shed’s food search and barcode lookup go to USDA FoodData Central through the relay the same way. Nothing about you is stored or sent with them.</p>`,
       },
       {
         heading: 'Exports and imports',

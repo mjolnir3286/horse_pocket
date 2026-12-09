@@ -631,6 +631,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           defaultMeal={mealForNow()}
           foods={foods}
           log={log}
+          journalEntries={journalEntries}
           onAddFood={handleAdd}
           onAddJournal={handleAddJournal}
           onClose={() => setAddFlow(null)}

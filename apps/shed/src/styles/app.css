@@ -1693,6 +1693,80 @@ select.input {
   background: var(--accent-soft);
 }
 
+/* Add > Journal > Medication: name | dose on one row, with the suggestion list (#194) spanning the full row under both. */
+.field-row > .med-name-field {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  column-gap: 10px;
+}
+
+.med-name-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.med-name-field > .input {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.med-name-field > .med-dose-field {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.med-name-field > .med-suggest-list {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+
+/* Medication name suggestions (#194): in normal flow under the name field, so the Add sheet scrolls instead of clipping it. */
+.med-suggest-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.med-suggest-option {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.med-suggest-option + .med-suggest-option {
+  border-top: 1px solid var(--border);
+}
+
+.med-suggest-option:hover,
+.med-suggest-option.is-active {
+  background: var(--accent-soft);
+}
+
+.med-suggest-option.is-active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.med-suggest-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.med-suggest-dose {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
 .food-facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));

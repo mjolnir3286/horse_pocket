@@ -1,18 +1,34 @@
 import React, { useId } from 'react';
-import { JOURNAL_KINDS, MOODS, DOSE_MAX, TEXT_MAX, TITLE_MAX, type JournalForm, type JournalKind } from '../lib/journal';
+import { JOURNAL_KINDS, MOODS, DOSE_MAX, TEXT_MAX, TITLE_MAX, type JournalEntry, type JournalForm, type JournalKind } from '../lib/journal';
+import { MedNameField } from './MedNameField';
 
 interface JournalFieldsProps {
   form: JournalForm;
   onChange: (next: Partial<JournalForm>) => void;
   /** Adding picks the type first, so the Template select is hidden. Editing keeps it. */
   hideKind?: boolean;
+  /** Set when adding: the saved journal entries that medication name suggestions come from. Editing leaves it unset. */
+  medEntries?: readonly JournalEntry[];
 }
 
 /** The notepad-style fields for one journal entry. Used when adding and in the edit sheet. */
-export const JournalFields: React.FC<JournalFieldsProps> = ({ form, onChange, hideKind }) => {
+export const JournalFields: React.FC<JournalFieldsProps> = ({ form, onChange, hideKind, medEntries }) => {
   const moodName = useId();
   const isMed = form.kind === 'medication';
   const isThoughts = form.kind === 'thoughts';
+  const doseField = isMed && (
+    <label className="field grow med-dose-field">
+      <span className="field-label">Dose</span>
+      <input
+        className="input"
+        value={form.dose}
+        maxLength={DOSE_MAX}
+        placeholder="e.g. 200 mg"
+        autoComplete="off"
+        onChange={(e) => onChange({ dose: e.target.value })}
+      />
+    </label>
+  );
   return (
     <>
       {!hideKind && (
@@ -29,28 +45,28 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, onChange, hi
       )}
 
       <div className="field-row">
-        <label className="field grow">
-          <span className="field-label">{isMed ? 'Medication name' : 'Title'}</span>
-          <input
-            className="input"
+        {isMed && medEntries ? (
+          <MedNameField
             value={form.title}
-            maxLength={TITLE_MAX}
-            autoComplete="off"
-            onChange={(e) => onChange({ title: e.target.value })}
+            entries={medEntries}
+            onChange={(title) => onChange({ title })}
+            onPick={(s) => onChange({ title: s.name, dose: s.dose })}
+            doseField={doseField}
           />
-        </label>
-        {isMed && (
-          <label className="field grow">
-            <span className="field-label">Dose</span>
-            <input
-              className="input"
-              value={form.dose}
-              maxLength={DOSE_MAX}
-              placeholder="e.g. 200 mg"
-              autoComplete="off"
-              onChange={(e) => onChange({ dose: e.target.value })}
-            />
-          </label>
+        ) : (
+          <>
+            <label className="field grow">
+              <span className="field-label">{isMed ? 'Medication name' : 'Title'}</span>
+              <input
+                className="input"
+                value={form.title}
+                maxLength={TITLE_MAX}
+                autoComplete="off"
+                onChange={(e) => onChange({ title: e.target.value })}
+              />
+            </label>
+            {doseField}
+          </>
         )}
       </div>
 

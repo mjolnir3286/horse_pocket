@@ -19,6 +19,7 @@ interface AddSheetProps {
   defaultMeal: Meal;
   foods: FoodItem[];
   log: readonly LogEntry[];
+  journalEntries: readonly JournalEntry[];
   onAddFood: (payload: AddPayload) => void;
   onAddJournal: (entry: JournalEntry) => void;
   onClose: () => void;
@@ -28,7 +29,7 @@ interface AddSheetProps {
 const TITLES = { choose: 'Add', food: 'Add food', journal: 'Add to journal' } as const;
 
 /** The sheet behind the + button: choose Food or Journal, then fill in that form. Cancel and Escape close it. */
-export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, onAddFood, onAddJournal, onClose, restoreFocusRef }) => {
+export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -92,7 +93,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
           />
         )}
 
-        {flow.step === 'journal' && <JournalAddForm initial={flow.initial} onAdd={onAddJournal} onCancel={onClose} />}
+        {flow.step === 'journal' && <JournalAddForm initial={flow.initial} journalEntries={journalEntries} onAdd={onAddJournal} onCancel={onClose} />}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { createRelayClient, type FoodLookupClient } from '../lib/foodSearch';
 import { createMockRelayFetch } from '../lib/foodSearchMock';
-import { clearCachedUpcMiss, withDeviceCache, FOOD_CACHE_KEY } from '../lib/foodCache';
+import { clearCachedUpcMiss, dropLegacyFoodCache, withDeviceCache, FOOD_CACHE_KEY } from '../lib/foodCache';
 
 /**
  * The Horse Pocket relay that holds the USDA key (#40, relay PR #185). This origin is also in
@@ -22,6 +22,9 @@ const deviceStore = (): Storage | undefined => {
   }
 };
 
+
+// The cache moved to v2, so the published version's v1 entries are deleted once here.
+dropLegacyFoodCache(deviceStore());
 
 const CACHE_KEY = FOOD_SEARCH_MOCK ? `${FOOD_CACHE_KEY}_mock` : FOOD_CACHE_KEY;
 

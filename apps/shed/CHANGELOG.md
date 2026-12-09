@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The old `shed_food_cache_v1` cache (and its `_mock` copy, up to 300 KB) is deleted once from localStorage when Shed starts, now that the device cache uses `shed_food_cache_v2` (#196 review).
 
 - Barcode review fixes (#196, PR #198). The "scanned code wins" rule only remembers a code whose lookup found nothing (neither the saved foods nor USDA). A new lookup, a lookup that finds a food (saved or USDA), Clear, and loading a saved food all forget it, so a stale code can no longer be attached to an unrelated food. Saved-food matching compares barcodes with every leading zero dropped on both sides, the way the relay and the cache key do, so a food saved with the 11-digit `12345678905` matches a scan of `012345678905` (saving still stores the normalized form). A miss no longer overwrites the Barcode field of a saved food that is open for editing when that field already has a barcode.
 

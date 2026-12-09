@@ -13,6 +13,25 @@ import { cleanFdcFood, cleanQuery, cleanSearchPage, upcKey, type FdcFood, type F
  */
 export const FOOD_CACHE_KEY = 'shed_food_cache_v2';
 
+/** The cache key the published version used. It may hold up to 300 KB nobody reads any more (#196 review). */
+export const LEGACY_FOOD_CACHE_KEYS = ['shed_food_cache_v1', 'shed_food_cache_v1_mock'] as const;
+
+interface RemovableStore {
+  removeItem(key: string): void;
+}
+
+/** Deletes the old v1 cache once, when the device cache is built. Storage that is blocked or missing is ignored. */
+export function dropLegacyFoodCache(store: RemovableStore | undefined): void {
+  if (!store) return;
+  for (const key of LEGACY_FOOD_CACHE_KEYS) {
+    try {
+      store.removeItem(key);
+    } catch {
+      // storage blocked: nothing to clean
+    }
+  }
+}
+
 export interface CacheStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;

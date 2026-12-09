@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- USDA FoodData Central routes for Shed's food search and barcode lookup (#40). Needs a relay deploy and the
+  new `USDA_API_KEY` Worker secret (set by Grok Bot, never in the repo). Additive: `/tmdb/...` is unchanged.
+  - `GET /usda/search?q=<text>&page=<1-20>`: Branded, Foundation, SR Legacy and Survey (FNDDS) foods, 25 per
+    page, cached 1 hour.
+  - `GET /usda/upc/<8-14 digits>`: the Branded food whose `gtinUpc` matches exactly (any zero-padding), or a
+    404 JSON error. Cached 24 hours.
+  - Both return a trimmed JSON shape: ids, names, serving size, and the nine nutrients Shed stores (per 100 g,
+    and per serving when the serving is in grams). The key goes to USDA in the `X-Api-Key` header. Upstream
+    errors become a generic 429 or 502. Same Origin allowlist, CORS, and rate limit as `/tmdb`.
+
 ### Changed
 
 - Allowed origins now include `https://horsepocket.com` and `https://www.horsepocket.com`, kept as

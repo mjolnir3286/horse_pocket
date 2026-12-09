@@ -13,11 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Neutral wording (#172): the menu's data note says "Clearing app data erases them" and no longer explains the add button's position (#175 item 10). Shed's own camera-denied messages (label and barcode) drop "this site" and "browser settings", the label-reader download message drops "before it works offline", and Help drops "browser", "this site" and "site settings" (install, first scan, camera access and the barcode button). Help's last section is "Install and data".
 - About's description leads with the daily food log against a calorie target, with scanning as one way to add food (#175 item 4).
 - Food names from USDA are shorter and the same for barcode scans and search picks (#207). `savedName` (`src/lib/foodSearch.ts`) is now the USDA description with no brand in front (the brand is still the first part of a result's second line), all-caps tidied by `readableName`, a trailing package tail removed (a number with a size unit or package word at the very end: "13 Ounce Plastic Bag", "12 fl oz Bottle", "18 ONZ", "24 Pack"), and cut to about 60 characters at a word boundary. A size in the middle of a name stays, and a name is never emptied. Foods already saved and logged keep the name they have; there is no migration. Search results still list USDA's full description as their title, so size variants can be told apart.
+- Help is restructured into the three sections Couch uses, Tabs, Tips, and Symbols and terms, and shrinks from 96 to 33 lines (#175 item 8). Only what a person needs to use Shed is kept: the four tabs in one line each, and short tips for adding food, searching, label scanning, planned meals, the Journal, backup, reset and install. Long procedures (moving the add button, journal views and colors, scan hints, the BMR and TDEE formula) are dropped. The #172 neutral wording and the #207 and #208 lines from this PR are kept.
 
 ### Added
 
 - The relay's optional `packageWeight` (#199, #208) is read (trimmed, control characters removed, capped at 60 characters; `null` when missing, so older relay answers and cached results work) and shown as "Package <size>" in the "Filled in ..." line after a barcode scan or pick, and on a search result's second line. It is display only: it is not part of the food name, not saved with the food, and not in backups, so there is no storage, `DATA_VERSION` or backup change. The local sample foods include one for testing.
 - Tests for the name rule (brand removed, tail stripped only at the end, cap at a word boundary) and for `packageWeight`.
+
 
 ## [0.13.0] - 2026-12-09
 

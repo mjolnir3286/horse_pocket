@@ -8,7 +8,7 @@ import type { Profile } from './energy.ts';
 import { cleanJournal, type JournalData } from './journal.ts';
 import { cleanWater, type WaterData } from './water.ts';
 
-/** Shed's own data version, written into backups. Bump it when the shape changes. Water and the Journal were added as optional fields, so they did not need a bump. */
+/** Shed's own data version, written into backups. Bump it when the shape changes. Water, the Journal, and a saved food's `barcode` were added as optional fields, so they did not need a bump. */
 export const DATA_VERSION = 1;
 
 export interface ShedData {

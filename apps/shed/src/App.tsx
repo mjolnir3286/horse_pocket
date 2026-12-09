@@ -231,6 +231,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       createdAt: existing?.createdAt ?? now,
       lastUsedAt: now,
       tags: p.tags,
+      ...(p.food.barcode ? { barcode: p.food.barcode } : {}),
     };
     setFoods(existing ? foods.map((f) => (f.id === existing.id ? saved : f)) : [saved, ...foods]);
     const entry: LogEntry = {

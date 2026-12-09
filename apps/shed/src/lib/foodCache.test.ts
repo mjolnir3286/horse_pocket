@@ -57,17 +57,12 @@ test('entries expire', async () => {
   assert.equal(calls.search, 2);
 });
 
-test('barcodes cache hits and misses, keyed without leading zeros; misses expire sooner', async () => {
-  const store = new MemStore();
-  let now = 0;
+test('found barcodes are cached, keyed without leading zeros; misses are not cached (#196)', async () => {
   const miss = countingClient(null);
-  const cached = withDeviceCache(miss.client, store, FOOD_CACHE_KEY, () => now);
+  const cached = withDeviceCache(miss.client, new MemStore(), FOOD_CACHE_KEY);
   assert.equal(await cached.lookupUpc('012345678905'), null);
   assert.equal(await cached.lookupUpc('12345678905'), null);
-  assert.equal(miss.calls.upc, 1);
-  now += TTL.upcMissing + 1;
-  await cached.lookupUpc('12345678905');
-  assert.equal(miss.calls.upc, 2);
+  assert.equal(miss.calls.upc, 2, 'every miss asks again');
 
   const hit = countingClient(food);
   const c2 = withDeviceCache(hit.client, new MemStore());

@@ -16,6 +16,8 @@ Shed reads nutrition labels and keeps a simple calorie log. Everything is saved 
 - [Check] **Tags**: Each food has one meal tag (Breakfast, Lunch, Dinner, or Snack) and one food tag (Protein, Veggie, Grain, or Side). Shed picks them for you, and you can change them in the form, in a food's details, or when you edit a logged food. The food tag is a guess from the nutrition numbers, and Side when it is not clear.
 - [Repeat2] **Log again**: In a food's details, a logged food, or a journal entry, Log again opens the add form filled in with that entry. Change anything, then Add.
 - [Search] **Find a food**: In the food form, type a name and tap Search, or type a barcode number (or tap the barcode button if your browser can scan). Tap a result to fill in the form, then check it.
+- [Info] **Barcodes**: A food you save keeps its barcode, which you can edit or clear. When you scan it again, Shed checks your saved foods first.
+- [Info] **Not in USDA**: If a scanned barcode isn’t found, enter the food yourself or search by name. Search results show each barcode and serving size.
 - [Scale] **Per 100 g**: Plain foods, and drinks measured in ml, come in per 100 g. Change the amount to what you ate.
 - [Info] **What’s sent**: Only the words you type or the barcode number leave your device, through Horse Pocket. Results are saved here, so repeat searches are quick and work offline.
 

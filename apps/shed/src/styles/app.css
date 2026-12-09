@@ -1846,6 +1846,13 @@ select.input {
   margin: 10px 0 0;
 }
 
+.lookup-miss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .lookup-more {
   margin-top: 6px;
 }

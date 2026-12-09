@@ -3,7 +3,9 @@ import { Loader2, ScanBarcode, Search, TriangleAlert } from 'lucide-react';
 import type { CameraProblem } from '@hp/shared';
 import { foodLookup, FOOD_SEARCH_MOCK } from '../config/foodSearch';
 import { canReadProductBarcodes, readProductBarcode } from '../lib/barcode';
-import { brandOf, cleanQuery, cleanUpc, LookupError, QUERY_MAX, readableName, toFoodFields, type FdcFood, type FoodFields } from '../lib/foodSearch';
+import { brandOf, cleanQuery, LookupError, normalizeBarcode, QUERY_MAX, readableName, toFoodFields, type FdcFood, type FoodFields } from '../lib/foodSearch';
+import { lookUpBarcode } from '../lib/foodBarcode';
+import type { FoodItem } from '../lib/storage';
 import { BarcodeCameraScanner } from '@hp/shared';
 import { SCAN_THRESHOLDS } from '../config/scanThresholds';
 import { createRequestLane } from '../lib/requestLane';
@@ -40,7 +42,19 @@ type Results =
   /** `kept` holds results already on screen when a "More results" request fails. */
   | { kind: 'error'; message: string; kept?: { query: string; foods: FdcFood[]; page: number; totalPages: number } };
 
-type Barcode = { kind: 'idle' } | { kind: 'loading' } | { kind: 'message'; text: string; warn: boolean };
+type Barcode =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'message'; text: string; warn: boolean }
+  /** Neither the saved foods nor USDA have this barcode: offer to enter the food or search by name (#196). */
+  | { kind: 'miss' };
+
+/** The second line under a result: its barcode and the serving size USDA lists, so it can be compared with the package. No dates. */
+function resultCodeLine(f: FdcFood): string {
+  const code = (f.gtinUpc && normalizeBarcode(f.gtinUpc)) || '';
+  const size = f.servingSize != null && f.servingSizeUnit ? `${f.servingSize} ${f.servingSizeUnit.toLowerCase()}` : '';
+  return [code ? `Barcode ${code}` : '', size ? `Serving size ${size}` : ''].filter(Boolean).join(' · ');
+}
 
 /** One line under a result: brand, serving, and calories. */
 function resultMeta(f: FdcFood): string {
@@ -52,14 +66,24 @@ function resultMeta(f: FdcFood): string {
 }
 
 interface Props {
+  /** The foods saved on this device. A scanned barcode is looked up here before the cache and USDA. */
+  foods: readonly FoodItem[];
   /** Fills the add form. Everything stays editable. */
   onPick: (fields: FoodFields) => void;
+  /** A scanned or typed barcode matched a saved food: open it, as picking it from the name suggestions does. */
+  onPickSaved: (food: FoodItem) => void;
+  /** A barcode was scanned or typed in Look up. The form uses it as the Barcode field's start when a food is picked from search. */
+  onScanned: (code: string) => void;
+  /** The barcode is in neither the saved foods nor USDA: the form's Barcode field starts with it. */
+  onMiss: (code: string) => void;
+  /** "Enter it myself": move to the food form. */
+  onEnterYourself: () => void;
   /** Tells the sheet when the full-screen camera is open, so only one focus trap is live. */
   onCameraOpenChange?: (open: boolean, returnFocusTo: HTMLElement | null) => void;
 }
 
 /** Search USDA FoodData Central by name or barcode, through the relay. */
-export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) => {
+export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, onScanned, onMiss, onEnterYourself, onCameraOpenChange }) => {
   const titleId = useId();
   const upcId = useId();
   const [query, setQuery] = useState('');
@@ -73,6 +97,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
   const searchLane = useRef(createRequestLane());
   const barcodeLane = useRef(createRequestLane());
   const scanRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const pickerInput = useRef<HTMLInputElement>(null);
 
@@ -130,21 +155,27 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
   };
 
   const lookUp = (raw: string) => {
-    const code = cleanUpc(raw);
+    const code = normalizeBarcode(raw);
     if (!code) {
       setBarcode({ kind: 'message', text: 'A barcode has 8 to 14 digits.', warn: true });
       return;
     }
     setUpcText(code);
+    onScanned(code);
     setBarcode({ kind: 'loading' });
-    void barcodeLane.current.run((signal) => foodLookup.lookupUpc(code, signal)).then((out) => {
+    // Saved foods first (no network), then the device cache and USDA.
+    void barcodeLane.current.run((signal) => lookUpBarcode(code, foods, foodLookup, signal)).then((out) => {
       if (!out) return; // replaced by a newer lookup, or the card closed
       if (!out.ok) {
         setBarcode({ kind: 'message', text: problemText(out.error, 'barcode'), warn: true });
-      } else if (out.value) {
-        pick(out.value, 'barcode');
+      } else if (out.value.source === 'saved') {
+        onPickSaved(out.value.food);
+        setBarcode({ kind: 'message', text: `Found ${out.value.food.name} in your saved foods.`, warn: false });
+      } else if (out.value.source === 'usda') {
+        pick(out.value.food, 'barcode');
       } else {
-        setBarcode({ kind: 'message', text: `No match for ${code}. Search by name, or scan the label.`, warn: true });
+        onMiss(code);
+        setBarcode({ kind: 'miss' });
       }
     });
   };
@@ -195,6 +226,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
 
       <form className="lookup-row" role="search" onSubmit={onSearch}>
         <input
+          ref={searchRef}
           className="input"
           type="search"
           enterKeyHint="search"
@@ -235,6 +267,7 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
                 <button type="button" className="suggest-row" onClick={() => pick(f, 'search')}>
                   <span className="entry-name">{readableName(f.description)}</span>
                   <span className="entry-meta">{resultMeta(f)}</span>
+                  {resultCodeLine(f) && <span className="entry-meta">{resultCodeLine(f)}</span>}
                 </button>
               </li>
             ))}
@@ -313,6 +346,29 @@ export const FoodLookupCard: React.FC<Props> = ({ onPick, onCameraOpenChange }) 
           <p className={`scan-line${barcode.warn ? ' text-danger' : ''}`}>
             {barcode.warn && <TriangleAlert size={16} aria-hidden="true" />} {barcode.text}
           </p>
+        )}
+        {barcode.kind === 'miss' && (
+          <>
+            <p className="scan-line text-danger">
+              <TriangleAlert size={16} aria-hidden="true" /> This barcode isn’t in the USDA database yet.
+            </p>
+            <p className="muted small">Enter the food yourself, or search by name.</p>
+            <div className="lookup-miss-actions">
+              <button type="button" className="secondary-btn" onClick={onEnterYourself}>
+                Enter it myself
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => {
+                  searchRef.current?.focus();
+                  searchRef.current?.scrollIntoView({ block: 'center' });
+                }}
+              >
+                Search by name
+              </button>
+            </div>
+          </>
         )}
       </div>
 

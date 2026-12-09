@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Barcodes on saved foods and a way forward when USDA misses (#196). The Add food form has a visible, editable **Barcode (optional)** field (`inputmode="numeric"`, 8-14 digits). A food saved with it keeps `barcode` (the normalized digits); clearing the field stores none, and a value that isn't 8-14 digits is refused with a short message. It starts filled from the barcode scanned or typed in Look up in that flow, or, when none was, from the picked USDA result's `gtinUpc`; a scanned code wins, and Clear forgets it. The field is part of backup export and import. It is optional on existing records, so there is **no IndexedDB or backup `DATA_VERSION` change** (the stores and `DATA_VERSION = 1` stay): `cleanFood` rebuilds it from known fields on every read and import, and older backups and saved foods without it still load.
+- Barcode lookup order (`src/lib/foodBarcode.ts`): saved foods first, then the device cache, then the relay. A saved-food match opens that food (as picking it from the name suggestions does) and makes no request, so it works offline. With several saved foods on one barcode the most recently used wins, then the most recently created. If neither saved foods nor USDA know the barcode, Shed says "This barcode isn’t in the USDA database yet." and offers **Enter it myself** (the form's Barcode field is already filled) and **Search by name**.
+- Food search results show each result's barcode and the serving size USDA lists (no dates). The relay does not return a package weight, and this issue changes nothing on the relay, so the serving size stands in for package size.
+
+### Changed
+
+- Barcodes are normalized one way (`normalizeBarcode` in `src/lib/foodSearch.ts`, built on `cleanUpc`) before saving, matching, caching, and sending to the relay: spaces and hyphens go, and a code longer than 12 digits that starts with 0 loses leading zeros down to 12 digits, because some Android detectors report a 12-digit UPC-A as a 13-digit EAN-13 (`0044000032029` becomes `044000032029`). EAN-8, UPC-E, and real EAN-13 codes are unchanged. The relay's `upcCandidates` only pads upward, so before this a 13-digit read of a UPC-A never matched.
+- The device cache (`shed_food_cache_v1`) no longer keeps barcode misses (`TTL.upcMissing` is removed), so a saved food or a fix is never hidden by an old "not found". A miss stored by an earlier version is ignored and asked again. Found foods are still kept for 30 days and searches for 7. The service worker cache is bumped to `shed-shell-v25`.
+
 ## [0.12.0] - 2026-12-09
 
 ### Added

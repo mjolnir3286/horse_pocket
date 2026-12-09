@@ -1,5 +1,5 @@
 /**
- * Keeps food search and barcode results on the device (#40), so a repeat lookup is instant and
+ * Keeps food search and found-barcode results on the device (#40, #196: misses are not kept), so a repeat lookup is instant and
  * works offline. One localStorage key with the `shed_` prefix, so Reset app data clears it. It is a
  * cache, not user data, so it is never part of a backup. Pure TypeScript: storage is passed in.
  */
@@ -15,8 +15,6 @@ export interface CacheStore {
 export const TTL = {
   search: 7 * 24 * 60 * 60 * 1000,
   upc: 30 * 24 * 60 * 60 * 1000,
-  /** A barcode USDA doesn't know may be added later, so "not found" is kept for a day only. */
-  upcMissing: 24 * 60 * 60 * 1000,
 } as const;
 
 export const CACHE_MAX_ENTRIES = 60;
@@ -91,9 +89,12 @@ export function withDeviceCache(
     async lookupUpc(upc, signal) {
       const name = `u:${upcKey(upc.replace(/[\s-]/g, ''))}`;
       const hit = cacheGet(store, key, name, now());
-      if (hit) return hit.value === null ? null : cleanFdcFood(hit.value);
+      // Only found foods are kept (#196). Versions before this one also kept "not found" for a day, so a stored
+      // miss is ignored and asked again: USDA, or a fix, may have the code now.
+      const cached = hit && hit.value !== null ? cleanFdcFood(hit.value) : null;
+      if (cached) return cached;
       const food: FdcFood | null = await inner.lookupUpc(upc, signal);
-      cacheSet(store, key, name, food, food ? TTL.upc : TTL.upcMissing, now());
+      if (food) cacheSet(store, key, name, food, TTL.upc, now());
       return food;
     },
   };

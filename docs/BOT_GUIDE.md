@@ -88,7 +88,7 @@ Each mini app should have a left SideMenu with:
 - Help
 - About
 - Install, only if the app is a PWA (Couch, Wad, Shed, and Loft all are)
-- a Your Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
+- a Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
 
 Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Horse Pocket", the shared "built with" line, links to the portal Terms of Use, Privacy Policy, and Data Collection pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. The header shows a small muted `SITE.brandLine` ("from Horse Pocket") under the app name, and the About title and the install texts use `SITE.fullName` ("<App> from Horse Pocket") (#160). Dialogs use a focus trap.
 
@@ -100,7 +100,7 @@ Help and About are user docs: keep each Help entry to a line or two in plain wor
 
 `@hp/shared` 0.6.0 adds `FloatingAddButton` (a fixed round add button, with long press then drag to move it, snapping to an edge) and `floatingPosition` (`parseFloatingPosition` and the position math). The app owns the storage key and passes the position in, so shared holds no storage. Shed is the first app on it; Loft can use it for its add action.
 
-`@hp/shared` 0.7.0 adds `saveUserData` (save the person's own data and track a failed save), `SaveFailureBanner` (a persistent alert with a Download backup button), and a storage-use line in the menu's Your Data section. Save user-created data with `saveUserData`, not `writeStorage`; caches keep `writeStorage`. This is step 1 of #140.
+`@hp/shared` 0.7.0 adds `saveUserData` (save the person's own data and track a failed save), `SaveFailureBanner` (a persistent alert with a Download backup button), and a storage-use line in the menu's Data section. Save user-created data with `saveUserData`, not `writeStorage`; caches keep `writeStorage`. This is step 1 of #140.
 
 `@hp/shared` 0.8.0 adds the app's own IndexedDB database (`openAppDatabase` and `AppDatabase`, `<appId>_data`; records keyed by id, saves write only what changed), `migrateFromLocalStorage` (a one-time, verified move of old localStorage data; remove it in a later release), `useStartupLoad` and `StartupScreen` (the loading and can't-open screens), and a 50 MB import cap. `createResetPlan` deletes the app's database. `SideMenu` takes a `database` prop and shows usage from `navigator.storage.estimate()`. Old single-app backup files are no longer read. `templates/app` is on it. Step 3 of #140; each app moves in its own PR, and until it does its data stays in `localStorage` as described below. User-created data goes in the database; small view settings may stay in `localStorage` with `saveUserData`. Change no stored data shape in an app before its move lands.
 

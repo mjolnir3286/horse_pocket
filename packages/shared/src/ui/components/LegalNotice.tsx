@@ -42,7 +42,7 @@ export function LegalNotice({ appName, portalUrl, details, onAccept }: LegalNoti
             sent to us, and there are no accounts or ads.
           </p>
           <p>{details}</p>
-          <p>Clearing your browser data erases it, so export a backup now and then.</p>
+          <p>Clearing app data erases it, so export a backup now and then.</p>
           <p className="legal-links">
             Please read the{' '}
             {LEGAL_PAGES.map((page, i) => (

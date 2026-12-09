@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `@hp/shared` 0.14.0: optional number badges on the shared `TabBar` ("99+" above 99), and an optional `installName` for the side menu's Install entry, so it can read "Install <App> from Horse Pocket" (#175 item 2, #160). Apps adopt it in their own PRs.
+
+### Changed
+
+- `@hp/shared` 0.14.0: the header search shows an icon-only magnifier submit button on every tab, About no longer shows the shared library version, the side menu's "Your Data" heading is "Data", and shared user-facing messages no longer say "browser", "this site" or "tap" (#172, #175 items 3, 7 and 10). The `published/0.14.0` snapshot is included; apps adopt it in their own PRs.
+
 ## [batch-2026-12-09b] - 2026-12-09
 
 Shed 0.13.0. Barcodes are remembered on saved foods, scanned codes are cleaned up before lookup, and a USDA miss no longer leaves you stuck. Reload any open tab after this update. No relay or CSP change.

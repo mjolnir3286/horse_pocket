@@ -11,6 +11,23 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
+Platform-neutral user-facing text in the shared components (#172) and the shared parts of the UI consistency work (#175 items 2, 3, 7 and 10). Apps adopt it in their own PRs.
+
+### Added
+
+- `TabBar`: a tab can show a number badge (`badge` on its tab definition), like Couch's own tab bar. It is hidden when missing or 0, and shows "99+" above 99. `formatTabBadge` is exported (#175 item 2).
+- `SideMenu`: optional `installName`, the name in the menu's Install entry ("Install <installName>"). It defaults to `appName`, so nothing changes until an app passes its full name, for example "Couch from Horse Pocket" (#160). The menu title, storage line and reset text still use `appName`.
+- `installInstructions(appName, ios)`, the manual install text used by `useInstallPrompt`, is exported.
+
+### Changed
+
+- `HeaderSearch`: the submit button is now an icon-only magnifier (accessible name "Search") and shows in both local and online mode, so the bar looks the same on every tab. Enter still submits. In online mode it is disabled only while a search is running. In local mode submitting only closes the on-screen keyboard (#175 item 3).
+- `AboutSheet` no longer shows "Shared library v…" (#175 item 7).
+- `SideMenu`: the "Your Data" heading is now "Data" (#175 item 10).
+- Neutral text (#172): the legal notice says "Clearing app data erases it". The startup message when saved data can't be opened is one short line ("<App> can’t use the data saved on this device. Nothing was changed. Reload to try again."). The failed-save banner says "Storage may be full or blocked." The camera-denied message (label and barcode camera) no longer says "this site" or "your browser settings". The default `StorageUnavailableError` message is "Storage is unavailable." The iOS install instructions say "use Share" instead of "tap Share".
+
 ## [0.13.0] - 2026-12-09
 
 A generic barcode reader, moved out of Shed so Loft can reuse it for ISBN scanning (#104, #40). Nothing here checks or cleans a

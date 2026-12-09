@@ -113,6 +113,7 @@
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
+  position: relative;
 }
 
 .nav-tab.active {
@@ -853,9 +854,12 @@ summary:focus-visible {
   place-items: center;
 }
 
+/* Icon-only magnifier submit button, shown in both modes (#175 item 3). Square, as tall as the field. */
 .hp-header-search .search-submit {
   flex-shrink: 0;
-  padding: 0 14px;
+  width: 46px;
+  min-width: 46px;
+  padding: 0;
 }
 
 .hp-chip-scroll {
@@ -1104,4 +1108,28 @@ summary:focus-visible {
   gap: 8px;
   font-size: 0.88rem;
   min-height: 42px;
+}
+
+/* Tab number badges (TabBar `badge`, #175 item 2). Matches Couch's own nav badge. */
+.nav-badge {
+  position: absolute;
+  top: 8px;
+  margin-left: 26px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+@media (min-width: 768px) {
+  .nav-badge {
+    position: static;
+    margin-left: 2px;
+  }
 }

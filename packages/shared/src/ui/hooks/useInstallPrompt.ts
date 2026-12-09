@@ -8,6 +8,17 @@ interface BeforeInstallPromptEvent extends Event {
 
 export type InstallOutcome = 'accepted' | 'dismissed' | 'installed' | 'manual';
 
+/**
+ * Instructions when there is no install prompt to show. "browser menu" stays: it is an install step
+ * the person follows on the device, and #172 keeps browser guidance where it supports the interaction.
+ * No "tap" or "click".
+ */
+export function installInstructions(appName: string, ios: boolean): string {
+  return ios
+    ? `To install ${appName}: use Share, then “Add to Home Screen”.`
+    : `To install ${appName}: open your browser menu and choose “Install app” or “Add to Home screen”.`;
+}
+
 /** Tracks the browser's install prompt. `install()` falls back to instructions text. */
 export function useInstallPrompt(appName: string) {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
@@ -30,9 +41,7 @@ export function useInstallPrompt(appName: string) {
     };
   }, []);
 
-  const manualInstructions = isIos()
-    ? `To install ${appName}: tap Share, then “Add to Home Screen”.`
-    : `To install ${appName}: open your browser menu and choose “Install app” or “Add to Home screen”.`;
+  const manualInstructions = installInstructions(appName, isIos());
 
   const install = useCallback(async (): Promise<{ outcome: InstallOutcome; message: string }> => {
     if (installed) return { outcome: 'installed', message: `${appName} is already installed on this device.` };

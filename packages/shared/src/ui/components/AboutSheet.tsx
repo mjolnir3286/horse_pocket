@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode, type RefObject } from 'react';
 import { LEGAL_PAGES, LEGAL_PAGE_LABELS, legalPageUrl } from '../../core/legal.ts';
-import { SHARED_VERSION } from '../../version.ts';
 import { ModalSheet } from './ModalSheet.tsx';
 
 export interface AboutCredit {
@@ -94,7 +93,6 @@ export function AboutSheet({
           </Fragment>
         ))}
       </p>
-      <p className="about-fineprint">Shared library v{SHARED_VERSION}</p>
       {disclaimer ? <p className="about-disclaimer">{disclaimer}</p> : null}
     </ModalSheet>
   );

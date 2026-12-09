@@ -32,7 +32,7 @@ export const BARCODE_CAMERA_TEXT: CameraText = {
   note: 'You can still take it, but it may not read well.',
   problems: {
     denied:
-      'Camera access is off for this site. You can turn it on in your browser settings, or take a photo of the barcode with your camera app instead.',
+      'Camera access is off. You can take a photo of the barcode with your camera app instead.',
     none: 'No camera was found. You can choose a photo of the barcode instead.',
     busy: 'The camera is in use by another app. Close it and try again, or take a photo of the barcode with your camera app instead.',
     other: 'The camera couldn’t start. You can take a photo of the barcode with your camera app or choose one instead.',

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { Globe, Search, X } from 'lucide-react';
 import { searchPlaceholder, searchQueryForTab, type HeaderSearchMode } from '../listQuery.ts';
+import { headerSearchSubmit } from '../headerSearchSubmit.ts';
 
 export interface HeaderSearchProps {
   /** Active tab. Changing it clears the text. The text is not stored. */
@@ -18,7 +19,7 @@ export interface HeaderSearchProps {
   label?: string;
   /** Replaces the placeholder for `mode`. */
   placeholder?: string;
-  /** Disables the Discover submit button while a search is in flight. */
+  /** Disables the submit button while an online search is in flight. */
   busy?: boolean;
   id?: string;
 }
@@ -27,6 +28,8 @@ export interface HeaderSearchProps {
  * One search field for the app header, outside the tabs.
  * Leave this mounted and pass `tabKey`. A remount cannot tell that the tab changed.
  * A magnifying glass means the current list. A globe means Discover.
+ * The icon-only magnifier submit button (accessible name "Search") shows in both modes, so the bar
+ * looks the same on every tab (#175 item 3).
  */
 export function HeaderSearch({
   tabKey,
@@ -55,6 +58,7 @@ export function HeaderSearch({
   }, [tabKey, value]);
 
   const clear = () => onValueChange('');
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Escape' || value === '') return;
@@ -65,10 +69,9 @@ export function HeaderSearch({
 
   const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (mode !== 'online' || busy) return;
-    const query = value.trim();
-    if (!query) return;
-    onSubmit?.(query);
+    const result = headerSearchSubmit(mode, value, busy);
+    if (result.action === 'search') onSubmit?.(result.query);
+    else if (result.action === 'dismiss-keyboard') inputRef.current?.blur();
   };
 
   const Icon = mode === 'online' ? Globe : Search;
@@ -81,6 +84,7 @@ export function HeaderSearch({
           {labelText}
         </label>
         <input
+          ref={inputRef}
           id={inputId}
           type="search"
           className="search-input"
@@ -90,7 +94,7 @@ export function HeaderSearch({
           onKeyDown={onKeyDown}
           autoComplete="off"
           spellCheck={false}
-          enterKeyHint={mode === 'online' ? 'search' : undefined}
+          enterKeyHint="search"
         />
         {value !== '' && (
           <button type="button" className="search-clear" onClick={clear} aria-label="Clear search">
@@ -98,11 +102,15 @@ export function HeaderSearch({
           </button>
         )}
       </div>
-      {mode === 'online' && (
-        <button type="submit" className="primary-btn search-submit" disabled={busy || value.trim() === ''}>
-          {busy ? 'Searching…' : 'Search'}
-        </button>
-      )}
+      <button
+        type="submit"
+        className="primary-btn search-submit"
+        aria-label="Search"
+        aria-busy={mode === 'online' && busy ? true : undefined}
+        disabled={mode === 'online' && busy}
+      >
+        <Search size={18} aria-hidden="true" />
+      </button>
     </form>
   );
 }

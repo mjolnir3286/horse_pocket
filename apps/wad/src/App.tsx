@@ -33,7 +33,7 @@ import PlanView from './components/PlanView';
 
 type TabKey = 'income' | 'taxes' | 'expenses' | 'plan';
 
-/** Tab badges count the listed entries on Income, Taxes and Expenses. Plan has none (#175 item 2). */
+/** Tab badges count the entries with a value entered on Income, Taxes and Expenses. Plan has none (#175 item 2, #209). */
 function buildTabs(data: AppData): readonly TabDef<TabKey>[] {
   const counts = tabBadgeCounts(data);
   return [

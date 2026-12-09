@@ -11,7 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
-- Wad: number badges on the Income, Taxes and Expenses tabs (#175 item 2).
+- Wad: number badges on the Income, Taxes and Expenses tabs count the entries with a value entered; blank or zero rows don't count (#175 item 2, #209).
 
 ### Changed
 

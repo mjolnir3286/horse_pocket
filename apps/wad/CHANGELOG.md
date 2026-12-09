@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Number badges on the Income, Taxes and Expenses tabs count the entries listed there ("99+" above 99, hidden at 0). Plan has none. Help explains them (#175 item 2).
+- Number badges on the Income, Taxes and Expenses tabs count the entries there that have a value entered, so they affect the total. Blank or zero rows, including empty starter rows, don't count ("99+" above 99, hidden at 0). Plan has none. Help explains them (#175 item 2).
 
 ### Changed
 

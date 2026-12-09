@@ -18,5 +18,5 @@ Wad works out your take-home pay and what is left after taxes and expenses, then
 
 ## Symbols and terms
 
-- **Badge numbers**: The number on the Income, Taxes, and Expenses tabs counts the entries listed there. Plan has none.
+- **Badge numbers**: The number on the Income, Taxes, and Expenses tabs counts the entries there that have a value entered, so they affect the total. Blank or zero rows don't count. Plan has none.
 - **Saved on device**: Your budget and Plan figures save automatically on this device. Clearing app data erases them.

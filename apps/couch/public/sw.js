@@ -1,5 +1,5 @@
 /* Couch Service Worker: static assets, upcoming JSON, and relay/TVmaze/image caching. */
-const SHELL_CACHE = 'couch-shell-v29';
+const SHELL_CACHE = 'couch-shell-v30';
 const RELAY_CACHE = 'couch-relay-v1';
 // TVmaze responses only; the Upcoming file has its own cache so it is never evicted by TVmaze calls.
 const DATA_CACHE = 'couch-data-v2';
@@ -10,7 +10,7 @@ const DATA_MAX = 60;
 const UPCOMING_MAX = 2;
 const IMAGE_MAX = 60;
 const BASE = self.registration.scope;
-const RELAY_HOST = 'couch-relay.mjolnir3286.workers.dev';
+const RELAY_HOST = 'relay.horsepocket.com';
 const TVMAZE_HOST = 'api.tvmaze.com';
 const TMDB_IMAGE_HOST = 'image.tmdb.org';
 

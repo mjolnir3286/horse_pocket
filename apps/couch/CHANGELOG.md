@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.13.0 (#56). The Your Data menu now hides the backup password behind a "Protect with a password" box, with a confirm field. Backups made before still open, and Couch's import checks are unchanged. Achievements are off, and Couch's IndexedDB version stays at 1 because no store was added (#125). The 0.13.0 barcode reader is not used.
+- The relay moved to `https://relay.horsepocket.com` (same routes) in the app, the build-time CSP, and the service worker's relay cache. The old workers.dev address still works but is no longer allowed by the CSP. Service worker cache bumped to `couch-shell-v30`.
+
 ## [0.6.3] - 2026-12-09
 
 ### Changed

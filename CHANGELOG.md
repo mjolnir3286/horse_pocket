@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Wad: number badges on the Income, Taxes and Expenses tabs (#175 item 2).
+
+### Changed
+
+- Wad moves to `@hp/shared` 0.14.0: neutral wording, "Data" menu heading, "Install Wad from Horse Pocket" in the menu, no shared version in About, and Help in Couch's layout (#172, #160, #175).
+
 ## [batch-2026-12-09c] - 2026-12-09
 
 Couch 0.6.4, Wad 0.3.3, Loft 0.6.0. Loft can add a book by scanning its ISBN barcode. Couch and Wad move to the latest shared code, and Couch uses the new relay address.

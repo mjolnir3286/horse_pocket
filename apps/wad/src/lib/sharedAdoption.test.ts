@@ -5,15 +5,24 @@ import { DATA_STORE } from './data.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('Wad pins the @hp/shared 0.13.0 snapshot, and the lockfile agrees (#56)', () => {
-  const pin = 'file:../../packages/shared/published/0.13.0';
+test('Wad pins a published @hp/shared snapshot that has the 0.14.0 features, and the lockfile agrees (#172, #175)', () => {
   const pkg = JSON.parse(read('../../package.json'));
-  assert.equal(pkg.dependencies['@hp/shared'], pin);
+  const pin: string = pkg.dependencies['@hp/shared'];
+  const match = /^file:\.\.\/\.\.\/packages\/shared\/published\/(\d+)\.(\d+)\.(\d+)$/.exec(pin);
+  assert.ok(match, `unexpected pin ${pin}`);
+  const [, major, minor, patch] = match;
+  const version = `${major}.${minor}.${patch}`;
+  // 0.14.0 brought tab badges, the icon-only search and installName.
+  assert.ok(Number(major) > 0 || Number(minor) >= 14, `pin ${version} is older than 0.14.0`);
   const lock = JSON.parse(read('../../package-lock.json'));
   assert.equal(lock.packages[''].dependencies['@hp/shared'], pin);
-  assert.equal(lock.packages['node_modules/@hp/shared'].resolved, '../../packages/shared/published/0.13.0');
-  const snapshot = JSON.parse(read('../../../../packages/shared/published/0.13.0/package.json'));
-  assert.equal(snapshot.version, '0.13.0');
+  assert.equal(lock.packages['node_modules/@hp/shared'].resolved, pin.slice('file:'.length));
+  const snapshot = JSON.parse(read(`../../../../packages/shared/published/${version}/package.json`));
+  assert.equal(snapshot.version, version);
+});
+
+test('the service worker cache name is versioned', () => {
+  assert.match(read('../../public/sw.js'), /const SHELL_CACHE = `\$\{PREFIX\}-shell-v\d+`;/);
 });
 
 test('achievements stay off: the database opens with only the data store, at the default version (#127)', () => {
@@ -23,4 +32,28 @@ test('achievements stay off: the database opens with only the data store, at the
   assert.equal(calls[0], 'openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] })');
   assert.equal(DATA_STORE, 'data');
   assert.doesNotMatch(app, /achievement/i);
+});
+
+test('the menu Install text uses the full name, and the data note is platform neutral (#160, #172)', () => {
+  const app = read('../../src/App.tsx');
+  assert.match(app, /installName=\{SITE\.fullName\}/);
+  const note = /dataNote="([^"]+)"/.exec(app)?.[1] ?? '';
+  assert.match(note, /Clearing app data erases them/);
+  assert.doesNotMatch(note, /browser/i);
+});
+
+test('Help says nothing about the browser and explains the badge numbers (#172, #175)', () => {
+  const help = read('../../HELP.md');
+  assert.doesNotMatch(help, /browser/i);
+  assert.match(help, /## Tips/);
+  assert.match(help, /## Symbols and terms/);
+  assert.match(help, /\*\*Badge numbers\*\*/);
+  assert.match(help, /Clearing app data erases them/);
+});
+
+test('About no longer needs the shared version, and the tab bar gets badges for the three lists only (#175)', () => {
+  const app = read('../../src/App.tsx');
+  assert.doesNotMatch(app, /SHARED_VERSION/);
+  assert.match(app, /<TabBar tabs=\{tabs\}/);
+  assert.match(app, /key: 'plan', label: 'Plan', icon: TrendingUp \}/);
 });

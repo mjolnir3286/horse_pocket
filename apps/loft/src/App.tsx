@@ -409,6 +409,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       {addOpen && (
         <AddBookSheet
           onClose={() => setAddOpen(false)}
+          findInLibrary={(key) => byKey.get(key)}
+          onSearchTitle={() => {
+            setAddOpen(false);
+            setTab('discover');
+          }}
           onAdd={(book, finished) => {
             const had = byKey.get(book.key);
             const next = setOnReadlist(library, book, true);

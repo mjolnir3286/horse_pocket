@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '@hp/shared/styles/theme.css';
 import '@hp/shared/styles/chrome.css';
+import '@hp/shared/styles/camera.css';
 import App from './App';
 import './styles/app.css';
 

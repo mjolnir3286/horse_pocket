@@ -142,7 +142,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const journalTriggerRef = useRef<HTMLElement | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const isPhone = useMediaQuery('(max-width: 767px)');
-  const { install, installed } = useInstallPrompt(SITE.name);
+  const { install, installed } = useInstallPrompt(SITE.fullName);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -442,12 +442,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
                 <span className="shed-mark">
                   <ShedMark />
                 </span>
-                <h1 className="brand-title">{SITE.name}</h1>
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
               </div>
             </div>
             {!installed && (
               <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={handleInstall} title={`Install ${SITE.name}`}>
+                <button type="button" className="secondary-btn pill-btn" onClick={handleInstall} title={`Install ${SITE.fullName}`}>
                   <Download size={13} aria-hidden="true" />
                   Install
                 </button>
@@ -644,7 +647,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        appName={SITE.name}
+        appName={SITE.fullName}
         description={SITE.description}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}

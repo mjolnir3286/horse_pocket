@@ -24,3 +24,5 @@ export * from './components/BarcodeCameraScanner.tsx';
 export * from './barcodePreset.ts';
 export * from './floatingPosition.ts';
 export * from './components/FloatingAddButton.tsx';
+export * from './hooks/useAchievements.ts';
+export * from './components/Achievements.tsx';

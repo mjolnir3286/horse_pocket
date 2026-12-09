@@ -1916,3 +1916,18 @@
     scroll-snap-type: none;
   }
 }
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

@@ -2,11 +2,21 @@ import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type Rea
 import { ChevronLeft, CircleHelp, Download, FileDown, FileUp, Info, RotateCcw, X } from 'lucide-react';
 import { backupFilename, buildBackup, readBackup, type ReadBackupResult } from '../../core/backup/format.ts';
 import { decryptBackup, encryptBackup, isEncryptedBackup } from '../../core/backup/crypto.ts';
+import {
+  NO_EXPORT_PROTECTION,
+  PASSWORD_RECOVERY_WARNING,
+  checkExportProtection,
+  setProtect,
+  type PasswordField,
+  type ExportProtection,
+} from '../../core/backup/exportProtection.ts';
 import { resetAppData, type ResetPlan } from '../../core/reset.ts';
 import { formatStorageSize, isStorageNearlyFull } from '../../core/saveStatus.ts';
 import { estimateStorage, type AppDatabase, type StorageEstimate } from '../../core/appDatabase.ts';
 import { downloadTextFile, readBackupFile } from '../../web/download.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+
+type ExportPasswordProblem = { message: string; invalid: PasswordField[] };
 
 /** Backups bigger than this show their size, because an older copy of an app may refuse to import them. */
 const LARGE_BACKUP_CHARS = 5 * 1024 * 1024;
@@ -36,6 +46,8 @@ export interface SideMenuProps {
   onOpenAbout: () => void;
   onInstall: () => void;
   installed: boolean;
+  /** Extra entries after About, for example `<AchievementsMenuEntry>`. */
+  extraItems?: ReactNode;
   /** Short note under "Your Data": what is saved here. */
   dataNote: ReactNode;
   /** Sentence in the reset box listing what will be erased. */
@@ -65,6 +77,7 @@ export function SideMenu({
   onOpenAbout,
   onInstall,
   installed,
+  extraItems,
   dataNote,
   resetDescription,
   resetPlan,
@@ -74,6 +87,9 @@ export function SideMenu({
   const titleId = useId();
   const dataHeadingId = useId();
   const passwordId = useId();
+  const protectId = useId();
+  const protectNoteId = useId();
+  const passwordErrorId = useId();
   const resetTitleId = useId();
   const resetDescId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -87,7 +103,10 @@ export function SideMenu({
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [lockedText, setLockedText] = useState<string | null>(null);
   const [unlockPassword, setUnlockPassword] = useState('');
-  const [exportPassword, setExportPassword] = useState('');
+  const [protection, setProtection] = useState<ExportProtection>(NO_EXPORT_PROTECTION);
+  const [passwordError, setPasswordError] = useState<ExportPasswordProblem | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -115,7 +134,8 @@ export function SideMenu({
       setPending(null);
       setLockedText(null);
       setUnlockPassword('');
-      setExportPassword('');
+      setProtection(NO_EXPORT_PROTECTION);
+      setPasswordError(null);
       setError(null);
       setStatus(null);
     }
@@ -136,18 +156,25 @@ export function SideMenu({
   const clearMessages = () => {
     setError(null);
     setStatus(null);
+    setPasswordError(null);
   };
 
   const exportNow = async () => {
     clearMessages();
     setPending(null);
     setLockedText(null);
+    const check = checkExportProtection(protection);
+    if (!check.ok) {
+      setPasswordError({ message: check.message, invalid: check.invalid });
+      (check.field === 'password' ? passwordRef : confirmPasswordRef).current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const { version, data } = exportData();
       let text = JSON.stringify(buildBackup(appId, version, data), null, 2);
-      const encrypted = exportPassword.length > 0;
-      if (encrypted) text = await encryptBackup(text, exportPassword);
+      const encrypted = check.password !== null;
+      if (check.password !== null) text = await encryptBackup(text, check.password);
       downloadTextFile(backupFilename(appId, new Date(), encrypted), text);
       const size = text.length > LARGE_BACKUP_CHARS ? ` (${formatStorageSize(text.length)})` : '';
       setStatus(
@@ -265,6 +292,7 @@ export function SideMenu({
               <Info size={17} aria-hidden="true" />
               <span>About</span>
             </button>
+            {extraItems}
             {!installed && (
               <button
                 type="button"
@@ -296,18 +324,65 @@ export function SideMenu({
                 </>
               )}
             </p>
-            <label className="drawer-data-note" htmlFor={passwordId}>
-              Backup password (optional)
+            <label className="drawer-protect" htmlFor={protectId}>
+              <input
+                id={protectId}
+                type="checkbox"
+                checked={protection.protect}
+                aria-describedby={protection.protect ? protectNoteId : undefined}
+                onChange={(e) => {
+                  setProtection((current) => setProtect(current, e.target.checked));
+                  setPasswordError(null);
+                }}
+              />
+              <span>Protect with a password</span>
             </label>
-            <input
-              id={passwordId}
-              type="password"
-              className="drawer-password"
-              autoComplete="new-password"
-              value={exportPassword}
-              onChange={(e) => setExportPassword(e.target.value)}
-              placeholder="Leave empty for no password"
-            />
+            {protection.protect && (
+              <div className="drawer-protect-fields">
+                <p id={protectNoteId} className="drawer-data-note">
+                  {PASSWORD_RECOVERY_WARNING}
+                </p>
+                <label className="drawer-data-note" htmlFor={passwordId}>
+                  Password
+                </label>
+                <input
+                  id={passwordId}
+                  ref={passwordRef}
+                  type="password"
+                  className="drawer-password"
+                  autoComplete="new-password"
+                  value={protection.password}
+                  aria-invalid={passwordError?.invalid.includes('password') || undefined}
+                  aria-describedby={passwordError ? passwordErrorId : undefined}
+                  onChange={(e) => {
+                    setProtection({ ...protection, password: e.target.value });
+                    setPasswordError(null);
+                  }}
+                />
+                <label className="drawer-data-note" htmlFor={`${passwordId}-confirm`}>
+                  Confirm password
+                </label>
+                <input
+                  id={`${passwordId}-confirm`}
+                  ref={confirmPasswordRef}
+                  type="password"
+                  className="drawer-password"
+                  autoComplete="new-password"
+                  value={protection.confirm}
+                  aria-invalid={passwordError?.invalid.includes('confirm') || undefined}
+                  aria-describedby={passwordError ? passwordErrorId : undefined}
+                  onChange={(e) => {
+                    setProtection({ ...protection, confirm: e.target.value });
+                    setPasswordError(null);
+                  }}
+                />
+                {passwordError && (
+                  <p id={passwordErrorId} className="drawer-protect-error" role="status">
+                    {passwordError.message}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="drawer-data-actions">
               <button type="button" className="secondary-btn drawer-data-btn" disabled={busy} onClick={() => void exportNow()}>
                 <FileDown size={15} aria-hidden="true" />

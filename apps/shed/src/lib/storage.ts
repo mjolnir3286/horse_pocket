@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 import { cleanTags, type StoredTags } from './tags.ts';
+import { normalizeBarcode } from './foodSearch.ts';
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 
@@ -23,6 +24,8 @@ export interface FoodItem {
   lastUsedAt: string;
   /** Meal type and food type. Optional: a food saved before tags existed has none, and they are guessed when read. */
   tags?: StoredTags;
+  /** Product barcode in the normalized form (`normalizeBarcode`), 8-14 digits. Optional: foods saved before #196, or by hand with the field cleared, have none. */
+  barcode?: string;
 }
 
 export interface LogEntry {
@@ -106,6 +109,7 @@ export function cleanFood(v: unknown): FoodItem | null {
   if (!name) return null;
   const now = new Date().toISOString();
   const tags = cleanTags(o.tags);
+  const barcode = normalizeBarcode(str(o.barcode));
   return {
     id: str(o.id) || newId(),
     name,
@@ -116,6 +120,7 @@ export function cleanFood(v: unknown): FoodItem | null {
     createdAt: str(o.createdAt, now),
     lastUsedAt: str(o.lastUsedAt, now),
     ...(tags ? { tags } : {}),
+    ...(barcode ? { barcode } : {}),
   };
 }
 

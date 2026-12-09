@@ -25,6 +25,7 @@ import {
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
+import { forgetCachedBarcodeMiss } from './config/foodSearch';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
@@ -231,8 +232,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       createdAt: existing?.createdAt ?? now,
       lastUsedAt: now,
       tags: p.tags,
+      ...(p.food.barcode ? { barcode: p.food.barcode } : {}),
     };
     setFoods(existing ? foods.map((f) => (f.id === existing.id ? saved : f)) : [saved, ...foods]);
+    // A saved food wins over the cache anyway (checked first); this just drops a cached miss for its barcode.
+    if (p.food.barcode) forgetCachedBarcodeMiss(p.food.barcode);
     const entry: LogEntry = {
       id: newId(),
       date: p.date,

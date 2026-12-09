@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cacheGet, cacheSet, CACHE_MAX_BYTES, CACHE_MAX_ENTRIES, FOOD_CACHE_KEY, TTL, withDeviceCache } from './foodCache.ts';
+import { cacheGet, cacheSet, dropLegacyFoodCache, CACHE_MAX_BYTES, CACHE_MAX_ENTRIES, FOOD_CACHE_KEY, TTL, withDeviceCache } from './foodCache.ts';
 import { cleanFdcFood, type FdcFood, type FoodLookupClient, type SearchPage } from './foodSearch.ts';
 
 class MemStore {
@@ -57,17 +57,12 @@ test('entries expire', async () => {
   assert.equal(calls.search, 2);
 });
 
-test('barcodes cache hits and misses, keyed without leading zeros; misses expire sooner', async () => {
-  const store = new MemStore();
-  let now = 0;
+test('found barcodes and misses are cached, keyed without leading zeros', async () => {
   const miss = countingClient(null);
-  const cached = withDeviceCache(miss.client, store, FOOD_CACHE_KEY, () => now);
+  const cached = withDeviceCache(miss.client, new MemStore(), FOOD_CACHE_KEY);
   assert.equal(await cached.lookupUpc('012345678905'), null);
   assert.equal(await cached.lookupUpc('12345678905'), null);
-  assert.equal(miss.calls.upc, 1);
-  now += TTL.upcMissing + 1;
-  await cached.lookupUpc('12345678905');
-  assert.equal(miss.calls.upc, 2);
+  assert.equal(miss.calls.upc, 1, 'a miss is kept for an hour');
 
   const hit = countingClient(food);
   const c2 = withDeviceCache(hit.client, new MemStore());
@@ -128,4 +123,31 @@ test('blocked storage does not break lookups', async () => {
   assert.equal(res.foods.length, 1);
   const res2 = await withDeviceCache(client, undefined).search('apple', 1);
   assert.equal(res2.foods.length, 1);
+});
+
+test('the old v1 food cache (real and mock) is deleted once, and the v2 cache is kept', () => {
+  const s = new Map<string, string>([
+    ['shed_food_cache_v1', '{"u:1":{}}'],
+    ['shed_food_cache_v1_mock', '{}'],
+    [FOOD_CACHE_KEY, '{}'],
+    ['shed_tab_v1', 'x'],
+  ]);
+  const store = {
+    removeItem(k: string) {
+      s.delete(k);
+    },
+  };
+  dropLegacyFoodCache(store);
+  dropLegacyFoodCache(store); // a second call is harmless
+  assert.deepEqual([...s.keys()].sort(), [FOOD_CACHE_KEY, 'shed_tab_v1'].sort());
+});
+
+test('blocked storage is ignored when deleting the old cache', () => {
+  const store = {
+    removeItem() {
+      throw new Error('blocked');
+    },
+  };
+  assert.doesNotThrow(() => dropLegacyFoodCache(store));
+  assert.doesNotThrow(() => dropLegacyFoodCache(undefined));
 });

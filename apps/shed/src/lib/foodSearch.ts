@@ -63,6 +63,20 @@ export function cleanUpc(text: string): string | null {
 }
 
 /**
+ * The one form of a barcode Shed saves, matches, and sends to the relay (#196). Spaces and hyphens go,
+ * and only 8-14 digits pass. Some Android detectors report a 12-digit UPC-A as a 13-digit EAN-13 with a
+ * leading 0, so a code longer than 12 digits that starts with 0 loses its leading zeros until it is
+ * 12 digits (`0044000032029` becomes `044000032029`). EAN-8, UPC-E, and real EAN-13 codes are unchanged.
+ * Null when it isn't a barcode.
+ */
+export function normalizeBarcode(text: string): string | null {
+  let code = cleanUpc(text);
+  if (!code) return null;
+  while (code.length > 12 && code.startsWith('0')) code = code.slice(1);
+  return code;
+}
+
+/**
  * UPC-E (8 digits: number system 0 or 1, six digits, check digit) written out as the 12-digit
  * UPC-A that USDA stores. Returns null when it isn't a UPC-E code.
  */
@@ -164,6 +178,8 @@ export interface FoodFields {
   per: Nutrients;
   /** True when USDA had no serving in grams, so the values are for 100 g and the user should check the serving. */
   per100g: boolean;
+  /** The USDA entry's barcode in Shed's normalized form, or empty. The add form may use a scanned code instead (#196). */
+  barcode: string;
 }
 
 /**
@@ -173,12 +189,13 @@ export interface FoodFields {
  */
 export function toFoodFields(f: FdcFood): FoodFields {
   const name = savedName(f);
+  const barcode = (f.gtinUpc && normalizeBarcode(f.gtinUpc)) || '';
   if (f.perServing && f.servingGrams) {
     const household = f.householdServingFullText;
     const measured = f.servingSize != null && f.servingSizeUnit ? `${f.servingSize} ${f.servingSizeUnit.toLowerCase()}` : '';
-    return { name, servingSize: household ?? measured, servingGrams: f.servingGrams, per: { ...f.perServing }, per100g: false };
+    return { name, servingSize: household ?? measured, servingGrams: f.servingGrams, per: { ...f.perServing }, per100g: false, barcode };
   }
-  return { name, servingSize: '100 g', servingGrams: 100, per: { ...f.per100g }, per100g: true };
+  return { name, servingSize: '100 g', servingGrams: 100, per: { ...f.per100g }, per100g: true, barcode };
 }
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;

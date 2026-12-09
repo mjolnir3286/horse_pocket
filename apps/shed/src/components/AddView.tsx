@@ -20,6 +20,7 @@ import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
 import { FoodLookupCard } from './FoodLookupCard';
 import type { FoodFields } from '../lib/foodSearch';
+import { barcodeFromField, fieldAfterMiss, scannedAfterLookup, startingBarcode } from '../lib/foodBarcode';
 
 /** Short words for the "taken before the checks passed" note. */
 const ISSUE_WORDS: Record<Exclude<ScanIssue, 'ok'>, string> = {
@@ -40,6 +41,8 @@ interface Draft {
   servingSize: string;
   servingGrams: string;
   servingsPerContainer: string;
+  /** Typed or filled in as text; saved in the normalized form, or not at all when empty (#196). */
+  barcode: string;
   per: Record<NutrientKey, string>;
 }
 
@@ -48,6 +51,7 @@ const emptyDraft = (): Draft => ({
   servingSize: '',
   servingGrams: '',
   servingsPerContainer: '',
+  barcode: '',
   per: Object.fromEntries(NUTRIENT_FIELDS.map((f) => [f.key, ''])) as Record<NutrientKey, string>,
 });
 
@@ -65,6 +69,7 @@ function draftFromFood(f: FoodItem): Draft {
     servingSize: f.servingSize,
     servingGrams: numStr(f.servingGrams),
     servingsPerContainer: numStr(f.servingsPerContainer),
+    barcode: f.barcode ?? '',
     per: Object.fromEntries(NUTRIENT_FIELDS.map((x) => [x.key, numStr(f.per[x.key])])) as Record<NutrientKey, string>,
   };
 }
@@ -82,7 +87,8 @@ type ScanState =
   | { kind: 'error'; message: string };
 
 export interface AddPayload {
-  food: Omit<FoodItem, 'id' | 'createdAt' | 'lastUsedAt' | 'tags'> & { id: string | null };
+  /** `barcode` is the normalized digits, or null when the field was left empty (a saved food then keeps none). */
+  food: Omit<FoodItem, 'id' | 'createdAt' | 'lastUsedAt' | 'tags' | 'barcode'> & { id: string | null; barcode: string | null };
   tags: FoodTags;
   date: string;
   meal: Meal;
@@ -132,6 +138,9 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const barcodeRef = useRef<HTMLInputElement>(null);
+  /** The barcode of an unmatched lookup (neither the saved foods nor USDA had it) in this flow; a code scanned in this flow and found nowhere else. A ref, so a lookup that finishes later still sees it. Clear, loadFood, a new lookup, and a lookup that finds a food forget it. */
+  const scannedRef = useRef<string | null>(null);
   const takePhotoRef = useRef<HTMLButtonElement>(null);
   const [cameraOpen, setCameraOpenState] = useState(false);
   const setCameraOpen = (open: boolean) => {
@@ -188,6 +197,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   };
 
   const resetForm = () => {
+    scannedRef.current = null;
     setDraft(emptyDraft());
     setFoodId(null);
     setTagMeal(null);
@@ -270,6 +280,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   };
 
   const loadFood = (f: FoodItem) => {
+    scannedRef.current = null;
     const tags = resolveTags(f, firstMeals);
     setDraft(draftFromFood(f));
     setFoodId(f.id);
@@ -290,6 +301,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
       servingSize: f.servingSize,
       servingGrams: numStr(f.servingGrams),
       servingsPerContainer: '',
+      // A code scanned in this flow matches the package in hand, so it wins over the USDA entry's. Editable either way.
+      barcode: startingBarcode(scannedRef.current, f.barcode),
       per: Object.fromEntries(NUTRIENT_FIELDS.map((x) => [x.key, numStr(f.per[x.key])])) as Record<NutrientKey, string>,
     });
     setFoodId(null);
@@ -306,6 +319,17 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     window.requestAnimationFrame(() => nameRef.current?.focus());
   };
 
+  /** USDA has no match for a scanned barcode: remember it, and start the form's Barcode field with it (not over a saved food's own barcode). */
+  const onBarcodeMiss = (code: string) => {
+    scannedRef.current = scannedAfterLookup(code, 'miss');
+    setDraft((d) => ({ ...d, barcode: fieldAfterMiss(d.barcode, foodId, code) }));
+  };
+
+  const enterYourself = () => {
+    nameRef.current?.focus();
+    nameRef.current?.scrollIntoView({ block: 'center' });
+  };
+
   const suggestions = useMemo(
     () => (foodId || draft.name.trim().length < SUGGEST_MIN_LETTERS ? [] : suggestFoods(foods, log, draft.name)),
     [foods, log, foodId, draft.name]
@@ -318,6 +342,12 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     if (!name) {
       setFormError('Give the food a name so you can find it again.');
       nameRef.current?.focus();
+      return;
+    }
+    const code = barcodeFromField(draft.barcode);
+    if (!code.ok) {
+      setFormError('A barcode has 8 to 14 digits. Fix it or clear it.');
+      barcodeRef.current?.focus();
       return;
     }
     if (!date || date > today) {
@@ -339,6 +369,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
         servingSize: draft.servingSize.trim(),
         servingGrams,
         servingsPerContainer,
+        barcode: code.barcode,
         per,
       },
       tags,
@@ -359,7 +390,20 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
 
   return (
     <div className="add-food">
-      <FoodLookupCard onPick={loadFields} onCameraOpenChange={onCameraOpenChange} />
+      <FoodLookupCard
+        foods={foods}
+        onPick={loadFields}
+        onPickSaved={loadFood}
+        onLookupStart={() => {
+          scannedRef.current = null;
+        }}
+        onFound={() => {
+          scannedRef.current = null;
+        }}
+        onMiss={onBarcodeMiss}
+        onEnterYourself={enterYourself}
+        onCameraOpenChange={onCameraOpenChange}
+      />
 
       <section className="card scan-card" aria-labelledby="scan-title">
         <div className="card-head">
@@ -521,6 +565,20 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
               ))}
             </ul>
           )}
+
+          <label className="field">
+            <span className="field-label">Barcode (optional)</span>
+            <input
+              ref={barcodeRef}
+              className="input"
+              inputMode="numeric"
+              placeholder="e.g. 012345678905"
+              autoComplete="off"
+              maxLength={20}
+              value={draft.barcode}
+              onChange={(e) => setField({ barcode: e.target.value })}
+            />
+          </label>
 
           <div className="field-row">
             <label className="field grow">

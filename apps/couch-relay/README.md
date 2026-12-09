@@ -10,7 +10,9 @@ Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-rela
                                                         api.themoviedb.org/3
 ```
 
-Live at `https://couch-relay.mjolnir3286.workers.dev`.
+Live at `https://relay.horsepocket.com` (Workers Custom Domain, added 2026-12-09 with Kale's approval)
+and at `https://couch-relay.mjolnir3286.workers.dev`. Both serve the same Worker with the same Origin
+allowlist, routes and rate limit. The workers.dev address stays on so Couch keeps working.
 
 | App | Paths | Secret |
 | --- | --- | --- |
@@ -46,7 +48,7 @@ All apps share the same origin allowlist, CORS, and rate limit.
 ## USDA FoodData Central routes (Shed)
 
 Shed's food search and barcode lookup. The data is USDA FoodData Central (public domain, CC0). Credit it in
-the app's About and in `NOTICE`. The relay adds `X-Api-Key: <USDA_API_KEY>` (a Worker secret) when it calls
+the app's About and in `NOTICE`. Live since 2026-12-09, with the `USDA_API_KEY` secret set by Kale. The relay adds `X-Api-Key: <USDA_API_KEY>` (a Worker secret) when it calls
 `https://api.nal.usda.gov/fdc/v1/foods/search`. The key is never in a URL, a log, or an error body.
 
 - `GET /usda/search?q=<text>&page=<n>`

@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- USDA FoodData Central routes for Shed's food search and barcode lookup (#40). Needs a relay deploy and the
-  new `USDA_API_KEY` Worker secret (set by Grok Bot, never in the repo). Additive: `/tmdb/...` is unchanged.
+- USDA FoodData Central routes for Shed's food search and barcode lookup (#40). Needs the
+  new `USDA_API_KEY` Worker secret (set by Kale in the Cloudflare dashboard, never in the repo). Additive: `/tmdb/...` is unchanged.
   - `GET /usda/search?q=<text>&page=<1-20>`: Branded, Foundation, SR Legacy and Survey (FNDDS) foods, 25 per
     page, cached 1 hour.
   - `GET /usda/upc/<8-14 digits>`: the Branded food whose `gtinUpc` matches exactly (any zero-padding), or a
@@ -18,9 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Both return a trimmed JSON shape: ids, names, serving size, and the nine nutrients Shed stores (per 100 g,
     and per serving when the serving is in grams). The key goes to USDA in the `X-Api-Key` header. Upstream
     errors become a generic 429 or 502. Same Origin allowlist, CORS, and rate limit as `/tmdb`.
+  - Deployed on 2026-12-09 as Worker version `97169f7e-15af-4e63-97d6-9b06e51b7f89`. The earlier version,
+    `e3922e30-7d31-4ee6-a659-f7a44e74a836`, is kept for rollback. Adding the `USDA_API_KEY` secret made a
+    newer deployment (`5d93c044-2a71-4a4c-9312-6738bbebea1c`) with the same code. Live checks on 2026-12-09:
+    search and barcode return 200 with the documented shape, and energy and total sugars match USDA's raw
+    nutrient data. A disallowed Origin gets 403.
 
 ### Changed
 
+- `relay.horsepocket.com` is now a Workers Custom Domain on couch-relay (added 2026-12-09 with Kale's approval).
+  It created one proxied DNS record; no other DNS records changed. The workers.dev address stays on, and the
+  Origin allowlist, routes and rate limit are unchanged. Checks: `/tmdb` on the new address is 200 with
+  Origin horsepocket.com and 403 with a disallowed Origin, and 200 on workers.dev.
 - Allowed origins now include `https://horsepocket.com` and `https://www.horsepocket.com`, kept as
   an exact-match set alongside `https://mjolnir3286.github.io` during the move to the custom domain.
   Needs a relay deploy. Nothing in the apps changes.

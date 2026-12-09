@@ -16,6 +16,6 @@ Wad works out your take-home pay and what is left after taxes and expenses, then
 ## Your data
 
 - **Saved on device**: Your budget and Plan figures save automatically in this browser. Clearing browser data erases them.
-- **Back up**: In the menu, Export saves a `.json` backup and Import restores one, replacing what is saved now.
+- **Back up**: In the menu, Export saves a `.json` backup and Import restores one, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
 - **Reset**: Reset app data in the menu erases Wad's saved numbers on this device and starts fresh. Export first to keep a copy.
 - **Install**: Use Install in the header or the menu, or your browser's "Add to Home screen" option.

@@ -59,15 +59,17 @@ export function waterAchievement(deltaFlOz: number): string | null {
 }
 
 /**
- * The achievements a person earns by logging foods: First Bite for the first, and Logged In once the
- * log holds `LOGGED_IN_COUNT`. `before` and `added` count entries, so an existing log is never rewarded
- * just for being loaded (no retroactive awards) and a backup import is not a trigger.
+ * The achievements a person earns by logging foods: First Bite for the first, and Logged In when the
+ * log holds `LOGGED_IN_COUNT` or more after the food is logged. So someone whose log was already at or
+ * past 30 (an existing user) earns it on their next logged food, like Loft's Bookworm and Couch's
+ * Screen Legend. `added` must be above zero, so an existing log is never rewarded just for being
+ * loaded and a backup import is not a trigger. Earning it again is ignored by the engine.
  */
 export function loggedFoodAchievements(before: number, added: number): string[] {
   if (added <= 0) return [];
   const after = before + added;
   const ids: string[] = [ACH.firstBite];
-  if (before < LOGGED_IN_COUNT && after >= LOGGED_IN_COUNT) ids.push(ACH.loggedIn);
+  if (after >= LOGGED_IN_COUNT) ids.push(ACH.loggedIn);
   return ids;
 }
 

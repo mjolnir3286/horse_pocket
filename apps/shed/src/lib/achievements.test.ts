@@ -42,14 +42,22 @@ test('Hydrated needs water added, not taken away', () => {
   assert.equal(waterAchievement(-8), null);
 });
 
-test('First Bite on a logged food, and Logged In exactly when the log reaches 30', () => {
+test('First Bite on a logged food, and Logged In when the log is at or past 30 after the food is logged', () => {
+  // Below 30: only First Bite.
   assert.deepEqual(loggedFoodAchievements(0, 1), [ACH.firstBite]);
   assert.deepEqual(loggedFoodAchievements(5, 1), [ACH.firstBite]);
+  assert.deepEqual(loggedFoodAchievements(LOGGED_IN_COUNT - 2, 1), [ACH.firstBite]);
+  // Crossing to 30 (one food, or several at once).
   assert.deepEqual(loggedFoodAchievements(LOGGED_IN_COUNT - 1, 1), [ACH.firstBite, ACH.loggedIn]);
   assert.deepEqual(loggedFoodAchievements(LOGGED_IN_COUNT - 2, 3), [ACH.firstBite, ACH.loggedIn]);
-  // Already past 30 (or loaded that way): nothing new, and nothing is awarded for adding none.
-  assert.deepEqual(loggedFoodAchievements(LOGGED_IN_COUNT, 1), [ACH.firstBite]);
+  // Already at or past 30 (an existing user): the next logged food earns it.
+  assert.deepEqual(loggedFoodAchievements(LOGGED_IN_COUNT, 1), [ACH.firstBite, ACH.loggedIn]);
+  assert.deepEqual(loggedFoodAchievements(45, 1), [ACH.firstBite, ACH.loggedIn]);
+  assert.deepEqual(loggedFoodAchievements(45, 4), [ACH.firstBite, ACH.loggedIn]);
+  // Nothing logged (a load or a backup import logs no food): nothing is earned, whatever the count.
+  assert.deepEqual(loggedFoodAchievements(0, 0), []);
   assert.deepEqual(loggedFoodAchievements(40, 0), []);
+  assert.deepEqual(loggedFoodAchievements(45, -1), []);
 });
 
 test('Label Reader needs the scan to find at least one value', () => {

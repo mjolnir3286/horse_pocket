@@ -6,7 +6,7 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  icon: 'couch' | 'wad' | 'shed' | 'loft';
+  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn';
 }
 
 export const PORTAL_META = {
@@ -69,5 +69,15 @@ export const PORTAL_APPS: readonly PortalApp[] = [
       'Find books, keep a Readlist, follow authors, and see new releases. Catalog data comes from Open Library.',
     cta: 'Open Loft',
     icon: 'loft',
+  },
+  {
+    id: 'turn',
+    name: 'Turn',
+    path: 'turn/',
+    blurb: 'Roll dice, spin a wheel',
+    category: 'Games & Choices',
+    description: 'Roll tabletop dice or spin a wheel of your own choices. Every result is fair, and your lists stay on your device.',
+    cta: 'Open Turn',
+    icon: 'turn',
   },
 ];

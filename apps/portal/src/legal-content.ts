@@ -1,7 +1,7 @@
 import type { LegalPage } from '@hp/shared';
 import { legalPageUrl } from '@hp/shared';
 
-const UPDATED = '9 December 2026';
+const UPDATED = '10 December 2026';
 
 export interface LegalDocument {
   id: LegalPage;
@@ -46,6 +46,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Shed</strong> may save your calorie profile, foods, meal plan, daily log, and any journal notes you type, including medication notes.</li>
   <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
+  <li><strong>Turn</strong> may save the list on its spinner wheel, your saved lists, and entries you used before (for suggestions). Dice results are not saved.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -66,6 +67,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Couch's Upcoming list</strong> is prepared once a day from public TVmaze data and comes with the app. It does not use your device data.</li>
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device and does not upload photos. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Your food log, profile, and journal notes are not sent.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
+  <li><strong>Turn</strong> does not call an external data API. Dice rolls and spins happen on your device.</li>
   <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are prepared once a day and come with the app. If that list is missing or out of date, Loft asks Open Library for it. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
 </ul>
 <p>GitHub hosts the apps, and Cloudflare hosts the Horse Pocket relay. Those providers may process technical request data under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
@@ -96,7 +98,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
     updated: UPDATED,
     sections: [
       {
-        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, and any related services we publish, such as the Horse Pocket relay.</p>
+        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, Turn, and any related services we publish, such as the Horse Pocket relay.</p>
 <p>By using Horse Pocket, you agree to these terms and to the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
@@ -198,6 +200,12 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         html: `<p><strong>Stores on your device:</strong> your Readlist, followed authors, and sort and filter choices, plus a short-lived Open Library cache (not included in backups) and a first-visit legal-notice acknowledgment. A backup you import is also stored after it is read on your device.</p>
 <p><strong>Sends:</strong> search, ISBN, author, followed-author, and book-detail lookups to <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>). Those requests may include search text, an ISBN you type when adding a book (looked up once it is valid), and book or author IDs. The shared Upcoming list and the weekly Popular list come with the app. If that list is missing or out of date, Loft asks Open Library for it. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect.</p>
 <p><strong>Does not send:</strong> your Readlist, notes, follows, or backup files. Loft has no accounts and does not use tracking scripts.</p>`,
+      },
+      {
+        heading: 'Turn',
+        html: `<p><strong>Stores on your device:</strong> the list on the spinner wheel, saved lists, and entries you used before (for suggestions while typing), plus a first-visit legal-notice acknowledgment. Dice results are kept only while the app is open and are not saved.</p>
+<p><strong>Sends:</strong> requests to load the app. Nothing else.</p>
+<p><strong>Does not send:</strong> your lists, results, or backup files.</p>`,
       },
       {
         heading: 'Horse Pocket relay',

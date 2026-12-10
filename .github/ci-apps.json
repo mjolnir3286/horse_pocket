@@ -19,6 +19,7 @@
     { "name": "wad", "path": "apps/wad", "site": "wad" },
     { "name": "shed", "path": "apps/shed", "site": "shed", "extraInputs": ["packages/shared/src"] },
     { "name": "loft", "path": "apps/loft", "site": "loft", "extraInputs": ["packages/shared/src"] },
+    { "name": "turn", "path": "apps/turn", "site": "turn" },
     { "name": "couch-relay", "path": "apps/couch-relay", "install": null, "build": null, "site": null }
   ]
 }

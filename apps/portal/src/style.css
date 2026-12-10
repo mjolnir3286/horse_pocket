@@ -21,6 +21,8 @@
   --wad-fill: #12b35a;
   --shed-outline: #818cf8;
   --shed-fill: #1b2240;
+  --turn-outline: #818cf8;
+  --turn-fill: #1b2240;
   --tile-shadow: rgba(0, 0, 0, 0.28);
   --radius: 18px;
 }
@@ -49,6 +51,8 @@
     --wad-fill: #00e64d;
     --shed-outline: #4338ca;
     --shed-fill: #e0e7ff;
+    --turn-outline: #4338ca;
+    --turn-fill: #e0e7ff;
     --tile-shadow: rgba(24, 24, 27, 0.08);
   }
 }

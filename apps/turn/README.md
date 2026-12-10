@@ -1,0 +1,72 @@
+# Turn
+
+A dice roller and wheel spinner at `/turn/` (#158). Built from [`templates/app`](../../templates/app) on
+`@hp/shared` 0.15.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+
+```sh
+npm ci
+npm test        # src/lib/*.test.ts
+npm run lint
+npm run build
+npm run dev
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/App.tsx` | Shell from the template: header with Install, tabs, side menu, Help, About, legal notice, backup and Reset. Holds the dice group, last results and the roll card (memory only). |
+| `src/components/TabletopView.tsx` | Die cards with + and −, the count badge, the summary bar, and the Shake to roll switch. |
+| `src/components/RollCard.tsx`, `RolledDie.tsx`, `DieShape.tsx` | The full-screen roll card, the tumble, and the flat SVG dice. |
+| `src/components/SpinnerView.tsx`, `Wheel.tsx`, `EditListSheet.tsx` | The wheel, Spin, and the Edit sheet (shared `ModalSheet`). |
+| `src/hooks/useShake.ts` | `devicemotion` listener for Shake to roll. |
+| `src/lib/` | Pure rules with tests: `dice.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
+
+## Fairness
+
+Every result comes from `randomIndex` in `@hp/shared` (`crypto.getRandomValues` with rejection sampling), never
+`Math.random`. The `src/lib` functions take the random source as an argument, so the app passes `randomIndex`
+and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/testRandom.ts`).
+
+- **Dice:** the result is picked before the tumble starts; the flickering numbers are only for show. A d100 is two
+  d10s, tens (`00` to `90`) and ones (`0` to `9`); `00` + `0` reads 100, so 1 to 100 are equally likely.
+- **Spinner:** `pickSpin` picks the winning entry first (each equally likely), then one of its slices, then a spot
+  from 15% to 85% across that slice. `spinRotation` turns the wheel 5 full turns plus whatever lands the pointer on
+  that spot. Repeated slices never change the odds.
+
+## Rules from #158
+
+- **Dice:** d2, d4, d6, d8, d10, d12, d20, d100. A d20 shows a gold "Critical success" on 20 and a red "Critical
+  failure" on 1, with one CSS shine sweep, alone or in a group.
+- **Animation:** about 1.5 s (`ROLL_MS` and `--turn-roll-ms`): two bounces with a shadow, numbers flickering faster
+  then slower (`flickerTimes`), the result showing from 1.22 s while the die rocks, then a small pop on landing.
+  Group dice tumble together, alternating direction.
+- **Groups:** + and − on each card, up to `MAX_GROUP_DICE` (10). The summary bar shows `formatGroup` ("2d6 + 1d8"),
+  the last group total, Clear and Roll. Changing the group clears its last total. No bonus adder yet.
+- **Last results:** each die card shows its last single roll and the bar its last group total. Memory only.
+- **Shake to roll:** shown on touch devices with `DeviceMotionEvent`. Off on every open, and turned off when the
+  page is hidden. A jolt is 15 m/s² without gravity (24 m/s² with it), with a 1.2 s cooldown. A shake rolls the
+  open card, else the group (opening its card), else nothing (`shakeTarget`). Ignored on the Spinner tab and while
+  a menu or sheet is open.
+- **Spinner:** 2 to `MAX_ENTRIES` (12) entries, trimmed, at most 40 characters, repeats dropped (ignoring case).
+  2 to 5 entries repeat round-robin to at least 6 slices; each entry keeps one color (`colors.ts`). The spin takes
+  4.2 s and eases out. A changed list resets the wheel.
+- **Edit sheet:** saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
+  recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
+- **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
+  landing where `navigator.vibrate` exists.
+
+## Data
+
+One document in the `turn_data` IndexedDB database, store `data`, `DATA_VERSION` 1:
+
+```ts
+{ wheel: string[]; lists: { id, name, entries }[]; recent: string[] }
+```
+
+`sanitizeData` rebuilds it from known fields for storage and imports. Backups use the shared
+`horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
+Nothing else is stored: no results, no Shake setting. No network calls; the CSP allows only `'self'`.
+
+Bump `turn-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered
+from `public/favicon.svg`.

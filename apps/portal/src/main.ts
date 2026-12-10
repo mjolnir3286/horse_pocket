@@ -13,11 +13,23 @@ const shedIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <rect fill="var(--shed-outline)" x="10" y="50" width="44" height="2"/>
 </svg>`;
 
+const turnIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <polygon fill="var(--turn-outline)" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path fill="var(--turn-fill)" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <g transform="rotate(-14 32 32)">
+    <rect fill="var(--turn-outline)" x="15" y="15" width="34" height="34" rx="7"/>
+    <circle fill="var(--turn-fill)" cx="24" cy="24" r="3.6"/>
+    <circle fill="var(--turn-fill)" cx="32" cy="32" r="3.6"/>
+    <circle fill="var(--turn-fill)" cx="40" cy="40" r="3.6"/>
+  </g>
+</svg>`;
+
 function renderTileIcon(kind: PortalApp['icon']): string {
   if (kind === 'couch') {
     return `<img class="app-tile-img" src="${appUrl('couch-icon.png')}" alt="" width="68" height="68" />`;
   }
   if (kind === 'shed') return shedIconSvg;
+  if (kind === 'turn') return turnIconSvg;
   if (kind === 'loft') {
     return `<img class="app-tile-img" src="${appUrl('loft-icon.png')}" alt="" width="68" height="68" />`;
   }

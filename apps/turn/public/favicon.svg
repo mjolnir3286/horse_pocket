@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    svg {
+      --turn-outline: #4338ca;
+      --turn-fill: #e0e7ff;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --turn-outline: #818cf8;
+        --turn-fill: #1b2240;
+      }
+    }
+    .outline { fill: var(--turn-outline); }
+    .fill { fill: var(--turn-fill); }
+  </style>
+  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <g transform="rotate(-14 32 32)">
+    <rect class="outline" x="15" y="15" width="34" height="34" rx="7"/>
+    <circle class="fill" cx="24" cy="24" r="3.6"/>
+    <circle class="fill" cx="32" cy="32" r="3.6"/>
+    <circle class="fill" cx="40" cy="40" r="3.6"/>
+  </g>
+</svg>

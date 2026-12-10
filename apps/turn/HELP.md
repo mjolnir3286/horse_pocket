@@ -1,0 +1,20 @@
+Turn rolls dice and spins a wheel. Every result is fair, and your lists are saved on this device only.
+
+## Tabs
+
+- [Dices] **Tabletop**: Choose a die to open it, then press the die to roll. A d20 shines on a 20 or a 1.
+- [Disc3] **Spinner**: Press Spin to pick one entry from your list. Use Edit to change the list.
+
+## Tips
+
+- **Roll several dice**: Use + and − on the dice to build a group of up to 10, then press Roll. Clear empties it.
+- **Last result**: Each die and the group show their last result until the next roll. Results aren't saved.
+- [Vibrate] **Shake to roll**: Turn it on at the top of Tabletop. A shake rolls the open die, or your group when no die is open. It turns off when you leave the app.
+- **Saved lists**: In Edit, Save list keeps the entries under a name. Choose a saved list to load it, or rename or delete it there.
+- **Up to 12 entries**: Short lists repeat around the wheel. Every entry still has the same chance.
+- **Install**: Use Install in the header or the menu, or Add to Home screen.
+
+## Your data
+
+- [Database] **Back up**: In the menu under Data, Export saves your lists to a file and Import restores them.
+- **Reset**: Reset app data in the menu erases Turn's saved lists on this device.

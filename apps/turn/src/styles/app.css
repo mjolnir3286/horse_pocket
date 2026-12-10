@@ -1,0 +1,759 @@
+/*
+ * Your app's own styles. Colors and the app chrome come from @hp/shared (imported in main.tsx).
+ * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
+ */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.view-title {
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.turn-mark {
+  flex-shrink: 0;
+}
+
+.pill-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.text-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+}
+
+/* ---------- Dice shapes ---------- */
+
+.die-shape {
+  display: block;
+  overflow: visible;
+}
+
+.die-face {
+  fill: var(--bg-card);
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.die-facet {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+
+.die-number {
+  fill: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.d100-pair {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* ---------- Tabletop ---------- */
+
+.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+.dice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 560px) {
+  .dice-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.die-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.die-card-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.die-card-open:hover {
+  background: var(--subtle-fill);
+}
+
+.die-card-open .die-shape,
+.die-card-open .d100-pair {
+  height: 52px;
+  align-items: center;
+}
+
+.die-card-name {
+  margin-top: 4px;
+  font-weight: 750;
+}
+
+.die-card-last {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.die-card-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.count-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+}
+
+.count-badge {
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.count-badge.is-on {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.tabletop.has-group {
+  padding-bottom: 84px;
+}
+
+.group-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+@media (min-width: 768px) {
+  .group-bar {
+    bottom: calc(env(safe-area-inset-bottom) + 18px);
+  }
+}
+
+.group-bar-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.group-bar-dice {
+  font-weight: 750;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.group-bar-last {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Roll card ---------- */
+
+.roll-card {
+  --turn-roll-ms: 1500ms;
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  outline: none;
+}
+
+.roll-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.roll-card-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+
+.roll-card-dice {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px 14px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.roll-card-dice:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: -4px;
+  border-radius: var(--radius);
+}
+
+.roll-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.roll-card-result {
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.roll-card-result p {
+  margin: 0;
+}
+
+.roll-card-sum {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolled-die {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rolled-die-body {
+  display: inline-flex;
+  will-change: transform;
+}
+
+.rolled-die-shadow {
+  width: calc(var(--turn-size) * 0.7);
+  height: calc(var(--turn-size) * 0.08);
+  margin-top: calc(var(--turn-size) * 0.05);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  filter: blur(3px);
+}
+
+.rolled-die.is-tumbling .rolled-die-body {
+  animation: turn-tumble var(--turn-roll-ms) linear both;
+}
+
+.rolled-die.is-tumbling .rolled-die-shadow {
+  animation: turn-shadow var(--turn-roll-ms) linear both;
+}
+
+/* Starts fast and slows down: two bounces, then a little rocking before it settles upright. */
+@keyframes turn-tumble {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  14% {
+    transform: translateY(calc(var(--turn-size) * -0.3)) rotate(calc(var(--turn-dir) * 250deg)) scale(1.08);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  30% {
+    transform: translateY(0) rotate(calc(var(--turn-dir) * 450deg)) scale(0.97);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  41% {
+    transform: translateY(calc(var(--turn-size) * -0.12)) rotate(calc(var(--turn-dir) * 560deg)) scale(1.03);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  52% {
+    transform: translateY(0) rotate(calc(var(--turn-dir) * 640deg)) scale(0.99);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  60% {
+    transform: translateY(calc(var(--turn-size) * -0.03)) rotate(calc(var(--turn-dir) * 690deg));
+    animation-timing-function: ease-in;
+  }
+  68% {
+    transform: translateY(0) rotate(calc(var(--turn-dir) * 712deg));
+    animation-timing-function: ease-in-out;
+  }
+  79% {
+    transform: rotate(calc(var(--turn-dir) * 728deg));
+    animation-timing-function: ease-in-out;
+  }
+  89% {
+    transform: rotate(calc(var(--turn-dir) * 715deg));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(calc(var(--turn-dir) * 720deg));
+  }
+}
+
+@keyframes turn-shadow {
+  0%,
+  30%,
+  52%,
+  68%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  14% {
+    transform: scale(0.55);
+    opacity: 0.45;
+  }
+  41% {
+    transform: scale(0.8);
+    opacity: 0.75;
+  }
+  60% {
+    transform: scale(0.95);
+    opacity: 0.95;
+  }
+}
+
+/* The number grows a little when the die lands. */
+.die-number.is-popped {
+  animation: turn-pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.die-number.is-landed {
+  transform: scale(1.12);
+}
+
+@keyframes turn-pop {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+
+.rolled-die.is-critical-success .die-face {
+  stroke: #d4a017;
+}
+
+.rolled-die.is-critical-failure .die-face {
+  stroke: #dc2626;
+}
+
+/* Criticals: shiny text, with the shine sweeping across once (pure CSS). */
+.critical-text {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 850;
+  letter-spacing: 0.01em;
+  background-size: 250% 100%;
+  background-position: 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.critical-text.is-small {
+  max-width: 88px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.critical-text.is-success {
+  background-image: linear-gradient(100deg, #b7791f 0%, #e3b341 35%, #fff4c2 50%, #e3b341 65%, #b7791f 100%);
+}
+
+.critical-text.is-failure {
+  background-image: linear-gradient(100deg, #991b1b 0%, #dc2626 35%, #fecaca 50%, #dc2626 65%, #991b1b 100%);
+}
+
+.critical-text.is-shining {
+  animation: turn-shine 1.1s ease-out 0.1s both;
+}
+
+@keyframes turn-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* ---------- Spinner ---------- */
+
+.spinner {
+  align-items: center;
+}
+
+.spinner .view-head {
+  align-self: stretch;
+}
+
+.wheel {
+  position: relative;
+  width: min(86vw, 420px, calc(100dvh - 330px));
+  min-width: 220px;
+  aspect-ratio: 1;
+  margin-top: 14px;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 1;
+  width: 26px;
+  height: 22px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+
+.wheel-pointer path {
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.wheel-disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  transition-property: transform;
+  /* Starts fast, then eases to a slow stop. */
+  transition-timing-function: cubic-bezier(0.12, 0.62, 0.12, 1);
+}
+
+.wheel-rim {
+  fill: var(--border-strong);
+}
+
+.wheel-empty {
+  fill: var(--subtle-fill);
+  stroke: var(--border-strong);
+}
+
+.wheel-hub {
+  fill: var(--bg-card);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.wheel-slice path {
+  stroke: var(--bg);
+  stroke-width: 0.8;
+  transition: opacity 0.25s;
+}
+
+.wheel-slice text {
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.wheel-slice.is-dim path,
+.wheel-slice.is-dim text {
+  opacity: 0.45;
+}
+
+.spin-result {
+  min-height: 1.6em;
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.spin-btn {
+  min-width: 160px;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+/* ---------- Edit sheet ---------- */
+
+.edit-sheet .sheet-header {
+  margin-bottom: 12px;
+}
+
+.edit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.edit-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.saved-lists,
+.entry-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-list-load {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-list-load:hover {
+  background: var(--subtle-fill);
+}
+
+.saved-list-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.saved-list-rename,
+.saved-list-confirm,
+.save-row,
+.entry-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.saved-list-confirm span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.save-row .primary-btn {
+  flex-shrink: 0;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.suggestion {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.add-entry {
+  align-self: flex-start;
+}
+
+.edit-message {
+  margin: 0;
+}
+
+/* Reduced motion: results appear at once, with no tumble or shine. */
+@media (prefers-reduced-motion: reduce) {
+  .rolled-die.is-tumbling .rolled-die-body,
+  .rolled-die.is-tumbling .rolled-die-shadow,
+  .die-number.is-popped,
+  .critical-text.is-shining {
+    animation: none;
+  }
+
+  .wheel-disc {
+    transition: none;
+  }
+}

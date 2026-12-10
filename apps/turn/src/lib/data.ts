@@ -1,0 +1,142 @@
+/**
+ * Turn's saved data: the list on the wheel, saved lists, and recent entries for suggestions.
+ * Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
+ *
+ * Dice results are never saved: the last result is kept in memory while the app is open.
+ */
+import { MAX_ENTRIES } from './spinner.ts';
+
+/**
+ * The data lives in the app's own IndexedDB database (`turn_data`, named from `APP_ID`), as one
+ * document in this store. Reset app data deletes the whole database.
+ */
+export const DATA_STORE = 'data';
+
+/** Turn's data version, written into backups. Bump it when the shape changes. */
+export const DATA_VERSION = 1;
+
+export const ENTRY_MAX_LENGTH = 40;
+export const NAME_MAX_LENGTH = 40;
+export const MAX_LISTS = 50;
+export const MAX_RECENT = 60;
+export const MAX_SUGGESTIONS = 5;
+
+export interface SavedList {
+  id: string;
+  name: string;
+  entries: string[];
+}
+
+export interface AppData {
+  /** The entries on the wheel now. */
+  wheel: string[];
+  lists: SavedList[];
+  /** Entries used before, newest first, for suggestions while typing. */
+  recent: string[];
+}
+
+export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [] };
+
+const key = (text: string) => text.toLocaleLowerCase();
+
+/** Trims, shortens, and drops blanks and repeats (ignoring case), keeping the first `max`. */
+export function cleanEntries(raw: readonly unknown[], max = MAX_ENTRIES): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const text = item.trim().replace(/\s+/g, ' ').slice(0, ENTRY_MAX_LENGTH).trim();
+    if (!text || seen.has(key(text))) continue;
+    seen.add(key(text));
+    out.push(text);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function cleanName(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX_LENGTH).trim() : '';
+}
+
+const ID_PATTERN = /^[a-z0-9-]{1,40}$/i;
+
+function sanitizeList(raw: unknown): SavedList | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const { id, name, entries } = raw as { id?: unknown; name?: unknown; entries?: unknown };
+  const cleanId = typeof id === 'string' && ID_PATTERN.test(id) ? id : null;
+  const cleanedName = cleanName(name);
+  const cleaned = Array.isArray(entries) ? cleanEntries(entries) : [];
+  if (!cleanId || !cleanedName || cleaned.length === 0) return null;
+  return { id: cleanId, name: cleanedName, entries: cleaned };
+}
+
+/**
+ * Rebuilds data from known fields only, from anything untrusted (storage or an imported backup).
+ * Never copies unknown fields. Returns null if the input isn't usable.
+ */
+export function sanitizeData(raw: unknown): AppData | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const { wheel, lists, recent } = raw as { wheel?: unknown; lists?: unknown; recent?: unknown };
+  const ids = new Set<string>();
+  const cleanLists: SavedList[] = [];
+  for (const item of Array.isArray(lists) ? lists : []) {
+    const list = sanitizeList(item);
+    if (!list || ids.has(list.id)) continue;
+    ids.add(list.id);
+    cleanLists.push(list);
+    if (cleanLists.length >= MAX_LISTS) break;
+  }
+  return {
+    wheel: Array.isArray(wheel) ? cleanEntries(wheel) : [],
+    lists: cleanLists,
+    recent: Array.isArray(recent) ? cleanEntries(recent, MAX_RECENT) : [],
+  };
+}
+
+/** Puts `entries` at the front of the recent list, newest first, without repeats. */
+export function rememberEntries(recent: readonly string[], entries: readonly string[]): string[] {
+  return cleanEntries([...entries, ...recent], MAX_RECENT);
+}
+
+/**
+ * Up to MAX_SUGGESTIONS earlier entries that contain what is typed (starting matches first),
+ * leaving out entries already on the list. Nothing until something is typed.
+ */
+export function suggestEntries(typed: string, data: Pick<AppData, 'recent' | 'lists'>, current: readonly string[]): string[] {
+  const query = key(typed.trim());
+  if (!query) return [];
+  const taken = new Set(current.map(key));
+  const pool = cleanEntries([...data.recent, ...data.lists.flatMap((list) => list.entries)], Infinity);
+  const matches = pool.filter((entry) => !taken.has(key(entry)) && key(entry).includes(query) && key(entry) !== query);
+  const starts = matches.filter((entry) => key(entry).startsWith(query));
+  const rest = matches.filter((entry) => !key(entry).startsWith(query));
+  return [...starts, ...rest].slice(0, MAX_SUGGESTIONS);
+}
+
+/**
+ * Saves the wheel as a list. A list with the same name (ignoring case) is replaced in place;
+ * otherwise the new list goes first. Returns null when there is nothing to save or no room.
+ */
+export function saveList(lists: readonly SavedList[], name: string, entries: readonly string[], newId: string): SavedList[] | null {
+  const cleanedName = cleanName(name);
+  const cleaned = cleanEntries(entries);
+  if (!cleanedName || cleaned.length === 0) return null;
+  const existing = lists.findIndex((list) => key(list.name) === key(cleanedName));
+  if (existing >= 0) {
+    return lists.map((list, i) => (i === existing ? { ...list, name: cleanedName, entries: cleaned } : list));
+  }
+  if (lists.length >= MAX_LISTS) return null;
+  return [{ id: newId, name: cleanedName, entries: cleaned }, ...lists];
+}
+
+/** Renames a list. Returns null for an empty name or one another list already uses. */
+export function renameList(lists: readonly SavedList[], id: string, name: string): SavedList[] | null {
+  const cleanedName = cleanName(name);
+  if (!cleanedName) return null;
+  if (lists.some((list) => list.id !== id && key(list.name) === key(cleanedName))) return null;
+  return lists.map((list) => (list.id === id ? { ...list, name: cleanedName } : list));
+}
+
+export function deleteList(lists: readonly SavedList[], id: string): SavedList[] {
+  return lists.filter((list) => list.id !== id);
+}

@@ -23,13 +23,15 @@ interface AddSheetProps {
   onAddFood: (payload: AddPayload) => void;
   onAddJournal: (entry: JournalEntry) => void;
   onClose: () => void;
+  /** Achievements (#128). */
+  onEarn?: (id: string) => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 const TITLES = { choose: 'Add', food: 'Add food', journal: 'Add to journal' } as const;
 
 /** The sheet behind the + button: choose Food or Journal, then fill in that form. Cancel and Escape close it. */
-export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, restoreFocusRef }) => {
+export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, onEarn, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -86,6 +88,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
             log={log}
             onAdd={onAddFood}
             onCancel={onClose}
+            onEarn={onEarn}
             onCameraOpenChange={(open, returnTo) => {
               returnRef.current = returnTo;
               setCameraOpen(open);

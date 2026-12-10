@@ -22,6 +22,7 @@ import {
   type PlanEntry,
 } from './storage.ts';
 import type { ShedData } from './backup.ts';
+import { ACHIEVEMENTS_STORE_NAME } from './achievements.ts';
 
 export const STORES = {
   profile: 'profile',
@@ -34,7 +35,15 @@ export const STORES = {
   journalFilter: 'journal_filter',
 } as const;
 
-export const STORE_NAMES: readonly string[] = Object.values(STORES);
+/**
+ * The database version. 2 adds the `achievements` store (#128). The shared `openAppDatabase` only creates
+ * stores that are missing and never deletes any, so moving from 1 to 2 keeps every saved record.
+ * Raise it again only when a store is added.
+ */
+export const DB_VERSION = 2;
+
+/** Every store Shed's database holds. The achievements store is not part of `STORES`: it is never loaded into app data or backed up. */
+export const STORE_NAMES: readonly string[] = [...Object.values(STORES), ACHIEVEMENTS_STORE_NAME];
 
 /** What Shed needs from the database. `AppDatabase` provides all of it. */
 export interface ShedDatabase {

@@ -15,6 +15,8 @@ export interface RollCardProps {
   reducedMotion: boolean;
   onLanded: (rolls: DieRoll[], total: number) => void;
   onClose: () => void;
+  /** The menu setting: vibrate when the roll lands. */
+  vibrate: boolean;
 }
 
 /** The dice a target rolls, smallest first. */
@@ -34,7 +36,7 @@ function dieSize(count: number): number {
  * The full-screen roll card (#158), inside the app. The result is picked first with the shared
  * fair pick, then the dice tumble and land on it. With reduced motion the result shows at once.
  */
-export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose }: RollCardProps) {
+export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate }: RollCardProps) {
   const dice = diceOf(target);
   const [phase, setPhase] = useState<RollPhase>('idle');
   const [shown, setShown] = useState<DieRoll[] | null>(null);
@@ -72,7 +74,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose 
       setResult(outcome);
       setPhase('landed');
       onLanded(outcome.rolls, outcome.total);
-      buzz();
+      buzz(vibrate);
     };
     timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
@@ -91,7 +93,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose 
       setPhase('settling');
     });
     at(ROLL_MS, land);
-  }, [busy, target, reducedMotion, onLanded]);
+  }, [busy, target, reducedMotion, onLanded, vibrate]);
 
   const lastSignal = useRef(0);
   useEffect(() => {

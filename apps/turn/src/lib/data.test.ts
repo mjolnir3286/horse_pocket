@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  EMPTY_DATA,
   ENTRY_MAX_LENGTH,
   MAX_LISTS,
   cleanEntries,
@@ -8,6 +9,7 @@ import {
   renameList,
   rememberEntries,
   sanitizeData,
+  sanitizeSettings,
   saveList,
   suggestEntries,
   type SavedList,
@@ -22,11 +24,12 @@ test('sanitizeData keeps known fields only and refuses non-objects', () => {
     wheel: ['A', 'B'],
     lists: [{ id: 'l1', name: 'Food', entries: ['Pizza'] }],
     recent: ['C'],
+    settings: { vibrate: false },
   });
   assert.equal(sanitizeData(null), null);
   assert.equal(sanitizeData([]), null);
   assert.equal(sanitizeData('x'), null);
-  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [] });
+  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [], settings: { vibrate: false } });
 });
 
 test('sanitizeData drops bad lists, repeated ids, and too many lists', () => {
@@ -83,4 +86,16 @@ test('renameList refuses an empty name or one another list uses; deleteList remo
   assert.equal(renameList(lists, 'a', 'Dinner')?.[0].name, 'Dinner');
   assert.equal(renameList(lists, 'a', 'FOOD')?.[0].name, 'FOOD');
   assert.deepEqual(deleteList(lists, 'a'), [lists[1]]);
+});
+
+test('vibration is off by default, and only a real true turns it on', () => {
+  assert.equal(EMPTY_DATA.settings.vibrate, false);
+  assert.deepEqual(sanitizeSettings({ vibrate: true }), { vibrate: true });
+  for (const bad of [undefined, null, 'true', 1, [], { vibrate: 'yes' }, { vibrate: 1 }]) {
+    assert.deepEqual(sanitizeSettings(bad), { vibrate: false });
+  }
+  assert.deepEqual(sanitizeSettings({ vibrate: true, extra: 1 }), { vibrate: true });
+  // A backup with the setting on restores it; older backups without settings import with it off.
+  assert.equal(sanitizeData({ settings: { vibrate: true } })?.settings.vibrate, true);
+  assert.equal(sanitizeData({ wheel: ['A'] })?.settings.vibrate, false);
 });

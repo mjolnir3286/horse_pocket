@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Disc3, Download, Menu } from 'lucide-react';
+import { Disc3, Download, Menu, Vibrate } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -259,6 +259,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               setEditOpen(true);
             }}
             onSpun={() => updateData((current) => ({ ...current, recent: rememberEntries(current.recent, current.wheel) }))}
+            vibrate={data.settings.vibrate}
           />
         )}
       </main>
@@ -271,6 +272,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           reducedMotion={reducedMotion}
           onLanded={onLanded}
           onClose={() => setRollCard(null)}
+          vibrate={data.settings.vibrate}
         />
       )}
       <EditListSheet
@@ -297,6 +299,22 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
+        extraItems={
+          <label className="drawer-item menu-setting">
+            <Vibrate size={17} aria-hidden="true" />
+            <span className="menu-setting-label">Vibrate when a roll or spin lands</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={data.settings.vibrate}
+              onChange={(e) => {
+                const vibrate = e.target.checked;
+                updateData((current) => ({ ...current, settings: { ...current.settings, vibrate } }));
+              }}
+            />
+          </label>
+        }
         dataNote="Your spinner lists are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}

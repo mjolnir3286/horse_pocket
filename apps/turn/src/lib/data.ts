@@ -1,5 +1,6 @@
 /**
- * Turn's saved data: the list on the wheel, saved lists, and recent entries for suggestions.
+ * Turn's saved data: the list on the wheel, saved lists, recent entries for suggestions, and
+ * settings (vibration, off by default).
  * Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
  *
  * Dice results are never saved: the last result is kept in memory while the app is open.
@@ -27,15 +28,28 @@ export interface SavedList {
   entries: string[];
 }
 
+export interface AppSettings {
+  /** Vibrate briefly when a roll or spin lands, where the device can vibrate. Off by default. */
+  vibrate: boolean;
+}
+
 export interface AppData {
   /** The entries on the wheel now. */
   wheel: string[];
   lists: SavedList[];
   /** Entries used before, newest first, for suggestions while typing. */
   recent: string[];
+  settings: AppSettings;
 }
 
-export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [] };
+export const DEFAULT_SETTINGS: AppSettings = { vibrate: false };
+export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS };
+
+/** Keeps only known settings; anything but `true` means off. */
+export function sanitizeSettings(raw: unknown): AppSettings {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...DEFAULT_SETTINGS };
+  return { vibrate: (raw as { vibrate?: unknown }).vibrate === true };
+}
 
 const key = (text: string) => text.toLocaleLowerCase();
 
@@ -76,7 +90,7 @@ function sanitizeList(raw: unknown): SavedList | null {
  */
 export function sanitizeData(raw: unknown): AppData | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const { wheel, lists, recent } = raw as { wheel?: unknown; lists?: unknown; recent?: unknown };
+  const { wheel, lists, recent, settings } = raw as { wheel?: unknown; lists?: unknown; recent?: unknown; settings?: unknown };
   const ids = new Set<string>();
   const cleanLists: SavedList[] = [];
   for (const item of Array.isArray(lists) ? lists : []) {
@@ -90,6 +104,7 @@ export function sanitizeData(raw: unknown): AppData | null {
     wheel: Array.isArray(wheel) ? cleanEntries(wheel) : [],
     lists: cleanLists,
     recent: Array.isArray(recent) ? cleanEntries(recent, MAX_RECENT) : [],
+    settings: sanitizeSettings(settings),
   };
 }
 

@@ -54,19 +54,21 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 - **Edit sheet:** saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
   recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
-  landing where `navigator.vibrate` exists.
+  landing where `navigator.vibrate` exists, only when the menu setting **Vibrate when a roll or
+  spin lands** is on (`buzz(enabled)` in `buzz.ts`). The setting is in the side menu (`extraItems`), off by default.
 
 ## Data
 
 One document in the `turn_data` IndexedDB database, store `data`, `DATA_VERSION` 1:
 
 ```ts
-{ wheel: string[]; lists: { id, name, entries }[]; recent: string[] }
+{ wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean } }
 ```
 
 `sanitizeData` rebuilds it from known fields for storage and imports. Backups use the shared
 `horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
-Nothing else is stored: no results, no Shake setting. No network calls; the CSP allows only `'self'`.
+`settings.vibrate` is `true` only when stored or imported as a real `true`. Nothing else is stored: no results,
+no Shake setting. No network calls; the CSP allows only `'self'`.
 
 Bump `turn-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered
 from `public/favicon.svg`.

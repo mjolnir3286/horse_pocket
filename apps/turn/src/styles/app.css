@@ -757,3 +757,17 @@
     transition: none;
   }
 }
+
+/* ---------- Menu setting ---------- */
+
+.menu-setting {
+  cursor: pointer;
+}
+
+.menu-setting-label {
+  flex: 1;
+}
+
+.menu-setting .switch {
+  flex: none;
+}

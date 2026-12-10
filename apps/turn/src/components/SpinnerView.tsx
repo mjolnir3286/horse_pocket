@@ -14,6 +14,8 @@ export interface SpinnerViewProps {
   onEdit: () => void;
   /** Called when the wheel stops on a winner. */
   onSpun: () => void;
+  /** The menu setting: vibrate when the spin lands. */
+  vibrate: boolean;
 }
 
 interface Spin {
@@ -26,7 +28,7 @@ interface Spin {
 const AT_REST: Spin = { rotation: 0, spinning: false, entry: null, slice: null };
 
 /** Spinner (#158): only the wheel, Spin, and a small Edit button. */
-export function SpinnerView({ entries, reducedMotion, onEdit, onSpun }: SpinnerViewProps) {
+export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }: SpinnerViewProps) {
   const [spin, setSpin] = useState<Spin>(AT_REST);
   const [landed, setLanded] = useState(false);
   const ready = entries.length >= MIN_ENTRIES;
@@ -43,9 +45,9 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun }: SpinnerV
   const stop = useCallback(() => {
     setSpin((current) => ({ ...current, spinning: false }));
     setLanded(true);
-    buzz();
+    buzz(vibrate);
     onSpun();
-  }, [onSpun]);
+  }, [onSpun, vibrate]);
 
   const start = () => {
     if (!ready || spin.spinning) return;

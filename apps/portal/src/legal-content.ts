@@ -46,7 +46,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Shed</strong> may save your calorie profile, foods, meal plan, daily log, and any journal notes you type, including medication notes.</li>
   <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
-  <li><strong>Turn</strong> may save the list on its spinner wheel, your saved lists, and entries you used before (for suggestions). Dice results are not saved.</li>
+  <li><strong>Turn</strong> may save the list on its spinner wheel, your saved lists, entries you used before (for suggestions), and your vibration setting. Dice results are not saved.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -203,7 +203,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'Turn',
-        html: `<p><strong>Stores on your device:</strong> the list on the spinner wheel, saved lists, and entries you used before (for suggestions while typing), plus a first-visit legal-notice acknowledgment. Dice results are kept only while the app is open and are not saved.</p>
+        html: `<p><strong>Stores on your device:</strong> the list on the spinner wheel, saved lists, entries you used before (for suggestions while typing), and your vibration setting, plus a first-visit legal-notice acknowledgment. Dice results are kept only while the app is open and are not saved.</p>
 <p><strong>Sends:</strong> requests to load the app. Nothing else.</p>
 <p><strong>Does not send:</strong> your lists, results, or backup files.</p>`,
       },

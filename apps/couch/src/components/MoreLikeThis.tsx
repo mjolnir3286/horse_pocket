@@ -13,10 +13,12 @@ interface MoreLikeThisProps {
   onToggleFollow: (t: TmdbTitle) => void;
   onToggleWatched: (t: TmdbTitle) => void;
   onSelect: (t: TmdbTitle) => void;
+  /** Called when the person opens the list. */
+  onOpened?: () => void;
 }
 
 /** TMDB recommendations for one title, loaded only when the user opens it (cached 24 hours). */
-export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title, isHidden, isFollowed, isWatched, onToggleFollow, onToggleWatched, onSelect }) => {
+export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title, isHidden, isFollowed, isWatched, onToggleFollow, onToggleWatched, onSelect, onOpened }) => {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [titles, setTitles] = useState<TmdbTitle[] | null | undefined>(undefined);
@@ -38,6 +40,7 @@ export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title
   const toggle = () => {
     const next = !open;
     setOpen(next);
+    if (next) onOpened?.();
     if (next && titles == null) load();
   };
 

@@ -30,7 +30,7 @@ import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
 import { tabBadgeCounts } from './lib/tabs';
-import { WAD_ACHIEVEMENTS, earnedByChange } from './lib/achievements';
+import { WAD_ACHIEVEMENTS, achievementsForEdit, type WadEditSection } from './lib/achievements';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
 import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
@@ -121,18 +121,19 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   }, []);
 
   // Local achievements (#125). Saved in their own store, never in backups; Reset deletes the database.
-  // Data loaded at startup, and data brought in by a backup import, earn nothing (nothing retroactive).
-  const importPending = useRef(false);
+  // Only edits the person makes on a tab are checked; startup and backup imports earn nothing.
   const achievements = useMemo(() => createAchievements({ database, list: WAD_ACHIEVEMENTS }), [database]);
   useEffect(() => {
     void achievements.load();
   }, [achievements]);
-  const previousData = useRef<AppData | null>(null);
-  useEffect(() => {
-    if (importPending.current) importPending.current = false;
-    else for (const id of earnedByChange(previousData.current, data)) achievements.earn(id);
-    previousData.current = data;
-  }, [data, achievements]);
+  const editSection = useCallback(
+    (section: WadEditSection, changes: Partial<AppData>) => {
+      const next = { ...data, ...changes };
+      updateData(changes);
+      for (const id of achievementsForEdit(section, next)) achievements.earn(id);
+    },
+    [data, updateData, achievements]
+  );
 
   const firstSave = useRef(true);
   useEffect(() => {
@@ -173,10 +174,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           ok: true as const,
           pending: {
             summary: `This replaces your ${SITE.name} data on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
-            apply: () => {
-              importPending.current = true;
-              updateData(next);
-            },
+            apply: () => updateData(next),
           },
         };
       },
@@ -250,7 +248,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'income' && (
           <IncomeView
             rows={data.incomeRows}
-            onChange={(incomeRows) => updateData({ incomeRows })}
+            onChange={(incomeRows) => editSection('income', { incomeRows })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={income}
@@ -259,7 +257,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'taxes' && (
           <TaxesView
             taxes={data.taxes}
-            onChange={(next) => updateData({ taxes: next })}
+            onChange={(next) => editSection('taxes', { taxes: next })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             income={income}
@@ -269,13 +267,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'expenses' && (
           <ExpensesView
             expenses={data.expenses}
-            onChange={(next) => updateData({ expenses: next })}
+            onChange={(next) => editSection('expenses', { expenses: next })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={expenses}
           />
         )}
-        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => updateData({ plan })} />}
+        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => editSection('plan', { plan })} />}
       </main>
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />

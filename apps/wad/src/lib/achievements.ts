@@ -58,14 +58,27 @@ export function metAchievements(data: AppData): Record<WadAchievementId, boolean
   };
 }
 
+/** The part of the budget a person just edited. */
+export type WadEditSection = 'income' | 'taxes' | 'expenses' | 'plan';
+
 /**
- * The achievements a change from `before` to `after` earns: those the new data meets but the old data
- * didn't. Data that is already loaded (startup, or no earlier data) earns nothing, so existing users
- * start fresh and nothing is awarded retroactively.
+ * Which achievements each edit checks (Kale, #125): an edit on a budget tab checks that tab's own
+ * achievement plus In the Black and Budget Boss, which depend on the whole budget. Plan checks its own.
  */
-export function earnedByChange(before: AppData | null, after: AppData): WadAchievementId[] {
-  if (!before) return [];
-  const was = metAchievements(before);
-  const now = metAchievements(after);
-  return WAD_ACHIEVEMENTS.map((d) => d.id).filter((id) => now[id] && !was[id]);
+export const ACHIEVEMENTS_CHECKED_BY_EDIT: Record<WadEditSection, readonly WadAchievementId[]> = {
+  income: ['payday', 'in-the-black', 'budget-boss'],
+  taxes: ['tax-time', 'in-the-black', 'budget-boss'],
+  expenses: ['tracked', 'in-the-black', 'budget-boss'],
+  plan: ['future-planner'],
+};
+
+/**
+ * The achievements an edit in `section` earns, judged on the data as it is after the edit. It is earned on
+ * the person's next qualifying edit whenever its condition holds, even if the data already met it before
+ * (Kale, #125), so existing users aren't locked out. Only edits the person makes go through here: data
+ * loaded at startup and backup imports never call it. The shared engine awards each id once.
+ */
+export function achievementsForEdit(section: WadEditSection, after: AppData): WadAchievementId[] {
+  const met = metAchievements(after);
+  return ACHIEVEMENTS_CHECKED_BY_EDIT[section].filter((id) => met[id]);
 }

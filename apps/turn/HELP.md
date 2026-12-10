@@ -4,6 +4,7 @@ Turn rolls dice and spins a wheel. Every result is fair, and your lists are save
 
 - [Dices] **Tabletop**: Choose a die to open it, then press the die to roll. A d20 shines on a 20 or a 1.
 - [Disc3] **Spinner**: Press Spin to pick one entry from your list. Use Edit to change the list.
+- **Swipe to spin**: Swipe across the wheel in any direction to spin it. It turns the way you swipe.
 
 ## Tips
 

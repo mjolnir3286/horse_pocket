@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Spinner: swipe across the wheel in any direction to spin it. Pointer events on the wheel; a swipe of at least `SWIPE_MIN_PX` (24 px) starts a spin that turns the way the finger moved along the edge (sign of the cross product of the vector from the wheel center to the touch point and the swipe vector, `swipeSpinDirection`). `spinRotation` takes a direction; counter-clockwise spins go back 5 or more turns to the same landing spot. The winner is still the fair `randomIndex` pick, the spin is still 4.2 s, swipes are ignored while spinning, and the Spin button still turns clockwise. `touch-action: none` is set on the wheel only.
+
+### Fixed
+
+- Spinner: after a spin, the rotated square SVG disc grew its bounding box past the wheel. That overflow widened the page, and on phones the browser grew the layout viewport to fit, which moved the fixed bottom tab bar below the visible screen. The disc is now in a `.wheel-clip` wrapper (`overflow: hidden`, round). Service worker cache `turn-shell-v2`.
+
 - A d20 showing its 2 face replaces the tilted die in the app icon (favicon, PWA and apple-touch icons) and the portal tile, in the same clipped-corner frame.
 - Menu setting **Vibrate when a roll or spin lands**, off by default. It is saved with Turn's data, included in backups, cleaned on import, and cleared by Reset.
 - Turn 0.1.0, a dice roller and wheel spinner, built from `templates/app` on `@hp/shared` 0.15.0 (#158).

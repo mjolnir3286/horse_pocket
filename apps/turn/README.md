@@ -50,7 +50,7 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
   a menu or sheet is open.
 - **Spinner:** 2 to `MAX_ENTRIES` (12) entries, trimmed, at most 40 characters, repeats dropped (ignoring case).
   2 to 5 entries repeat round-robin to at least 6 slices; each entry keeps one color (`colors.ts`). The spin takes
-  4.2 s and eases out. A changed list resets the wheel.
+  4.2 s and eases out. A changed list resets the wheel. A swipe across the wheel (at least 24 px, `swipeSpinDirection`) spins it in the swipe's direction; `touch-action: none` on the wheel keeps the swipe from scrolling the page. The disc sits in `.wheel-clip`, which clips the rotated square SVG so it can't widen the page and push the phone tab bar off screen.
 - **Edit sheet:** saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
   recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on

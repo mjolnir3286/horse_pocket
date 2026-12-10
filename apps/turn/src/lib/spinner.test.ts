@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_ENTRIES, buildSlices, pickSpin, repeatsFor, sliceAtPointer, spinRotation } from './spinner.ts';
+import { MAX_ENTRIES, SWIPE_MIN_PX, buildSlices, pickSpin, repeatsFor, sliceAtPointer, spinRotation, swipeSpinDirection } from './spinner.ts';
 import { randomIndex, scripted } from './testRandom.ts';
 
 test('short lists repeat to at least 6 slices; longer ones appear once', () => {
@@ -50,4 +50,49 @@ test('the wheel stops with the pointer on the picked slice, after the extra turn
       rotation = next;
     }
   }
+});
+
+test('a counter-clockwise spin lands the pointer on the picked slice, 5 or more turns back', () => {
+  for (const count of [6, 7, 8, 12]) {
+    // Start from a clockwise result and from an earlier counter-clockwise one.
+    for (let rotation of [0, 2022.84, -1500.5]) {
+      for (let i = 0; i < 50; i++) {
+        const pick = pickSpin(count, randomIndex);
+        const next = spinRotation(rotation, pick.slice, buildSlices(count).length, pick.offset, undefined, 'counterclockwise');
+        assert.ok(rotation - next >= 5 * 360 && rotation - next < 6 * 360, `spun ${rotation - next}`);
+        assert.equal(sliceAtPointer(next, buildSlices(count).length), pick.slice);
+        rotation = next;
+      }
+    }
+  }
+});
+
+test('both directions stop at the same angle on the wheel', () => {
+  const pick = pickSpin(4, scripted([1, 0, 35]));
+  const cw = spinRotation(300, pick.slice, 8, pick.offset);
+  const ccw = spinRotation(300, pick.slice, 8, pick.offset, undefined, 'counterclockwise');
+  assert.ok(cw > 300 && ccw < 300);
+  assert.equal((((cw - ccw) % 360) + 360) % 360, 0);
+});
+
+test('a swipe turns the wheel the way the finger moves along its edge', () => {
+  const center = { x: 200, y: 300 };
+  // Right side, swipe down: clockwise. Left side, swipe down: counter-clockwise.
+  assert.equal(swipeSpinDirection(center, { x: 320, y: 300 }, { x: 0, y: 60 }), 'clockwise');
+  assert.equal(swipeSpinDirection(center, { x: 80, y: 300 }, { x: 0, y: 60 }), 'counterclockwise');
+  // Top, swipe right: clockwise. Bottom, swipe right: counter-clockwise.
+  assert.equal(swipeSpinDirection(center, { x: 200, y: 180 }, { x: 60, y: 0 }), 'clockwise');
+  assert.equal(swipeSpinDirection(center, { x: 200, y: 420 }, { x: 60, y: 0 }), 'counterclockwise');
+  // Diagonal swipes count too.
+  assert.equal(swipeSpinDirection(center, { x: 280, y: 220 }, { x: 30, y: 30 }), 'clockwise');
+  assert.equal(swipeSpinDirection(center, { x: 280, y: 220 }, { x: -30, y: -30 }), 'counterclockwise');
+});
+
+test('short swipes and swipes with no turning direction do not spin', () => {
+  const center = { x: 200, y: 300 };
+  assert.equal(swipeSpinDirection(center, { x: 320, y: 300 }, { x: 0, y: SWIPE_MIN_PX - 1 }), null);
+  assert.equal(swipeSpinDirection(center, { x: 320, y: 300 }, { x: 0, y: SWIPE_MIN_PX }), 'clockwise');
+  // Straight through the center from the right side, or starting on the center.
+  assert.equal(swipeSpinDirection(center, { x: 320, y: 300 }, { x: -60, y: 0 }), null);
+  assert.equal(swipeSpinDirection(center, center, { x: 0, y: 60 }), null);
 });

@@ -51,17 +51,39 @@ export function pickSpin(entryCount: number, random: RandomIndex): SpinPick {
 /** Extra full turns before the wheel stops. */
 export const SPIN_TURNS = 5;
 
+/** Which way the wheel turns. Clockwise is the Spin button's default. */
+export type SpinDirection = 'clockwise' | 'counterclockwise';
+
+/** Degrees to turn clockwise from `from` to `to` (both in [0, 360)), in [0, 360). */
+function forwardStep(to: number, from: number): number {
+  const step = (((to - from) % 360) + 360) % 360;
+  // Floating-point noise can turn a zero step into 359.999…; that means no extra turn.
+  return step > 360 - 1e-9 ? 0 : step;
+}
+
 /**
- * The wheel's next rotation in degrees (clockwise, always larger than `current`), so the pointer
- * at the top ends on `slice` at `offset`. Slice `i` covers [i, i + 1) × (360 / count) degrees
+ * The wheel's next rotation in degrees, so the pointer at the top ends on `slice` at `offset`,
+ * after `turns` extra full turns in `direction`. Clockwise always gives a larger rotation,
+ * counter-clockwise a smaller one. Slice `i` covers [i, i + 1) × (360 / count) degrees
  * clockwise from the top when the wheel is at 0.
  */
-export function spinRotation(current: number, slice: number, sliceCount: number, offset: number, turns = SPIN_TURNS): number {
+export function spinRotation(
+  current: number,
+  slice: number,
+  sliceCount: number,
+  offset: number,
+  turns = SPIN_TURNS,
+  direction: SpinDirection = 'clockwise',
+): number {
   const width = 360 / sliceCount;
   const spot = (slice + offset) * width;
   const target = (((360 - spot) % 360) + 360) % 360;
   const now = ((current % 360) + 360) % 360;
-  const step = (((target - now) % 360) + 360) % 360;
+  if (direction === 'counterclockwise') {
+    const step = forwardStep(now, target);
+    return current - turns * 360 - step;
+  }
+  const step = forwardStep(target, now);
   return current + turns * 360 + step;
 }
 
@@ -70,4 +92,26 @@ export function sliceAtPointer(rotation: number, sliceCount: number): number {
   const width = 360 / sliceCount;
   const spot = (((-rotation % 360) + 360) % 360) / width;
   return Math.floor(spot) % sliceCount;
+}
+
+/** A swipe must move at least this far (CSS px) before it spins the wheel. */
+export const SWIPE_MIN_PX = 24;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Which way a swipe turns the wheel: the sign of the 2D cross product of the vector from the
+ * wheel center to the touch point and the swipe vector (screen coordinates, y down), so a swipe
+ * along the wheel's edge turns it the way the finger went. Null until the swipe reaches
+ * `SWIPE_MIN_PX`, and when the touch starts on the center or the swipe runs straight through it
+ * (no turning direction).
+ */
+export function swipeSpinDirection(center: Point, touch: Point, swipe: Point, minDistance = SWIPE_MIN_PX): SpinDirection | null {
+  if (Math.hypot(swipe.x, swipe.y) < minDistance) return null;
+  const cross = (touch.x - center.x) * swipe.y - (touch.y - center.y) * swipe.x;
+  if (cross === 0) return null;
+  return cross > 0 ? 'clockwise' : 'counterclockwise';
 }

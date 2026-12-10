@@ -8,8 +8,13 @@ import {
   SideMenu,
   StartupScreen,
   TabBar,
+  ACHIEVEMENTS_STORE,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   DieIcon,
   acknowledgeLegalNotice,
+  createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   openAppDatabase,
@@ -37,6 +42,9 @@ import {
 } from './lib/data';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
 import { shakeTarget } from './lib/shake';
+import { TURN_ACHIEVEMENTS, rollAchievements, savedListAchievements, spinAchievements, wheelAchievements, type TurnAchievementId } from './lib/achievements';
+import type { RollSource } from './components/RollCard';
+import type { SpinSource } from './components/SpinnerView';
 import { useShake } from './hooks/useShake';
 import { TabletopView } from './components/TabletopView';
 import { RollCard, type RollTarget } from './components/RollCard';
@@ -55,6 +63,9 @@ function newListId(): string {
   return crypto.randomUUID().slice(0, 13);
 }
 
+/** IndexedDB version of `turn_data`. 1: data. 2: plus the achievements store. */
+const DB_VERSION = 2;
+
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
 interface Loaded {
@@ -67,7 +78,8 @@ interface Loaded {
  * runs `migrateFromLocalStorage` between these two steps (see the shared README) and throws if it fails.
  */
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  // Version 2 adds the achievements store (#220). The upgrade only creates missing stores, so saved data stays.
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DB_VERSION });
   const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
   return { database, data };
 }
@@ -91,10 +103,23 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const isPhone = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const editButtonRef = useRef<HTMLElement>(null);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [achievements] = useState(() => createAchievements({ database, list: TURN_ACHIEVEMENTS }));
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const earn = useCallback((ids: readonly TurnAchievementId[]) => ids.forEach((id) => achievements.earn(id)), [achievements]);
+
+  // Fully Loaded: the wheel is filled to the 12-entry max. Only a change made after start counts, so a wheel that was
+  // already full when the app opened doesn't unlock it.
+  const wheelAtStart = useRef(initialData.wheel);
+  useEffect(() => {
+    if (data.wheel !== wheelAtStart.current) earn(wheelAchievements(data.wheel.length));
+  }, [data.wheel, earn]);
 
   // Tabletop state. Results live in memory only: never saved or backed up (#158).
   const [counts, setCounts] = useState<GroupCounts>({});
-  const [rollCard, setRollCard] = useState<{ target: RollTarget; signal: number; key: number } | null>(null);
+  const [rollCard, setRollCard] = useState<{ target: RollTarget; signal: number; key: number; shake?: boolean } | null>(null);
   const [lastByDie, setLastByDie] = useState<Partial<Record<DieKind, number>>>({});
   const [lastGroup, setLastGroup] = useState<number | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -123,9 +148,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   }, [data, database]);
 
   const openDie = useCallback((die: DieKind) => setRollCard({ target: { kind: 'single', die }, signal: 0, key: Date.now() }), []);
-  const rollGroupNow = useCallback(() => {
+  const rollGroupNow = useCallback((shake = false) => {
     if (groupSize(counts) === 0) return;
-    setRollCard({ target: { kind: 'group', counts }, signal: 1, key: Date.now() });
+    setRollCard({ target: { kind: 'group', counts }, signal: 1, key: Date.now(), shake });
   }, [counts]);
   const changeGroup = useCallback((next: GroupCounts) => {
     setCounts(next);
@@ -133,7 +158,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   }, []);
 
   const onLanded = useCallback(
-    (rolls: DieRoll[], total: number) => {
+    (rolls: DieRoll[], total: number, source: RollSource) => {
+      earn(rollAchievements(rolls, source));
       if (rollCard?.target.kind === 'single') {
         const die = rollCard.target.die;
         setLastByDie((last) => ({ ...last, [die]: total }));
@@ -141,15 +167,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         setLastGroup(total);
       }
     },
-    [rollCard]
+    [rollCard, earn]
   );
 
   // A shake rolls the open card, else the group, else nothing.
   const shake = useShake(() => {
     if (tab !== 'tabletop' || menuOpen || helpOpen || aboutOpen || editOpen) return;
     const what = shakeTarget(rollCard !== null, groupSize(counts));
-    if (what === 'card') setRollCard((card) => (card ? { ...card, signal: card.signal + 1 } : card));
-    else if (what === 'group') rollGroupNow();
+    if (what === 'card') setRollCard((card) => (card ? { ...card, signal: card.signal + 1, shake: true } : card));
+    else if (what === 'group') rollGroupNow(true);
   });
 
   const menuProps = useMemo(
@@ -188,6 +214,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       const lists = saveList(data.lists, name, entries, newListId());
       if (!lists) return `You can keep up to ${MAX_LISTS} lists. Delete one first.`;
       updateData((current) => ({ ...current, lists }));
+      earn(savedListAchievements());
       return null;
     },
     onRenameList: (id: string, name: string) => {
@@ -258,7 +285,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               editButtonRef.current = document.activeElement as HTMLElement | null;
               setEditOpen(true);
             }}
-            onSpun={() => updateData((current) => ({ ...current, recent: rememberEntries(current.recent, current.wheel) }))}
+            onSpun={(source: SpinSource) => {
+              earn(spinAchievements(source));
+              updateData((current) => ({ ...current, recent: rememberEntries(current.recent, current.wheel) }));
+            }}
             vibrate={data.settings.vibrate}
           />
         )}
@@ -269,6 +299,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           key={rollCard.key}
           target={rollCard.target}
           rollSignal={rollCard.signal}
+          shakeSignal={rollCard.shake}
           reducedMotion={reducedMotion}
           onLanded={onLanded}
           onClose={() => setRollCard(null)}
@@ -282,6 +313,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={editButtonRef}
         {...spinnerHandlers}
       />
+
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
+      <AchievementToast achievements={achievements} />
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu
@@ -300,6 +334,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onInstall={() => void handleInstall()}
         installed={installed}
         extraItems={
+          <>
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
           <label className="drawer-item menu-setting">
             <Vibrate size={17} aria-hidden="true" />
             <span className="menu-setting-label">Vibrate when a roll or spin lands</span>
@@ -314,6 +356,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               }}
             />
           </label>
+          </>
         }
         dataNote="Your spinner lists are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}

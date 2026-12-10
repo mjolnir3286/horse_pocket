@@ -6,6 +6,8 @@ import { criticalOf, expandGroup, formatGroup, formatGroupResult, rollDie, rollG
 import { buzz } from '../lib/buzz';
 import { RolledDie, type RollPhase } from './RolledDie';
 
+export type RollSource = 'tap' | 'shake';
+
 export type RollTarget = { kind: 'single'; die: DieKind } | { kind: 'group'; counts: GroupCounts };
 
 export interface RollCardProps {
@@ -13,7 +15,9 @@ export interface RollCardProps {
   /** Each new value asks for a roll (the summary bar's Roll button, or a shake). */
   rollSignal: number;
   reducedMotion: boolean;
-  onLanded: (rolls: DieRoll[], total: number) => void;
+  onLanded: (rolls: DieRoll[], total: number, source: RollSource) => void;
+  /** True when the pending roll signal came from a shake, for the shake achievement. */
+  shakeSignal?: boolean;
   onClose: () => void;
   /** The menu setting: vibrate when the roll lands. */
   vibrate: boolean;
@@ -36,7 +40,7 @@ function dieSize(count: number): number {
  * The full-screen roll card (#158), inside the app. The result is picked first with the shared
  * fair pick, then the dice tumble and land on it. With reduced motion the result shows at once.
  */
-export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate }: RollCardProps) {
+export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate, shakeSignal = false }: RollCardProps) {
   const dice = diceOf(target);
   const [phase, setPhase] = useState<RollPhase>('idle');
   const [shown, setShown] = useState<DieRoll[] | null>(null);
@@ -60,8 +64,12 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
+  // What started each roll: a tap on the die, or a shake (the signal effect below).
+  const source = useRef<RollSource>('tap');
   const roll = useCallback(() => {
     if (busy) return;
+    const from = source.current;
+    source.current = 'tap';
     const outcome =
       target.kind === 'single'
         ? (() => {
@@ -73,7 +81,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       setShown(outcome.rolls);
       setResult(outcome);
       setPhase('landed');
-      onLanded(outcome.rolls, outcome.total);
+      onLanded(outcome.rolls, outcome.total, from);
       buzz(vibrate);
     };
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -99,8 +107,9 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   useEffect(() => {
     if (rollSignal === lastSignal.current) return;
     lastSignal.current = rollSignal;
+    source.current = shakeSignal ? 'shake' : 'tap';
     roll();
-  }, [rollSignal, roll]);
+  }, [rollSignal, roll, shakeSignal]);
 
   const title = target.kind === 'single' ? target.die : formatGroup(target.counts);
   const size = dieSize(dice.length);

@@ -20,10 +20,12 @@ interface Props extends MarkerProps {
   follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
   onAdd: () => void;
+  /** Read Next was opened (not closed), for achievements (#126). */
+  onReadNextOpen?: () => void;
 }
 
 /** Read Next: collapsed until tapped, then loads a few paced, cached searches. */
-function ReadNext({ library, onOpen, ...markers }: Pick<Props, 'library' | 'onOpen' | 'byKey' | 'onToggleReadlist' | 'onToggleFinished'>) {
+function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, 'library' | 'onOpen' | 'onReadNextOpen' | 'byKey' | 'onToggleReadlist' | 'onToggleFinished'>) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'done' | 'error'; items: Suggestion[]; error?: string }>({ status: 'idle', items: [] });
   const readCount = library.filter((b) => b.finished).length;
@@ -60,6 +62,7 @@ function ReadNext({ library, onOpen, ...markers }: Pick<Props, 'library' | 'onOp
         onClick={() => {
           const next = !open;
           setOpen(next);
+          if (next) onReadNextOpen?.();
           if (next && state.status === 'idle') void load();
         }}
       >
@@ -87,7 +90,7 @@ function ReadNext({ library, onOpen, ...markers }: Pick<Props, 'library' | 'onOp
   );
 }
 
-export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onAdd, ...markers }: Props) {
+export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onAdd, onReadNextOpen, ...markers }: Props) {
   const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
   const visible = useMemo(() => applyListQuery(library, readlistQuery(view, hideFinished, followed, query)), [library, view, hideFinished, followed, query]);
   const finishedCount = library.filter((b) => b.finished).length;
@@ -96,7 +99,7 @@ export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange
 
   return (
     <section className="view" aria-labelledby="readlist-title">
-      <ReadNext library={library} onOpen={onOpen} {...markers} />
+      <ReadNext library={library} onOpen={onOpen} onReadNextOpen={onReadNextOpen} {...markers} />
       <div className="section-heading readlist-heading">
         <div className="readlist-heading-text">
           <h2 id="readlist-title">Your Readlist</h2>

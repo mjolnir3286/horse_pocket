@@ -37,7 +37,8 @@ interface Props {
   /** Closes the card and goes to Discover, where a title can be searched. */
   onSearchTitle?: () => void;
   /** Called with the book to add and its markers. Readlist is always on when this is called. */
-  onAdd: (book: Book, finished: boolean) => void;
+  /** `source` is 'scan' when the book came from the barcode scan confirm card, 'manual' for the typed form. */
+  onAdd: (book: Book, finished: boolean, source: 'scan' | 'manual') => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
@@ -231,7 +232,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
       setError('Add a title.');
       return;
     }
-    onAdd(book, finished);
+    onAdd(book, finished, 'manual');
     onClose();
   };
 
@@ -253,7 +254,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
 
   const addScanned = () => {
     if (!scanMatch || !validIsbn) return;
-    onAdd({ ...scanMatch, isbn: validIsbn }, finishedFor(shelf));
+    onAdd({ ...scanMatch, isbn: validIsbn }, finishedFor(shelf), 'scan');
     onClose();
   };
 

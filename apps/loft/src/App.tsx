@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookMarked, CalendarClock, Compass, Download, Menu, UserRound } from 'lucide-react';
 import {
+  ACHIEVEMENTS_STORE,
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   HeaderSearch,
   HelpSheet,
   LegalNotice,
@@ -11,6 +15,7 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
@@ -43,10 +48,11 @@ import {
 import { TTL, getCachedJson, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
-import { LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
+import { DB_VERSION, LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
 import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { loftBadges } from './lib/tabBadges';
+import { LOFT_ACHIEVEMENTS, achievementsFor, type LoftAchievementEvent } from './lib/achievements';
 import { followedChunkUrls, joinCachedChunks } from './lib/cachedFollowed';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
@@ -91,7 +97,7 @@ async function loadFollowedWorks(follows: readonly FollowedAuthor[]): Promise<Bo
 
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
 async function load(): Promise<{ database: AppDatabase; data: LoftData }> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const database = await openAppDatabase({ appId: APP_ID, stores: [...STORE_NAMES, ACHIEVEMENTS_STORE], version: DB_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -110,6 +116,18 @@ export default function App() {
 }
 
 function MainApp({ database, initial }: { database: AppDatabase; initial: LoftData }) {
+  // Local achievements (#126). Created once; saved records load at start, and nothing is awarded on load.
+  const [achievements] = useState(() => createAchievements({ database, list: LOFT_ACHIEVEMENTS }));
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const award = useCallback(
+    (event: LoftAchievementEvent) => {
+      for (const id of achievementsFor(event)) achievements.earn(id);
+    },
+    [achievements]
+  );
   const [tab, setTab] = useState<TabKey>(initialTab);
   const [library, setLibrary] = useState<LibraryItem[]>(initial.library);
   const [follows, setFollows] = useState<FollowedAuthor[]>(initial.follows);
@@ -244,21 +262,24 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         return;
       }
       saveLibrary(setOnReadlist(library, book, !had));
+      if (!had) award({ type: 'readlist-add' });
       showToast(had ? `Removed “${book.title}” from your Readlist.` : `Added “${book.title}” to your Readlist.`);
     },
-    [byKey, library, saveLibrary, showToast]
+    [award, byKey, library, saveLibrary, showToast]
   );
   /** The Finished marker. Marking Finished also adds the book to the Readlist. */
   const toggleFinished = useCallback(
     (book: Book) => {
       const had = byKey.get(book.key);
       const finished = !had?.finished;
-      saveLibrary(setFinished(library, book, finished));
+      const next = setFinished(library, book, finished);
+      saveLibrary(next);
+      if (finished) award({ type: 'finished', library: next });
       showToast(
         !finished ? `Unmarked “${book.title}” finished.` : had ? `Marked “${book.title}” finished.` : `Marked “${book.title}” finished. It’s on your Readlist.`
       );
     },
-    [byKey, library, saveLibrary, showToast]
+    [award, byKey, library, saveLibrary, showToast]
   );
   const markers = { byKey, onToggleReadlist: toggleReadlist, onToggleFinished: toggleFinished };
   const setHideFinished = useCallback((hide: boolean) => saveView({ ...viewRef.current, hideFinished: hide }), [saveView]);
@@ -277,10 +298,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         showToast(`Unfollowed ${a.name}.`);
       } else {
         saveFollows(followAuthor(follows, a));
+        award({ type: 'author-followed' });
         showToast(`Following ${a.name}.`);
       }
     },
-    [follows, saveFollows, showToast]
+    [award, follows, saveFollows, showToast]
   );
 
   const menuProps = useMemo(
@@ -351,7 +373,10 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             mode={tab === 'discover' ? 'online' : 'local'}
             value={query}
             onValueChange={onQueryChange}
-            onSubmit={(q) => setDiscoverSubmitted({ q: q.slice(0, 200), nonce: Date.now() })}
+            onSubmit={(q) => {
+              setDiscoverSubmitted({ q: q.slice(0, 200), nonce: Date.now() });
+              award({ type: 'discover-search' });
+            }}
             placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : undefined}
             busy={discoverBusy}
           />
@@ -405,6 +430,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             follows={follows}
             onOpen={openBook}
             onAdd={() => setAddOpen(true)}
+            onReadNextOpen={() => award({ type: 'read-next-open' })}
             {...markers}
           />
         )}
@@ -435,7 +461,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           }}
           onToggleReadlist={toggleReadlist}
           onToggleFinished={toggleFinished}
-          onUpdate={(key, patch) => saveLibrary(updateItem(library, key, patch))}
+          onUpdate={(key, patch) => {
+            saveLibrary(updateItem(library, key, patch));
+            if ('rating' in patch) award({ type: 'rating', rating: patch.rating });
+            if (patch.notes !== undefined) award({ type: 'note', notes: patch.notes });
+          }}
           onToggleFollow={toggleFollow}
           onToast={showToast}
         />
@@ -448,10 +478,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             setAddOpen(false);
             setTab('discover');
           }}
-          onAdd={(book, finished) => {
+          onAdd={(book, finished, source) => {
             const had = byKey.get(book.key);
             const next = setOnReadlist(library, book, true);
-            saveLibrary(finished ? setFinished(next, book, true) : next);
+            const saved = finished ? setFinished(next, book, true) : next;
+            saveLibrary(saved);
+            if (!had) award({ type: 'readlist-add' });
+            if (source === 'scan') award({ type: 'barcode-add' });
+            if (finished && !had?.finished) award({ type: 'finished', library: saved });
             showToast(
               had
                 ? `“${book.title}” is already on your Readlist.${finished && !had.finished ? ' Marked finished.' : ''}`
@@ -506,6 +540,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         onInstall={() => void handleInstall()}
         installName={SITE.fullName}
         installed={installed}
@@ -535,6 +578,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           {toast}
         </div>
       )}
+      <AchievementToast achievements={achievements} />
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 
       {!acknowledged && (
         <LegalNotice

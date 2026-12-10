@@ -19,6 +19,10 @@ interface TitleDetailModalProps {
   onToggleFollow: (item: DetailItem) => void;
   onToggleWatched: (item: DetailItem, currentlyWatched: boolean) => void;
   onSetEpisodes: (item: DetailItem, episodes: TvmazeEpisode[], watched: boolean) => void;
+  /** An episode's own checkbox was ticked (not a season's mark-all). */
+  onEpisodeChecked?: () => void;
+  /** More like this was opened. */
+  onSimilarOpened?: () => void;
   onTvmazeResolved?: (item: DetailItem, tvmazeId: number | null) => void;
   onClose: () => void;
   onOptionsLoaded?: (item: TmdbTitle, options: WatchOptions) => void;
@@ -44,6 +48,8 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   onToggleFollow,
   onToggleWatched,
   onSetEpisodes,
+  onEpisodeChecked,
+  onSimilarOpened,
   onTvmazeResolved,
   onClose,
   onOptionsLoaded,
@@ -174,6 +180,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
             showOptions={options}
             onTvmazeResolved={(id) => onTvmazeResolved?.(item, id)}
             onSetEpisodes={(eps, w) => onSetEpisodes(item, eps, w)}
+            onEpisodeChecked={onEpisodeChecked}
             onCaughtUp={setCaughtUp}
           />
         )}
@@ -189,6 +196,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
             onToggleFollow={onToggleFollowTitle}
             onToggleWatched={onToggleWatchedTitle}
             onSelect={onSelectTitle}
+            onOpened={onSimilarOpened}
           />
         )}
 

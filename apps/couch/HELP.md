@@ -20,6 +20,7 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 - [ArrowLeftRight] **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
 - [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.
 - [Backup] **Back up**: In the menu under Data, Export saves a file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
+- **Achievements**: Just for fun. Each one unlocks the first time you try a feature, and the menu lists them. They stay on this device and aren’t in backups.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the header or the menu, or Add to Home screen.
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { UserMinus } from 'lucide-react';
 import { EmptyMatches, ListControls, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
@@ -22,9 +22,13 @@ interface Props {
 
 export function AuthorsView({ view, setView, query, follows, library, latest, onLoad, onOpen, onMarkSeen, onUnfollow }: Props) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  // A load that failed is tried again the next time the Authors tab is opened, not again while it stays open.
+  const latestStatus = useRef(latest.status);
+  latestStatus.current = latest.status;
   useEffect(() => {
-    if (latest.status === 'idle' && follows.length > 0) onLoad();
-  }, [latest.status, follows.length, onLoad]);
+    if ((latestStatus.current === 'idle' || latestStatus.current === 'error') && follows.length > 0) onLoad();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const year = new Date().getFullYear();
   const rows = useMemo(() => sortAuthorRows(buildAuthorRows(follows, latest.map, library, year), view.sort), [follows, latest.map, library, year, view.sort]);
   const shown = useMemo(() => applyListQuery(rows, { query, textOf: authorRowText }), [rows, query]);

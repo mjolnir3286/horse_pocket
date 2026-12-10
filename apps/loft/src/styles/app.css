@@ -241,3 +241,14 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+/* Header Install button, same as Wad's (#175 item 1) */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}

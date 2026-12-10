@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Header **Install** button, the same block Wad and Shed use (`secondary-btn pill-btn` with the Download icon), shown only when Loft isn't installed (#175 item 1). The menu entry still works.
+- Tab number badges from the shared `TabBar` (#175 item 2): Upcoming counts releases by authors you follow from last year onward, Readlist counts the books on the list, Authors counts the authors you follow, and Discover has none. Above 99 shows "99+". Help explains them. At start the followed authors' works are read from the 6-hour Open Library cache only, with no network request; otherwise the existing lazy fetch (Authors tab, Followed authors filter) loads them and the badge shows once they are loaded (`src/lib/cachedFollowed.ts`, tested). A lazy load that failed is tried again the next time that tab or filter is opened.
+
+### Changed
+
+- Moved to `@hp/shared` 0.14.0 (from 0.13.0), which brings the platform-neutral shared text (#172), the icon-only search button on every tab (#175 item 3), the "Data" menu heading (#175 item 10), no shared library version in About (#175 item 7), and `installName`.
+- The menu's Install entry reads "Install Loft from Horse Pocket" (`installName={SITE.fullName}`, #160).
+- Neutral wording (#172): the menu's data note and Help's "Your data" line say "Clearing app data erases …" instead of "Clearing browser data". The add card's camera-denied message no longer says "this site" or "your browser settings", and the no-scan hint says "Scanning isn’t available."
+- About: the long Open Library note and the second disclaimer at the bottom are removed; the credit line "Book data and covers: Open Library (Internet Archive)" stays (#175 item 6). Open Library's data is public domain / CC0 and asks for no credit, so nothing required is lost. The "may be incomplete" point stays in Help under Catalog.
+- Help is regrouped to match Couch's format (Tabs, Tips, Symbols and terms) and shortened (#175 item 8).
+- Service worker cache bumped to `loft-shell-v11`.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-10] - 2026-12-10
+
+Portal 0.6.0, Turn 0.1.0. New app: Turn, a dice roller and wheel spinner. Portal links to it.
+
 ### Added
 
 - `@hp/shared` 0.15.0: a fair random pick, `randomIndex(n)` and `pickRandom(items)`, using `crypto.getRandomValues` with rejection sampling, plus a `DieIcon` for random-pick buttons (#157). The `published/0.15.0` snapshot is included; the Couch and Loft die buttons and Turn (#158) adopt it in their own PRs.

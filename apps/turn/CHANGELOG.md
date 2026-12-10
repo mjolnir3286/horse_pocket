@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Achievements (#220), using the shared module from #184 (`@hp/shared` 0.15.0). Eight one-time unlocks: **Let It Roll** (first dice roll), **Round We Go** (first wheel spin), **Shake It Up** (first shake to roll), **Flick** (first swipe spin), **Listed** (first wheel list saved), **Critical Success** and **Critical Failure** (a natural 20 or 1 on a single d20 rolled by itself; a d20 in a multi-die roll never counts), and **Fully Loaded** (a wheel filled to the 12-entry max). The side menu gets the shared Achievements entry (locked until the first one), the shared screen and the quiet toast with its off switch. Trigger rules are pure logic in `src/lib/achievements.ts`, with tests.
-- The `turn_data` IndexedDB database goes from version 1 to 2 to add the `achievements` store. The upgrade only creates missing stores, so saved lists and settings stay. Achievements are not in backups; Reset deletes the database and clears them. Fully Loaded only counts a change made after start, so a wheel that was already full when the app opened doesn't unlock it.
+- The `turn_data` IndexedDB database goes from version 1 to 2 to add the `achievements` store. The upgrade only creates missing stores, so saved lists and settings stay. Achievements are not in backups; Reset deletes the database and clears them. Fully Loaded only counts the user's own edit in the wheel editor; a backup import, or the data loaded at start, never unlocks it, even with a full wheel.
+- Roll source (#224 review): a shake request that is refused because a roll is still animating no longer leaves a shake label, so the next tap can't earn Shake It Up (`src/lib/rollSource.ts`, tested).
 - Service worker cache `turn-shell-v2` to `turn-shell-v3`.
 
 ## [0.2.0] - 2026-12-10

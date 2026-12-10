@@ -4,9 +4,10 @@ import { randomIndex, useFocusTrap } from '@hp/shared';
 import { FLICKER_END_MS, ROLL_MS, flickerTimes } from '../lib/animation';
 import { criticalOf, expandGroup, formatGroup, formatGroupResult, rollDie, rollGroup, type DieKind, type DieRoll, type GroupCounts } from '../lib/dice';
 import { buzz } from '../lib/buzz';
-import { RolledDie, type RollPhase } from './RolledDie';
+import { requestRoll, type RollSource } from '../lib/rollSource';
 
-export type RollSource = 'tap' | 'shake';
+export type { RollSource };
+import { RolledDie, type RollPhase } from './RolledDie';
 
 export type RollTarget = { kind: 'single'; die: DieKind } | { kind: 'group'; counts: GroupCounts };
 
@@ -67,9 +68,11 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   // What started each roll: a tap on the die, or a shake (the signal effect below).
   const source = useRef<RollSource>('tap');
   const roll = useCallback(() => {
-    if (busy) return;
-    const from = source.current;
-    source.current = 'tap';
+    const attempt = requestRoll(source.current, busy);
+    // Used up or dropped: whatever happens, no label is left for a later roll.
+    source.current = attempt.pending;
+    if (attempt.source === null) return;
+    const from = attempt.source;
     const outcome =
       target.kind === 'single'
         ? (() => {

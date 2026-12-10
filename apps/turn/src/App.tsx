@@ -42,7 +42,8 @@ import {
 } from './lib/data';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
 import { shakeTarget } from './lib/shake';
-import { TURN_ACHIEVEMENTS, rollAchievements, savedListAchievements, spinAchievements, wheelAchievements, type TurnAchievementId } from './lib/achievements';
+import { earnsFullyLoaded } from './lib/fullyLoaded';
+import { TURN_ACHIEVEMENTS, rollAchievements, savedListAchievements, spinAchievements, type TurnAchievementId } from './lib/achievements';
 import type { RollSource } from './components/RollCard';
 import type { SpinSource } from './components/SpinnerView';
 import { useShake } from './hooks/useShake';
@@ -109,13 +110,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     void achievements.load();
   }, [achievements]);
   const earn = useCallback((ids: readonly TurnAchievementId[]) => ids.forEach((id) => achievements.earn(id)), [achievements]);
-
-  // Fully Loaded: the wheel is filled to the 12-entry max. Only a change made after start counts, so a wheel that was
-  // already full when the app opened doesn't unlock it.
-  const wheelAtStart = useRef(initialData.wheel);
-  useEffect(() => {
-    if (data.wheel !== wheelAtStart.current) earn(wheelAchievements(data.wheel.length));
-  }, [data.wheel, earn]);
 
   // Tabletop state. Results live in memory only: never saved or backed up (#158).
   const [counts, setCounts] = useState<GroupCounts>({});
@@ -208,7 +202,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   const spinnerHandlers = {
-    onWheelChange: (wheel: string[]) => updateData((current) => ({ ...current, wheel })),
+    onWheelChange: (wheel: string[]) => {
+      // The user's own edit in the wheel editor: the only change that can unlock Fully Loaded.
+      if (earnsFullyLoaded('editor', wheel.length)) earn(['fully-loaded']);
+      updateData((current) => ({ ...current, wheel }));
+    },
     onSaveList: (name: string, entries: string[]) => {
       if (!name.trim()) return 'Give the list a name.';
       const lists = saveList(data.lists, name, entries, newListId());

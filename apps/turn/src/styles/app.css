@@ -553,6 +553,8 @@
 
 .wheel {
   position: relative;
+  /* A swipe across the wheel spins it instead of scrolling the page. Only the wheel blocks it. */
+  touch-action: none;
   width: min(86vw, 420px, calc(100dvh - 330px));
   min-width: 220px;
   aspect-ratio: 1;
@@ -575,6 +577,16 @@
   stroke: var(--bg);
   stroke-width: 1.5;
   stroke-linejoin: round;
+}
+
+/* The disc is a square SVG; rotating it makes its bounding box reach into the corners, past the
+   wheel. Unclipped, that overflow widens the page on phones, and the browser grows the layout
+   viewport to fit, which moves the fixed bottom tab bar below the visible screen. */
+.wheel-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
 }
 
 .wheel-disc {

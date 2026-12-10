@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { randomIndex } from '@hp/shared';
-import { MIN_ENTRIES, buildSlices, pickSpin, spinRotation } from '../lib/spinner';
+import { MIN_ENTRIES, buildSlices, pickSpin, spinRotation, type SpinDirection } from '../lib/spinner';
 import { Wheel } from './Wheel';
 import { buzz } from '../lib/buzz';
 
@@ -49,11 +49,11 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
     onSpun();
   }, [onSpun, vibrate]);
 
-  const start = () => {
+  const start = (direction: SpinDirection = 'clockwise') => {
     if (!ready || spin.spinning) return;
     // The winner is picked first, then the wheel is turned to land on one of its slices.
     const pick = pickSpin(entries.length, randomIndex);
-    const rotation = spinRotation(spin.rotation, pick.slice, buildSlices(entries.length).length, pick.offset);
+    const rotation = spinRotation(spin.rotation, pick.slice, buildSlices(entries.length).length, pick.offset, undefined, direction);
     setLanded(false);
     setSpin({ rotation, spinning: !reducedMotion, entry: pick.entry, slice: pick.slice });
     if (reducedMotion) stop();
@@ -89,13 +89,14 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
         onStopped={() => {
           if (spin.spinning) stop();
         }}
+        onSwipe={start}
       />
 
       <p className="spin-result" aria-live="polite">
         {winner ? <strong>{winner}</strong> : ready ? '\u00a0' : <span className="muted">Add at least {MIN_ENTRIES} entries with Edit.</span>}
       </p>
 
-      <button type="button" className="primary-btn spin-btn" onClick={start} disabled={!ready || spin.spinning}>
+      <button type="button" className="primary-btn spin-btn" onClick={() => start()} disabled={!ready || spin.spinning}>
         Spin
       </button>
     </section>

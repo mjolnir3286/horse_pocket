@@ -25,12 +25,13 @@ const generic = (fdcId: number, description: string, per100g: Nutrients) => ({
   servingSize: null, servingSizeUnit: null, householdServingFullText: null, servingGrams: null, per100g, perServing: null,
 });
 
-const branded = (fdcId: number, description: string, brandName: string, gtinUpc: string, grams: number, unit: string, household: string, per100g: Nutrients) => {
+const branded = (fdcId: number, description: string, brandName: string, gtinUpc: string, grams: number, unit: string, household: string, per100g: Nutrients, packageWeight?: string) => {
   const inGrams = unit === 'g';
   return {
     fdcId, description, dataType: 'Branded', brandOwner: 'Sample Foods Co.', brandName, gtinUpc,
     servingSize: grams, servingSizeUnit: unit, householdServingFullText: household,
     servingGrams: inGrams ? grams : null, per100g, perServing: inGrams ? scale(per100g, grams) : null,
+    ...(packageWeight ? { packageWeight } : {}),
   };
 };
 
@@ -42,7 +43,7 @@ export const mockFoods = () => [
   generic(900004, 'Asparagus, cooked, boiled, drained', n(22, 0.2, 0, 0, 14, 4.1, 2, 1.3, 2.4)),
   generic(900005, 'Beans, snap, green, raw', n(31, 0.2, 0, 0, 6, 7, 2.7, 3.3, 1.8)),
   generic(900006, 'Pork, fresh, loin, tenderloin, roasted', n(143, 3.5, 1.2, 73, 57, 0, 0, 0, 26)),
-  branded(900101, 'OAT CEREAL', 'SAMPLE', '012345678905', 40, 'g', '1 cup', n(375, 5, 1, 0, 400, 70, 8, 12.5, 10)),
+  branded(900101, 'OAT CEREAL', 'SAMPLE', '012345678905', 40, 'g', '1 cup', n(375, 5, 1, 0, 400, 70, 8, 12.5, 10), '18 ONZ'),
   branded(900102, 'GREEK YOGURT, PLAIN', 'SAMPLE', '0041234567890', 170, 'g', '1 container', n(59, 0.4, 0.1, 5, 36, 3.6, 0, 3.2, 10)),
   branded(900103, 'ORANGE JUICE', 'SAMPLE', '00012000001291', 240, 'ml', '1 cup', n(45, 0, 0, 0, 0, 10.4, 0.2, 8.3, 0.7)),
   branded(900104, 'GRANOLA BAR, CHOCOLATE CHIP', 'SAMPLE', '01234565', 24, 'g', '1 bar', n(417, 12.5, 4.2, 0, 292, 70.8, 4.2, 29.2, 8.3)),

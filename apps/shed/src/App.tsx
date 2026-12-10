@@ -565,6 +565,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         appId={APP_ID}
         database={database}
         appName={SITE.name}
+        installName={SITE.fullName}
         brand={
           <span className="shed-mark">
             <ShedMark />
@@ -576,7 +577,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. The add button's position is too, but it is not part of a backup. Clearing browser data erases them, so export a backup now and then."
+        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your profile, saved foods, meal plans, log, water, journal, and add button position in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}

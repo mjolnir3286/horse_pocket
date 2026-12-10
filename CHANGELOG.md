@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Wad: six local achievements (Payday, Tax Time, Tracked, Future Planner, In the Black, Budget Boss) from the shared achievements module, with the locked menu entry, quiet toast and toast setting (#125). Wad moves to `@hp/shared` 0.15.0.
+
 ## [batch-2026-12-10b] - 2026-12-10
 
 Turn 0.2.0. Turn keeps its tab bar in place on phones after a spin, and the wheel can be swiped to spin.

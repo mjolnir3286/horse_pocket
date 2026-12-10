@@ -25,13 +25,15 @@ test('the service worker cache name is versioned', () => {
   assert.match(read('../../public/sw.js'), /const SHELL_CACHE = `\$\{PREFIX\}-shell-v\d+`;/);
 });
 
-test('achievements stay off: the database opens with only the data store, at the default version (#127)', () => {
+test('achievements: the database adds the achievements store with a version bump, keeping the data store (#125)', () => {
   const app = read('../../src/App.tsx');
   const calls = app.match(/openAppDatabase\(\{[^}]*\}\)/g) ?? [];
   assert.equal(calls.length, 1);
-  assert.equal(calls[0], 'openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] })');
+  assert.equal(calls[0], 'openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DATABASE_VERSION })');
+  assert.match(app, /const DATABASE_VERSION = 2;/);
   assert.equal(DATA_STORE, 'data');
-  assert.doesNotMatch(app, /achievement/i);
+  // The backup holds only the budget and plan, so achievements stay out of exports and imports.
+  assert.match(app, /exportData: \(\) => \(\{ version: DATA_VERSION, data \}\)/);
 });
 
 test('the menu Install text uses the full name, and the data note is platform neutral (#160, #172)', () => {

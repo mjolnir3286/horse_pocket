@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
+  ACHIEVEMENTS_STORE,
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   HelpSheet,
   LegalNotice,
   SideMenu,
   TabBar,
   acknowledgeLegalNotice,
+  createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
@@ -25,6 +30,7 @@ import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
 import { tabBadgeCounts } from './lib/tabs';
+import { WAD_ACHIEVEMENTS, achievementsForEdit, type WadEditSection } from './lib/achievements';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
 import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
@@ -51,9 +57,12 @@ interface Loaded {
   data: AppData;
 }
 
+/** Database version 2 adds the achievements store (#125). The bump keeps existing stores and data. */
+const DATABASE_VERSION = 2;
+
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it. */
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DATABASE_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -89,6 +98,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -109,6 +119,21 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const updateData = useCallback((changes: Partial<AppData>) => {
     setData((current) => ({ ...current, ...changes }));
   }, []);
+
+  // Local achievements (#125). Saved in their own store, never in backups; Reset deletes the database.
+  // Only edits the person makes on a tab are checked; startup and backup imports earn nothing.
+  const achievements = useMemo(() => createAchievements({ database, list: WAD_ACHIEVEMENTS }), [database]);
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const editSection = useCallback(
+    (section: WadEditSection, changes: Partial<AppData>) => {
+      const next = { ...data, ...changes };
+      updateData(changes);
+      for (const id of achievementsForEdit(section, next)) achievements.earn(id);
+    },
+    [data, updateData, achievements]
+  );
 
   const firstSave = useRef(true);
   useEffect(() => {
@@ -223,7 +248,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'income' && (
           <IncomeView
             rows={data.incomeRows}
-            onChange={(incomeRows) => updateData({ incomeRows })}
+            onChange={(incomeRows) => editSection('income', { incomeRows })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={income}
@@ -232,7 +257,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'taxes' && (
           <TaxesView
             taxes={data.taxes}
-            onChange={(next) => updateData({ taxes: next })}
+            onChange={(next) => editSection('taxes', { taxes: next })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             income={income}
@@ -242,13 +267,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'expenses' && (
           <ExpensesView
             expenses={data.expenses}
-            onChange={(next) => updateData({ expenses: next })}
+            onChange={(next) => editSection('expenses', { expenses: next })}
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={expenses}
           />
         )}
-        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => updateData({ plan })} />}
+        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => editSection('plan', { plan })} />}
       </main>
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
@@ -264,6 +289,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         installName={SITE.fullName}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
@@ -295,6 +329,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />
+
+      <AchievementsScreen
+        achievements={achievements}
+        open={achievementsOpen}
+        onClose={() => setAchievementsOpen(false)}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AchievementToast achievements={achievements} />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

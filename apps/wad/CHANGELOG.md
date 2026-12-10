@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Number badges on the Income, Taxes and Expenses tabs count the entries there that have a value entered, so they affect the total. Blank or zero rows, including empty starter rows, don't count ("99+" above 99, hidden at 0). Plan has none. Help explains them (#175 item 2).
+
+### Changed
+
+- Moved to `@hp/shared` 0.14.0 (#172, #175, #160). The menu heading is "Data", the menu's Install entry reads "Install Wad from Horse Pocket", About no longer shows the shared library version, and shared messages (saved-data, storage and install text) no longer name the browser. Service worker cache bumped to `wad-shell-v13`.
+- Wad's data note and Help say "Clearing app data erases them" and "Add to Home screen" instead of naming the browser (#172).
+- Help follows Couch's layout: Tabs, Tips, and Symbols and terms, a little shorter (#175 item 8).
+
 ## [0.3.3] - 2026-12-09
 
 ### Changed

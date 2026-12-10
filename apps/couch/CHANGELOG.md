@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.14.0 (#203). Achievements stay off, and the IndexedDB version stays at 1: no store was added, so no bump was needed. The menu entry now reads "Install Couch from Horse Pocket" (#160). The menu heading is "Data", and About no longer shows the shared library version. Search shows the same small magnifier button on every tab (#175 items 3, 7, 10).
+- Header Install button: hidden once Couch is installed, and styled like the other apps (`secondary-btn pill-btn`) (#175 item 1).
+- Tab badges use the shared number format, so a count above 99 shows "99+". Their styles now come from the shared package, and each badged tab's accessible name includes the count (#175 item 2). Help says above 99 shows 99+.
+- Neutral wording (#172): no "browser" in the data note ("Clearing app data erases them"), the notification messages (Blocked, Not supported), the first-visit notice, or Help's install line. The first-visit notice uses the agreed relay sentence.
+- About shows the TVmaze license once, as a link (#175 item 5).
+- Service worker cache bumped from `couch-shell-v30` to `couch-shell-v31`.
+- Help: the Back up line says "under Data", and the Install line reads "Use Install in the header or the menu, or Add to Home screen." (review on #213).
+
+### Added
+
+- `README.md` for developers, and `src/config/adoption.test.ts`.
+
 ## [0.6.4] - 2026-12-09
 
 ### Changed

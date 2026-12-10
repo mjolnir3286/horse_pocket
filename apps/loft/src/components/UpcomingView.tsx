@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { errorMessage } from '../lib/client';
@@ -45,11 +45,17 @@ export function UpcomingView({
 }: Props) {
   const followedMode = view.filter === 'followed';
   const source = followedMode ? followedWorks : recent;
+  // A load that failed is tried again the next time this list is opened (the tab or the filter is entered), but not
+  // again and again while it stays open, so a failing request can't loop.
+  const followedStatus = useRef(followedWorks.status);
+  followedStatus.current = followedWorks.status;
   useEffect(() => {
-    if (followedMode) {
-      if (followedWorks.status === 'idle' && follows.length > 0) onLoadFollowed();
-    } else if (listsReady && recent.status === 'idle') onLoadRecent();
-  }, [followedMode, followedWorks.status, recent.status, follows.length, listsReady, onLoadFollowed, onLoadRecent]);
+    if (followedMode && (followedStatus.current === 'idle' || followedStatus.current === 'error') && follows.length > 0) onLoadFollowed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followedMode]);
+  useEffect(() => {
+    if (!followedMode && listsReady && recent.status === 'idle') onLoadRecent();
+  }, [followedMode, recent.status, listsReady, onLoadRecent]);
 
   const year = new Date().getFullYear();
   const sets = useMemo(

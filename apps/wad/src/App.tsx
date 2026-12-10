@@ -24,6 +24,7 @@ import {
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { tabBadgeCounts } from './lib/tabs';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
 import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
@@ -32,12 +33,16 @@ import PlanView from './components/PlanView';
 
 type TabKey = 'income' | 'taxes' | 'expenses' | 'plan';
 
-const TABS: readonly TabDef<TabKey>[] = [
-  { key: 'income', label: 'Income', icon: Wallet },
-  { key: 'taxes', label: 'Taxes', icon: Landmark },
-  { key: 'expenses', label: 'Expenses', icon: Receipt },
-  { key: 'plan', label: 'Plan', icon: TrendingUp },
-];
+/** Tab badges count the entries with a value entered on Income, Taxes and Expenses. Plan has none (#175 item 2, #209). */
+function buildTabs(data: AppData): readonly TabDef<TabKey>[] {
+  const counts = tabBadgeCounts(data);
+  return [
+    { key: 'income', label: 'Income', icon: Wallet, badge: counts.income },
+    { key: 'taxes', label: 'Taxes', icon: Landmark, badge: counts.taxes },
+    { key: 'expenses', label: 'Expenses', icon: Receipt, badge: counts.expenses },
+    { key: 'plan', label: 'Plan', icon: TrendingUp },
+  ];
+}
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
@@ -128,6 +133,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const taxes = totalTaxes(data.taxes, income);
   const expenses = totalExpenses(data.expenses);
   const net = income - taxes - expenses;
+  const tabs = useMemo(() => buildTabs(data), [data]);
 
   const menuProps = useMemo(
     () => ({
@@ -210,7 +216,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           </dl>
         </header>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+        <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">
@@ -255,13 +261,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         appId={APP_ID}
         database={database}
         appName={SITE.name}
+        installName={SITE.fullName}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your budget and plan are saved on this device only. Clearing browser data erases them, so export a backup now and then."
+        dataNote="Your budget and plan are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}

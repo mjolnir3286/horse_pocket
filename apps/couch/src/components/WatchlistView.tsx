@@ -83,9 +83,9 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
     permissionState === 'granted'
       ? 'On'
       : permissionState === 'denied'
-        ? 'Blocked in browser settings (alerts still show here)'
+        ? 'Blocked (alerts still show here)'
         : permissionState === 'unsupported'
-          ? 'Not supported in this browser (alerts still show here)'
+          ? 'Not supported (alerts still show here)'
           : 'Off';
 
   const searching = foldSearchText(query) !== '';

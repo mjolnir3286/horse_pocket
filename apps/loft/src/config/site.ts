@@ -23,9 +23,6 @@ export const SITE = {
     { text: 'Book data and covers: Open Library (Internet Archive)', url: 'https://openlibrary.org' },
     { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
   ],
-  creditsNote:
-    'Open Library is a free, crowd-edited catalog, so dates, covers, and series can be missing or wrong. Searches, author pages, and covers are loaded from Open Library. The shared Upcoming list and the weekly Popular list are prepared once a day from the same catalog. Your lists are not sent anywhere.',
-  disclaimer: 'Loft is for personal reading lists. Book details come from Open Library and may be incomplete.',
 } as const;
 
 /** Shown on the first-visit notice. */

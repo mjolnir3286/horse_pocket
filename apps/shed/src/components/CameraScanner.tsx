@@ -10,7 +10,7 @@ type Props = Omit<CameraScannerProps, 'thresholds' | 'hints' | 'frameAspect' | '
 const TEXT: NonNullable<CameraScannerProps['text']> = {
   title: 'Scan label',
   problems: {
-    denied: 'Camera access is off for this site. You can turn it on in your browser settings, or take the photo with your camera app instead.',
+    denied: 'Camera access is off. You can take the photo with your camera app instead.',
     none: 'No camera was found. You can choose a photo of the label instead.',
     busy: 'The camera is in use by another app. Close it and try again, or use your camera app instead.',
     other: 'The camera couldn’t start. You can take the photo with your camera app or choose one instead.',

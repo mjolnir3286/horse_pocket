@@ -1,4 +1,4 @@
-import { BookMarked, Bookmark, CalendarClock, Check, Compass, Copy, EyeOff, Info, Lightbulb, Plus, ScanBarcode, Search, SlidersHorizontal, Star, UserPlus, UserRound } from 'lucide-react';
+import { BookMarked, Bookmark, CalendarClock, Check, Compass, Copy, Download, EyeOff, Info, Lightbulb, Plus, RotateCcw, ScanBarcode, Search, SlidersHorizontal, Star, UserPlus, UserRound } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
@@ -8,6 +8,8 @@ const HELP_ICONS = {
   Bookmark: <Bookmark size={18} />,
   CalendarClock: <CalendarClock size={18} />,
   Check: <Check size={18} />,
+  Download: <Download size={18} />,
+  RotateCcw: <RotateCcw size={18} />,
   Compass: <Compass size={18} />,
   Copy: <Copy size={18} />,
   EyeOff: <EyeOff size={18} />,

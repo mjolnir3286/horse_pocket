@@ -7,15 +7,16 @@ Wad works out your take-home pay and what is left after taxes and expenses, then
 - [Receipt] **Expenses**: Log bills, subscriptions, and regular costs, or choose Other to type your own category.
 - [TrendingUp] **Plan**: Try the Savings Goal, Compound Interest, and Investment Return calculators. They don't change your budget.
 
-## Using it
+## Tips
 
 - **Display period**: Switch Weekly, Bi-Weekly, Monthly, or Yearly with the Per selector. Dollar taxes and expenses convert; percent taxes stay as they are.
 - **Net income**: The header shows what is left: income minus taxes minus expenses.
 - **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
-
-## Your data
-
-- **Saved on device**: Your budget and Plan figures save automatically in this browser. Clearing browser data erases them.
-- **Back up**: In the menu, Export saves a `.json` backup and Import restores one, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
+- **Back up**: In the menu under Data, Export saves a file and Import restores it, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
 - **Reset**: Reset app data in the menu erases Wad's saved numbers on this device and starts fresh. Export first to keep a copy.
-- **Install**: Use Install in the header or the menu, or your browser's "Add to Home screen" option.
+- **Install**: Use Install in the header or the menu, or Add to Home screen.
+
+## Symbols and terms
+
+- **Badge numbers**: The number on the Income, Taxes, and Expenses tabs counts the entries there that have a value entered, so they affect the total. Blank or zero rows don't count. Plan has none.
+- **Saved on device**: Your budget and Plan figures save automatically on this device. Clearing app data erases them.

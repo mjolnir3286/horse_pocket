@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Loft: local achievements from the shared module, using Loft's nine approved achievements (#126). Loft moves to `@hp/shared` 0.15.0.
+
 ## [batch-2026-12-10b] - 2026-12-10
 
 Turn 0.2.0. Turn keeps its tab bar in place on phones after a spin, and the wheel can be swiped to spin.

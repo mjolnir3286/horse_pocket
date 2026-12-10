@@ -21,6 +21,12 @@ import { sanitizeView, type LoftView } from './views.ts';
 export const STORES = { library: 'library', follows: 'follows', view: 'view' } as const;
 export const STORE_NAMES: readonly string[] = Object.values(STORES);
 
+/**
+ * The IndexedDB version. 2 adds the shared `achievements` store (#126); the bump keeps existing stores and data.
+ * Add a store and raise this together, or the new store is never created.
+ */
+export const DB_VERSION = 2;
+
 /** The localStorage keys the one-time move reads and then removes. */
 export const LEGACY_KEY_LIST: readonly string[] = [LEGACY_LIBRARY_KEY, LEGACY_FOLLOWS_KEY, LEGACY_VIEW_KEY];
 

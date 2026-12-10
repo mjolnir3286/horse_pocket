@@ -252,3 +252,9 @@
   font-size: 0.8rem;
   border-radius: 999px;
 }
+
+/* Achievements (#126): sit the achievement toast under Loft's own toast, so the two don't overlap
+   when an action shows both (for example adding a book to the Readlist). */
+.achievement-toast {
+  top: calc(124px + env(safe-area-inset-top));
+}

@@ -16,6 +16,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [Download] **Install**: Use Install in the header or the menu to add Loft to your device.
 - [Download] **Back up**: In the menu under Data, Export saves a file and Import restores it. To lock the file, tick **Protect with a password** first.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Loft's saved lists on this device. Export first to keep a copy.
+- [Trophy] **Achievements**: Just for fun. You earn a gold trophy the first time you try a feature, like searching Discover or finishing a book. Open **Achievements** in the menu to see the ones you've earned; the rest stay hidden. You can turn the small toast off there.
 
 ## Symbols and terms
 

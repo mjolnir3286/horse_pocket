@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
+  ACHIEVEMENTS_STORE,
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   HelpSheet,
   LegalNotice,
   SideMenu,
   TabBar,
   acknowledgeLegalNotice,
+  createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
@@ -25,6 +30,7 @@ import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
 import { tabBadgeCounts } from './lib/tabs';
+import { WAD_ACHIEVEMENTS, earnedByChange } from './lib/achievements';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
 import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
@@ -51,9 +57,12 @@ interface Loaded {
   data: AppData;
 }
 
+/** Database version 2 adds the achievements store (#125). The bump keeps existing stores and data. */
+const DATABASE_VERSION = 2;
+
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it. */
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DATABASE_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -89,6 +98,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -109,6 +119,20 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const updateData = useCallback((changes: Partial<AppData>) => {
     setData((current) => ({ ...current, ...changes }));
   }, []);
+
+  // Local achievements (#125). Saved in their own store, never in backups; Reset deletes the database.
+  // Data loaded at startup, and data brought in by a backup import, earn nothing (nothing retroactive).
+  const importPending = useRef(false);
+  const achievements = useMemo(() => createAchievements({ database, list: WAD_ACHIEVEMENTS }), [database]);
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const previousData = useRef<AppData | null>(null);
+  useEffect(() => {
+    if (importPending.current) importPending.current = false;
+    else for (const id of earnedByChange(previousData.current, data)) achievements.earn(id);
+    previousData.current = data;
+  }, [data, achievements]);
 
   const firstSave = useRef(true);
   useEffect(() => {
@@ -149,7 +173,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           ok: true as const,
           pending: {
             summary: `This replaces your ${SITE.name} data on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
-            apply: () => updateData(next),
+            apply: () => {
+              importPending.current = true;
+              updateData(next);
+            },
           },
         };
       },
@@ -264,6 +291,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         installName={SITE.fullName}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
@@ -295,6 +331,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />
+
+      <AchievementsScreen
+        achievements={achievements}
+        open={achievementsOpen}
+        onClose={() => setAchievementsOpen(false)}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AchievementToast achievements={achievements} />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

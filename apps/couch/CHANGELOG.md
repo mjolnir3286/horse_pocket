@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Added
 
 - Achievements (#127), on the shared module (#49). Ten one-time unlocks, all with the same gold trophy: First Discovery (first Discover search), Watchlisted (first title added to the Watchlist), Movie Night (first movie marked watched), Episode One (first episode ticked, from the episode's own checkbox), Next Up (a Watch Next suggestion added to the Watchlist), Binge Ready (a whole show marked watched), Tuned In (first service picked), Never Miss It (episode alerts turned on), Similar Vibes (More like this opened), and Screen Legend (25 titles marked watched). The menu has an Achievements entry (locked until the first one) and a screen with the toast setting. Nobody gets any retroactively. Achievements are not in backups, and Reset clears them with the database. Help has a line about them.

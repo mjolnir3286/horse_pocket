@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
 - Achievements (#220), using the shared module from #184 (`@hp/shared` 0.15.0). Eight one-time unlocks: **Let It Roll** (first dice roll), **Round We Go** (first wheel spin), **Shake It Up** (first shake to roll), **Flick** (first swipe spin), **Listed** (first wheel list saved), **Critical Success** and **Critical Failure** (a natural 20 or 1 on a single d20 rolled by itself; a d20 in a multi-die roll never counts), and **Fully Loaded** (a wheel filled to the 12-entry max). The side menu gets the shared Achievements entry (locked until the first one), the shared screen and the quiet toast with its off switch. Trigger rules are pure logic in `src/lib/achievements.ts`, with tests.

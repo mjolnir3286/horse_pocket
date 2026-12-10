@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - Achievements (#125): six local, just-for-fun achievements, each with the shared gold trophy: Payday (first income entered), Tax Time (first tax entered), Tracked (first expense entered), Future Planner (first Plan calculator filled in), In the Black (money left after taxes and expenses) and Budget Boss (10 entries filled in). They use the same "has a value entered" rule as the tab badges, Nothing is earned when Wad opens or when a backup is imported. After that, each is earned on your next edit in the matching tab whenever its condition holds, so existing budgets aren't locked out: for example, a budget that already has income earns Payday the next time income is edited. An Income, Taxes or Expenses edit checks that tab's achievement plus In the Black and Budget Boss; a Plan edit checks Future Planner (Kale). The menu's Achievements entry stays locked until the first one is earned. A small toast shows when one is earned and can be turned off on the Achievements screen. They are saved in their own store on this device, left out of backups, and cleared by Reset. Help explains them.

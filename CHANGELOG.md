@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-10c] - 2026-12-10
+
+Couch 0.8.0, Wad 0.5.0, Shed 0.15.0, Loft 0.8.0, Turn 0.3.0. Achievements arrive in Couch, Wad, Shed, Loft and Turn, built on shared 0.15.0.
+
 ### Added
 
 - Wad: six local achievements (Payday, Tax Time, Tracked, Future Planner, In the Black, Budget Boss) from the shared achievements module, with the locked menu entry, quiet toast and toast setting (#125). Wad moves to `@hp/shared` 0.15.0.

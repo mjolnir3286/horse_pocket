@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Added
 
 - Local achievements from the shared module (#126, #49), using the nine achievements Kale approved: Book Hunt (first Discover search), On the List (first book added to the Readlist), Page Turner (first book finished), Scan & Shelve (first book added by barcode), Followed! (first author followed), Five Stars (first rating given), Margin Notes (first note saved), What's Next (Read Next opened), and Bookworm (10 books finished). The menu's Achievements entry stays locked until the first one is earned; the list shows earned ones with a gold trophy and keeps the rest hidden. A small toast shows when one is earned, and the list has a setting to turn it off. Achievements are saved on this device in their own `achievements` store, are not in backups, and Reset clears them. Existing users start with nothing earned: nothing is awarded on load or on import.

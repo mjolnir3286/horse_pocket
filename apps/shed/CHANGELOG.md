@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
 ### Added
 
 - Achievements (#128), from `@hp/shared`'s achievements module (#49). Ten one-time, just-for-fun achievements: First Bite (first food logged), Dear Diary (first thought journaled), Food Finder (a food search that comes back), Meds Logged (first medication journaled), Hydrated (water added), Label Reader (a label scan that finds a value), Beep! (a food found by barcode), Planner (first meal planned), Plan Followed (a planned meal eaten) and Logged In (30 foods logged). Nothing rewards eating more or less, or hitting a calorie goal, and there are none for weight. The menu has a locked Achievements entry that opens once the first one is earned, a quiet toast (with an off switch in the list), and unearned ones stay secret. They are stored on the device in their own `achievements` store, are not in backups, and Reset app data clears them. Logged In is earned the next time a food is logged whenever the log holds 30 or more, so someone who already had 30 or more is not locked out. Nothing is awarded just for opening Shed, and importing a backup earns nothing.

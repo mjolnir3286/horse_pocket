@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, CalendarDays, Download, History, Menu, UserRound } from 'lucide-react';
 import {
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   FloatingAddButton,
   HeaderSearch,
   HelpSheet,
@@ -11,6 +14,7 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  createAchievements,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
@@ -31,6 +35,7 @@ import { loadAddButton, saveAddButton } from './lib/addButton';
 import { logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
 import {
   STORE_NAMES,
+  DB_VERSION,
   LEGACY_KEY_LIST,
   copyLegacyData,
   loadShedData,
@@ -41,6 +46,7 @@ import {
   saveProfile,
   saveWater,
 } from './lib/persist';
+import { journalAchievement, loggedFoodAchievements, SHED_ACHIEVEMENTS, waterAchievement, ACH } from './lib/achievements';
 import { useAutoSave } from './lib/useAutoSave';
 import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
@@ -94,7 +100,7 @@ function initialTab(): Tab {
 
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
 async function load(): Promise<{ database: AppDatabase; data: ShedData }> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES, version: DB_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -133,6 +139,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const [dataVersion, setDataVersion] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  // Achievements (#128): local, in their own store, never in a backup.
+  const [achievements] = useState(() => createAchievements({ database, list: SHED_ACHIEVEMENTS }));
+  const earn = useCallback((id: string) => achievements.earn(id), [achievements]);
+  const earnAll = useCallback((ids: readonly (string | null)[]) => ids.forEach((id) => id && achievements.earn(id)), [achievements]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
@@ -144,6 +155,10 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const toastTimer = useRef<number | undefined>(undefined);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
+
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -249,6 +264,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       createdAt: now,
     };
     setLog((l) => [...l, entry]);
+    earnAll(loggedFoodAchievements(log.length, 1));
     setAddFlow(null);
     setDate(p.date);
     showToast(`Added ${p.food.name} to ${p.meal}${p.date === today ? '' : ` on ${formatDay(p.date, today)}`}.`);
@@ -279,6 +295,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       ...l,
       { ...entry, id: newId(), date: dayKey(now), meal: mealForNow(now), createdAt: now.toISOString() },
     ]);
+    earnAll(loggedFoodAchievements(log.length, 1));
     showToast(`Added ${entry.name} to today.`);
   };
 
@@ -309,6 +326,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       createdAt: new Date().toISOString(),
     };
     setPlan((list) => [...list, entry]);
+    earn(ACH.planner);
     const mealLabel = MEALS.find((m) => m.key === item.meal)?.label.toLowerCase() ?? item.meal;
     showToast(`Planned ${item.name} for ${formatDay(item.date, today)} · ${mealLabel}.`);
   };
@@ -323,6 +341,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     const now = new Date();
     const added = items.map((item) => logEntryFromPlan(item, targetDate, now));
     setLog((l) => [...l, ...added]);
+    earn(ACH.planFollowed);
+    earnAll(loggedFoodAchievements(log.length, added.length));
     const dayLabel = targetDate === today ? 'today' : formatDay(targetDate, today);
     if (items.length === 1) {
       showToast(`Logged ${items[0].name} to ${dayLabel}.`);
@@ -337,6 +357,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     const ids = new Set(items.map((i) => i.id));
     const now = new Date();
     setLog((l) => [...l, ...items.map((item) => logEntryFromPlan(item, pendingPlan.day, now))]);
+    earn(ACH.planFollowed);
+    earnAll(loggedFoodAchievements(log.length, items.length));
     setPlan((list) => list.filter((e) => !ids.has(e.id)));
     const dayLabel = formatDay(pendingPlan.day, today);
     showToast(items.length === 1 ? `Logged ${items[0].name} to ${dayLabel}.` : `Logged ${items.length} items to ${dayLabel}.`);
@@ -349,6 +371,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   const handleAddJournal = (entry: JournalEntry) => {
     setJournal((j) => ({ ...j, entries: [...j.entries, entry] }));
+    earnAll([journalAchievement(entry.kind)]);
     setAddFlow(null);
     setJournalJump({ day: entry.date });
     showToast(`Saved ${entry.title || 'journal entry'} to your journal.`);
@@ -380,6 +403,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   const handleWaterAdjust = (deltaFlOz: number) => {
     setWater((w) => ({ ...w, days: adjustWater(w.days, date, deltaFlOz) }));
+    earnAll([waterAchievement(deltaFlOz)]);
   };
 
   const handleWaterSettings = (settings: WaterSettings) => setWater((w) => ({ ...w, settings }));
@@ -421,6 +445,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   return (
     <div className="app-shell">
+      <AchievementToast achievements={achievements} />
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           {toast}
@@ -577,6 +602,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your profile, saved foods, meal plans, log, water, journal, and add button position in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
@@ -640,6 +674,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           onAddFood={handleAdd}
           onAddJournal={handleAddJournal}
           onClose={() => setAddFlow(null)}
+          onEarn={earn}
         />
       )}
       <HelpSheet
@@ -650,6 +685,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}

@@ -12,6 +12,7 @@ import {
   type Nutrients,
 } from '../lib/nutrition';
 import { parseNutritionLabel } from '../lib/parseLabel';
+import { labelScanAchievement } from '../lib/achievements';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
 import { firstMealByFood, guessFoodType, resolveTags, type FoodTags, type FoodType } from '../lib/tags';
 import { Segmented } from './Segmented';
@@ -117,9 +118,11 @@ interface AddViewProps {
   onCancel: () => void;
   /** Tells the sheet around this form when the full-screen camera is open, so only one focus trap is live. */
   onCameraOpenChange?: (open: boolean, returnFocusTo: HTMLElement | null) => void;
+  /** Achievements (#128). */
+  onEarn?: (id: string) => void;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, onCancel, onCameraOpenChange }) => {
+export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, onCancel, onCameraOpenChange, onEarn }) => {
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
   const startTags = initial ? resolveTags(initial.food, firstMeals) : null;
   const [meal, setMeal] = useState<Meal>(initial?.meal ?? defaultMeal);
@@ -250,6 +253,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
         setScan({ kind: 'working', status: p.status, progress: Math.max(0, Math.min(1, p.progress)) })
       );
       const parsed = parseNutritionLabel(text);
+      const earned = labelScanAchievement(parsed.found);
+      if (earned) onEarn?.(earned);
       setDraft((d) => ({
         ...d,
         servingSize: parsed.servingSize ?? d.servingSize,
@@ -403,6 +408,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
         onMiss={onBarcodeMiss}
         onEnterYourself={enterYourself}
         onCameraOpenChange={onCameraOpenChange}
+        onEarn={onEarn}
       />
 
       <section className="card scan-card" aria-labelledby="scan-title">

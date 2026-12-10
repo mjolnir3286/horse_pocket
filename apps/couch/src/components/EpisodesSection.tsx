@@ -14,6 +14,8 @@ interface EpisodesSectionProps {
   showOptions: WatchOptions | null | undefined;
   onTvmazeResolved?: (id: number | null) => void;
   onSetEpisodes: (episodes: TvmazeEpisode[], watched: boolean) => void;
+  /** Called when one episode's own checkbox is ticked. */
+  onEpisodeChecked?: () => void;
   onCaughtUp?: (caughtUp: boolean) => void;
 }
 
@@ -32,6 +34,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   showOptions,
   onTvmazeResolved,
   onSetEpisodes,
+  onEpisodeChecked,
   onCaughtUp,
 }) => {
   const [tvmazeId, setTvmazeId] = useState<number | null | undefined>(initialTvmazeId ?? undefined);
@@ -227,7 +230,10 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
                         type="checkbox"
                         checked={watched}
                         disabled={!isAired}
-                        onChange={(e) => onSetEpisodes([ep], e.target.checked)}
+                        onChange={(e) => {
+                          onSetEpisodes([ep], e.target.checked);
+                          if (e.target.checked) onEpisodeChecked?.();
+                        }}
                       />
                       <label htmlFor={id}>
                         <span className="episode-num">{ep.number != null ? `E${ep.number}` : 'Special'}</span>

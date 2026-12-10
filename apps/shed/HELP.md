@@ -17,6 +17,7 @@ Shed keeps a simple daily food log against a calorie target. Everything is saved
 - [Check] **Planned meals**: On Plan, **I ate this** copies a planned meal into your log. After a planned day passes, History asks about it.
 - [Pill] **Journal**: When you add a medication, start typing its name to reuse one you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
 - [FileDown] **Back up**: In the menu under Data, Export saves a file and Import restores it. To lock the file, tick **Protect with a password** first.
+- [Trophy] **Achievements**: Just-for-fun badges you earn by trying things. They stay on this device and aren’t in your backup. Reset app data clears them.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s data on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the menu to add Shed to your home screen and open it like an app.
 

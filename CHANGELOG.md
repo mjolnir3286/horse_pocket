@@ -11,6 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Added
 
+- Wad: six local achievements (Payday, Tax Time, Tracked, Future Planner, In the Black, Budget Boss) from the shared achievements module, with the locked menu entry, quiet toast and toast setting (#125). Wad moves to `@hp/shared` 0.15.0.
 - Loft: local achievements from the shared module, using Loft's nine approved achievements (#126). Loft moves to `@hp/shared` 0.15.0.
 
 ## [batch-2026-12-10b] - 2026-12-10

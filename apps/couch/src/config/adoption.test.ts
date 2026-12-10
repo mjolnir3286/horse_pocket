@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // By path: the package entry also loads React, which these Node tests don't need.
-import { formatTabBadge } from '../../../../packages/shared/published/0.14.0/src/ui/tabBadge.ts';
+import { formatTabBadge } from '../../../../packages/shared/published/0.15.0/src/ui/tabBadge.ts';
 import { LEGAL_DETAILS, SITE } from './site.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');

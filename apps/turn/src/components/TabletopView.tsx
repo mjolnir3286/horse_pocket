@@ -98,7 +98,7 @@ export function TabletopView({ counts, onCountChange, onClear, onOpenDie, onRoll
             <X size={15} aria-hidden="true" />
             Clear
           </button>
-          <button type="button" className="primary-btn group-bar-roll" onClick={onRollGroup}>
+          <button type="button" className="primary-btn group-bar-roll" onClick={() => onRollGroup()}>
             <DieIcon size={18} />
             Roll
           </button>

@@ -1,3 +1,4 @@
+import { ACH } from '../lib/achievements';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Loader2, ScanBarcode, Search, TriangleAlert } from 'lucide-react';
 import type { CameraProblem } from '@hp/shared';
@@ -82,10 +83,12 @@ interface Props {
   onEnterYourself: () => void;
   /** Tells the sheet when the full-screen camera is open, so only one focus trap is live. */
   onCameraOpenChange?: (open: boolean, returnFocusTo: HTMLElement | null) => void;
+  /** Achievements (#128): Food Finder after a search comes back, and Beep! when a barcode finds a food. */
+  onEarn?: (id: string) => void;
 }
 
 /** Search USDA FoodData Central by name or barcode, through the relay. */
-export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, onLookupStart, onMiss, onFound, onEnterYourself, onCameraOpenChange }) => {
+export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, onLookupStart, onMiss, onFound, onEnterYourself, onCameraOpenChange, onEarn }) => {
   const titleId = useId();
   const upcId = useId();
   const [query, setQuery] = useState('');
@@ -125,6 +128,7 @@ export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, on
       .then((out) => {
         if (!out) return; // replaced by a newer search, or the card closed
         if (out.ok) {
+          onEarn?.(ACH.foodFinder);
           const res = out.value;
           setResults({ kind: 'done', query: q, foods: [...before, ...res.foods], page: res.page, totalPages: res.totalPages });
         } else if (before.length > 0) {
@@ -151,6 +155,7 @@ export const FoodLookupCard: React.FC<Props> = ({ foods, onPick, onPickSaved, on
   const pick = (f: FdcFood, how: 'search' | 'barcode') => {
     const fields = toFoodFields(f);
     onPick(fields);
+    if (how === 'barcode') onEarn?.(ACH.beep);
     if (how === 'search') setResults({ kind: 'idle' });
     const note = fields.per100g ? ' Values are for 100 g, so check the serving.' : ' Check the numbers before adding.';
     // The package size is shown, not saved, and kept out of the name (#208).

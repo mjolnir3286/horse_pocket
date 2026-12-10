@@ -682,6 +682,11 @@
   max-width: calc(100% - 32px);
 }
 
+/* The achievement toast sits under Couch's own toast so the two don't overlap. */
+.achievement-toast {
+  top: 122px;
+}
+
 /* Upcoming sort */
 .sort-control {
   position: relative;

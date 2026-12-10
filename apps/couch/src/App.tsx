@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bookmark, Download, Film, Layers, Menu, Rss } from 'lucide-react';
 import {
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   HeaderSearch,
   formatTabBadge,
   HelpSheet,
@@ -10,6 +13,7 @@ import {
   SideMenu,
   StartupScreen,
   acknowledgeLegalNotice,
+  createAchievements,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
@@ -78,9 +82,11 @@ import type { NewEpisodeAlert, PlatformId, StreamingPlatform } from './types/str
 import { safeHttpUrl } from './lib/safeUrl';
 import { setSaveReporter } from './lib/saveReport';
 import { useAutoSave } from './lib/useAutoSave';
+import { ACH, COUCH_ACHIEVEMENTS, achievementsForWatchedMark } from './lib/achievements';
 import {
   LEGACY_KEY_LIST,
   STORE_NAMES,
+  DB_VERSION,
   copyLegacyData,
   loadCouchLists,
   saveAlerts,
@@ -123,7 +129,7 @@ setSaveReporter(reportSaveResult);
 
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
 async function load(): Promise<{ database: AppDatabase; lists: CouchLists }> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES });
+  const database = await openAppDatabase({ appId: APP_ID, stores: STORE_NAMES, version: DB_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -173,6 +179,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [menuOpen, setMenuOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(() => !readWelcomeDismissed());
   const [helpOpen, setHelpOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  // Local achievements (#127). Not in backups; Reset clears them with the database.
+  const achievements = useMemo(() => createAchievements({ database, list: COUCH_ACHIEVEMENTS }), [database]);
+  const earn = achievements.earn;
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
   const [discoverEpisodes, setDiscoverEpisodes] = useState<Record<string, EpisodeRef[]>>({});
   const [followEpisodes, setFollowEpisodes] = useState<Record<number, EpisodeRef[]>>({});
 
@@ -203,7 +216,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   const toggleService = useCallback((id: PlatformId, checked: boolean) => {
     setMyServices((prev) => sanitizeMyServices(checked ? [...prev, id] : prev.filter((x) => x !== id)));
-  }, []);
+    if (checked) earn(ACH.tunedIn);
+  }, [earn]);
 
   // Phones: swipe sideways on the bottom tab bar to change tabs (issue #5).
   const navSwipe = useTabSwipe(TABS, activeTab, setActiveTab, isPhone);
@@ -269,6 +283,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     if (!key) return;
     if (key === submittedQuery && (results.length > 0 || searchError)) return;
 
+    earn(ACH.firstDiscovery);
     searchAbort.current?.abort();
     const ctrl = new AbortController();
     searchAbort.current = ctrl;
@@ -296,7 +311,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     } finally {
       if (!ctrl.signal.aborted) setSearching(false);
     }
-  }, [submittedQuery, results.length, searchError]);
+  }, [submittedQuery, results.length, searchError, earn]);
 
   const clearSearch = () => {
     searchAbort.current?.abort();
@@ -381,6 +396,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       lastNotifiedAirstamp: null,
     };
     setFollows((prev) => [entry, ...prev]);
+    earn(ACH.watchlisted);
     if (item.mediaType === 'movie') {
       showToast(`Added “${item.title}” to your Watchlist`);
       return;
@@ -480,6 +496,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       lastNotifiedAirstamp: null,
     };
     setFollows((prev) => (prev.some((f) => f.tvmazeId === tvmazeId) ? prev : [entry, ...prev]));
+    earn(ACH.watchlisted);
     showToast(`Added “${title}” to your Watchlist`);
     setCheckRequest((n) => n + 1);
   };
@@ -498,6 +515,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       addTvmazeFollow(lead.tvmaze.showId, lead.showTitle);
     } else {
       setFollowedLeadNames((prev) => [...prev, lead.showTitle]);
+      earn(ACH.watchlisted);
       showToast(`Added “${lead.showTitle}” to your Watchlist`);
     }
   };
@@ -577,6 +595,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       showToast(`Unmarked “${ref.title}”`);
       return;
     }
+    for (const id of achievementsForWatchedMark(ref.mediaType, setTitleWatched(watched, ref, true))) earn(id);
     if (ref.mediaType === 'tv') {
       ensureFollowed();
       showToast(`Marked “${ref.title}” watched (all aired episodes). It’s on your Watchlist for new episodes.`);
@@ -732,7 +751,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const handleRequestNotifications = async () => {
     const result = await requestEpisodeNotificationPermission();
     setPermissionState(result);
-    if (result === 'granted') showToast('Episode alerts turned on.');
+    if (result === 'granted') {
+      earn(ACH.neverMissIt);
+      showToast('Episode alerts turned on.');
+    }
     else if (result === 'denied') showToast('Notifications are blocked. Alerts will still show in the Watchlist.');
   };
 
@@ -925,7 +947,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                 sources={sources}
                 isWatched={isTmdbCaughtUp}
                 isFollowed={isTmdbFollowed}
-                onToggleFollow={(t) => void toggleFollowTitle(t)}
+                onToggleFollow={(t) => {
+                  if (!isTmdbFollowed(t)) earn(ACH.nextUp);
+                  void toggleFollowTitle(t);
+                }}
                 onToggleWatched={(t) => toggleTitleWatched(t)}
                 onSelect={setSelected}
               />
@@ -963,8 +988,19 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
         resetPlan={COUCH_RESET_PLAN}
         database={database}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         {...menuProps}
       />
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
+      <AchievementToast achievements={achievements} />
       <WelcomeModal
         open={welcomeOpen && acknowledged}
         permissionState={permissionState}
@@ -1020,6 +1056,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         }}
         onToggleWatched={toggleTitleWatched}
         onSetEpisodes={setDetailEpisodes}
+        onEpisodeChecked={() => earn(ACH.episodeOne)}
+        onSimilarOpened={() => earn(ACH.similarVibes)}
         onTvmazeResolved={onDetailTvmazeResolved}
         onClose={closeDetail}
         onSelectTitle={setSelected}

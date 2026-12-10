@@ -14,7 +14,14 @@ import type { FollowedTitle } from './follows';
 import { sanitizeWatched, type WatchedStore } from './watched';
 
 export const STORES = { follows: 'follows', alerts: 'alerts', watched: 'watched', leads: 'leads' } as const;
-export const STORE_NAMES: readonly string[] = Object.values(STORES);
+/**
+ * The shared achievements store (`ACHIEVEMENTS_STORE` in `@hp/shared`, checked by a test), kept out of backups.
+ * Added in database version 2; version 1 databases get it, and keep every other store, on the upgrade.
+ */
+export const ACHIEVEMENTS_STORE_NAME = 'achievements';
+export const STORE_NAMES: readonly string[] = [...Object.values(STORES), ACHIEVEMENTS_STORE_NAME];
+/** IndexedDB version of `couch_data`. 1: the four list stores. 2: adds the achievements store (#127). */
+export const DB_VERSION = 2;
 
 const LEGACY_KEYS = {
   follows: 'couch_follows_v1',

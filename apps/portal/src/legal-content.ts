@@ -31,7 +31,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
     updated: UPDATED,
     sections: [
       {
-        html: `<p>Horse Pocket is a set of free web apps. There are no accounts. We do not want your personal information, and the apps are built so your saved data stays on your device.</p>
+        html: `<p>Horse Pocket is a set of free apps. There are no accounts. We do not want your personal information, and the apps are built so your saved data stays on your device.</p>
 <p>This policy describes what stays on your device, what leaves it, and what we do not collect. It covers how the apps work today. A companion <a href="${data}">Data Collection</a> page lists each app in more detail.</p>`,
       },
       {
@@ -40,7 +40,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'Data stored on your device',
-        html: `<p>Each app saves its data in your browser (for example, localStorage or IndexedDB). That data never goes through an account we operate, because there isn't one.</p>
+        html: `<p>Each app saves its data on your device. That data never goes through an account we operate, because there isn't one.</p>
 <ul>
   <li><strong>Couch</strong> may save your watchlist, follows, watched titles, service choices, and similar preferences.</li>
   <li><strong>Shed</strong> may save your calorie profile, foods, meal plan, daily log, and any journal notes you type, including medication notes.</li>
@@ -48,7 +48,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
-<p>You can export, import, or reset an app's data from its menu. Clearing your browser data, or using a different browser or device, also removes it. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
+<p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
       },
       {
         heading: 'Health notes in Shed',
@@ -62,14 +62,14 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         heading: 'What leaves your device',
         html: `<p>Some features request public information over the network:</p>
 <ul>
-  <li><strong>Couch</strong> asks <a href="${tmdb}">The Movie Database (TMDB)</a> for title, image, and where-to-watch data through our small couch-relay Worker. It also asks <a href="${tvmaze}">TVmaze</a> for episode and schedule data. Those requests can include search terms and title identifiers. Your watchlist and notes are not uploaded.</li>
-  <li><strong>Couch's Upcoming list</strong> is built by a scheduled job we run and then published with the site as a public data file. Your browser only downloads that file. The job reads public TVmaze data; it does not use your device data.</li>
+  <li><strong>Couch</strong> asks <a href="${tmdb}">The Movie Database (TMDB)</a> for title, image, and where-to-watch data through the Horse Pocket relay, a small service that passes requests along. It also asks <a href="${tvmaze}">TVmaze</a> for episode and schedule data. Those requests can include search terms and title identifiers. Your watchlist and notes are not uploaded.</li>
+  <li><strong>Couch's Upcoming list</strong> is prepared once a day from public TVmaze data and comes with the app. It does not use your device data.</li>
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device and does not upload photos. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Your food log, profile, and journal notes are not sent.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
-  <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are built once a day and published with the site; your browser downloads that file, and asks Open Library only if it is missing or out of date. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
+  <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are prepared once a day and come with the app. If that list is missing or out of date, Loft asks Open Library for it. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
 </ul>
-<p>The apps are hosted on GitHub Pages. The couch-relay Worker runs on Cloudflare. Those providers may process technical request data, such as IP address and browser type, under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
-<p>The relay sees the request path and query (for example, a search term or barcode number) and the site origin. It serves Couch’s lookups to TMDB and Shed’s food search and barcode lookups to USDA FoodData Central. It adds our TMDB token or USDA key, returns the public data, and may cache those public responses for a short time. It does not store your lists, notes, or an account profile, and we do not use it to identify you.</p>`,
+<p>GitHub hosts the apps, and Cloudflare hosts the Horse Pocket relay. Those providers may process technical request data under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
+`,
       },
       {
         heading: 'Third-party services',
@@ -92,23 +92,23 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   terms: {
     id: 'terms',
     title: 'Terms of Use',
-    description: 'Terms for using Horse Pocket, a free local-only set of web apps provided as-is.',
+    description: 'Terms for using Horse Pocket, a free set of apps provided as-is.',
     updated: UPDATED,
     sections: [
       {
-        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, and any related services we publish, such as the couch-relay Worker.</p>
+        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, and any related services we publish, such as the Horse Pocket relay.</p>
 <p>By using Horse Pocket, you agree to these terms and to the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
         heading: 'The service',
-        html: `<p>Horse Pocket is free. There are no accounts, ads, or paid upgrades. Apps run in your browser. Saved data stays on your device unless you choose to export it or a feature needs public data from a third party, as described in the <a href="${privacy}">Privacy Policy</a> and the <a href="${data}">Data Collection</a> page.</p>
+        html: `<p>Horse Pocket is free. There are no accounts, ads, or paid upgrades. Saved data stays on your device unless you choose to export it or a feature needs public data from a third party, as described in the <a href="${privacy}">Privacy Policy</a> and the <a href="${data}">Data Collection</a> page.</p>
 <p>The source code is offered under the MIT License. Your data remains yours. We do not receive your saved app data, so you are not licensing that data to us.</p>`,
       },
       {
         heading: 'Acceptable use',
         html: `<p>You may use the apps for your own personal purposes. You may not:</p>
 <ul>
-  <li>Try to break, overload, or misuse the apps, the couch-relay Worker, or the third-party APIs they call</li>
+  <li>Try to break, overload, or misuse the apps, the Horse Pocket relay, or the third-party APIs they call</li>
   <li>Use the apps to violate the law or another person's rights</li>
   <li>Redistribute third-party data from TMDB, TVmaze, Open Library, or other sources in a way that breaks their terms</li>
 </ul>
@@ -158,57 +158,54 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         heading: 'Shared practices',
         html: `<ul>
   <li>No accounts, no advertising, and no tracking scripts.</li>
-  <li>Saved app data stays in your browser unless you export a file.</li>
-  <li>Hosting and the couch-relay Worker may involve standard technical request data processed by GitHub and Cloudflare.</li>
-  <li>A first-visit notice acknowledgment may be stored in your browser under the key <code>hp_legal_ack_v1</code>. Clearing it only forgets that you saw the notice.</li>
+  <li>Saved app data stays on your device unless you export a file.</li>
+  <li>Hosting and the Horse Pocket relay may involve standard technical request data processed by GitHub and Cloudflare.</li>
+  <li>A first-visit notice acknowledgment may be stored on your device. Clearing it only forgets that you saw the notice.</li>
 </ul>`,
       },
       {
         heading: 'Portal',
         html: `<p><strong>Stores on your device:</strong> the legal-notice acknowledgment described above.</p>
-<p><strong>Sends:</strong> page requests to GitHub Pages to load the site. Nothing else.</p>`,
+<p><strong>Sends:</strong> requests to load the pages. Nothing else.</p>`,
       },
       {
         heading: 'Couch',
         html: `<p><strong>Stores on your device:</strong> watchlist, followed titles, watched titles and episodes, platform choices, and related preferences, plus any backup you import.</p>
 <p><strong>Sends:</strong></p>
 <ul>
-  <li>Search and title lookups to the couch-relay Worker, which forwards an allowlisted request to TMDB. The request may include search text and title IDs. Images may be loaded from TMDB's image host.</li>
+  <li>Search and title lookups to TMDB, through the Horse Pocket relay. The request may include search text and title IDs. Images may be loaded from TMDB.</li>
   <li>Episode and show lookups to TVmaze.</li>
-  <li>A download of the public Upcoming data file from this site.</li>
+  <li>A download of the public Upcoming list that comes with the app.</li>
 </ul>
 <p><strong>Does not send:</strong> your lists, notes, or backup files.</p>`,
       },
       {
         heading: 'Shed',
-        html: `<p><strong>Stores on your device:</strong> calorie profile, saved foods, meal plan, daily log, and journal notes you enter (which may include medication or other health notes). Temporary camera frames and label photos used for on-device reading. The on-device text-reading model may be cached in IndexedDB.</p>
-<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Label reading and camera processing happen on your device. Photos are not uploaded.</p>
+        html: `<p><strong>Stores on your device:</strong> calorie profile, saved foods, meal plan, daily log, and journal notes you enter (which may include medication or other health notes). Temporary camera frames and label photos used for on-device reading. The on-device label reader may be saved for later scans.</p>
+<p><strong>Sends:</strong> requests to load the app. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Label reading and camera processing happen on your device. Photos are not uploaded.</p>
 <p><strong>Does not send:</strong> your food log, profile, or journal notes.</p>
 <p>Shed is not medical advice. See the <a href="${privacy}">Privacy Policy</a> and Shed's About page.</p>`,
       },
       {
         heading: 'Wad',
         html: `<p><strong>Stores on your device:</strong> income, tax, expense, and plan figures, plus any backup file you import after it is read on your device.</p>
-<p><strong>Sends:</strong> page and app-file requests to GitHub Pages. No bank or payroll connections.</p>
+<p><strong>Sends:</strong> requests to load the app. No bank or payroll connections.</p>
 <p><strong>Does not send:</strong> your budget data or imported backups.</p>
 <p>Wad is not tax or financial advice. See the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
         heading: 'Loft',
-        html: `<p><strong>Stores on your device:</strong> your Readlist (<code>loft_library_v1</code>), followed authors (<code>loft_follows_v1</code>), and sort and filter choices (<code>loft_view_v1</code>), plus a short-lived Open Library cache (<code>loft_cache_v1</code>, not included in backups) and a first-visit legal-notice acknowledgment (<code>loft_legal_ack_v1</code>). A backup you import is also stored after it is read on your device.</p>
-<p><strong>Sends:</strong> search, ISBN, author, followed-author, and book-detail lookups to <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>). Those requests may include search text, an ISBN you type when adding a book (looked up once it is valid), and book or author IDs. The shared Upcoming list and the weekly Popular list are downloaded with the app from GitHub Pages. If that file is missing or out of date, Loft asks Open Library for that list. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect.</p>
+        html: `<p><strong>Stores on your device:</strong> your Readlist, followed authors, and sort and filter choices, plus a short-lived Open Library cache (not included in backups) and a first-visit legal-notice acknowledgment. A backup you import is also stored after it is read on your device.</p>
+<p><strong>Sends:</strong> search, ISBN, author, followed-author, and book-detail lookups to <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>). Those requests may include search text, an ISBN you type when adding a book (looked up once it is valid), and book or author IDs. The shared Upcoming list and the weekly Popular list come with the app. If that list is missing or out of date, Loft asks Open Library for it. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect.</p>
 <p><strong>Does not send:</strong> your Readlist, notes, follows, or backup files. Loft has no accounts and does not use tracking scripts.</p>`,
       },
       {
-        heading: 'couch-relay',
-        html: `<p>This Cloudflare Worker lets Couch use TMDB, and Shed use USDA FoodData Central for food search and barcode lookup, without placing secret keys in the public website.</p>
-<p><strong>Sees:</strong> the HTTP method, path, allowlisted query string (which can include a search term) or barcode number, and the page origin.</p>
-<p><strong>Stores:</strong> short-lived cache entries of public TMDB and USDA responses. It does not store user accounts, lists, or backup files.</p>
-<p><strong>Does not see:</strong> the contents of your Couch watchlist unless you search for or open a title, which sends that title's lookup over the relay. It does not see Shed’s food log, profile, or journal.</p>`,
+        heading: 'Horse Pocket relay',
+        html: `<p>Couch’s searches go to TMDB through the Horse Pocket relay, a small service that passes requests along. Shed’s food search and barcode lookup go to USDA FoodData Central through the relay the same way. Nothing about you is stored or sent with them.</p>`,
       },
       {
         heading: 'Exports and imports',
-        html: `<p>Export and import happen on your device through your browser's file picker. We do not receive the file. If you email, copy, or upload a backup yourself, that copy is outside these apps and is your responsibility.</p>`,
+        html: `<p>Export and import happen on your device: you choose the file to save or open. We do not receive the file. If you email, copy, or upload a backup yourself, that copy is outside these apps and is your responsibility.</p>`,
       },
     ],
   },

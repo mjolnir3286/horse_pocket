@@ -12,10 +12,12 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ### Added
 
 - Wad: number badges on the Income, Taxes and Expenses tabs count the entries with a value entered; blank or zero rows don't count (#175 item 2, #209).
+- Portal: a short FAQ page at `/faq/`, linked from the portal footer, with common questions and the troubleshooting text from #172.
 
 ### Changed
 
 - Wad moves to `@hp/shared` 0.14.0: neutral wording, "Data" menu heading, "Install Wad from Horse Pocket" in the menu, no shared version in About, and Help in Couch's layout (#172, #160, #175).
+- Portal: neutral wording on the home page, footer, and the Privacy, Terms and Data Collection pages (#172).
 
 ## [batch-2026-12-09c] - 2026-12-09
 

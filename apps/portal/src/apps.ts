@@ -12,7 +12,7 @@ export interface PortalApp {
 export const PORTAL_META = {
   title: 'Horse Pocket',
   intro:
-    'Open a tool below — everything runs in your browser, with no accounts.',
+    'Open a tool below. No accounts, and your data stays on your device.',
   makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',

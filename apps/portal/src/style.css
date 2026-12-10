@@ -359,3 +359,24 @@ a {
   border-radius: 4px;
   background: var(--accent-soft);
 }
+
+.faq-toc {
+  margin: 0 0 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+}
+
+.faq-toc ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.faq-toc li {
+  margin: 0 0 6px;
+}
+
+.faq-item {
+  scroll-margin-top: 16px;
+}

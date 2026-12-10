@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A short FAQ page at `/faq/`, linked from the portal footer next to the legal pages. It answers common questions (what Horse Pocket is, cost, where data is saved, installing, backups and moving to another device, help and reporting issues) and holds the troubleshooting text that #172 moves out of the apps: blocked saved data (private browsing), clearing app data, camera and notification permissions, and Shed's first-scan download (#172).
+
+### Changed
+
+- Neutral wording (#172): the home page intro and meta description, the footer line, and the Privacy, Terms and Data Collection pages no longer say "browser", "web apps", "this site" or "local-only". The relay is called "the Horse Pocket relay, a small service that passes requests along", and the relay section on the Data Collection page uses the agreed privacy sentence. Storage key names, "GitHub Pages" and "Cloudflare Worker" are gone from user-facing legal text. The portal's shared pin stays at 0.1.0.
+
 ## [0.4.3] - 2026-12-09
 
 ### Changed

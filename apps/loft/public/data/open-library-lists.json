@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-09T12:10:09.839Z",
+  "generatedAt": "2026-12-10T12:10:42.976Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-09T12:10:09.839Z",
+    "fetchedAt": "2026-12-10T12:10:42.976Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-09T12:10:09.839Z",
+    "fetchedAt": "2026-12-10T12:10:42.976Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -818,7 +818,7 @@
           "ebook"
         ],
         "subjects": [],
-        "series": null
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL1063267W",
@@ -832,25 +832,6 @@
         "year": 1936,
         "coverId": 13314878,
         "editionKey": "OL38563878M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL21640039W",
-        "title": "The Psychology of Money",
-        "authors": [
-          {
-            "key": "OL8276761A",
-            "name": "Morgan Housel"
-          }
-        ],
-        "year": 2020,
-        "coverId": 10389354,
-        "editionKey": "OL29412746M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -876,6 +857,25 @@
         ],
         "subjects": [],
         "series": "Harry Potter"
+      },
+      {
+        "key": "/works/OL21640039W",
+        "title": "The Psychology of Money",
+        "authors": [
+          {
+            "key": "OL8276761A",
+            "name": "Morgan Housel"
+          }
+        ],
+        "year": 2020,
+        "coverId": 10389354,
+        "editionKey": "OL29412746M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
       },
       {
         "key": "/works/OL527464W",
@@ -952,25 +952,6 @@
         "series": null
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2025,
-        "coverId": 14847911,
-        "editionKey": "OL57471385M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL24390422W",
         "title": "Twisted Love",
         "authors": [
@@ -1026,55 +1007,36 @@
         "series": null
       },
       {
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2025,
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL1168083W",
         "title": "1984",
         "authors": [
           {
-            "key": "OL15318546A",
+            "key": "OL118077A",
             "name": "George Orwell"
           }
         ],
         "year": 1949,
         "coverId": 9267242,
         "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL273184W",
-        "title": "The Intelligent Investor",
-        "authors": [
-          {
-            "key": "OL69672A",
-            "name": "Benjamin Graham"
-          }
-        ],
-        "year": 1949,
-        "coverId": 36434,
-        "editionKey": "OL7281896M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1102,6 +1064,42 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
+        "key": "/works/OL18108064W",
+        "title": "Can't Hurt Me",
+        "authors": [
+          {
+            "key": "OL7440751A",
+            "name": "David Goggins"
+          }
+        ],
+        "year": 2018,
+        "coverId": 8305903,
+        "editionKey": "OL26618658M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL2780331W",
         "title": "The psychology of money",
         "authors": [
@@ -1117,23 +1115,6 @@
         "formats": [
           "ebook"
         ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
-        "authors": [
-          {
-            "key": "OL7440751A",
-            "name": "David Goggins"
-          }
-        ],
-        "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
-        "isbn": null,
-        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1176,21 +1157,38 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
+        "key": "/works/OL20234863W",
+        "title": "Girl in Pieces",
         "authors": [
           {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
+            "key": "OL7632574A",
+            "name": "Kathleen Glasgow"
           }
         ],
-        "year": 2016,
-        "coverId": 8231990,
-        "editionKey": null,
+        "year": 2000,
+        "coverId": 8888850,
+        "editionKey": "OL27428293M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
+        "authors": [
+          {
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
+          }
+        ],
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
+        "isbn": null,
+        "formats": [],
         "subjects": [],
         "series": null
       }

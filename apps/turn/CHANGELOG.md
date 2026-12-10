@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
 
 - Spinner: swipe across the wheel in any direction to spin it. Pointer events on the wheel; a swipe of at least `SWIPE_MIN_PX` (24 px) starts a spin that turns the way the finger moved along the edge (sign of the cross product of the vector from the wheel center to the touch point and the swipe vector, `swipeSpinDirection`). `spinRotation` takes a direction; counter-clockwise spins go back 5 or more turns to the same landing spot. The winner is still the fair `randomIndex` pick, the spin is still 4.2 s, swipes are ignored while spinning, and the Spin button still turns clockwise. `touch-action: none` is set on the wheel only.

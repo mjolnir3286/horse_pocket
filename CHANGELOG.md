@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-10b] - 2026-12-10
+
+Turn 0.2.0. Turn keeps its tab bar in place on phones after a spin, and the wheel can be swiped to spin.
+
 ## [batch-2026-12-10] - 2026-12-10
 
 Portal 0.6.0, Turn 0.1.0. New app: Turn, a dice roller and wheel spinner. Portal links to it.

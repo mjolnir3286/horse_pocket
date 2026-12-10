@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { randomIndex } from '@hp/shared';
 import { MIN_ENTRIES, buildSlices, pickSpin, spinRotation, type SpinDirection } from '../lib/spinner';
 import { Wheel } from './Wheel';
+
+export type SpinSource = 'button' | 'swipe';
 import { buzz } from '../lib/buzz';
 
 /** How long a spin takes. It starts fast and eases to a stop (`.wheel-disc` in app.css). */
@@ -12,8 +14,8 @@ export interface SpinnerViewProps {
   entries: readonly string[];
   reducedMotion: boolean;
   onEdit: () => void;
-  /** Called when the wheel stops on a winner. */
-  onSpun: () => void;
+  /** Called when the wheel stops on a winner, with what started the spin. */
+  onSpun: (source: SpinSource) => void;
   /** The menu setting: vibrate when the spin lands. */
   vibrate: boolean;
 }
@@ -42,15 +44,17 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
     setLanded(false);
   }
 
+  const source = useRef<SpinSource>('button');
   const stop = useCallback(() => {
     setSpin((current) => ({ ...current, spinning: false }));
     setLanded(true);
     buzz(vibrate);
-    onSpun();
+    onSpun(source.current);
   }, [onSpun, vibrate]);
 
-  const start = (direction: SpinDirection = 'clockwise') => {
+  const start = (direction: SpinDirection = 'clockwise', from: SpinSource = 'button') => {
     if (!ready || spin.spinning) return;
+    source.current = from;
     // The winner is picked first, then the wheel is turned to land on one of its slices.
     const pick = pickSpin(entries.length, randomIndex);
     const rotation = spinRotation(spin.rotation, pick.slice, buildSlices(entries.length).length, pick.offset, undefined, direction);
@@ -89,7 +93,7 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
         onStopped={() => {
           if (spin.spinning) stop();
         }}
-        onSwipe={start}
+        onSwipe={(direction) => start(direction, 'swipe')}
       />
 
       <p className="spin-result" aria-live="polite">

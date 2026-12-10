@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Changed
 
 - Moved to `@hp/shared` 0.14.0 (#203). Achievements stay off, and the IndexedDB version stays at 1: no store was added, so no bump was needed. The menu entry now reads "Install Couch from Horse Pocket" (#160). The menu heading is "Data", and About no longer shows the shared library version. Search shows the same small magnifier button on every tab (#175 items 3, 7, 10).

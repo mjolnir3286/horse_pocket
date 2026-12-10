@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
 ### Changed
 
 - Moved to `@hp/shared` 0.14.0 (#172, #175). This brings the platform-neutral text (the legal notice, the startup and save-failure messages, the camera-denied message), the icon-only search button on every tab bar search, tab badge support (Shed has no badges yet), the menu heading "Data" instead of "Your Data", and no shared library line in About. The menu's Install entry now reads "Install Shed from Horse Pocket" (`installName={SITE.fullName}`, #160). The service worker cache is bumped to `shed-shell-v26`.

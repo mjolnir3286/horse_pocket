@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-09d] - 2026-12-09
+
+Portal 0.5.0, Couch 0.7.0, Wad 0.4.0, Shed 0.14.0, Loft 0.7.0. All five apps move to shared 0.14.0 with neutral wording, tab badges, and a consistent Install button and search button. Portal gets an FAQ page, and Shed shows shorter food names and package sizes.
+
 ### Added
 
 - Wad: number badges on the Income, Taxes and Expenses tabs count the entries with a value entered; blank or zero rows don't count (#175 item 2, #209).

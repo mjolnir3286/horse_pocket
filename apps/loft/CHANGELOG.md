@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Added
 
 - Header **Install** button, the same block Wad and Shed use (`secondary-btn pill-btn` with the Download icon), shown only when Loft isn't installed (#175 item 1). The menu entry still works.

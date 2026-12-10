@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
 ### Added
 
 - A short FAQ page at `/faq/`, linked from the portal footer next to the legal pages. It answers common questions (what Horse Pocket is, cost, where data is saved, installing, backups and moving to another device, help and reporting issues) and holds the troubleshooting text that #172 moves out of the apps: blocked saved data (private browsing), clearing app data, camera and notification permissions, and Shed's first-scan download (#172).

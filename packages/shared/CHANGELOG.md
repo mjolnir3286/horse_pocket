@@ -11,6 +11,16 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+A fair random pick and a die icon (#157). Shared only: no app uses them yet. The Couch and Loft die buttons (#157) and Turn (#158) adopt them in their own PRs.
+
+### Added
+
+- `randomIndex(n)` (`core`): a random whole number in [0, n) from `crypto.getRandomValues` with rejection sampling, so every value is equally likely. Never `Math.random`. `n` must be a whole number from 1 to 2^32; anything else throws a `RangeError`. `n = 1` returns 0.
+- `pickRandom(items)` (`core`): one random item from a list, each equally likely. Throws a `RangeError` on an empty list.
+- `DieIcon` (`ui`): the die symbol for random-pick buttons, drawn with lucide's `Dice5`. Decorative (`aria-hidden`), so the button around it carries the label.
+
 ## [0.14.0] - 2026-12-09
 
 Platform-neutral user-facing text in the shared components (#172) and the shared parts of the UI consistency work (#175 items 2, 3, 7 and 10). Apps adopt it in their own PRs.

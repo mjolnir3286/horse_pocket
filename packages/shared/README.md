@@ -7,9 +7,9 @@ time. It is modules only, not an app. The portal does not use it.
 
 | Folder | What | Needs React |
 | --- | --- | --- |
-| `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption) | no |
+| `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption), fair random pick (`randomIndex`, `pickRandom`) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, and the achievements screen, toast and menu entry | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, and `DieIcon` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -419,3 +419,24 @@ no stored data.
   `StorageUnavailableError` message, and the iOS install instructions no longer say "browser", "this site" or
   "tap". The non-iOS install instructions keep "browser menu", an install step. The browser-specific
   troubleshooting (private browsing, blocked storage) moves to the portal FAQ in an app-side follow-up.
+
+## 0.15.0: fair random pick and die icon (#157)
+
+For Couch and Loft's die button (random "watch next" / "read next") and Turn (#158). Nothing is stored.
+
+```ts
+import { DieIcon, pickRandom, randomIndex } from '@hp/shared';
+
+const roll = randomIndex(20) + 1;          // a fair d20: 1 to 20
+const title = pickRandom(watchlist);       // one item, each equally likely
+```
+
+- `randomIndex(n)` returns a whole number in [0, n). It uses `crypto.getRandomValues` with rejection sampling:
+  draws in the small leftover slice at the top of the 32-bit range are thrown away and drawn again, so no value
+  is favored. It never uses `Math.random`.
+- `n` must be a whole number from 1 to 2^32 (one 32-bit draw can tell apart at most 2^32 values). 0, negative
+  numbers, fractions, NaN and Infinity throw a `RangeError`. `n = 1` returns 0.
+- `pickRandom(items)` returns `items[randomIndex(items.length)]` and throws a `RangeError` on an empty list.
+  Check `items.length` first if an empty list is normal.
+- `DieIcon` (`size`, default 20) is lucide's `Dice5`, the die symbol for the button. It is decorative
+  (`aria-hidden="true"`), so give the button its own label, for example `aria-label="Pick one at random"`.

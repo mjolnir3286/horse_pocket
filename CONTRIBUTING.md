@@ -98,7 +98,7 @@ fix(couch): keep shows visible until episodes load (#9)
 docs(repo): add the contribution guide (#47, #56)
 ```
 
-Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `shared`, `relay`, `ci`,
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `shared`, `relay`, `ci`,
 `repo`. Use `repo` for repository-wide docs and tooling.
 
 Keep commits focused. History before this guide was more informal; new work
@@ -208,7 +208,7 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
 
 - Add tests for logic you change or add (parsers, storage, sorting, and other
   non-visual rules).
-- Run `npm test` in each app that has a test script (Couch, Shed, Wad, and Loft).
+- Run `npm test` in each app that has a test script (Couch, Shed, Wad, Loft, and Turn).
 - Run `npm run build` in every app you touch.
 - The portal does not have automated tests yet; add them when you introduce
   new logic, and treat manual light/dark and width checks as required.
@@ -229,7 +229,7 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
   that app's Content-Security-Policy only after it is approved. Test the
   built site for CSP violations.
 - Keep `localStorage` keys and Cache Storage names prefixed per app
-  (`couch_`, `wad_`, `shed_`, `loft_`, and matching cache prefixes). Never call
+  (`couch_`, `wad_`, `shed_`, `loft_`, `turn_`, and matching cache prefixes). Never call
   `localStorage.clear()` or delete every cache. New keys must be covered by
   **Reset app data** and by backup export/import.
 - Report vulnerabilities privately, as described in

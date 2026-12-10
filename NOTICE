@@ -130,15 +130,15 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, Wad, Loft | MIT |
-| lucide-react | Couch, Shed, Wad, Loft | ISC |
+| React and React DOM | Couch, Shed, Wad, Loft, Turn | MIT |
+| lucide-react | Couch, Shed, Wad, Loft, Turn | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
 | recharts | Wad | MIT |
 
-Shed's and Wad's About also credit Lucide and Recharts as needed. Couch and
-Loft use Lucide for icons as well; a compact credit is included in each
-app's About.
+Shed's and Wad's About also credit Lucide and Recharts as needed. Couch,
+Loft, and Turn use Lucide for icons as well; a compact credit is included in
+each app's About.
 
 No copyleft licenses that would require this project's source to be licensed
 under something other than MIT were found in the direct runtime dependencies

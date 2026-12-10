@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Turn tile (dice roller and wheel spinner, #158), with its icon (a d20 showing its 2 face) drawn in SVG in the horse-mark colors like Shed's. Turn is added to the page description, the FAQ, and the Privacy, Terms and Data Collection pages, whose date is now 10 December 2026.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

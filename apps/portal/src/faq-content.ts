@@ -18,7 +18,7 @@ export const FAQ_PAGE = {
     {
       id: 'what-is-horse-pocket',
       question: 'What is Horse Pocket?',
-      html: `<p>Horse Pocket is a small set of free apps for everyday things: Couch for shows and movies, Shed for calories, Wad for budgeting, and Loft for books. There are no accounts.</p>`,
+      html: `<p>Horse Pocket is a small set of free apps for everyday things: Couch for shows and movies, Shed for calories, Wad for budgeting, Loft for books, and Turn for dice and a spinner wheel. There are no accounts.</p>`,
     },
     {
       id: 'is-it-free',

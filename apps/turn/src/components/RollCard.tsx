@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { randomIndex, useFocusTrap } from '@hp/shared';
+import { FLICKER_END_MS, ROLL_MS, flickerTimes } from '../lib/animation';
+import { criticalOf, expandGroup, formatGroup, formatGroupResult, rollDie, rollGroup, type DieKind, type DieRoll, type GroupCounts } from '../lib/dice';
+import { buzz } from '../lib/buzz';
+import { RolledDie, type RollPhase } from './RolledDie';
+
+export type RollTarget = { kind: 'single'; die: DieKind } | { kind: 'group'; counts: GroupCounts };
+
+export interface RollCardProps {
+  target: RollTarget;
+  /** Each new value asks for a roll (the summary bar's Roll button, or a shake). */
+  rollSignal: number;
+  reducedMotion: boolean;
+  onLanded: (rolls: DieRoll[], total: number) => void;
+  onClose: () => void;
+  /** The menu setting: vibrate when the roll lands. */
+  vibrate: boolean;
+}
+
+/** The dice a target rolls, smallest first. */
+function diceOf(target: RollTarget): DieKind[] {
+  return target.kind === 'single' ? [target.die] : expandGroup(target.counts);
+}
+
+function dieSize(count: number): number {
+  if (count === 1) return 220;
+  if (count <= 2) return 140;
+  if (count <= 4) return 108;
+  if (count <= 6) return 88;
+  return 70;
+}
+
+/**
+ * The full-screen roll card (#158), inside the app. The result is picked first with the shared
+ * fair pick, then the dice tumble and land on it. With reduced motion the result shows at once.
+ */
+export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate }: RollCardProps) {
+  const dice = diceOf(target);
+  const [phase, setPhase] = useState<RollPhase>('idle');
+  const [shown, setShown] = useState<DieRoll[] | null>(null);
+  const [result, setResult] = useState<{ rolls: DieRoll[]; total: number } | null>(null);
+  const [rollId, setRollId] = useState(0);
+  const timers = useRef<number[]>([]);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const diceRef = useRef<HTMLButtonElement>(null);
+  const busy = phase === 'rolling' || phase === 'settling';
+  // Escape closes the card, but not mid-roll. A stable handler keeps the focus trap from re-running.
+  const busyRef = useRef(false);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    busyRef.current = busy;
+    closeRef.current = onClose;
+  });
+  const closeIfIdle = useCallback(() => {
+    if (!busyRef.current) closeRef.current();
+  }, []);
+  useFocusTrap(true, cardRef, closeIfIdle, diceRef);
+
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+
+  const roll = useCallback(() => {
+    if (busy) return;
+    const outcome =
+      target.kind === 'single'
+        ? (() => {
+            const one = rollDie(target.die, randomIndex);
+            return { rolls: [one], total: one.value };
+          })()
+        : rollGroup(target.counts, randomIndex);
+    const land = () => {
+      setShown(outcome.rolls);
+      setResult(outcome);
+      setPhase('landed');
+      onLanded(outcome.rolls, outcome.total);
+      buzz(vibrate);
+    };
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current = [];
+    setResult(null);
+    setRollId((id) => id + 1);
+    if (reducedMotion) {
+      land();
+      return;
+    }
+    setPhase('rolling');
+    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+    // The flicker is only for show; the result was already picked above.
+    for (const ms of [0, ...flickerTimes()]) at(ms, () => setShown(outcome.rolls.map((r) => rollDie(r.die, randomIndex))));
+    at(FLICKER_END_MS, () => {
+      setShown(outcome.rolls);
+      setPhase('settling');
+    });
+    at(ROLL_MS, land);
+  }, [busy, target, reducedMotion, onLanded, vibrate]);
+
+  const lastSignal = useRef(0);
+  useEffect(() => {
+    if (rollSignal === lastSignal.current) return;
+    lastSignal.current = rollSignal;
+    roll();
+  }, [rollSignal, roll]);
+
+  const title = target.kind === 'single' ? target.die : formatGroup(target.counts);
+  const size = dieSize(dice.length);
+  const critical = target.kind === 'single' && result ? criticalOf(result.rolls[0]) : null;
+  const animate = !reducedMotion;
+
+  return (
+    <div ref={cardRef} className="roll-card" role="dialog" aria-modal="true" aria-label={`Roll ${title}`} tabIndex={-1}>
+      <div className="roll-card-header">
+        <button type="button" className="secondary-btn roll-card-back" onClick={onClose} disabled={busy}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          Back
+        </button>
+        <h2 className="roll-card-title">{title}</h2>
+      </div>
+      <button ref={diceRef} type="button" className="roll-card-dice" onClick={roll} aria-label={`Roll ${title}`} aria-disabled={busy}>
+        {dice.map((die, i) => (
+          <span key={`${rollId}-${i}`} className="roll-card-slot">
+            <RolledDie roll={{ die }} shown={shown?.[i] ?? null} phase={phase} size={size} index={i} animate={animate} />
+            {target.kind === 'group' && phase === 'landed' && shown?.[i] && criticalOf(shown[i]) && (
+              <CriticalText critical={criticalOf(shown[i])!} small animate={animate} />
+            )}
+          </span>
+        ))}
+      </button>
+      <div className="roll-card-result" aria-live="polite">
+        {critical && <CriticalText critical={critical} animate={animate} />}
+        {result && target.kind === 'group' && <p className="roll-card-sum">{formatGroupResult(result)}</p>}
+        {result && target.kind === 'single' && <span className="visually-hidden">Rolled {result.total}</span>}
+        {!result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
+      </div>
+    </div>
+  );
+}
+
+function CriticalText({ critical, small, animate }: { critical: 'success' | 'failure'; small?: boolean; animate: boolean }) {
+  return (
+    <p className={`critical-text is-${critical}${small ? ' is-small' : ''}${animate ? ' is-shining' : ''}`}>
+      {critical === 'success' ? 'Critical success' : 'Critical failure'}
+    </p>
+  );
+}

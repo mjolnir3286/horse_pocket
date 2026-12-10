@@ -12,6 +12,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ### Added
 
 - `@hp/shared` 0.15.0: a fair random pick, `randomIndex(n)` and `pickRandom(items)`, using `crypto.getRandomValues` with rejection sampling, plus a `DieIcon` for random-pick buttons (#157). The `published/0.15.0` snapshot is included; the Couch and Loft die buttons and Turn (#158) adopt it in their own PRs.
+- Turn 0.1.0, a new app at `/turn/`: a dice roller (d2 to d20, and d100 as two d10s, single or in groups of up to 10) and a wheel spinner with saved lists, built from `templates/app` on `@hp/shared` 0.15.0 (#158). Every result uses the shared fair pick. It is in `.github/ci-apps.json` (PR checks and deploy), the portal (tile, FAQ, Privacy, Terms and Data Collection), the README, `AGENTS.md`, `CONTRIBUTING.md`, `docs/BOT_GUIDE.md` and `NOTICE`. See `apps/turn/CHANGELOG.md`.
 
 ## [batch-2026-12-09d] - 2026-12-09
 

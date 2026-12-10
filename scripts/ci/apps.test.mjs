@@ -115,7 +115,7 @@ test('the real manifest matches the repo', () => {
   for (const input of manifest.globalInputs) assert.ok(existsSync(path.join(root, input)), input);
   // Every app folder with a package.json is either listed or deliberately absent.
   const listed = manifest.apps.map((a) => a.path);
-  for (const dir of ['portal', 'couch', 'wad', 'shed', 'loft', 'couch-relay']) assert.ok(listed.includes(`apps/${dir}`), dir);
+  for (const dir of ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'couch-relay']) assert.ok(listed.includes(`apps/${dir}`), dir);
 });
 
 function fakeArtifacts(dir, spec) {
@@ -126,7 +126,7 @@ function fakeArtifacts(dir, spec) {
     }
   }
 }
-const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
+const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
 
 test('assembleSite puts the portal at the root and every other app in its folder', () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-'));
@@ -135,7 +135,7 @@ test('assembleSite puts the portal at the root and every other app in its folder
   assert.equal(readFileSync(path.join(tmp, 'www/index.html'), 'utf8'), 'portal');
   assert.ok(existsSync(path.join(tmp, 'www/privacy/index.html')));
   assert.ok(existsSync(path.join(tmp, 'www/.nojekyll')));
-  for (const n of ['couch', 'wad', 'shed', 'loft']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
+  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
   assert.ok(!existsSync(path.join(tmp, 'www/couch-relay')));
 });
 
@@ -191,7 +191,7 @@ test('the CLI picks apps from a real git diff and falls back to every app', () =
   writeFileSync(path.join(tmp, 'out'), '');
   run('node', cli, 'all', '--keys', '--deploy');
   const entries = JSON.parse(outputs().matrix).include;
-  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft']);
+  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft', 'turn']);
   assert.ok(entries.every((e) => /^hp-app-/.test(e.cacheKey)));
 });
 

@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-10T12:10:42.976Z",
+  "generatedAt": "2026-12-11T12:09:46.760Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-10T12:10:42.976Z",
+    "fetchedAt": "2026-12-11T12:09:46.760Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-10T12:10:42.976Z",
+    "fetchedAt": "2026-12-11T12:09:46.760Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -969,25 +969,6 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
-        "authors": [
-          {
-            "key": "OL3085520A",
-            "name": "Esquire"
-          }
-        ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL19761410W",
         "title": "The Laws of Human Nature",
         "authors": [
@@ -1007,17 +988,17 @@
         "series": null
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 2025,
-        "coverId": 14847911,
-        "editionKey": "OL57471385M",
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1045,6 +1026,25 @@
         "series": null
       },
       {
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2025,
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL492658W",
         "title": "The Lightning Thief",
         "authors": [
@@ -1064,72 +1064,17 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
         "authors": [
           {
-            "key": "OL7440751A",
-            "name": "David Goggins"
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
           }
         ],
-        "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL2780331W",
-        "title": "The psychology of money",
-        "authors": [
-          {
-            "key": "OL410303A",
-            "name": "Henry Clay Lindgren"
-          }
-        ],
-        "year": 1991,
-        "coverId": 6694177,
+        "year": 2019,
+        "coverId": 13156188,
         "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1157,17 +1102,34 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL20234863W",
-        "title": "Girl in Pieces",
+        "key": "/works/OL18108064W",
+        "title": "Can't Hurt Me",
         "authors": [
           {
-            "key": "OL7632574A",
-            "name": "Kathleen Glasgow"
+            "key": "OL7440751A",
+            "name": "David Goggins"
           }
         ],
-        "year": 2000,
-        "coverId": 8888850,
-        "editionKey": "OL27428293M",
+        "year": 2018,
+        "coverId": 8305903,
+        "editionKey": "OL26618658M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2780331W",
+        "title": "The psychology of money",
+        "authors": [
+          {
+            "key": "OL410303A",
+            "name": "Henry Clay Lindgren"
+          }
+        ],
+        "year": 1991,
+        "coverId": 6694177,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1189,6 +1151,44 @@
         "editionKey": "OL28025498M",
         "isbn": null,
         "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       }

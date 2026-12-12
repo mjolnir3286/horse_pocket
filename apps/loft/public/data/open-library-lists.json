@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11T12:09:46.760Z",
+  "generatedAt": "2026-12-12T12:09:38.062Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-11T12:09:46.760Z",
+    "fetchedAt": "2026-12-12T12:09:38.062Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-11T12:09:46.760Z",
+    "fetchedAt": "2026-12-12T12:09:38.062Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -878,17 +878,17 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -914,17 +914,17 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
         "authors": [
           {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
           }
         ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -950,23 +950,6 @@
         ],
         "subjects": [],
         "series": null
-      },
-      {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
       },
       {
         "key": "/works/OL19761410W",
@@ -1007,6 +990,23 @@
         "series": null
       },
       {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
+      },
+      {
         "key": "/works/OL1168083W",
         "title": "1984",
         "authors": [
@@ -1017,6 +1017,25 @@
         ],
         "year": 1949,
         "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
         "editionKey": null,
         "isbn": null,
         "formats": [
@@ -1045,44 +1064,6 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
-        "authors": [
-          {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
-          }
-        ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL8483260W",
         "title": "Diary of a Wimpy Kid",
         "authors": [
@@ -1102,6 +1083,25 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
         "key": "/works/OL18108064W",
         "title": "Can't Hurt Me",
         "authors": [
@@ -1115,6 +1115,25 @@
         "editionKey": "OL26618658M",
         "isbn": null,
         "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL20234863W",
+        "title": "Girl in Pieces",
+        "authors": [
+          {
+            "key": "OL7632574A",
+            "name": "Kathleen Glasgow"
+          }
+        ],
+        "year": 2000,
+        "coverId": 8888850,
+        "editionKey": "OL27428293M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -1155,42 +1174,23 @@
         "series": null
       },
       {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
+        "key": "/works/OL5735360W",
+        "title": "Catching Fire",
         "authors": [
           {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
+        "year": 2009,
+        "coverId": 12646539,
+        "editionKey": "OL37079405M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
+        "series": "The Hunger Games"
       }
     ]
   },

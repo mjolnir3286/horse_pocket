@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-12T12:09:38.062Z",
+  "generatedAt": "2026-12-13T12:09:53.617Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-12T12:09:38.062Z",
+    "fetchedAt": "2026-12-13T12:09:53.617Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-12T12:09:38.062Z",
+    "fetchedAt": "2026-12-13T12:09:53.617Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -878,42 +878,6 @@
         "series": null
       },
       {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
-        "authors": [
-          {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
-          }
-        ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL27310398W",
-        "title": "Haunting Adeline",
-        "authors": [
-          {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12992962,
-        "editionKey": "OL37077814M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Cat and Mouse Duet"
-      },
-      {
         "key": "/works/OL527464W",
         "title": "Think and Grow Rich",
         "authors": [
@@ -952,6 +916,42 @@
         "series": null
       },
       {
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
+        "authors": [
+          {
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Cat and Mouse Duet"
+      },
+      {
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
+        "authors": [
+          {
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
+          }
+        ],
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL19761410W",
         "title": "The Laws of Human Nature",
         "authors": [
@@ -971,6 +971,25 @@
         "series": null
       },
       {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
         "key": "/works/OL25740044W",
         "title": "Esquire's The New Rules for Men",
         "authors": [
@@ -982,6 +1001,25 @@
         "year": 2016,
         "coverId": 15123375,
         "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1005,25 +1043,6 @@
         "formats": [],
         "subjects": [],
         "series": "Twisted"
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
       },
       {
         "key": "/works/OL20646061W",
@@ -1083,23 +1102,23 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
+        "key": "/works/OL5735360W",
+        "title": "Catching Fire",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
+        "year": 2009,
+        "coverId": 12646539,
+        "editionKey": "OL37079405M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL18108064W",
@@ -1138,25 +1157,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2780331W",
-        "title": "The psychology of money",
-        "authors": [
-          {
-            "key": "OL410303A",
-            "name": "Henry Clay Lindgren"
-          }
-        ],
-        "year": 1991,
-        "coverId": 6694177,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL19096402W",
         "title": "The Silent Patient",
         "authors": [
@@ -1174,23 +1174,23 @@
         "series": null
       },
       {
-        "key": "/works/OL5735360W",
-        "title": "Catching Fire",
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL2964000A",
+            "name": "Mark Manson"
           }
         ],
-        "year": 2009,
-        "coverId": 12646539,
-        "editionKey": "OL37079405M",
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "The Hunger Games"
+        "series": null
       }
     ]
   },

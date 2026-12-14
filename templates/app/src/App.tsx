@@ -6,6 +6,7 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  FloatingAddButton,
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
@@ -17,11 +18,13 @@ import {
   useMediaQuery,
   useStartupLoad,
   type AppDatabase,
+  type FloatingPosition,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
+import { loadAddButton, saveAddButton } from './lib/addButton';
 import { DATA_STORE, DATA_VERSION, EMPTY_DATA, NOTE_MAX_LENGTH, sanitizeData, type AppData } from './lib/data';
 
 type TabKey = 'home' | 'second';
@@ -59,6 +62,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [tab, setTab] = useState<TabKey>('home');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
@@ -85,6 +89,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     },
     [database]
   );
+
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
+  };
 
   const menuProps = useMemo(
     () => ({
@@ -180,6 +189,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </section>
         )}
       </main>
+
+      {/* The app's Add action: the shared floating add button, as in Shed. Replace the toast with your app's add form. */}
+      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => showToast('Add')} />
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu

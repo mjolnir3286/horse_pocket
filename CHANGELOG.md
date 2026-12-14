@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- `templates/app` uses the shared floating add button (`FloatingAddButton`, as in Shed) as the app's Add action, with its spot saved like Shed's, so new apps start with it.
+
 ## [batch-2026-12-13] - 2026-12-13
 
 Portal 0.7.0, Stall 0.1.0. New app: Stall. Portal links to it.

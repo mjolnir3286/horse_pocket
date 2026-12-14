@@ -50,3 +50,28 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+/* Header Install button, like the other apps. */
+.pill-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

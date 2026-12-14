@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { House, Menu, Square } from 'lucide-react';
+import { Download, House, Menu, Square } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -110,6 +110,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const exportData = menuProps.exportData;
 
+  // Like the other apps: toast only when the install isn't accepted.
+  const handleInstall = async () => {
+    const result = await install();
+    if (result.outcome !== 'accepted') showToast(result.message);
+  };
+
   return (
     <div className="app-shell">
       <div className="top-chrome">
@@ -135,6 +141,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 </div>
               </div>
             </div>
+            {!installed && (
+              <div className="header-actions">
+                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
+                  <Download size={13} aria-hidden="true" />
+                  Install
+                </button>
+              </div>
+            )}
           </div>
         </header>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
@@ -175,14 +189,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={menuButtonRef}
         appId={APP_ID}
         appName={SITE.name}
+        installName={SITE.fullName}
         database={database}
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
-        onInstall={() => void install().then((result) => showToast(result.message))}
+        onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your data is saved on this device only. Clearing browser data erases it, so export a backup now and then."
+        dataNote="Your data is saved on this device only. Clearing app data erases it, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}

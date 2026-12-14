@@ -1,0 +1,64 @@
+# App template
+
+An empty Horse Pocket app shell. How to use it is in this file; `README.md` and `CHANGELOG.md`
+are technical stubs for the copied app, so a new app starts with its own docs (#218).
+The template is **not built, not deployed, and not
+listed in any workflow**. It is a starting point to copy, not a live app.
+The existing apps in `apps/` are the working examples.
+
+It uses `@hp/shared` through a pinned snapshot
+(`packages/shared/published/0.15.0`). The portal is not involved.
+
+## What you get
+
+- Vite, React 19 and TypeScript (`^5.8.3`), with the ESLint config and `lint` script the apps use.
+- Header (with the Install button), side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
+  The menu's Install entry uses `SITE.fullName`.
+- Help is written in `HELP.md` (an intro, `##` sections, and `- **Label**: text`
+  items, with an optional `[Icon]`). The `helpMd` plugin turns it into data at
+  build time, and a bad file fails the build. Icon names live in
+  `vite.config.ts` and `src/config/help.tsx`. See the shared README.
+- A per-app legal notice (`<app>_legal_ack_v1`). **Reset app data** clears it.
+  It is left out of backups.
+- Saved data in the app's own IndexedDB database (`<app>_data`), with a loading
+  screen and a failed-save banner. Reset and backup export/import are wired up,
+  with import rebuilt from known fields (`src/lib/data.ts`).
+- A generic service worker and a manifest named "<App> from Horse Pocket", with placeholder PNG,
+  maskable and apple-touch icons in `public/icons/` rendered from `favicon.svg`. Replace them with the app's icon.
+- A build-time Content-Security-Policy that allows `'self'` only.
+- Style helpers `.pill-btn`, `.muted`, `.small` and `.visually-hidden`.
+- An app config test (`src/lib/app.test.ts`) that checks the shared pin, base path, service worker prefix and CSP.
+- A placeholder note field and two empty tabs. Delete them.
+
+## Start a new app
+
+1. Copy this folder to `apps/<name>`, without `TEMPLATE.md`.
+2. Rename every `my-app` / `My App`:
+   - `package.json` name
+   - `src/config/site.ts` (`APP_ID`, `BASE_PATH`, `SITE`, `LEGAL_DETAILS`)
+     `SITE.brandLine` is the small line under the app name, and `SITE.fullName` is the full name ("<App> from Horse Pocket") used for the About title and the install texts (#160).
+   - `vite.config.ts` (`base`)
+   - `public/manifest.webmanifest` and `public/sw.js` (`PREFIX`, cache names)
+   - `index.html` titles
+   - icon paths in `public/manifest.webmanifest`
+3. Replace the placeholder icons in `public/icons/` and `public/favicon.svg` with the app's icon.
+4. Set `SHELL_CACHE` in `public/sw.js` to `<app>-shell-v1`, and start `CHANGELOG.md` fresh.
+5. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
+6. Replace the placeholder data model, tabs, `HELP.md`, and legal details.
+
+## Before the PR
+
+Follow the checklist in [AGENTS.md](../../AGENTS.md) and
+[CONTRIBUTING.md](../../CONTRIBUTING.md). In short:
+
+- Storage and cache keys use the app prefix, and Reset and backup cover them. The
+  database is named from `APP_ID`, so Reset deletes it. User data goes in the
+  database, not localStorage.
+- Flag any new host. Do not add it to the CSP silently.
+- Bump `<app>-shell-vN` in `public/sw.js` when shipped files change.
+- Legal wording is reviewed for what the app actually stores (for example PHI).
+- Register the app in `.github/ci-apps.json` and add it to the portal (see "To add an app" in the bot guide).
+
+See [packages/shared/README.md](../../packages/shared/README.md) for the
+shared API and the `resolve.dedupe` / `paths` setup, and
+[docs/BOT_GUIDE.md](../../docs/BOT_GUIDE.md) for layout and design.

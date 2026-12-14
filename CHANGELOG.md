@@ -11,6 +11,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
+- `templates/app` uses the shared floating add button (`FloatingAddButton`, as in Shed) as the app's Add action, with its spot saved like Shed's, so new apps start with it.
 - Stall 0.1.1: the shared floating add button (as in Shed) replaces the Add buttons on both tabs, with its spot saved. See `apps/stall/CHANGELOG.md`.
 
 ## [batch-2026-12-13] - 2026-12-13

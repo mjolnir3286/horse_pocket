@@ -15,8 +15,9 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template: header with Install, tabs, side menu, Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell from the template: header with Install, tabs, the floating add button, side menu, Help, About, legal notice, backup and Reset. |
 | `src/config/site.ts` | App id, base path, title, About text and credits. |
+| `src/lib/addButton.ts` | Loads and saves the floating add button's spot (`my-app_add_button_v1`, not backed up). |
 | `src/lib/data.ts` | Saved data shape and `sanitizeData`. |
 | `src/lib/app.test.ts` | Checks the shared pin, base path, service worker prefix and CSP. |
 

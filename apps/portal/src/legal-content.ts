@@ -1,7 +1,7 @@
 import type { LegalPage } from '@hp/shared';
 import { legalPageUrl } from '@hp/shared';
 
-const UPDATED = '10 December 2026';
+const UPDATED = '13 December 2026';
 
 export interface LegalDocument {
   id: LegalPage;
@@ -47,6 +47,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
   <li><strong>Turn</strong> may save the list on its spinner wheel, your saved lists, entries you used before (for suggestions), and your vibration setting. Dice results are not saved.</li>
+  <li><strong>Stall</strong> may save your events (title, date, time, repeat, location, notes, color, and reminder) and your default reminder setting.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -68,6 +69,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Shed</strong> reads nutrition labels and camera frames on your device and does not upload photos. Food search and barcode lookup send only the words you type or the barcode number, through Horse Pocket’s relay, to <a href="${fdc}">USDA FoodData Central</a>. Your food log, profile, and journal notes are not sent.</li>
   <li><strong>Wad</strong> does not call an external data API. File imports are read on your device.</li>
   <li><strong>Turn</strong> does not call an external data API. Dice rolls and spins happen on your device.</li>
+  <li><strong>Stall</strong> does not call an external data API. An event leaves Stall only when you add it to your calendar: an .ics file your device opens, or a Google Calendar link you open, which sends that event's details to Google.</li>
   <li><strong>Loft</strong> asks <a href="${openlibrary}">Open Library</a> (<code>openlibrary.org</code>) for search, ISBN lookups, author pages, followed-author works, and book details. Those requests can include search terms, an ISBN you type when adding a book, and book or author identifiers. The shared Upcoming list and the weekly Popular list are prepared once a day and come with the app. If that list is missing or out of date, Loft asks Open Library for it. Your Readlist, notes, and follows are not uploaded. Cover images load from <code>covers.openlibrary.org</code> and may be served from <code>archive.org</code> and <code>*.us.archive.org</code> after a redirect. Loft has no accounts and does not use tracking scripts.</li>
 </ul>
 <p>GitHub hosts the apps, and Cloudflare hosts the Horse Pocket relay. Those providers may process technical request data under their own policies. We do not add tracking cookies, advertising, or an analytics script to the apps.</p>
@@ -98,7 +100,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
     updated: UPDATED,
     sections: [
       {
-        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, Turn, and any related services we publish, such as the Horse Pocket relay.</p>
+        html: `<p>These terms cover your use of Horse Pocket and its apps, including the portal, Couch, Shed, Wad, Loft, Turn, Stall, and any related services we publish, such as the Horse Pocket relay.</p>
 <p>By using Horse Pocket, you agree to these terms and to the <a href="${privacy}">Privacy Policy</a>.</p>`,
       },
       {
@@ -208,7 +210,14 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
 <p><strong>Does not send:</strong> your lists, results, or backup files.</p>`,
       },
       {
+        heading: 'Stall',
+        html: `<p><strong>Stores on your device:</strong> your events (title, date, time, repeat, location, notes, color, and reminder) and your default reminder setting, plus a first-visit legal-notice acknowledgment.</p>
+<p><strong>Sends:</strong> requests to load the app. When you choose <em>Open in Google Calendar</em>, your browser opens Google Calendar with that event's details in the link, so Google receives them.</p>
+<p><strong>Does not send:</strong> your events or backup files otherwise. An .ics file you download stays on your device until you open or share it.</p>`,
+      },
+      {
         heading: 'Horse Pocket relay',
+
         html: `<p>Couch’s searches go to TMDB through the Horse Pocket relay, a small service that passes requests along. Shed’s food search and barcode lookup go to USDA FoodData Central through the relay the same way. Nothing about you is stored or sent with them.</p>`,
       },
       {

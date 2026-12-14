@@ -21,12 +21,37 @@ const turnIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <path fill="var(--turn-outline)" d="M543.2 0.0H35.4V115.2L212.1 293.8Q266.1 350.3 297.9 386.2Q329.8 422.1 343.4 449.6Q357.0 477.1 357.0 507.9Q357.0 545.8 334.9 563.6Q312.8 581.4 278.3 581.4Q240.5 581.4 203.8 562.4Q167.2 543.4 123.7 507.0L30.6 616.5Q62.1 644.4 97.5 668.8Q132.9 693.2 180.0 708.6Q227.2 724.0 294.4 724.0Q365.8 724.0 417.4 698.5Q469.1 673.0 497.5 629.3Q525.9 585.5 525.9 530.1Q525.9 469.7 502.9 420.9Q479.8 372.2 434.9 323.9Q389.9 275.7 324.6 215.8L251.1 147.8V141.8H543.2Z" transform="translate(32 32) scale(0.02348 -0.02348) translate(-286.9 -362.0)"/>
 </svg>`;
 
+const stallIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <style>
+    svg {
+      --outline: #4338ca;
+      --fill: #e0e7ff;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --outline: #818cf8;
+        --fill: #1b2240;
+      }
+    }
+    .outline { fill: var(--stall-outline); }
+    .fill { fill: var(--fill); }
+    .stall { fill: var(--fill); stroke: var(--stall-outline); }
+  </style>
+  <polygon fill="var(--stall-outline)" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path fill="var(--stall-fill)" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <path fill="var(--stall-fill)" stroke="var(--stall-outline)" d="M15 28 L32 15 L49 28 Z" stroke-width="3" stroke-linejoin="round"/>
+  <path fill="var(--stall-fill)" stroke="var(--stall-outline)" d="M19 28 V49 H45 V28" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M27 49 V38 A5 5 0 0 1 37 38 V49 Z" fill="var(--stall-outline)"/>
+  <circle cx="32" cy="24" r="2.4" fill="var(--stall-outline)"/>
+</svg>`;
+
 function renderTileIcon(kind: PortalApp['icon']): string {
   if (kind === 'couch') {
     return `<img class="app-tile-img" src="${appUrl('couch-icon.png')}" alt="" width="68" height="68" />`;
   }
   if (kind === 'shed') return shedIconSvg;
   if (kind === 'turn') return turnIconSvg;
+  if (kind === 'stall') return stallIconSvg;
   if (kind === 'loft') {
     return `<img class="app-tile-img" src="${appUrl('loft-icon.png')}" alt="" width="68" height="68" />`;
   }

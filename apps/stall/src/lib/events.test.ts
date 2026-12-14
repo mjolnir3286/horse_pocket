@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  autoColor,
+  historyList,
+  isDueSoon,
+  nextOccurrence,
+  rangeEnd,
+  repeatLabel,
+  toMs,
+  upcomingList,
+  type Repeat,
+  type StallEvent,
+} from './events.ts';
+import { EMPTY_DATA, sanitizeAlerted, sanitizeData } from './data.ts';
+import { alertBody, newAlerts, rememberAlerts } from './alerts.ts';
+
+let n = 0;
+function ev(date: string, time: string, repeat: Repeat | null = null, extra: Partial<StallEvent> = {}): StallEvent {
+  return { id: `e${++n}`, title: `Event ${n}`, date, time, repeat, location: '', notes: '', color: '#4f6fd8', ...extra };
+}
+const next = (e: StallEvent, now: string) => {
+  const p = nextOccurrence(e, new Date(now));
+  return p ? new Date(toMs(p)) : null;
+};
+const iso = (d: Date | null) =>
+  d && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+test('a one-off event has its own date until it passes', () => {
+  const e = ev('2026-12-20', '09:00');
+  assert.equal(iso(next(e, '2026-12-13T10:00')), '2026-12-20 09:00');
+  assert.equal(iso(next(e, '2026-12-20T09:00')), '2026-12-20 09:00', 'at the time it is still upcoming');
+
+  assert.equal(next(e, '2026-12-20T09:01'), null);
+});
+
+test('daily, weekly and every-N repeats find the next date', () => {
+  assert.equal(iso(next(ev('2026-12-01', '08:00', { freq: 'daily', interval: 1 }), '2026-12-13T10:00')), '2026-12-14 08:00');
+  assert.equal(iso(next(ev('2026-12-01', '08:00', { freq: 'daily', interval: 3 }), '2026-12-13T10:00')), '2026-12-16 08:00');
+  assert.equal(iso(next(ev('2026-12-01', '08:00', { freq: 'weekly', interval: 2 }), '2026-12-13T10:00')), '2026-12-15 08:00');
+  assert.equal(iso(next(ev('2027-01-05', '08:00', { freq: 'weekly', interval: 1 }), '2026-12-13T10:00')), '2027-01-05 08:00', 'future start');
+});
+
+test('hourly repeats roll over midnight', () => {
+  assert.equal(iso(next(ev('2026-12-13', '01:30', { freq: 'hourly', interval: 6 }), '2026-12-13T20:00')), '2026-12-14 01:30');
+});
+
+test('monthly and yearly repeats skip dates that do not exist', () => {
+  assert.equal(iso(next(ev('2026-01-31', '09:00', { freq: 'monthly', interval: 1 }), '2026-02-01T00:00')), '2026-03-31 09:00');
+  assert.equal(iso(next(ev('2026-01-15', '09:00', { freq: 'monthly', interval: 3 }), '2026-05-01T00:00')), '2026-07-15 09:00');
+  assert.equal(iso(next(ev('2024-02-29', '09:00', { freq: 'yearly', interval: 1 }), '2025-01-01T00:00')), '2028-02-29 09:00');
+});
+
+test('long-running repeats stay quick and correct', () => {
+  assert.equal(iso(next(ev('1990-01-01', '06:00', { freq: 'hourly', interval: 1 }), '2026-12-13T10:30')), '2026-12-13 11:00');
+});
+
+test('Upcoming lists next dates in order within the range and search; History lists past one-offs newest first', () => {
+  const now = new Date('2026-12-13T10:00');
+  const soon = ev('2026-12-13', '18:00', null, { title: 'Oil change' });
+  const weekly = ev('2026-12-01', '08:00', { freq: 'weekly', interval: 1 }, { title: 'Bins' });
+  const far = ev('2027-03-01', '08:00', null, { location: 'Garage' });
+  const past = ev('2026-12-10', '08:00');
+  const older = ev('2026-11-01', '08:00');
+  const all = [far, weekly, soon, past, older];
+  assert.deepEqual(upcomingList(all, now, 'all', '').map((x) => x.event.title), ['Oil change', 'Bins', far.title]);
+  assert.deepEqual(upcomingList(all, now, 'day', '').map((x) => x.event.title), ['Oil change']);
+  assert.deepEqual(upcomingList(all, now, 'all', 'garage').map((x) => x.event.title), [far.title]);
+  assert.deepEqual(historyList(all, now, '').map((x) => x.event.id), [past.id, older.id]);
+});
+
+test('ranges and due soon', () => {
+  const now = new Date('2026-01-31T10:00');
+  assert.equal(new Date(rangeEnd('month', now)).getMonth(), 1);
+  assert.equal(new Date(rangeEnd('month', now)).getDate(), 28);
+  assert.equal(isDueSoon({ y: 2026, m: 2, d: 1, h: 9, min: 0 }, now), true);
+  assert.equal(isDueSoon({ y: 2026, m: 2, d: 2, h: 9, min: 0 }, now), false);
+});
+
+test('repeat labels and automatic colors', () => {
+  assert.equal(repeatLabel({ freq: 'weekly', interval: 2 }), 'Every 2 weeks');
+  assert.equal(repeatLabel({ freq: 'monthly', interval: 1 }), 'Monthly');
+  assert.equal(autoColor([]), '#4f6fd8');
+  assert.equal(autoColor([{ color: '#4f6fd8' }]), '#2f9e8f');
+});
+
+test('sanitizeData keeps known fields, drops bad events and duplicate ids', () => {
+  const good = ev('2026-12-20', '09:00', { freq: 'weekly', interval: 2 }, { location: 'Shop' });
+  const data = sanitizeData({
+    events: [{ ...good, extra: 1, reminder: 1440 }, { ...good }, { ...good, id: 'bad', date: '2026-02-30' }, { ...good, id: 'x', title: '' }, 'junk'],
+    settings: { defaultReminder: 60 },
+    other: true,
+  });
+  assert.deepEqual(data, { events: [good] }, 'old reminder fields and settings are dropped');
+  assert.deepEqual(sanitizeData({ events: [], settings: { defaultReminder: 7 } }), EMPTY_DATA);
+  assert.equal(sanitizeData(null), null);
+  assert.equal(sanitizeData({ note: '' }), null);
+});
+
+test('alerts: events in the selected range not alerted before, then remembered', () => {
+  const now = new Date('2026-12-13T10:00');
+  const soon = ev('2026-12-13', '18:00', null, { title: 'Oil change' });
+  const far = ev('2027-03-01', '08:00');
+  const first = newAlerts([soon, far], now, 'week', []);
+  assert.deepEqual(first.map((x) => x.event.title), ['Oil change']);
+  const alerted = rememberAlerts([], first, now);
+  assert.equal(alerted.length, 1);
+  assert.deepEqual(newAlerts([soon, far], now, 'week', alerted), []);
+  assert.deepEqual(newAlerts([soon, far], now, 'all', alerted).map((x) => x.event.title), [far.title]);
+  // A repeating event alerts again for its next occurrence.
+  const weekly = ev('2026-12-14', '08:00', { freq: 'weekly', interval: 1 });
+  const w1 = rememberAlerts([], newAlerts([weekly], now, 'all', []), now);
+  assert.equal(newAlerts([weekly], now, 'all', w1).length, 0);
+  assert.equal(newAlerts([weekly], new Date('2026-12-15T10:00'), 'all', w1).length, 1);
+});
+
+test('alert text and stored alert list sanitizing', () => {
+  const now = new Date('2026-12-13T10:00');
+  const a = { event: ev('2026-12-14', '09:00', null, { title: 'A' }), when: { y: 2026, m: 12, d: 14, h: 9, min: 0 } };
+  const b = { ...a, event: { ...a.event, title: 'B' } };
+  assert.equal(alertBody([a]), 'A is coming up.');
+  assert.equal(alertBody([a, b]), 'A and 1 more is coming up.');
+  assert.equal(alertBody([a, b, b]), 'A and 2 more are coming up.');
+  assert.deepEqual(sanitizeAlerted([{ key: 'e1@1797253200000', at: 1797253200000 }, { key: '__proto__@1', at: 1 }, { key: 'e2@x', at: 2 }, 'junk']), [
+    { key: 'e1@1797253200000', at: 1797253200000 },
+  ]);
+  assert.deepEqual(sanitizeAlerted(undefined), []);
+  assert.ok(now);
+});

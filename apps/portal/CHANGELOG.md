@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Stall tile (things coming up, with Add to calendar, #156), with its icon (a small stable) drawn in SVG in the horse-mark colors like Shed's and Turn's. Stall is added to the page description, the FAQ, and the Privacy, Terms and Data Collection pages, whose date is now 13 December 2026.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added

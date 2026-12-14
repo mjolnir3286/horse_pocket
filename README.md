@@ -15,6 +15,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://horsepocket.com/wad/) |
 | **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://horsepocket.com/loft/) |
 | **Turn** | Roll tabletop dice and spin a wheel of your own choices, with fair results | [Open](https://horsepocket.com/turn/) |
+| **Stall** | Keep a list of things coming up, one-off or repeating, and add them to your calendar | [Open](https://horsepocket.com/stall/) |
 
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
@@ -36,6 +37,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/wad/` — Wad PWA (`/wad/`)
 - `apps/loft/` — Loft PWA (`/loft/`)
 - `apps/turn/` — Turn PWA (`/turn/`)
+- `apps/stall/` — Stall PWA (`/stall/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
@@ -64,6 +66,9 @@ cd apps/loft && npm ci && npm test && npm run build && npm run dev
 
 # Turn
 cd apps/turn && npm ci && npm test && npm run lint && npm run build && npm run dev
+
+# Stall
+cd apps/stall && npm ci && npm test && npm run lint && npm run build && npm run dev
 ```
 
 Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has

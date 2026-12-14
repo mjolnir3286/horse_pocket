@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The app icon (favicon and PWA icons) uses a muted green palette instead of the template periwinkle.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

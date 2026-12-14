@@ -49,6 +49,10 @@
   line-height: 1.15;
 }
 
+.app-mark {
+  flex-shrink: 0;
+}
+
 .brand-byline {
   font-size: 0.68rem;
   font-weight: 500;

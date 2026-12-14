@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- `templates/app` shows the app icon (`favicon.svg`) in the header next to the app name, like the other apps.
+
 ## [batch-2026-12-13b] - 2026-12-13
 
 Portal 0.7.1, Turn 0.3.1, Stall 0.2.0. Stall gets calendar sharing, optional times and title suggestions. Turn and Stall get their own icon colors, and both use the shared floating add button.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The app icon (favicon, PWA and apple-touch icons) uses a bold red/coral palette instead of the template periwinkle. Service worker cache `turn-shell-v4`.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

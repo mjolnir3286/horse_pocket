@@ -24,13 +24,13 @@ const turnIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
 const stallIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <style>
     svg {
-      --outline: #4338ca;
-      --fill: #e0e7ff;
+      --outline: #3f6b4a;
+      --fill: #e3efe4;
     }
     @media (prefers-color-scheme: dark) {
       svg {
-        --outline: #818cf8;
-        --fill: #1b2240;
+        --outline: #9cbfa4;
+        --fill: #1b2a20;
       }
     }
     .outline { fill: var(--stall-outline); }

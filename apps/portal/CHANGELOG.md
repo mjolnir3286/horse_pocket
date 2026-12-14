@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Turn and Stall tiles use the apps' new icon colors: bold red/coral for Turn and muted green for Stall.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

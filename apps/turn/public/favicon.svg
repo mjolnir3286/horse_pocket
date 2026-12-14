@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <style>
-    svg { --turn-outline: #4338ca; --turn-fill:#e0e7ff; }
-    @media (prefers-color-scheme: dark) { svg { --turn-outline: #818cf8; --turn-fill:#1b2240; } }
+    svg { --turn-outline: #be123c; --turn-fill:#ffe4e6; }
+    @media (prefers-color-scheme: dark) { svg { --turn-outline: #fb7185; --turn-fill:#3f0d1a; } }
     .outline { fill: var(--turn-outline); } .fill { fill: var(--turn-fill); }
     .die { fill: var(--turn-fill); stroke: var(--turn-outline); }
     .facet { stroke: var(--turn-outline); }

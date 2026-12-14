@@ -6,7 +6,7 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn';
+  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn' | 'stall';
 }
 
 export const PORTAL_META = {
@@ -79,5 +79,15 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     description: 'Roll tabletop dice or spin a wheel of your own choices. Every result is fair, and your lists stay on your device.',
     cta: 'Open Turn',
     icon: 'turn',
+  },
+  {
+    id: 'stall',
+    name: 'Stall',
+    path: 'stall/',
+    blurb: 'Keep track of what is coming up',
+    category: 'Schedule & Reminders',
+    description: 'Keep a list of things coming up, one-off or repeating, and add them to your calendar. Your events stay on your device.',
+    cta: 'Open Stall',
+    icon: 'stall',
   },
 ];

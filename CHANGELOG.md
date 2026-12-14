@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Stall MVP, a new app at `/stall/`: a list of things coming up, one-off or repeating, with Add to calendar (.ics download or Google Calendar link), built from `templates/app` on `@hp/shared` 0.15.0 (#156). It is in `.github/ci-apps.json` (PR checks and deploy), the portal (tile, FAQ, Privacy, Terms and Data Collection), the README, `AGENTS.md`, `CONTRIBUTING.md`, `docs/BOT_GUIDE.md` and `NOTICE`. See `apps/stall/CHANGELOG.md`.
+
 ### Changed
 
 - `templates/app` brought up to current app conventions (#218): `@hp/shared` 0.15.0, TypeScript `^5.8.3`, the ESLint config and `lint` script, the header Install button and `.pill-btn`, `installName` on the side menu, neutral data-note wording, a manifest named "<App> from Horse Pocket" with placeholder PNG and maskable icons, an install toast only when the install isn't accepted, style helpers, an app config test, and technical README and CHANGELOG stubs for the copied app. The template's own guide moved to `templates/app/TEMPLATE.md`.

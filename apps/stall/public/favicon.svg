@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    svg {
+      --outline: #4338ca;
+      --fill: #e0e7ff;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --outline: #818cf8;
+        --fill: #1b2240;
+      }
+    }
+    .outline { fill: var(--outline); }
+    .fill { fill: var(--fill); }
+    .stall { fill: var(--fill); stroke: var(--outline); }
+  </style>
+  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <path class="stall" d="M15 28 L32 15 L49 28 Z" stroke-width="3" stroke-linejoin="round"/>
+  <path class="stall" d="M19 28 V49 H45 V28" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M27 49 V38 A5 5 0 0 1 37 38 V49 Z" fill="var(--outline)"/>
+  <circle cx="32" cy="24" r="2.4" fill="var(--outline)"/>
+</svg>

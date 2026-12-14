@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-13] - 2026-12-13
+
+Portal 0.7.0, Stall 0.1.0. New app: Stall. Portal links to it.
+
 ### Added
 
 - Stall MVP, a new app at `/stall/`: a list of things coming up, one-off or repeating, with Add to calendar (.ics download or Google Calendar link), built from `templates/app` on `@hp/shared` 0.15.0 (#156). It is in `.github/ci-apps.json` (PR checks and deploy), the portal (tile, FAQ, Privacy, Terms and Data Collection), the README, `AGENTS.md`, `CONTRIBUTING.md`, `docs/BOT_GUIDE.md` and `NOTICE`. See `apps/stall/CHANGELOG.md`.

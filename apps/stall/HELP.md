@@ -7,7 +7,8 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Events
 
-- **Add**: the round button in the corner opens the form: title, date, time, repeat, location, notes and color.
+- **Add**: the round button in the corner opens the form: title, date, time, end, repeat, location, notes and color. As you type a title, Stall suggests titles you've used before; picking one fills in that event's location and notes if they're empty.
+- **Time and end**: leave the time empty for an all-day event. Add an end date or end time for events that last longer, like a trip.
 - **Repeat**: hourly, daily, weekly, monthly or yearly, or every few of those, like every 2 weeks.
 - **Edit**: tap an event. **Delete** (trash icon) in the form removes it.
 - [Copy] **Copy**: opens the Add form filled in with that event, so you can change it and save it as a new event. Press and hold the Add button, then drag, to move it.
@@ -20,8 +21,8 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Add to calendar
 
-- [CalendarPlus] **Add to calendar**: download an .ics file to open in your calendar app, or open a filled-in Google Calendar page.
-- **Calendar files and links**: both keep the repeat and location. Reminders use your calendar app's own defaults.
+- [CalendarPlus] **Add to calendar**: share the event to any calendar app on your phone, or download a calendar file if sharing isn't available. You can also open a filled-in Google Calendar page.
+- **Calendar files and links**: both keep the dates, repeat and location.
 - **One way**: it goes one way: changing an event in Stall later doesn't change it in your calendar.
 
 ## Menu

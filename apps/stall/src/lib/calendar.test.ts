@@ -8,6 +8,8 @@ const base: StallEvent = {
   title: 'Car registration',
   date: '2027-01-15',
   time: '09:30',
+  endDate: '',
+  endTime: '',
   repeat: null,
   location: '',
   notes: '',
@@ -82,4 +84,33 @@ test('the Google Calendar link is prefilled, with location and recurrence', () =
   const late = new URL(googleCalendarUrl({ ...base, time: '23:30' }));
   assert.equal(late.searchParams.get('dates'), '20270115T233000/20270116T003000');
   assert.equal(new URL(googleCalendarUrl(base)).searchParams.has('recur'), false);
+});
+
+test('an all-day event exports as a date, one day long without an end', () => {
+  const e = { ...base, time: '' };
+  const ics = buildIcs(e, NOW);
+  assert.match(ics, /\r\nDTSTART;VALUE=DATE:20270115\r\nDTEND;VALUE=DATE:20270116\r\n/);
+  assert.equal(new URL(googleCalendarUrl(e)).searchParams.get('dates'), '20270115/20270116');
+});
+
+test('a multi-day all-day event ends the day after its last day', () => {
+  const e = { ...base, time: '', endDate: '2027-01-18' };
+  assert.match(buildIcs(e, NOW), /DTEND;VALUE=DATE:20270119/);
+  assert.equal(new URL(googleCalendarUrl(e)).searchParams.get('dates'), '20270115/20270119');
+});
+
+test('a timed event with an end writes DTEND and the Google end', () => {
+  const sameDay = { ...base, endTime: '11:00' };
+  assert.match(buildIcs(sameDay, NOW), /\r\nDTEND:20270115T110000\r\n/);
+  assert.equal(new URL(googleCalendarUrl(sameDay)).searchParams.get('dates'), '20270115T093000/20270115T110000');
+  const trip = { ...base, endDate: '2027-01-17', endTime: '16:00', repeat: { freq: 'yearly' as const, interval: 1 } };
+  const ics = buildIcs(trip, NOW);
+  assert.match(ics, /\r\nDTEND:20270117T160000\r\n/);
+  assert.match(ics, /RRULE:FREQ=YEARLY/);
+  assert.equal(new URL(googleCalendarUrl(trip)).searchParams.get('dates'), '20270115T093000/20270117T160000');
+});
+
+test('a timed event without an end keeps its old output', () => {
+  assert.doesNotMatch(buildIcs(base, NOW), /DTEND/);
+  assert.equal(new URL(googleCalendarUrl(base)).searchParams.get('dates'), '20270115T093000/20270115T103000');
 });

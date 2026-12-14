@@ -221,6 +221,8 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
       date: dateString(soon),
       time: timeString(soon),
       repeat: null,
+      endDate: '',
+      endTime: '',
       location: '',
       notes: '',
       color: autoColor(data.events),
@@ -390,6 +392,7 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
           key={`${form.mode}-${form.initial.id}`}
           mode={form.mode}
           initial={form.initial}
+          events={data.events}
           onSave={saveForm}
           onDelete={deleteForm}
           onClose={() => setForm(null)}
@@ -412,7 +415,7 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your events are saved on this device only. Clearing app data erases them, so export a backup now and then."
+        dataNote="Your events are saved on this device only. Clearing app data erases them, so export a backup now and then. Events you add to a calendar app are kept by that app, under its own privacy terms."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}

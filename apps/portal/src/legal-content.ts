@@ -213,7 +213,8 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
         heading: 'Stall',
         html: `<p><strong>Stores on your device:</strong> your events (title, date, time, repeat, location, notes, and color) and which alerts it has already shown, plus a first-visit legal-notice acknowledgment.</p>
 <p><strong>Sends:</strong> requests to load the app. When you choose <em>Open in Google Calendar</em>, your browser opens Google Calendar with that event's details in the link, so Google receives them.</p>
-<p><strong>Does not send:</strong> your events or backup files otherwise. An .ics file you download stays on your device until you open or share it.</p>`,
+<p><strong>Does not send:</strong> your events or backup files otherwise. An .ics file you download stays on your device until you open or share it.</p>
+<p>Events you add to a calendar app are kept by that app, under its own privacy terms.</p>`,
       },
       {
         heading: 'Horse Pocket relay',

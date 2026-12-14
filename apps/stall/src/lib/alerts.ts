@@ -16,9 +16,12 @@ export function newAlerts(events: readonly StallEvent[], now: Date, range: Range
   return upcomingList(events, now, range, '').filter((item) => !seen.has(occurrenceKey(item)));
 }
 
-/** Adds the alerted occurrences and drops ones more than a day in the past, which can't come up again. */
+/**
+ * Adds the alerted occurrences and drops ones whose start is far in the past, which can't come up again.
+ * Kept for about a year, because a long multi-day event can still be under way well after its start.
+ */
 export function rememberAlerts(alerted: readonly AlertedOccurrence[], items: readonly Listed[], now: Date): AlertedOccurrence[] {
-  const cutoff = now.getTime() - 86_400_000;
+  const cutoff = now.getTime() - 366 * 86_400_000;
   const kept = alerted.filter((a) => a.at >= cutoff);
   const keys = new Set(kept.map((a) => a.key));
   const added = items.filter((item) => !keys.has(occurrenceKey(item))).map((item) => ({ key: occurrenceKey(item), at: toMs(item.when) }));

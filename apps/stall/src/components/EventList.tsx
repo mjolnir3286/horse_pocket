@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CalendarPlus, Copy, Download, MapPin, Repeat as RepeatIcon } from 'lucide-react';
+import { CalendarPlus, Copy, MapPin, Repeat as RepeatIcon, Share2 } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import { buildIcs, googleCalendarUrl, icsFileName } from '../lib/calendar';
-import { formatWhen, isDueSoon, repeatLabel, type Listed, type StallEvent } from '../lib/events';
+import { formatListed, isDueSoon, repeatLabel, type Listed, type StallEvent } from '../lib/events';
 
 interface EventListProps {
   items: Listed[];
@@ -13,9 +13,12 @@ interface EventListProps {
   onCopy: (event: StallEvent) => void;
 }
 
+function icsFile(event: StallEvent): File {
+  return new File([buildIcs(event)], icsFileName(event.title), { type: 'text/calendar' });
+}
+
 function downloadIcs(event: StallEvent) {
-  const blob = new Blob([buildIcs(event)], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(icsFile(event));
   const a = document.createElement('a');
   a.href = url;
   a.download = icsFileName(event.title);
@@ -25,6 +28,26 @@ function downloadIcs(event: StallEvent) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** True when the phone can share a calendar file, so the user can pick any calendar app. */
+function canShareIcs(event: StallEvent): boolean {
+  try {
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [icsFile(event)] });
+  } catch {
+    return false;
+  }
+}
+
+/** Opens the share panel with the .ics file, or downloads it when sharing files isn't supported. Cancelling the share does nothing. */
+async function addToCalendar(event: StallEvent) {
+  if (!canShareIcs(event)) return downloadIcs(event);
+  try {
+    await navigator.share({ files: [icsFile(event)] });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return;
+    downloadIcs(event);
+  }
+}
+
 export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, onCopy }: EventListProps) {
   const [calendarFor, setCalendarFor] = useState<StallEvent | null>(null);
   if (items.length === 0) return <p className="muted">{empty}</p>;
@@ -32,13 +55,13 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
     <>
       <ul className="event-list">
         {items.map(({ event, when }) => {
-          const due = highlightDueSoon && isDueSoon(when, openedAt);
+          const due = highlightDueSoon && isDueSoon({ event, when }, openedAt);
           return (
             <li key={event.id} className={`event-card${due ? ' due-soon' : ''}`} style={{ '--event-color': event.color } as React.CSSProperties}>
               <button type="button" className="event-main" onClick={() => onEdit(event)} aria-label={`Edit ${event.title}`}>
                 <span className="event-title">{event.title}</span>
                 <span className="event-when">
-                  {formatWhen(when)}
+                  {formatListed({ event, when })}
                   {due && <span className="due-badge">Due soon</span>}
                 </span>
                 {event.repeat && (
@@ -77,18 +100,12 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
           kicker="Add to calendar"
           title={calendarFor.title}
           closeLabel="Close"
-          intro="Your calendar app keeps the event from here. Changes you make in Stall later don't change it there."
+          className="calendar-sheet"
         >
           <div className="calendar-options">
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => {
-                downloadIcs(calendarFor);
-                setCalendarFor(null);
-              }}
-            >
-              <Download size={16} aria-hidden="true" /> Download .ics file
+            <button type="button" className="secondary-btn" onClick={() => void addToCalendar(calendarFor)}>
+              {canShareIcs(calendarFor) ? <Share2 size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
+              Add to calendar
             </button>
             <a
               className="secondary-btn"
@@ -99,7 +116,6 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
             >
               <CalendarPlus size={16} aria-hidden="true" /> Open in Google Calendar
             </a>
-            <p className="muted small">Both keep the repeat and location. Reminders use your calendar app's own defaults.</p>
           </div>
         </ModalSheet>
       )}

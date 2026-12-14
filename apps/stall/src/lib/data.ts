@@ -10,6 +10,7 @@ import {
   NOTES_MAX,
   TITLE_MAX,
   isValidDate,
+  endBeforeStart,
   isValidTime,
   type Freq,
   type Repeat,
@@ -50,15 +51,23 @@ export function sanitizeEvent(raw: unknown): StallEvent | null {
   if (!isObject(raw)) return null;
   const { id, date, time } = raw;
   if (typeof id !== 'string' || !ID_RE.test(id)) return null;
-  if (typeof date !== 'string' || !isValidDate(date) || typeof time !== 'string' || !isValidTime(time)) return null;
+  // An empty (or missing) time means all-day.
+  const startTime = time === undefined || time === null ? '' : time;
+  if (typeof date !== 'string' || !isValidDate(date) || typeof startTime !== 'string' || (startTime !== '' && !isValidTime(startTime))) return null;
   const title = text(raw.title, TITLE_MAX).trim();
   if (!title) return null;
   const color = typeof raw.color === 'string' && COLOR_RE.test(raw.color.toLowerCase()) ? raw.color.toLowerCase() : '#4f6fd8';
+  // Optional end. Missing or unusable ends, and ends before the start, are dropped.
+  let endDate = typeof raw.endDate === 'string' && isValidDate(raw.endDate) ? raw.endDate : '';
+  let endTime = startTime !== '' && typeof raw.endTime === 'string' && isValidTime(raw.endTime) ? raw.endTime : '';
+  if (endBeforeStart({ date, time: startTime, endDate, endTime })) endDate = endTime = '';
   return {
     id,
     title,
     date,
-    time,
+    time: startTime,
+    endDate,
+    endTime,
     repeat: cleanRepeat(raw.repeat),
     location: text(raw.location, LOCATION_MAX).trim(),
     notes: text(raw.notes, NOTES_MAX),

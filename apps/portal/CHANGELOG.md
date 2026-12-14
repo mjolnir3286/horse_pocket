@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-13
+
+### Changed
+
+- The Data Collection page's Stall entry says events you add to a calendar app are kept by that app, under its own privacy terms.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

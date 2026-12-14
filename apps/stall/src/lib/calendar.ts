@@ -2,13 +2,18 @@
  * "Add to calendar": an RFC 5545 `.ics` file and a Google Calendar prefilled link. One-way only.
  * Pure TypeScript, so `node --test` can run it.
  */
-import { partsOf, type Parts, type Repeat, type StallEvent } from './events.ts';
+import { isAllDay, occurrenceEnd, partsOf, type Parts, type Repeat, type StallEvent } from './events.ts';
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0');
 
 /** Local date-time as `YYYYMMDDTHHMMSS` (floating time, so the calendar keeps the wall-clock time). */
 export function stamp(p: Parts): string {
   return `${pad(p.y, 4)}${pad(p.m)}${pad(p.d)}T${pad(p.h)}${pad(p.min)}00`;
+}
+
+/** Local date as `YYYYMMDD`, for all-day events. */
+export function dateStamp(p: Parts): string {
+  return `${pad(p.y, 4)}${pad(p.m)}${pad(p.d)}`;
 }
 
 function utcStamp(d: Date): string {
@@ -52,6 +57,25 @@ export function rrule(repeat: Repeat): string {
   return `RRULE:FREQ=${repeat.freq.toUpperCase()}${repeat.interval > 1 ? `;INTERVAL=${repeat.interval}` : ''}`;
 }
 
+/**
+ * DTSTART and DTEND. All-day events use `VALUE=DATE`, with DTEND the day after the last day.
+ * Timed events write DTEND only when an end is set.
+ */
+function startEndLines(event: StallEvent): string[] {
+  const start = partsOf(event);
+  const end = occurrenceEnd(event, start);
+  if (isAllDay(event)) return [`DTSTART;VALUE=DATE:${dateStamp(start)}`, `DTEND;VALUE=DATE:${dateStamp(end!)}`];
+  return [`DTSTART:${stamp(start)}`, ...(end ? [`DTEND:${stamp(end)}`] : [])];
+}
+
+/** Google `dates`: all-day uses date-only values with an exclusive end; timed without an end keeps one hour. */
+function googleDates(event: StallEvent): string {
+  const start = partsOf(event);
+  const end = occurrenceEnd(event, start);
+  if (isAllDay(event)) return `${dateStamp(start)}/${dateStamp(end!)}`;
+  return `${stamp(start)}/${stamp(end ?? plusHour(start))}`;
+}
+
 export function buildIcs(event: StallEvent, now: Date = new Date()): string {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -61,7 +85,7 @@ export function buildIcs(event: StallEvent, now: Date = new Date()): string {
     'BEGIN:VEVENT',
     `UID:${event.id.replace(/[^A-Za-z0-9-]/g, '')}@stall.horsepocket.com`,
     `DTSTAMP:${utcStamp(now)}`,
-    `DTSTART:${stamp(partsOf(event))}`,
+    ...startEndLines(event),
     `SUMMARY:${escapeText(event.title)}`,
   ];
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
@@ -99,8 +123,7 @@ export function googleCalendarUrl(event: StallEvent): string {
   const params = new URLSearchParams();
   params.set('action', 'TEMPLATE');
   params.set('text', event.title);
-  const start = partsOf(event);
-  params.set('dates', `${stamp(start)}/${stamp(plusHour(start))}`);
+  params.set('dates', googleDates(event));
   if (event.notes) params.set('details', event.notes);
   if (event.location) params.set('location', event.location);
   if (event.repeat) params.set('recur', rrule(event.repeat));

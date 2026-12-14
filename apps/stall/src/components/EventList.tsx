@@ -99,7 +99,7 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
             >
               <CalendarPlus size={16} aria-hidden="true" /> Open in Google Calendar
             </a>
-            <p className="muted small">The reminder is included in the .ics file. Google Calendar uses its own default reminder.</p>
+            <p className="muted small">Both keep the repeat and location. Reminders use your calendar app's own defaults.</p>
           </div>
         </ModalSheet>
       )}

@@ -1,6 +1,6 @@
 /**
  * Stall's pure rules: events, repeats and the next occurrence, the Upcoming and History lists,
- * ranges, search, colors and reminders. No React or `@hp/shared` imports, so `node --test` can run it.
+ * ranges, search and colors. No React or `@hp/shared` imports, so `node --test` can run it.
  * Dates and times are local wall-clock values ("YYYY-MM-DD" and "HH:MM").
  */
 
@@ -23,8 +23,6 @@ export interface StallEvent {
   notes: string;
   /** `#rrggbb`. */
   color: string;
-  /** Minutes before the event for the calendar reminder, or null for no reminder. */
-  reminder: number | null;
 }
 
 export const TITLE_MAX = 200;
@@ -209,26 +207,6 @@ export const COLORS: readonly string[] = ['#4f6fd8', '#2f9e8f', '#d0872b', '#c25
 export function autoColor(events: readonly Pick<StallEvent, 'color'>[]): string {
   const counts = COLORS.map((c) => events.filter((e) => e.color === c).length);
   return COLORS[counts.indexOf(Math.min(...counts))];
-}
-
-export const REMINDERS: readonly { value: number | null; label: string }[] = [
-  { value: null, label: 'No reminder' },
-  { value: 0, label: 'At the time of the event' },
-  { value: 10, label: '10 minutes before' },
-  { value: 30, label: '30 minutes before' },
-  { value: 60, label: '1 hour before' },
-  { value: 120, label: '2 hours before' },
-  { value: 1440, label: '1 day before' },
-  { value: 2880, label: '2 days before' },
-  { value: 10080, label: '1 week before' },
-];
-
-export function isReminder(value: unknown): value is number | null {
-  return value === null || REMINDERS.some((r) => r.value === value);
-}
-
-export function reminderLabel(value: number | null): string {
-  return REMINDERS.find((r) => r.value === value)?.label ?? 'No reminder';
 }
 
 const FREQ_WORDS: Record<Freq, [string, string]> = {

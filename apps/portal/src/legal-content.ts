@@ -47,7 +47,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
   <li><strong>Wad</strong> may save your budget, income, expenses, taxes, and plan figures.</li>
   <li><strong>Loft</strong> may save your Readlist (with Finished marks, ratings, and notes), followed authors, and view settings, plus a short-lived cache of Open Library catalog data. All of it stays on your device.</li>
   <li><strong>Turn</strong> may save the list on its spinner wheel, your saved lists, entries you used before (for suggestions), and your vibration setting. Dice results are not saved.</li>
-  <li><strong>Stall</strong> may save your events (title, date, time, repeat, location, notes, color, and reminder) and your default reminder setting.</li>
+  <li><strong>Stall</strong> may save your events (title, date, time, repeat, location, notes, and color) and which alerts it has already shown.</li>
   <li>The <strong>portal</strong> may save that you have seen the first-visit terms notice.</li>
 </ul>
 <p>You can export, import, or reset an app's data from its menu. Clearing app data also removes it. It doesn’t move to another device unless you use a backup. If you export a backup file, you are responsible for storing it somewhere private. A backup can include health notes and financial figures.</p>`,
@@ -211,7 +211,7 @@ export const LEGAL_DOCUMENTS: Record<LegalPage, LegalDocument> = {
       },
       {
         heading: 'Stall',
-        html: `<p><strong>Stores on your device:</strong> your events (title, date, time, repeat, location, notes, color, and reminder) and your default reminder setting, plus a first-visit legal-notice acknowledgment.</p>
+        html: `<p><strong>Stores on your device:</strong> your events (title, date, time, repeat, location, notes, and color) and which alerts it has already shown, plus a first-visit legal-notice acknowledgment.</p>
 <p><strong>Sends:</strong> requests to load the app. When you choose <em>Open in Google Calendar</em>, your browser opens Google Calendar with that event's details in the link, so Google receives them.</p>
 <p><strong>Does not send:</strong> your events or backup files otherwise. An .ics file you download stays on your device until you open or share it.</p>`,
       },

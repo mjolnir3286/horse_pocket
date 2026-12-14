@@ -299,9 +299,14 @@
   gap: 8px;
 }
 
-.form-actions .secondary-btn,
 .form-actions .danger-btn {
-  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-actions-spacer {
+  flex: 1;
 }
 
 .calendar-options {
@@ -338,4 +343,34 @@
   color: var(--text);
   font: inherit;
   font-size: 0.8rem;
+}
+
+/* ---------- Alerts card, like Couch's new episode alerts ---------- */
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.button-row .primary-btn,
+.button-row .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildIcs, escapeText, foldLine, googleCalendarUrl, icsFileName, trigger } from './calendar.ts';
+import { buildIcs, escapeText, foldLine, googleCalendarUrl, icsFileName } from './calendar.ts';
 import type { StallEvent } from './events.ts';
 
 const base: StallEvent = {
@@ -12,7 +12,6 @@ const base: StallEvent = {
   location: '',
   notes: '',
   color: '#4f6fd8',
-  reminder: null,
 };
 const NOW = new Date(Date.UTC(2026, 11, 13, 12, 0, 0));
 
@@ -37,23 +36,18 @@ test('a one-off .ics has the required structure, CRLF endings and floating local
   );
 });
 
-test('repeat, location, notes and reminder become RRULE, LOCATION, DESCRIPTION and VALARM', () => {
-  const ics = buildIcs({ ...base, repeat: { freq: 'monthly', interval: 3 }, location: 'DMV, Main St; desk 2', notes: 'Bring:\ncard', reminder: 1440 }, NOW);
+test('repeat, location and notes become RRULE, LOCATION and DESCRIPTION, with no VALARM', () => {
+  const ics = buildIcs({ ...base, repeat: { freq: 'monthly', interval: 3 }, location: 'DMV, Main St; desk 2', notes: 'Bring:\ncard' }, NOW);
   const lines = ics.split('\r\n');
   assert.ok(lines.includes('LOCATION:DMV\\, Main St\\; desk 2'), ics);
   assert.ok(lines.includes('DESCRIPTION:Bring:\\ncard'));
   assert.ok(lines.includes('RRULE:FREQ=MONTHLY;INTERVAL=3'));
-  assert.ok(lines.includes('BEGIN:VALARM'));
-  assert.ok(lines.includes('TRIGGER:-P1D'));
+  assert.ok(!ics.includes('VALARM'));
   assert.ok(buildIcs({ ...base, repeat: { freq: 'weekly', interval: 1 } }, NOW).includes('RRULE:FREQ=WEEKLY\r\n'));
 });
 
-test('text escaping and reminder triggers', () => {
+test('text escaping', () => {
   assert.equal(escapeText('a\\b;c,d\r\ne'), 'a\\\\b\\;c\\,d\\ne');
-  assert.equal(trigger(0), 'PT0S');
-  assert.equal(trigger(30), '-PT30M');
-  assert.equal(trigger(120), '-PT2H');
-  assert.equal(trigger(10080), '-P7D');
 });
 
 test('long lines fold at 75 octets without splitting characters', () => {
@@ -77,7 +71,7 @@ test('file names are safe and short', () => {
 });
 
 test('the Google Calendar link is prefilled, with location and recurrence', () => {
-  const url = new URL(googleCalendarUrl({ ...base, repeat: { freq: 'yearly', interval: 1 }, location: 'DMV', notes: 'Bring card', reminder: 60 }));
+  const url = new URL(googleCalendarUrl({ ...base, repeat: { freq: 'yearly', interval: 1 }, location: 'DMV', notes: 'Bring card' }));
   assert.equal(url.origin + url.pathname, 'https://calendar.google.com/calendar/render');
   assert.equal(url.searchParams.get('action'), 'TEMPLATE');
   assert.equal(url.searchParams.get('text'), 'Car registration');

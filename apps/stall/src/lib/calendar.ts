@@ -52,14 +52,6 @@ export function rrule(repeat: Repeat): string {
   return `RRULE:FREQ=${repeat.freq.toUpperCase()}${repeat.interval > 1 ? `;INTERVAL=${repeat.interval}` : ''}`;
 }
 
-/** Reminder lead time as an RFC 5545 duration before the start. */
-export function trigger(minutes: number): string {
-  if (minutes <= 0) return 'PT0S';
-  if (minutes % 1440 === 0) return `-P${minutes / 1440}D`;
-  if (minutes % 60 === 0) return `-PT${minutes / 60}H`;
-  return `-PT${minutes}M`;
-}
-
 export function buildIcs(event: StallEvent, now: Date = new Date()): string {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -75,9 +67,6 @@ export function buildIcs(event: StallEvent, now: Date = new Date()): string {
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
   if (event.notes) lines.push(`DESCRIPTION:${escapeText(event.notes)}`);
   if (event.repeat) lines.push(rrule(event.repeat));
-  if (event.reminder !== null) {
-    lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(event.title)}`, `TRIGGER:${trigger(event.reminder)}`, 'END:VALARM');
-  }
   lines.push('END:VEVENT', 'END:VCALENDAR');
   return lines.map(foldLine).join('\r\n') + '\r\n';
 }
@@ -104,8 +93,7 @@ function plusHour(p: Parts): Parts {
 }
 
 /**
- * Google Calendar "add event" link. `recur` carries the RRULE. Google's link has no reminder field,
- * so the reminder is left to the `.ics` file.
+ * Google Calendar "add event" link. `recur` carries the RRULE. No reminder is set; the calendar app uses its own default.
  */
 export function googleCalendarUrl(event: StallEvent): string {
   const params = new URLSearchParams();

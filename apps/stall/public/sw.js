@@ -88,3 +88,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
   }
 });
+
+// Tapping an alert focuses Stall, or opens it (like Couch).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client && client.url.startsWith(BASE)) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(BASE);
+      return undefined;
+    })
+  );
+});

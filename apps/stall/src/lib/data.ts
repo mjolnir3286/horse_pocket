@@ -1,5 +1,5 @@
 /**
- * Stall's saved data: events and the default reminder, with a sanitizer for storage and imports.
+ * Stall's saved data: events, with a sanitizer for storage and imports.
  * Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
  */
 import {
@@ -9,7 +9,6 @@ import {
   MAX_INTERVAL,
   NOTES_MAX,
   TITLE_MAX,
-  isReminder,
   isValidDate,
   isValidTime,
   type Freq,
@@ -22,17 +21,17 @@ export const DATA_STORE = 'data';
 
 export const DATA_VERSION = 1;
 
-export interface StallSettings {
-  /** Reminder filled in on new events. */
-  defaultReminder: number | null;
-}
-
 export interface AppData {
   events: StallEvent[];
-  settings: StallSettings;
 }
 
-export const EMPTY_DATA: AppData = { events: [], settings: { defaultReminder: 1440 } };
+/**
+ * Occurrences already alerted, so the same occurrence isn't alerted twice. Kept in its own store,
+ * out of backups. Reset app data deletes the database.
+ */
+export const ALERTS_STORE = 'alerts';
+
+export const EMPTY_DATA: AppData = { events: [] };
 
 const COLOR_RE = /^#[0-9a-f]{6}$/;
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/;
@@ -64,7 +63,6 @@ export function sanitizeEvent(raw: unknown): StallEvent | null {
     location: text(raw.location, LOCATION_MAX).trim(),
     notes: text(raw.notes, NOTES_MAX),
     color,
-    reminder: isReminder(raw.reminder) ? raw.reminder : null,
   };
 }
 
@@ -84,11 +82,29 @@ export function sanitizeData(raw: unknown): AppData | null {
       events.push(event);
     }
   }
-  const settings = isObject(raw.settings) ? raw.settings : {};
-  const defaultReminder = isReminder(settings.defaultReminder) ? settings.defaultReminder : EMPTY_DATA.settings.defaultReminder;
-  return { events, settings: { defaultReminder } };
+  // Older backups may carry reminder fields or settings; they are ignored.
+  return { events };
 }
 
 export function newId(): string {
   return crypto.randomUUID();
+}
+
+export interface AlertedOccurrence {
+  /** `<event id>@<occurrence start ms>` */
+  key: string;
+  /** Occurrence start, ms. */
+  at: number;
+}
+
+const ALERT_KEY_RE = /^[A-Za-z0-9-]{1,64}@\d{1,16}$/;
+
+/** Rebuilds the alerted list from storage, dropping anything malformed. */
+export function sanitizeAlerted(raw: unknown): AlertedOccurrence[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) =>
+    isObject(item) && typeof item.key === 'string' && ALERT_KEY_RE.test(item.key) && typeof item.at === 'number' && Number.isFinite(item.at)
+      ? [{ key: item.key, at: item.at }]
+      : [],
+  );
 }

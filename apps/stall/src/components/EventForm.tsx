@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import {
   COLORS,
@@ -6,7 +7,6 @@ import {
   LOCATION_MAX,
   MAX_INTERVAL,
   NOTES_MAX,
-  REMINDERS,
   TITLE_MAX,
   isValidDate,
   isValidTime,
@@ -30,7 +30,6 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
   const [draft, setDraft] = useState<StallEvent>(initial);
   const [repeatOn, setRepeatOn] = useState(initial.repeat !== null);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const set = <K extends keyof StallEvent>(key: K, value: StallEvent[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const freq: Freq = draft.repeat?.freq ?? 'monthly';
   const interval = draft.repeat?.interval ?? 1;
@@ -115,20 +114,6 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
           <span>Notes (optional)</span>
           <textarea className="text-field notes-field" value={draft.notes} maxLength={NOTES_MAX} onChange={(e) => set('notes', e.target.value)} />
         </label>
-        <label className="form-field">
-          <span>Reminder</span>
-          <select
-            className="text-field"
-            value={draft.reminder === null ? 'none' : String(draft.reminder)}
-            onChange={(e) => set('reminder', e.target.value === 'none' ? null : Number(e.target.value))}
-          >
-            {REMINDERS.map((r) => (
-              <option key={String(r.value)} value={r.value === null ? 'none' : String(r.value)}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
         <fieldset className="form-field color-field">
           <legend>Color</legend>
           <div className="color-options">
@@ -147,16 +132,11 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
         )}
         <div className="form-actions">
           {mode === 'edit' && onDelete && (
-            confirmDelete ? (
-              <button type="button" className="danger-btn" onClick={onDelete}>
-                Delete event?
-              </button>
-            ) : (
-              <button type="button" className="secondary-btn" onClick={() => setConfirmDelete(true)}>
-                Delete
-              </button>
-            )
+            <button type="button" className="danger-btn" onClick={onDelete}>
+              <Trash2 size={16} aria-hidden="true" /> Delete
+            </button>
           )}
+          <span className="form-actions-spacer" />
           <button type="submit" className="primary-btn">
             {mode === 'edit' ? 'Save' : 'Add event'}
           </button>

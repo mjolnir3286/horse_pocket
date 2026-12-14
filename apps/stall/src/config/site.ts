@@ -19,7 +19,7 @@ export const SITE = {
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
   credits: [{ text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' }],
-  disclaimer: 'Stall sends events to your calendar one way. Check the date, repeat and reminder in your calendar app after adding an event.',
+  disclaimer: 'Stall sends events to your calendar one way. Check the date and repeat in your calendar app after adding an event.',
 } as const;
 
 /** Shown on the first-visit notice. Say plainly what personal or health information this app handles. */

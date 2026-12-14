@@ -7,19 +7,23 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Events
 
-- **Add**: opens the form: title, date, time, repeat, location, notes, reminder and color.
+- **Add**: opens the form: title, date, time, repeat, location, notes and color.
 - **Repeat**: hourly, daily, weekly, monthly or yearly, or every few of those, like every 2 weeks.
-- **Edit**: tap an event. The form also has Delete.
+- **Edit**: tap an event. **Delete** (trash icon) in the form removes it.
 - [Copy] **Copy**: opens the Add form filled in with that event, so you can change it and save it as a new event.
 - **Color**: picked for you, or choose one in the form.
+
+## Alerts
+
+- **Event alerts**: each time Stall opens, it checks the events in the selected Upcoming range and alerts you about any it hasn't alerted you about yet. **Check now** checks again.
+- **Turn on**: lets Stall show phone notifications. If notifications are off or blocked, alerts show as a message in Stall.
 
 ## Add to calendar
 
 - [CalendarPlus] **Add to calendar**: download an .ics file to open in your calendar app, or open a filled-in Google Calendar page.
-- **.ics file**: keeps the repeat, location, notes and reminder. The Google Calendar link keeps the repeat and location, but not the reminder.
+- **Calendar files and links**: both keep the repeat and location. Reminders use your calendar app's own defaults.
 - **One way**: it goes one way: changing an event in Stall later doesn't change it in your calendar.
 
 ## Menu
 
-- **Default reminder**: the reminder filled in on new events. Each event can use a different one.
 - **Your data**: saved on this device only. Export a backup from the menu now and then.

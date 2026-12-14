@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Download, History, ListTodo, Menu, Plus, Search } from 'lucide-react';
+import { Bell, BellOff, BellRing, Download, History, ListTodo, Menu, Plus, RefreshCw, Search } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -22,8 +22,15 @@ import {
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { DATA_STORE, DATA_VERSION, EMPTY_DATA, newId, sanitizeData, type AppData } from './lib/data';
-import { RANGES, REMINDERS, autoColor, dateString, historyList, timeString, upcomingList, type Range, type StallEvent } from './lib/events';
+import { ALERTS_STORE, DATA_STORE, DATA_VERSION, EMPTY_DATA, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
+import { alertBody, newAlerts, rememberAlerts } from './lib/alerts';
+import {
+  dispatchLocalAlertNotification,
+  getNotificationPermission,
+  requestAlertNotificationPermission,
+  type NotificationSupportState,
+} from './services/notifications';
+import { RANGES, autoColor, dateString, historyList, timeString, upcomingList, type Range, type StallEvent } from './lib/events';
 import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
 
@@ -39,17 +46,22 @@ const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 interface Loaded {
   database: AppDatabase;
   data: AppData;
+  alerted: AlertedOccurrence[];
 }
 
+/** IndexedDB version of `stall_data`. 1: data. 2: plus the alerted-occurrences store. */
+const DB_VERSION = 2;
+
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
+  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ALERTS_STORE], version: DB_VERSION });
   const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
-  return { database, data };
+  const alerted = sanitizeAlerted(await database.loadCollection(ALERTS_STORE));
+  return { database, data, alerted };
 }
 
 export default function App() {
   const startup = useStartupLoad(load);
-  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} />;
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} initialAlerted={startup.value.alerted} />;
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
@@ -58,7 +70,7 @@ interface FormState {
   initial: StallEvent;
 }
 
-function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
+function MainApp({ database, initialData, initialAlerted }: { database: AppDatabase; initialData: AppData; initialAlerted: AlertedOccurrence[] }) {
   const [tab, setTab] = useState<TabKey>('upcoming');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -127,6 +139,69 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (result.outcome !== 'accepted') showToast(result.message);
   };
 
+  // ---- Alerts, like Couch's new-episode alerts: on open, and when the user taps "Check now" ----
+  const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
+  const [checking, setChecking] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  const alertedRef = useRef<AlertedOccurrence[]>(initialAlerted);
+  const checkingRef = useRef(false);
+  const eventsRef = useRef(data.events);
+  const rangeRef = useRef(range);
+  useEffect(() => {
+    eventsRef.current = data.events;
+    rangeRef.current = range;
+  }, [data.events, range]);
+
+  const runAlertCheck = useCallback(
+    async (manual: boolean) => {
+      if (checkingRef.current) return;
+      checkingRef.current = true;
+      setChecking(true);
+      try {
+        const now = new Date();
+        const alerts = newAlerts(eventsRef.current, now, rangeRef.current, alertedRef.current);
+        setLastCheckedAt(now.toISOString());
+        if (alerts.length > 0) {
+          const next = rememberAlerts(alertedRef.current, alerts, now);
+          alertedRef.current = next;
+          void database.saveCollection(ALERTS_STORE, next, (a) => a.key, { quiet: true });
+          const body = alertBody(alerts);
+          const delivery = await dispatchLocalAlertNotification({ title: `${SITE.name}: coming up`, body, tag: 'stall-alert' });
+          if (delivery.deliveredVia === 'in-app-only') showToast(body);
+        } else if (manual) {
+          showToast('Nothing new coming up in this range.');
+        }
+      } finally {
+        checkingRef.current = false;
+        setChecking(false);
+      }
+    },
+    [database, showToast]
+  );
+
+  const checkedOnOpen = useRef(false);
+  useEffect(() => {
+    if (checkedOnOpen.current) return;
+    checkedOnOpen.current = true;
+    void runAlertCheck(false);
+  }, [runAlertCheck]);
+
+  const handleRequestNotifications = async () => {
+    const result = await requestAlertNotificationPermission();
+    setPermissionState(result);
+    if (result === 'granted') showToast('Event alerts turned on.');
+    else if (result === 'denied') showToast('Notifications are blocked. Alerts will still show in Stall.');
+  };
+
+  const permissionLabel =
+    permissionState === 'granted'
+      ? 'On'
+      : permissionState === 'denied'
+        ? 'Blocked (alerts still show here)'
+        : permissionState === 'unsupported'
+          ? 'Not supported (alerts still show here)'
+          : 'Off';
+
   const blankEvent = (): StallEvent => {
     const soon = new Date();
     soon.setMinutes(0, 0, 0);
@@ -140,7 +215,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       location: '',
       notes: '',
       color: autoColor(data.events),
-      reminder: data.settings.defaultReminder,
     };
   };
 
@@ -163,7 +237,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     const id = form.initial.id;
     updateData((current) => ({ ...current, events: current.events.filter((e) => e.id !== id) }));
     setForm(null);
-    showToast('Event deleted.');
+    showToast('Removed event.');
   };
 
   const upcoming = useMemo(() => upcomingList(data.events, openedAt, range, query), [data.events, openedAt, range, query]);
@@ -236,6 +310,31 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 Upcoming
               </h2>
               {addButton}
+            </div>
+            <div className="card alerts-card">
+              <div className="panel-row">
+                <div>
+                  <div className="panel-title">
+                    {permissionState === 'granted' ? <BellRing size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />}
+                    Event alerts: {permissionLabel}
+                  </div>
+                  <div className="muted small">
+                    Stall checks your events in the selected range each time you open it.
+                    {lastCheckedAt ? ` Last checked ${new Date(lastCheckedAt).toLocaleString()}.` : ''}
+                  </div>
+                </div>
+                <div className="button-row">
+                  {permissionState === 'default' && (
+                    <button type="button" className="secondary-btn" onClick={() => void handleRequestNotifications()}>
+                      <Bell size={15} aria-hidden="true" /> Turn on
+                    </button>
+                  )}
+                  <button type="button" className="primary-btn" disabled={checking || data.events.length === 0} onClick={() => void runAlertCheck(true)}>
+                    <RefreshCw size={15} aria-hidden="true" />
+                    {checking ? 'Checking…' : 'Check now'}
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="list-tools">
               <div className="range-filter" role="group" aria-label="Show">
@@ -310,26 +409,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        extraItems={
-          <label className="drawer-item menu-setting">
-            <Bell size={17} aria-hidden="true" />
-            <span className="menu-setting-label">Default reminder</span>
-            <select
-              className="menu-select"
-              value={data.settings.defaultReminder === null ? 'none' : String(data.settings.defaultReminder)}
-              onChange={(e) => {
-                const defaultReminder = e.target.value === 'none' ? null : Number(e.target.value);
-                updateData((current) => ({ ...current, settings: { defaultReminder } }));
-              }}
-            >
-              {REMINDERS.map((r) => (
-                <option key={String(r.value)} value={r.value === null ? 'none' : String(r.value)}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        }
         dataNote="Your events are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}

@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
 ### Changed
 
 - The app icon (favicon and PWA icons) uses a muted green palette instead of the template periwinkle.
+
+### Fixed
+
+- The header shows the app icon (`favicon.svg`, 28 px, as in Turn) next to the app name.
+- Service worker cache `stall-shell-v5`.
 
 ## [0.2.0] - 2026-12-13
 

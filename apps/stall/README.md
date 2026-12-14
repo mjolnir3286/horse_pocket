@@ -15,7 +15,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template: header with Install, Upcoming and History tabs, side menu, Help, About, legal notice, backup and Reset. Holds the open time, range, search, form state and the alert check. |
+| `src/App.tsx` | Shell from the template: header with the app icon (`favicon.svg`) beside the name and Install, Upcoming and History tabs, side menu, Help, About, legal notice, backup and Reset. Holds the open time, range, search, form state and the alert check. |
 | `src/lib/addButton.ts` | Loads and saves the floating add button's spot (`stall_add_button_v1`, as in Shed; not backed up). |
 | `src/components/EventForm.tsx` | Add, edit and copy form in the shared `ModalSheet`. Optional time (empty means all-day), optional end date and time, title suggestions from earlier events. Cancel and Save sit side by side, pinned to the bottom. Edit has a one-tap `danger-btn` Delete with `Trash2`, like Shed's journal entry. |
 | `src/components/EventList.tsx` | Event cards (tap to edit, copy icon, Add to calendar) and the Add to calendar sheet (shares or downloads the .ics file, or opens a Google Calendar link). |

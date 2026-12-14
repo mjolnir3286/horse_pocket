@@ -144,6 +144,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 <Menu size={20} aria-hidden="true" />
               </button>
               <div className="brand-identity">
+                <img className="app-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
                 <div className="brand-text">
                   <h1 className="brand-title">{SITE.name}</h1>
                   <span className="brand-byline">{SITE.brandLine}</span>

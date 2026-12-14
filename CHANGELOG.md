@@ -15,7 +15,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ### Changed
 
-- `templates/app` brought up to current app conventions (#218): `@hp/shared` 0.15.0, TypeScript `^5.8.3`, the ESLint config and `lint` script, the header Install button and `.pill-btn`, `installName` on the side menu, neutral data-note wording, a manifest named "<App> from Horse Pocket" with placeholder PNG, maskable and apple-touch icons, an install toast only when the install isn't accepted, style helpers, an app config test, and technical README and CHANGELOG stubs for the copied app. The template's own guide moved to `templates/app/TEMPLATE.md`.
+- `templates/app` brought up to current app conventions (#218): `@hp/shared` 0.15.0, TypeScript `^5.8.3`, the ESLint config and `lint` script, the header Install button and `.pill-btn`, `installName` on the side menu, neutral data-note wording, a manifest named "<App> from Horse Pocket" with placeholder PNG and maskable icons, an install toast only when the install isn't accepted, style helpers, an app config test, and technical README and CHANGELOG stubs for the copied app. The template's own guide moved to `templates/app/TEMPLATE.md`.
 
 ## [batch-2026-12-10c] - 2026-12-10
 

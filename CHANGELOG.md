@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Stall 0.1.1: the shared floating add button (as in Shed) replaces the Add buttons on both tabs, with its spot saved. See `apps/stall/CHANGELOG.md`.
+
 ## [batch-2026-12-13] - 2026-12-13
 
 Portal 0.7.0, Stall 0.1.0. New app: Stall. Portal links to it.

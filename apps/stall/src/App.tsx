@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, BellOff, BellRing, Download, History, ListTodo, Menu, Plus, RefreshCw, Search } from 'lucide-react';
+import { Bell, BellOff, BellRing, Download, History, ListTodo, Menu, RefreshCw, Search } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  FloatingAddButton,
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
@@ -17,9 +18,11 @@ import {
   useMediaQuery,
   useStartupLoad,
   type AppDatabase,
+  type FloatingPosition,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
+import { loadAddButton, saveAddButton } from './lib/addButton';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { ALERTS_STORE, DATA_STORE, DATA_VERSION, EMPTY_DATA, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
@@ -74,6 +77,7 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
   const [tab, setTab] = useState<TabKey>('upcoming');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
@@ -109,6 +113,11 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
     },
     [database]
   );
+
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
+  };
 
   const menuProps = useMemo(
     () => ({
@@ -257,12 +266,6 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
     </label>
   );
 
-  const addButton = (
-    <button type="button" className="primary-btn pill-btn add-btn" onClick={openAdd}>
-      <Plus size={15} aria-hidden="true" />
-      Add
-    </button>
-  );
 
   return (
     <div className="app-shell">
@@ -309,7 +312,6 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
               <h2 id="upcoming-title" className="view-title">
                 Upcoming
               </h2>
-              {addButton}
             </div>
             <div className="card alerts-card">
               <div className="panel-row">
@@ -367,7 +369,6 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
               <h2 id="history-title" className="view-title">
                 History
               </h2>
-              {addButton}
             </div>
             <div className="list-tools">{searchBox}</div>
             <EventList
@@ -381,6 +382,8 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
           </section>
         )}
       </main>
+
+      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={openAdd} />
 
       {form && (
         <EventForm

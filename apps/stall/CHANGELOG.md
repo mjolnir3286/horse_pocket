@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Changed
+
+- The Add buttons on the Upcoming and History tabs are replaced by the shared floating add button (`FloatingAddButton`, as in Shed), on both tabs. Press and hold, then drag, to move it; the spot is saved under `stall_add_button_v1` in localStorage (not backed up, cleared by Reset). The content area has bottom padding so the button doesn't cover the list, and it sits above the phone tab bar.
+- Service worker cache `stall-shell-v2`.
+
 ### Added
 
 - Stall MVP, a list of things coming up, built from `templates/app` on `@hp/shared` 0.15.0 (#156).

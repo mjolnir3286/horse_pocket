@@ -7,10 +7,10 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Events
 
-- **Add**: opens the form: title, date, time, repeat, location, notes and color.
+- **Add**: the round button in the corner opens the form: title, date, time, repeat, location, notes and color.
 - **Repeat**: hourly, daily, weekly, monthly or yearly, or every few of those, like every 2 weeks.
 - **Edit**: tap an event. **Delete** (trash icon) in the form removes it.
-- [Copy] **Copy**: opens the Add form filled in with that event, so you can change it and save it as a new event.
+- [Copy] **Copy**: opens the Add form filled in with that event, so you can change it and save it as a new event. Press and hold the Add button, then drag, to move it.
 - **Color**: picked for you, or choose one in the form.
 
 ## Alerts

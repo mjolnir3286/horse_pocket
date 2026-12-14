@@ -24,7 +24,7 @@ It uses `@hp/shared` through a pinned snapshot
   screen and a failed-save banner. Reset and backup export/import are wired up,
   with import rebuilt from known fields (`src/lib/data.ts`).
 - A generic service worker and a manifest named "<App> from Horse Pocket", with placeholder PNG,
-  maskable and apple-touch icons in `public/icons/` rendered from `favicon.svg`. Replace them with the app's icon.
+  maskable icons in `public/icons/` rendered from `favicon.svg`. Replace them with the app's icon.
 - A build-time Content-Security-Policy that allows `'self'` only.
 - Style helpers `.pill-btn`, `.muted`, `.small` and `.visually-hidden`.
 - An app config test (`src/lib/app.test.ts`) that checks the shared pin, base path, service worker prefix and CSP.

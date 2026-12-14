@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import {
@@ -8,8 +8,10 @@ import {
   MAX_INTERVAL,
   NOTES_MAX,
   TITLE_MAX,
+  endBeforeStart,
   isValidDate,
   isValidTime,
+  titleSuggestions,
   type Freq,
   type StallEvent,
 } from '../lib/events';
@@ -19,6 +21,8 @@ export type FormMode = 'add' | 'edit' | 'copy';
 export interface EventFormProps {
   mode: FormMode;
   initial: StallEvent;
+  /** Saved events, used for title suggestions. */
+  events: StallEvent[];
   onSave: (event: StallEvent) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -26,21 +30,41 @@ export interface EventFormProps {
 
 const FREQ_LABELS: Record<Freq, string> = { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
 
-export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFormProps) {
+export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: EventFormProps) {
   const [draft, setDraft] = useState<StallEvent>(initial);
   const [repeatOn, setRepeatOn] = useState(initial.repeat !== null);
   const [error, setError] = useState<string | null>(null);
+  const listId = useId();
   const set = <K extends keyof StallEvent>(key: K, value: StallEvent[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const freq: Freq = draft.repeat?.freq ?? 'monthly';
   const interval = draft.repeat?.interval ?? 1;
+  const allDay = draft.time === '';
+  const suggestions = mode === 'edit' ? [] : titleSuggestions(events, draft.title);
+
+  /** Typing a title; picking a suggestion also fills location and notes from that event when they are empty. */
+  const changeTitle = (title: string) =>
+    setDraft((d) => {
+      const picked = suggestions.find((s) => s.title.trim().toLowerCase() === title.trim().toLowerCase());
+      if (!picked || mode === 'edit') return { ...d, title };
+      return {
+        ...d,
+        title,
+        location: d.location.trim() ? d.location : picked.location,
+        notes: d.notes.trim() ? d.notes : picked.notes,
+      };
+    });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const title = draft.title.trim();
     if (!title) return setError('Give the event a title.');
     if (!isValidDate(draft.date)) return setError('Pick a date.');
-    if (!isValidTime(draft.time)) return setError('Pick a time.');
-    onSave({ ...draft, title, location: draft.location.trim(), repeat: repeatOn ? { freq, interval } : null });
+    if (draft.time !== '' && !isValidTime(draft.time)) return setError('Pick a valid time, or leave it empty for all day.');
+    if (draft.endDate !== '' && !isValidDate(draft.endDate)) return setError('Pick a valid end date, or leave it empty.');
+    if (!allDay && draft.endTime !== '' && !isValidTime(draft.endTime)) return setError('Pick a valid end time, or leave it empty.');
+    const next = { ...draft, title, location: draft.location.trim(), endTime: allDay ? '' : draft.endTime, repeat: repeatOn ? { freq, interval } : null };
+    if (endBeforeStart(next)) return setError("The end can't be before the start.");
+    onSave(next);
   };
 
   return (
@@ -56,7 +80,22 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
       <form className="event-form" onSubmit={submit} noValidate>
         <label className="form-field">
           <span>Title</span>
-          <input className="text-field" value={draft.title} maxLength={TITLE_MAX} autoFocus onChange={(e) => set('title', e.target.value)} />
+          <input
+            className="text-field"
+            value={draft.title}
+            maxLength={TITLE_MAX}
+            autoFocus
+            autoComplete="off"
+            list={mode === 'edit' ? undefined : listId}
+            onChange={(e) => changeTitle(e.target.value)}
+          />
+          {mode !== 'edit' && (
+            <datalist id={listId}>
+              {suggestions.map((s) => (
+                <option key={s.id} value={s.title} />
+              ))}
+            </datalist>
+          )}
         </label>
         <div className="form-row">
           <label className="form-field">
@@ -64,9 +103,22 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
             <input className="text-field" type="date" value={draft.date} onChange={(e) => set('date', e.target.value)} />
           </label>
           <label className="form-field">
-            <span>Time</span>
+            <span>Time (optional)</span>
             <input className="text-field" type="time" value={draft.time} onChange={(e) => set('time', e.target.value)} />
           </label>
+        </div>
+        <p className="muted small field-hint">Leave the time empty for an all-day event.</p>
+        <div className="form-row">
+          <label className="form-field">
+            <span>End date (optional)</span>
+            <input className="text-field" type="date" value={draft.endDate} min={draft.date} onChange={(e) => set('endDate', e.target.value)} />
+          </label>
+          {!allDay && (
+            <label className="form-field">
+              <span>End time (optional)</span>
+              <input className="text-field" type="time" value={draft.endTime} onChange={(e) => set('endTime', e.target.value)} />
+            </label>
+          )}
         </div>
         <div className="form-row repeat-row">
           <label className="form-field">
@@ -137,6 +189,9 @@ export function EventForm({ mode, initial, onSave, onDelete, onClose }: EventFor
             </button>
           )}
           <span className="form-actions-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
           <button type="submit" className="primary-btn">
             {mode === 'edit' ? 'Save' : 'Add event'}
           </button>

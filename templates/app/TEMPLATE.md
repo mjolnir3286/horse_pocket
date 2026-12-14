@@ -26,6 +26,9 @@ It uses `@hp/shared` through a pinned snapshot
 - A generic service worker and a manifest named "<App> from Horse Pocket", with placeholder PNG,
   maskable icons in `public/icons/` rendered from `favicon.svg`. Replace them with the app's icon.
 - A build-time Content-Security-Policy that allows `'self'` only.
+- The shared floating add button (`FloatingAddButton`, as in Shed) as the app's Add action. Press and hold,
+  then drag, to move it; the spot is saved under `<app>_add_button_v1` in localStorage (not backed up, cleared by Reset).
+  `.app-main` gets bottom padding so the button doesn't cover content. See `src/lib/addButton.ts`.
 - Style helpers `.pill-btn`, `.muted`, `.small` and `.visually-hidden`.
 - An app config test (`src/lib/app.test.ts`) that checks the shared pin, base path, service worker prefix and CSP.
 - A placeholder note field and two empty tabs. Delete them.

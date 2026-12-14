@@ -11,6 +11,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The app icon (favicon and PWA icons) uses a muted green palette instead of the template periwinkle.
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- The start time is optional. An event with no time is all-day. Optional end date and end time cover multi-day events such as trips; the form rejects an end before the start. Repeats keep the same span on each repeat.
+- As you type a title in the Add form, a native `<datalist>` suggests up to 5 matching titles from earlier events, deduped ignoring case, most recent first. Picking one fills that event's location and notes if those fields are empty.
+- The side-menu data note says events added to a calendar app are kept by that app, under its own privacy terms.
+
+### Changed
+
+- Add to calendar sheet: the intro line and the reminder line are gone. **Add to calendar** shares the `.ics` file with `navigator.share({ files })` when the browser can share files, so the phone's share panel can open any calendar app; otherwise it downloads the file. Cancelling the share does nothing. **Open in Google Calendar** stays as a second option, and both use the secondary style.
+- The form's Cancel sits beside Save (or Add event), pinned to the bottom of the sheet. Delete stays on the left when editing. The shared bottom Cancel button is hidden in Stall's CSS.
+- The close (X) button stays at the top of the add and edit form sheets and the Add to calendar sheet while they scroll, using a sticky header in Stall's CSS. The X is still the shared `ModalSheet` close button and works like Cancel.
+- All-day events stay in Upcoming through their last day, and events with an end stay until the end. Lists show a date range for multi-day events and "All day" when there is no time. Due soon includes events already under way. Alerted occurrences are kept for about a year instead of a day, so a long event isn't alerted again.
+- `.ics`: all-day events use `DTSTART;VALUE=DATE` and an exclusive `DTEND;VALUE=DATE`; timed events write `DTEND` when an end is set. Google `dates` uses date-only values for all-day events and the end when one is set.
+- `sanitizeData` accepts an empty or missing time as all-day, keeps valid `endDate` and `endTime`, and drops unusable or backwards ends, so older backups still load.
+- Service worker cache `stall-shell-v3`.
+
+## [0.1.1] - 2026-12-13
+
+### Changed
+
+- The Add buttons on the Upcoming and History tabs are replaced by the shared floating add button (`FloatingAddButton`, as in Shed), on both tabs. Press and hold, then drag, to move it; the spot is saved under `stall_add_button_v1` in localStorage (not backed up, cleared by Reset). The content area has bottom padding so the button doesn't cover the list, and it sits above the phone tab bar.
+- Service worker cache `stall-shell-v2`.
+
 ### Added
 
 - Stall MVP, a list of things coming up, built from `templates/app` on `@hp/shared` 0.15.0 (#156).

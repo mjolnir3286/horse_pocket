@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-14T12:10:50.971Z",
+  "generatedAt": "2026-12-15T12:09:54.566Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-14T12:10:50.971Z",
+    "fetchedAt": "2026-12-15T12:09:54.566Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-14T12:10:50.971Z",
+    "fetchedAt": "2026-12-15T12:09:54.566Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -802,25 +802,6 @@
         "series": null
       },
       {
-        "key": "/works/OL5735363W",
-        "title": "The Hunger Games",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2008,
-        "coverId": 12646537,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
         "key": "/works/OL1063267W",
         "title": "How to Win Friends and Influence People",
         "authors": [
@@ -838,6 +819,25 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL82563W",
@@ -895,6 +895,25 @@
         "series": "Cat and Mouse Duet"
       },
       {
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
+        "authors": [
+          {
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
+          }
+        ],
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL2629977W",
         "title": "The 7 Habits of Highly Effective People",
         "authors": [
@@ -914,23 +933,23 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": null
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL796465W",
@@ -971,44 +990,6 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL24390422W",
         "title": "Twisted Love",
         "authors": [
@@ -1026,17 +1007,17 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL1168083W",
+        "title": "1984",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL118077A",
+            "name": "George Orwell"
           }
         ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1064,23 +1045,23 @@
         "series": null
       },
       {
-        "key": "/works/OL8483260W",
-        "title": "Diary of a Wimpy Kid",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL2832500A",
-            "name": "Jeff Kinney"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 2007,
-        "coverId": 14376136,
-        "editionKey": null,
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Diary of a Wimpy Kid"
+        "series": null
       },
       {
         "key": "/works/OL43426400W",
@@ -1102,23 +1083,42 @@
         "series": null
       },
       {
-        "key": "/works/OL498556W",
-        "title": "Die Verwandlung",
+        "key": "/works/OL8483260W",
+        "title": "Diary of a Wimpy Kid",
         "authors": [
           {
-            "key": "OL33146A",
-            "name": "Franz Kafka"
+            "key": "OL2832500A",
+            "name": "Jeff Kinney"
           }
         ],
-        "year": 1915,
-        "coverId": 12820198,
-        "editionKey": "OL26965562M",
+        "year": 2007,
+        "coverId": 14376136,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": null
+        "series": "Diary of a Wimpy Kid"
+      },
+      {
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 6274739,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL17590212W",
@@ -1140,38 +1140,21 @@
         "series": null
       },
       {
-        "key": "/works/OL5735360W",
-        "title": "Catching Fire",
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL21594A",
+            "name": "Jane Austen"
           }
         ],
-        "year": 2009,
-        "coverId": 12646539,
-        "editionKey": "OL37079405M",
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
-        "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
-        "authors": [
-          {
-            "key": "OL7440751A",
-            "name": "David Goggins"
-          }
-        ],
-        "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
-        "isbn": null,
-        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1187,6 +1170,25 @@
         "year": 1945,
         "coverId": 11261770,
         "editionKey": "OL23269355M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL498556W",
+        "title": "Die Verwandlung",
+        "authors": [
+          {
+            "key": "OL33146A",
+            "name": "Franz Kafka"
+          }
+        ],
+        "year": 1915,
+        "coverId": 12820198,
+        "editionKey": "OL26965562M",
         "isbn": null,
         "formats": [
           "ebook"

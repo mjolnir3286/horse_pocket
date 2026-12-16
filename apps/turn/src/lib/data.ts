@@ -1,11 +1,13 @@
 /**
- * Turn's saved data: the list on the wheel, saved lists, recent entries for suggestions, and
- * settings (vibration, off by default).
+ * Turn's saved data: the list on the wheel, saved lists, recent entries for suggestions,
+ * settings (vibration, off by default), and the d20 critical counters (#250).
  * Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
  *
  * Dice results are never saved: the last result is kept in memory while the app is open.
+ * The d20 critical counters are the one exception (#250).
  */
 import { MAX_ENTRIES } from './spinner.ts';
+import { EMPTY_D20_CRITS, sanitizeD20Crits, type D20Crits } from './stats.ts';
 
 /**
  * The data lives in the app's own IndexedDB database (`turn_data`, named from `APP_ID`), as one
@@ -40,10 +42,12 @@ export interface AppData {
   /** Entries used before, newest first, for suggestions while typing. */
   recent: string[];
   settings: AppSettings;
+  /** Critical successes (20) and failures (1) rolled on the d20 roll card (#250). */
+  d20Crits: D20Crits;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = { vibrate: false };
-export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS };
+export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS, d20Crits: EMPTY_D20_CRITS };
 
 /**
  * Starter saved lists for a first visit, before anything is saved (#246). They are ordinary saved
@@ -64,6 +68,7 @@ export function starterData(): AppData {
     lists: STARTER_LISTS.map((list) => ({ ...list, entries: [...list.entries] })),
     recent: [],
     settings: { ...DEFAULT_SETTINGS },
+    d20Crits: { ...EMPTY_D20_CRITS },
   };
 }
 
@@ -112,7 +117,13 @@ function sanitizeList(raw: unknown): SavedList | null {
  */
 export function sanitizeData(raw: unknown): AppData | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const { wheel, lists, recent, settings } = raw as { wheel?: unknown; lists?: unknown; recent?: unknown; settings?: unknown };
+  const { wheel, lists, recent, settings, d20Crits } = raw as {
+    wheel?: unknown;
+    lists?: unknown;
+    recent?: unknown;
+    settings?: unknown;
+    d20Crits?: unknown;
+  };
   const ids = new Set<string>();
   const cleanLists: SavedList[] = [];
   for (const item of Array.isArray(lists) ? lists : []) {
@@ -127,6 +138,8 @@ export function sanitizeData(raw: unknown): AppData | null {
     lists: cleanLists,
     recent: Array.isArray(recent) ? cleanEntries(recent, MAX_RECENT) : [],
     settings: sanitizeSettings(settings),
+    // Saved before #250: no counters yet, so both start at 0. Everything else is kept as before.
+    d20Crits: sanitizeD20Crits(d20Crits),
   };
 }
 

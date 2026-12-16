@@ -20,7 +20,7 @@ npm run dev
 | `src/components/RollCard.tsx`, `RolledDie.tsx`, `DieShape.tsx` | The full-screen roll card, the tumble, and the flat SVG dice. |
 | `src/components/SpinnerView.tsx`, `Wheel.tsx`, `EditListSheet.tsx` | The wheel, Spin, and the Edit sheet (shared `ModalSheet`). |
 | `src/hooks/useShake.ts` | `devicemotion` listener for Shake to roll. |
-| `src/lib/` | Pure rules with tests: `dice.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
+| `src/lib/` | Pure rules with tests: `dice.ts`, `stats.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
 
 ## Fairness
 
@@ -63,12 +63,13 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 One document in the `turn_data` IndexedDB database, store `data`, `DATA_VERSION` 1:
 
 ```ts
-{ wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean } }
+{ wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean }; d20Crits: { successes, failures } }
 ```
 
 `sanitizeData` rebuilds it from known fields for storage and imports. Backups use the shared
 `horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
-`settings.vibrate` is `true` only when stored or imported as a real `true`. Nothing else is stored: no results,
+`settings.vibrate` is `true` only when stored or imported as a real `true`. The d20 critical counters (#250) are the only saved results; they count single d20 rolls of 20 and 1,
+and data saved before #250 reads them as 0. Nothing else is stored: no other results, no d2 stats,
 no Shake setting. No network calls; the CSP allows only `'self'`.
 
 Bump `turn-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered

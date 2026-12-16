@@ -25,11 +25,12 @@ test('sanitizeData keeps known fields only and refuses non-objects', () => {
     lists: [{ id: 'l1', name: 'Food', entries: ['Pizza'] }],
     recent: ['C'],
     settings: { vibrate: false },
+    d20Crits: { successes: 0, failures: 0 },
   });
   assert.equal(sanitizeData(null), null);
   assert.equal(sanitizeData([]), null);
   assert.equal(sanitizeData('x'), null);
-  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [], settings: { vibrate: false } });
+  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [], settings: { vibrate: false }, d20Crits: { successes: 0, failures: 0 } });
 });
 
 test('sanitizeData drops bad lists, repeated ids, and too many lists', () => {

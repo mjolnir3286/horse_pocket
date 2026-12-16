@@ -783,3 +783,48 @@
 .menu-setting .switch {
   flex: none;
 }
+
+/* ---------- Dice stats (#250) ---------- */
+
+.roll-card-stats-switch {
+  margin-left: auto;
+}
+
+.d2-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.d2-stats.is-green {
+  color: var(--success);
+}
+
+.d2-stats.is-amber {
+  color: var(--warning-text);
+}
+
+.d2-stats.is-red {
+  color: var(--danger-text);
+}
+
+.crit-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.crit-count.is-success {
+  color: var(--achievement-gold);
+}
+
+.crit-count.is-failure {
+  color: var(--danger-text);
+}

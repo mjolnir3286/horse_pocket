@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- d2 stats and d20 critical counters (#250): the d2 roll screen has a **Stats** switch that shows how many 1s and 2s were rolled and their percentages, colored green when both are above 48%, amber when one is at or below 48%, and red when they differ by 5 points or more. Stats are in memory only and clear and switch off when the d2 screen closes (and when the switch is turned off). The d20 roll screen shows saved counters of critical successes (natural 20) and critical failures (natural 1), in gold and red; only single d20 rolls count, not d20s in a group. The counters are a new `d20Crits` field in the saved data document, kept by `sanitizeData`, so they are covered by backup export/import and Reset app data. Data saved before this change loads unchanged, with both counters at 0; `DATA_VERSION` stays 1. Service worker cache `turn-shell-v6`.
+
 ### Changed
 
 - Spinner wheel fixes (part of #246): the "Add at least 2 entries with Edit." line under the wheel is gone, and **Done** in Edit the wheel stays disabled until the wheel has at least 2 entries (the header X still closes the sheet; shared `ModalSheet` has no disabled option, so the button is switched from `EditListSheet`). On a start with nothing saved (first visit, or after Reset app data), the wheel shows the starter list **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi), and **Saved lists** holds **Foods** and **Odds/Evens** (Odd, Even). Any saved data is loaded as before, unchanged. No data shape change (`DATA_VERSION` 1). Service worker cache `turn-shell-v5`.

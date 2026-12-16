@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Add to calendar sheet's buttons are now **Add to Google Calendar** and **Add to Device Calendar (.ics)**, with Google Calendar listed first (#249).
+- Service worker cache `stall-shell-v6`.
+
 ## [0.2.1] - 2026-12-13
 
 ### Changed

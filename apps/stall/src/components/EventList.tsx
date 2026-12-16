@@ -103,10 +103,6 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
           className="calendar-sheet"
         >
           <div className="calendar-options">
-            <button type="button" className="secondary-btn" onClick={() => void addToCalendar(calendarFor)}>
-              {canShareIcs(calendarFor) ? <Share2 size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
-              Add to calendar
-            </button>
             <a
               className="secondary-btn"
               href={googleCalendarUrl(calendarFor)}
@@ -114,8 +110,12 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
               rel="noopener noreferrer"
               onClick={() => setCalendarFor(null)}
             >
-              <CalendarPlus size={16} aria-hidden="true" /> Open in Google Calendar
+              <CalendarPlus size={16} aria-hidden="true" /> Add to Google Calendar
             </a>
+            <button type="button" className="secondary-btn" onClick={() => void addToCalendar(calendarFor)}>
+              {canShareIcs(calendarFor) ? <Share2 size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
+              Add to Device Calendar (.ics)
+            </button>
           </div>
         </ModalSheet>
       )}

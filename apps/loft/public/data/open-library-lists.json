@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-15T12:09:54.566Z",
+  "generatedAt": "2026-12-16T12:07:53.034Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-15T12:09:54.566Z",
+    "fetchedAt": "2026-12-16T12:07:53.034Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-15T12:09:54.566Z",
+    "fetchedAt": "2026-12-16T12:07:53.034Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -914,25 +914,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL492658W",
         "title": "The Lightning Thief",
         "authors": [
@@ -963,6 +944,25 @@
         "year": 1988,
         "coverId": 7414780,
         "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1007,6 +1007,25 @@
         "series": "Twisted"
       },
       {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL1168083W",
         "title": "1984",
         "authors": [
@@ -1026,23 +1045,23 @@
         "series": null
       },
       {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
         "authors": [
           {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 2019,
-        "coverId": 13156188,
+        "year": 2005,
+        "coverId": 6274739,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": null
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL25740044W",
@@ -1102,23 +1121,23 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL492640W",
-        "title": "The Battle of the Labyrinth",
+        "key": "/works/OL1037811W",
+        "title": "Wings of Fire",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL101656A",
+            "name": "A. P. J. Abdul Kalam"
           }
         ],
-        "year": 2005,
-        "coverId": 6274739,
-        "editionKey": null,
+        "year": 1999,
+        "coverId": 9153819,
+        "editionKey": "OL155884M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": null
       },
       {
         "key": "/works/OL17590212W",
@@ -1159,36 +1178,17 @@
         "series": null
       },
       {
-        "key": "/works/OL1168007W",
-        "title": "Animal Farm",
+        "key": "/works/OL2780331W",
+        "title": "The psychology of money",
         "authors": [
           {
-            "key": "OL118077A",
-            "name": "George Orwell"
+            "key": "OL410303A",
+            "name": "Henry Clay Lindgren"
           }
         ],
-        "year": 1945,
-        "coverId": 11261770,
-        "editionKey": "OL23269355M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL498556W",
-        "title": "Die Verwandlung",
-        "authors": [
-          {
-            "key": "OL33146A",
-            "name": "Franz Kafka"
-          }
-        ],
-        "year": 1915,
-        "coverId": 12820198,
-        "editionKey": "OL26965562M",
+        "year": 1991,
+        "coverId": 6694177,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"

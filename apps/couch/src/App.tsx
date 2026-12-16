@@ -812,7 +812,15 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             value={queryText}
             onValueChange={onQueryChange}
             onSubmit={(q) => void runSearch(q)}
-            placeholder={activeTab === 'discover' ? 'Discover something new' : undefined}
+            placeholder={
+              activeTab === 'discover'
+                ? 'Discover something new'
+                : activeTab === 'upcoming'
+                  ? 'Search upcoming'
+                  : activeTab === 'platforms'
+                    ? 'Search Platforms'
+                    : undefined
+            }
             busy={searching}
           />
         </header>

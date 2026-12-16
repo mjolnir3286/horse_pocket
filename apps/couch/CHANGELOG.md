@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - On a show's title card, the Seasons & episodes section starts collapsed. Tapping its header still expands it (#265). Service worker cache bumped from `couch-shell-v32` to `couch-shell-v33`.
+- Upcoming: removed the "Upcoming Releases" card at the top, and the list header shows the updated-on date (for example, "Updated Dec 16, 2026") in place of the "N shown" count, keeping the platform filter note after it. The header search placeholders are "Search upcoming" on Upcoming and "Search Platforms" on Platforms (part of #263). Service worker cache bumped from `couch-shell-v33` to `couch-shell-v34`.
 
 ## [0.8.0] - 2026-12-10
 

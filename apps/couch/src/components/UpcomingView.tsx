@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookmarkCheck, Calendar, ExternalLink, Rss } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Calendar, ExternalLink } from 'lucide-react';
 import type { CollectorOutput, UpcomingReleaseLead } from '../types/collector';
 import type { PlatformId, StreamingPlatform } from '../types/streaming';
 import { PlatformFilterMenu } from './PlatformFilterMenu';
@@ -190,21 +190,6 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
 
   return (
     <div>
-      <div className="panel">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-          <Rss size={17} color="var(--accent-bright)" />
-          Upcoming Releases
-        </div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 3 }}>
-          Updated{' '}
-          {new Date(collectorData.generatedAt).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })}
-        </div>
-      </div>
-
       <div className="upcoming-controls">
         <PlatformFilterMenu
           options={platformChipOptions}
@@ -240,7 +225,12 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
       </div>
 
       <div className="section-meta" style={{ marginBottom: 10 }}>
-        {filteredLeads.length} shown
+        Updated{' '}
+        {new Date(collectorData.generatedAt).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })}
         {isMinePlatforms
           ? ' • My services'
           : !isAllPlatforms && !isNonePlatforms && ` • ${effectivePlatforms.length} platform${effectivePlatforms.length === 1 ? '' : 's'} selected`}

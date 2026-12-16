@@ -42,6 +42,7 @@ import {
   type AppData,
 } from './lib/data';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
+import { countD20Crit } from './lib/stats';
 import { shakeTarget } from './lib/shake';
 import { earnsFullyLoaded } from './lib/fullyLoaded';
 import { TURN_ACHIEVEMENTS, rollAchievements, savedListAchievements, spinAchievements, type TurnAchievementId } from './lib/achievements';
@@ -163,8 +164,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       } else if (rolls.length > 0) {
         setLastGroup(total);
       }
+      // d20 critical counters (#250): single d20 rolls only, saved with the app data.
+      if (rollCard?.target.kind === 'single' && rollCard.target.die === 'd20' && (total === 20 || total === 1)) {
+        updateData((current) => ({ ...current, d20Crits: countD20Crit(current.d20Crits, total) }));
+      }
     },
-    [rollCard, earn]
+    [rollCard, earn, updateData]
   );
 
   // A shake rolls the open card, else the group, else nothing.
@@ -305,6 +310,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           onLanded={onLanded}
           onClose={() => setRollCard(null)}
           vibrate={data.settings.vibrate}
+          d20Crits={data.d20Crits}
         />
       )}
       <EditListSheet

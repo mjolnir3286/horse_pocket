@@ -4,6 +4,14 @@ import { randomIndex, useFocusTrap } from '@hp/shared';
 import { FLICKER_END_MS, ROLL_MS, flickerTimes } from '../lib/animation';
 import { criticalOf, expandGroup, formatGroup, formatGroupResult, rollDie, rollGroup, type DieKind, type DieRoll, type GroupCounts } from '../lib/dice';
 import { buzz } from '../lib/buzz';
+import {
+  EMPTY_D2_STATS,
+  countD2,
+  d2Percents,
+  d2Tone,
+  formatPercent,
+  type D20Crits,
+} from '../lib/stats';
 import { requestRoll, type RollSource } from '../lib/rollSource';
 
 export type { RollSource };
@@ -22,6 +30,8 @@ export interface RollCardProps {
   onClose: () => void;
   /** The menu setting: vibrate when the roll lands. */
   vibrate: boolean;
+  /** Saved d20 critical counters, shown on the d20 roll card (#250). */
+  d20Crits: D20Crits;
 }
 
 /** The dice a target rolls, smallest first. */
@@ -41,12 +51,17 @@ function dieSize(count: number): number {
  * The full-screen roll card (#158), inside the app. The result is picked first with the shared
  * fair pick, then the dice tumble and land on it. With reduced motion the result shows at once.
  */
-export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate, shakeSignal = false }: RollCardProps) {
+export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate, shakeSignal = false, d20Crits }: RollCardProps) {
   const dice = diceOf(target);
   const [phase, setPhase] = useState<RollPhase>('idle');
   const [shown, setShown] = useState<DieRoll[] | null>(null);
   const [result, setResult] = useState<{ rolls: DieRoll[]; total: number } | null>(null);
   const [rollId, setRollId] = useState(0);
+  // d2 stats (#250): off when the card opens, and gone with it when the card closes.
+  const isD2 = target.kind === 'single' && target.die === 'd2';
+  const isD20 = target.kind === 'single' && target.die === 'd20';
+  const [statsOn, setStatsOn] = useState(false);
+  const [d2Stats, setD2Stats] = useState(EMPTY_D2_STATS);
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
   const diceRef = useRef<HTMLButtonElement>(null);
@@ -85,6 +100,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       setResult(outcome);
       setPhase('landed');
       onLanded(outcome.rolls, outcome.total, from);
+      if (isD2 && statsOn) setD2Stats((stats) => countD2(stats, outcome.total));
       buzz(vibrate);
     };
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -104,7 +120,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       setPhase('settling');
     });
     at(ROLL_MS, land);
-  }, [busy, target, reducedMotion, onLanded, vibrate]);
+  }, [busy, target, reducedMotion, onLanded, vibrate, isD2, statsOn]);
 
   const lastSignal = useRef(0);
   useEffect(() => {
@@ -127,6 +143,22 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           Back
         </button>
         <h2 className="roll-card-title">{title}</h2>
+        {isD2 && (
+          <label className="switch-row roll-card-stats-switch">
+            <span>Stats</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={statsOn}
+              onChange={(e) => {
+                // Switching on starts from zero; switching off clears the counts.
+                setStatsOn(e.target.checked);
+                setD2Stats(EMPTY_D2_STATS);
+              }}
+            />
+          </label>
+        )}
       </div>
       <button ref={diceRef} type="button" className="roll-card-dice" onClick={roll} aria-label={`Roll ${title}`} aria-disabled={busy}>
         {dice.map((die, i) => (
@@ -143,6 +175,13 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
         {result && target.kind === 'group' && <p className="roll-card-sum">{formatGroupResult(result)}</p>}
         {result && target.kind === 'single' && <span className="visually-hidden">Rolled {result.total}</span>}
         {!result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
+        {isD2 && statsOn && <D2StatsLine stats={d2Stats} />}
+        {isD20 && (
+          <p className="crit-counts">
+            <span className="crit-count is-success">Critical success: {d20Crits.successes}</span>
+            <span className="crit-count is-failure">Critical failure: {d20Crits.failures}</span>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -152,6 +191,19 @@ function CriticalText({ critical, small, animate }: { critical: 'success' | 'fai
   return (
     <p className={`critical-text is-${critical}${small ? ' is-small' : ''}${animate ? ' is-shining' : ''}`}>
       {critical === 'success' ? 'Critical success' : 'Critical failure'}
+    </p>
+  );
+}
+
+/** d2 stats (#250): how many 1s and 2s, with their shares, colored by how even they are. */
+function D2StatsLine({ stats }: { stats: ReturnType<typeof countD2> }) {
+  const percents = d2Percents(stats);
+  const tone = d2Tone(stats);
+  const share = (value: number) => (percents ? ` (${formatPercent(value)})` : '');
+  return (
+    <p className={`d2-stats${tone ? ` is-${tone}` : ''}`}>
+      <span>1s: {stats.ones}{share(percents?.ones ?? 0)}</span>
+      <span>2s: {stats.twos}{share(percents?.twos ?? 0)}</span>
     </p>
   );
 }

@@ -10,6 +10,8 @@ Turn rolls dice and spins a wheel. Every result is fair, and your lists are save
 
 - **Roll several dice**: Use + and − on the dice to build a group of up to 10, then press Roll. Clear empties it.
 - **Last result**: Each die and the group show their last result until the next roll. Results aren't saved.
+- **d2 Stats**: Turn on Stats on the d2 roll screen to see how many 1s and 2s you roll and their percentages. The color shows how even they are. Stats clear and turn off when you leave the d2.
+- **d20 criticals**: The d20 roll screen counts your critical successes and critical failures. The counts are saved and included in backups.
 - [Vibrate] **Shake to roll**: Turn it on at the top of Tabletop. A shake rolls the open die, or your group when no die is open. It turns off when you leave the app.
 - **Vibration**: Off by default. Turn on **Vibrate when a roll or spin lands** in the menu.
 - **Starter lists**: On a first visit, the wheel shows Foods, and Saved lists has Foods and Odds/Evens.

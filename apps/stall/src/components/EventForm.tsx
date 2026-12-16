@@ -33,12 +33,13 @@ const FREQ_LABELS: Record<Freq, string> = { hourly: 'Hourly', daily: 'Daily', we
 export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: EventFormProps) {
   const [draft, setDraft] = useState<StallEvent>(initial);
   const [repeatOn, setRepeatOn] = useState(initial.repeat !== null);
+  // An event saved with no time is all-day. The checkbox is the only way to make one all-day now.
+  const [allDay, setAllDay] = useState(initial.time === '');
   const [error, setError] = useState<string | null>(null);
   const listId = useId();
   const set = <K extends keyof StallEvent>(key: K, value: StallEvent[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const freq: Freq = draft.repeat?.freq ?? 'monthly';
   const interval = draft.repeat?.interval ?? 1;
-  const allDay = draft.time === '';
   const suggestions = mode === 'edit' ? [] : titleSuggestions(events, draft.title);
 
   /** Typing a title; picking a suggestion also fills location and notes from that event when they are empty. */
@@ -59,10 +60,10 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
     const title = draft.title.trim();
     if (!title) return setError('Give the event a title.');
     if (!isValidDate(draft.date)) return setError('Pick a date.');
-    if (draft.time !== '' && !isValidTime(draft.time)) return setError('Pick a valid time, or leave it empty for all day.');
+    if (!allDay && !isValidTime(draft.time)) return setError(draft.time === '' ? 'Pick a time, or check All day.' : 'Pick a valid time.');
     if (draft.endDate !== '' && !isValidDate(draft.endDate)) return setError('Pick a valid end date, or leave it empty.');
     if (!allDay && draft.endTime !== '' && !isValidTime(draft.endTime)) return setError('Pick a valid end time, or leave it empty.');
-    const next = { ...draft, title, location: draft.location.trim(), endTime: allDay ? '' : draft.endTime, repeat: repeatOn ? { freq, interval } : null };
+    const next = { ...draft, title, time: allDay ? '' : draft.time, location: draft.location.trim(), endTime: allDay ? '' : draft.endTime, repeat: repeatOn ? { freq, interval } : null };
     if (endBeforeStart(next)) return setError("The end can't be before the start.");
     onSave(next);
   };
@@ -102,12 +103,17 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
             <span>Date</span>
             <input className="text-field" type="date" value={draft.date} onChange={(e) => set('date', e.target.value)} />
           </label>
-          <label className="form-field">
-            <span>Time (optional)</span>
-            <input className="text-field" type="time" value={draft.time} onChange={(e) => set('time', e.target.value)} />
-          </label>
+          {!allDay && (
+            <label className="form-field">
+              <span>Time</span>
+              <input className="text-field" type="time" value={draft.time} onChange={(e) => set('time', e.target.value)} />
+            </label>
+          )}
         </div>
-        <p className="muted small field-hint">Leave the time empty for an all-day event.</p>
+        <label className="check-row">
+          <input type="checkbox" checked={allDay} onChange={(e) => { setAllDay(e.target.checked); setError(null); }} />
+          <span>All day</span>
+        </label>
         <div className="form-row">
           <label className="form-field">
             <span>End date (optional)</span>

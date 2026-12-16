@@ -38,6 +38,7 @@ import {
   renameList,
   sanitizeData,
   saveList,
+  starterData,
   type AppData,
 } from './lib/data';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
@@ -81,7 +82,9 @@ interface Loaded {
 async function load(): Promise<Loaded> {
   // Version 2 adds the achievements store (#220). The upgrade only creates missing stores, so saved data stays.
   const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DB_VERSION });
-  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
+  const stored = await database.loadDoc(DATA_STORE);
+  // Nothing saved yet (first visit, or after Reset): start with the starter lists (#246).
+  const data = stored === undefined ? starterData() : (sanitizeData(stored) ?? EMPTY_DATA);
   return { database, data };
 }
 

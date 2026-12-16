@@ -99,3 +99,17 @@ test('vibration is off by default, and only a real true turns it on', () => {
   assert.equal(sanitizeData({ settings: { vibrate: true } })?.settings.vibrate, true);
   assert.equal(sanitizeData({ wheel: ['A'] })?.settings.vibrate, false);
 });
+
+test('starterData starts a first visit with Foods on the wheel and both starter lists (#246)', async () => {
+  const { starterData, STARTER_LISTS } = await import('./data.ts');
+  const data = starterData();
+  assert.deepEqual(data.lists.map((l) => l.name), ['Foods', 'Odds/Evens']);
+  assert.deepEqual(data.lists[0].entries.slice(0, 4), ['Pizza', 'Burgers', 'Pasta', 'Wings']);
+  assert.deepEqual(data.lists[1].entries, ['Odd', 'Even']);
+  assert.deepEqual(data.wheel, data.lists[0].entries);
+  // Starter data survives sanitizing unchanged, and editing the result never changes the constants.
+  assert.deepEqual(sanitizeData(JSON.parse(JSON.stringify(data))), data);
+  data.wheel.push('x');
+  data.lists[0].entries.push('x');
+  assert.equal(STARTER_LISTS[0].entries.includes('x'), false);
+});

@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Check, ListPlus, Pencil, Trash2, X } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import { ENTRY_MAX_LENGTH, NAME_MAX_LENGTH, cleanEntries, suggestEntries, type AppData, type SavedList } from '../lib/data';
@@ -65,6 +65,15 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
 
   const suggestions = focused !== null ? suggestEntries(drafts[focused] ?? '', data, entries) : [];
 
+  // Done stays off until the wheel has at least 2 entries (#246). The shared sheet's bottom button has
+  // no disabled option, so it is switched here. The header X still closes the sheet.
+  const marker = useRef<HTMLSpanElement>(null);
+  const canFinish = entries.length >= MIN_ENTRIES;
+  useEffect(() => {
+    const done = marker.current?.closest('.modal-sheet')?.querySelector<HTMLButtonElement>('.sheet-actions .primary-btn');
+    if (done) done.disabled = !canFinish;
+  }, [canFinish]);
+
   return (
     <ModalSheet
       open
@@ -76,6 +85,7 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
       className="edit-sheet"
       restoreFocusRef={restoreFocusRef}
     >
+      <span ref={marker} hidden />
       <section className="edit-section" aria-labelledby="saved-lists-title">
         <h3 id="saved-lists-title" className="edit-heading">
           Saved lists

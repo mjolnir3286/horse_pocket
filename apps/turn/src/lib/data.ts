@@ -45,6 +45,28 @@ export interface AppData {
 export const DEFAULT_SETTINGS: AppSettings = { vibrate: false };
 export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS };
 
+/**
+ * Starter saved lists for a first visit, before anything is saved (#246). They are ordinary saved
+ * lists: the user can load, rename or delete them. Once anything is saved, stored data is used as is.
+ */
+export const STARTER_LISTS: readonly SavedList[] = [
+  { id: 'starter-foods', name: 'Foods', entries: ['Pizza', 'Burgers', 'Pasta', 'Wings', 'Tacos', 'Sushi'] },
+  { id: 'starter-odds-evens', name: 'Odds/Evens', entries: ['Odd', 'Even'] },
+];
+
+/**
+ * Data for a start with nothing saved yet: the Foods list on the wheel and both starter lists.
+ * Only for a missing stored document, so saved wheels and lists are never replaced.
+ */
+export function starterData(): AppData {
+  return {
+    wheel: [...STARTER_LISTS[0].entries],
+    lists: STARTER_LISTS.map((list) => ({ ...list, entries: [...list.entries] })),
+    recent: [],
+    settings: { ...DEFAULT_SETTINGS },
+  };
+}
+
 /** Keeps only known settings; anything but `true` means off. */
 export function sanitizeSettings(raw: unknown): AppSettings {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...DEFAULT_SETTINGS };

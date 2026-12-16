@@ -51,7 +51,8 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 - **Spinner:** 2 to `MAX_ENTRIES` (12) entries, trimmed, at most 40 characters, repeats dropped (ignoring case).
   2 to 5 entries repeat round-robin to at least 6 slices; each entry keeps one color (`colors.ts`). The spin takes
   4.2 s and eases out. A changed list resets the wheel. A swipe across the wheel (at least 24 px, `swipeSpinDirection`) spins it in the swipe's direction; `touch-action: none` on the wheel keeps the swipe from scrolling the page. The disc sits in `.wheel-clip`, which clips the rotated square SVG so it can't widen the page and push the phone tab bar off screen.
-- **Edit sheet:** saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
+- **Starter lists (#246):** when no data document is saved yet (first visit or after Reset), `starterData()` in `data.ts` supplies the wheel and lists: **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi) on the wheel, and **Foods** and **Odds/Evens** (Odd, Even) in Saved lists. They are ordinary saved lists. Any stored document is loaded as before.
+- **Edit sheet:** **Done** (the sheet's bottom button) is disabled until the wheel has at least 2 entries; the header X still closes it. Saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
   recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
   landing where `navigator.vibrate` exists, only when the menu setting **Vibrate when a roll or

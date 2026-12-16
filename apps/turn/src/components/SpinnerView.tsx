@@ -97,7 +97,7 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
       />
 
       <p className="spin-result" aria-live="polite">
-        {winner ? <strong>{winner}</strong> : ready ? '\u00a0' : <span className="muted">Add at least {MIN_ENTRIES} entries with Edit.</span>}
+        {winner ? <strong>{winner}</strong> : '\u00a0'}
       </p>
 
       <button type="button" className="primary-btn spin-btn" onClick={() => start()} disabled={!ready || spin.spinning}>

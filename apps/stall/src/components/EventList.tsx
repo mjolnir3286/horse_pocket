@@ -14,7 +14,7 @@ interface EventListProps {
 }
 
 function icsFile(event: StallEvent): File {
-  return new File([buildIcs(event)], icsFileName(event.title), { type: 'text/calendar' });
+  return new File([buildIcs(event)], icsFileName(event.title), { type: 'text/calendar;charset=utf-8' });
 }
 
 function downloadIcs(event: StallEvent) {

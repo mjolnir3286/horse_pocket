@@ -42,7 +42,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   const [season, setSeason] = useState<number | null>(null);
   const [seasonOptions, setSeasonOptions] = useState<WatchOptions | null | undefined>(undefined);
   const [tmdbSeasons, setTmdbSeasons] = useState<TmdbSeason[] | null | undefined>(undefined);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;

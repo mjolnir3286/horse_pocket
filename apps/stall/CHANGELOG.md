@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The event form has an **All day** checkbox under Date and Time. Checking it hides the Time and End time fields and saves the event with no time; unchecking it shows Time again, which is then required. The hint "Leave the time empty for an all-day event." is removed. Events already saved with no time open with **All day** checked, so nothing stored changes, and the `.ics` file and Google Calendar link are unchanged (#247).
+- Service worker cache `stall-shell-v7`.
 - The Add to calendar sheet's buttons are now **Add to Google Calendar** and **Add to Device Calendar (.ics)**, with Google Calendar listed first (#249).
 - The `.ics` file is now typed `text/calendar;charset=utf-8`, so event names with emoji or accented letters come through cleanly (#249).
 - Service worker cache `stall-shell-v6`.

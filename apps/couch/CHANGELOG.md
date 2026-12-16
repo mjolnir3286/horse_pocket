@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- On a show's title card, the Seasons & episodes section starts collapsed. Tapping its header still expands it (#265). Service worker cache bumped from `couch-shell-v32` to `couch-shell-v33`.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

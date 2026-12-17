@@ -456,8 +456,27 @@ summary:focus-visible {
 
 .sheet-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 16px;
+}
+
+/* ---------- Trash delete button (row delete, clear) ---------- */
+.trash-delete-btn {
+  color: var(--danger-text);
+}
+
+.trash-delete-btn:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* Keeps a row's delete button at the trailing edge of the row. */
+.row-delete {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .legal-body p {

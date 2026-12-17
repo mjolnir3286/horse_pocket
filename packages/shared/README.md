@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption), fair random pick (`randomIndex`, `pickRandom`) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, and `DieIcon` | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, and `TrashDeleteButton` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -208,8 +208,8 @@ npm test
 ```
 
 `.github/workflows/shared.yml` runs both when `packages/shared/**` changes.
-The tests cover `core` and list search, filter, and sort. UI components are typechecked here
-and rendered when an app adopts them.
+The tests cover `core` and list search, filter, and sort. Since 0.16.0 they also render `ModalSheet` and `TrashDeleteButton` to static
+markup. Other UI components are typechecked here and rendered when an app adopts them.
 
 ## Versioning
 
@@ -440,3 +440,33 @@ const title = pickRandom(watchlist);       // one item, each equally likely
   Check `items.length` first if an empty list is normal.
 - `DieIcon` (`size`, default 20) is lucide's `Dice5`, the die symbol for the button. It is decorative
   (`aria-hidden="true"`), so give the button its own label, for example `aria-label="Pick one at random"`.
+
+## 0.16.0: sheets without a close X, and the red trash delete button (#264)
+
+Step 1 of the shared sheet and button cleanup. Shared only: apps adopt it in their own PRs.
+
+**`ModalSheet`.** Sheets have no close X. One bottom button backs out: **Close** on sheets that don't save
+anything (Help, About, details), **Cancel** on forms that save. Escape and a backdrop tap still close the sheet.
+The sheet itself takes focus on open (before, the X did), so opening doesn't scroll down to the bottom button.
+Focus stays trapped, and focus returns to the opener on close.
+
+```tsx
+<ModalSheet open={open} onClose={close} kicker="About" title={appName}>…</ModalSheet>            // Close
+<ModalSheet open={open} onClose={close} kicker="Stall" title="Add event" dismiss="cancel">…    // Cancel
+<ModalSheet … dismiss="cancel" showDismissButton={false}>…own Cancel next to Save…</ModalSheet>  // content has its own
+```
+
+- `dismiss`: `'close'` (default) or `'cancel'`. Sets the bottom button text unless `closeButtonText` is given.
+- `closeButtonText`: unchanged; overrides `dismiss` (Help keeps "Got it").
+- `showDismissButton`: default `true`. Set `false` when the content already has its own Cancel or Close, so the sheet never shows two back-out controls.
+- `dismissDisabled`: default `false`. Disables the bottom button, for example Done before a form is ready.
+- `closeLabel`: deprecated and no longer rendered (it named the X). Still accepted, so existing calls compile.
+
+**`TrashDeleteButton`.** The red trash-can icon button for anything that deletes or clears, modeled on Shed's
+row delete: `ghost-btn icon-btn` at 38px with a 16px lucide `Trash2`, colored with `--danger-text`. `label` is
+required and becomes the `aria-label` and the tooltip (`title` overrides the tooltip). Add `row-delete` to keep it
+at the row's trailing edge (`margin-left: auto`).
+
+```tsx
+<TrashDeleteButton className="row-delete" label={`Remove planned ${item.name}`} onClick={() => onDelete(item)} />
+```

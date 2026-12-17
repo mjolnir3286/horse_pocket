@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The old `https://couch-relay.mjolnir3286.workers.dev` address is turned off (2026-12-16, approved by Kale),
+  so the relay answers only at `https://relay.horsepocket.com`. `workers_dev = false` in `wrangler.toml`
+  keeps it off on later deploys. No code or route changed.
+
 ### Added
 
 - Optional `packageWeight` (USDA's package size text, trimmed, capped at 60 characters, left out when

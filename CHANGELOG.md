@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-17c] - 2026-12-17
+
+Bleat 0.1.2. Fix intermittent Bleat speech model load failures, clear the Voice transcript on close/tab switch, and shorten model error messages
+
 ## [batch-2026-12-17b] - 2026-12-17
 
 Bleat 0.1.1. Bleat 0.1.1: the speech model download skips the service worker and resumes after a dropped connection; tags can be added from Edit tags.

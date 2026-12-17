@@ -212,6 +212,18 @@ size and placement. The styles are in `chrome.css`, which apps already import.
 <ProgressRing value={progressOf(loaded, total)} label="Downloading the speech model" icon={<Mic size={20} />} />
 ```
 
+## Small helpers, media access and form fields (0.20.0)
+
+- **Ids and days.** `newId()` gives a record id (`crypto.randomUUID` where available). `localDayKey(date)` gives the local
+  calendar day as `YYYY-MM-DD`. Pure code and `node --test` files can import them from `@hp/shared/ids`, and
+  `isPlainRecord` from `@hp/shared/safety`, without pulling in React.
+- **Camera and microphone.** `hasMediaInput('audioinput' | 'videoinput')` says whether the device has the input
+  (`null` when the browser can't tell). `isPermissionBlocked('camera' | 'microphone')` is true when the person blocked it.
+  `mediaBlockedNote('Microphone', appName)` is the short note shown then: keep the button, and say how to allow access.
+- **Form fields.** Shed's form look as namespaced classes: `hp-field` (a label and its control), `hp-field-label`,
+  `hp-input` (inputs, selects, textareas), `hp-form-error`, and `hp-form-actions` with an `hp-form-spacer` between
+  Delete and Cancel / Save.
+
 ## Rules shared code follows
 
 - **Legal notice is per app.** `LegalNotice` and `hasAcknowledgedLegalNotice(appId)` use

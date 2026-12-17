@@ -1,0 +1,456 @@
+/*
+ * Your app's own styles. Colors and the app chrome come from @hp/shared (imported in main.tsx).
+ * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
+ */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+/* Keep the last row of content clear of the floating add button. */
+.app-main {
+  padding-bottom: 72px;
+}
+
+.view-title {
+  margin: 2px 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.app-mark {
+  flex-shrink: 0;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Header Install button, like the other apps. */
+.pill-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Note form: full screen on phones, since notes can be long ---------- */
+.note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.note-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .modal-backdrop:has(> .note-sheet) {
+    align-items: stretch;
+  }
+
+  .note-sheet {
+    max-height: none;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: calc(14px + env(safe-area-inset-top));
+  }
+}
+
+.note-text-field {
+  flex: 1;
+}
+
+.note-text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-text {
+  min-height: 220px;
+  flex: 1;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+@media (max-width: 639px) {
+  .note-text {
+    min-height: 40dvh;
+  }
+}
+
+/* The note form's tag chips: the shared chip look (hp-chip-scroll), wrapping instead of scrolling. */
+.hp-chip-scroll.tag-choices {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.tag-choices .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-new {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.tag-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ---------- Notes list ---------- */
+.date-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tag-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tag-filter-row .hp-chip-scroll {
+  flex: 1;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.note-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+.note-row:first-child {
+  border-top: 0;
+}
+
+.note-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.note-title {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-preview:empty {
+  display: none;
+}
+
+.note-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--subtle-fill);
+  color: var(--text-muted);
+}
+
+.empty-note {
+  margin: 24px 0;
+  text-align: center;
+}
+
+/* ---------- Tags sheet ---------- */
+.tag-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tag-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tag-row-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-row p {
+  margin: 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  background: var(--subtle-fill);
+  cursor: pointer;
+}
+
+.swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg-elevated) inset;
+}
+
+/* ---------- Voice tab ---------- */
+.voice-view {
+  position: relative;
+  align-items: stretch;
+}
+
+.voice-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 16px 0 4px;
+  --hp-progress-color: var(--bleat-violet);
+}
+
+.listen-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--bleat-violet);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(124, 58, 237, 0.35);
+}
+
+.listen-btn > svg {
+  position: relative;
+}
+
+/* The mic level: a glow that grows with the sound coming in. */
+.level-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--bleat-violet);
+  opacity: 0.28;
+  transform: scale(calc(1 + var(--level, 0) * 0.45));
+  transition: transform 0.12s linear;
+}
+
+.listen-btn.is-listening {
+  background: #6d28d9;
+}
+
+.voice-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.voice-figure {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.shape-motion {
+  width: 100%;
+}
+
+/* An imported recording's loudness shape, filling with color as each section is transcribed. */
+.loudness {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 120px;
+}
+
+.loudness .bar {
+  flex: 1;
+  min-width: 1px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  transition: background 0.3s ease;
+}
+
+.loudness .bar.is-done {
+  background: var(--bleat-violet);
+}
+
+.finishing-ring {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+.voice-hint,
+.voice-warning {
+  margin: 0;
+  text-align: center;
+}
+
+.voice-warning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #b45309;
+  font-size: 0.86rem;
+}
+
+.voice-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.voice-note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  min-height: 3em;
+}
+
+.voice-view.is-unavailable .voice-stage {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.voice-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text);
+  font-weight: 600;
+}
+
+:root {
+  --bleat-violet: #7c3aed;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bleat-violet: #8b5cf6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-glow,
+  .loudness .bar {
+    transition: none;
+  }
+}

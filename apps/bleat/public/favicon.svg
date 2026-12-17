@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    svg { --bleat-outline: #7c3aed; --bleat-fill: #ede9fe; }
+    @media (prefers-color-scheme: dark) { svg { --bleat-outline: #a78bfa; --bleat-fill: #2e1065; } }
+    .outline { fill: var(--bleat-outline); } .fill { fill: var(--bleat-fill); }
+    .bubble { fill: var(--bleat-fill); stroke: var(--bleat-outline); }
+    .wave { stroke: var(--bleat-outline); }
+  </style>
+  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <path class="bubble" d="M16 16 H48 Q52 16 52 20 V38 Q52 42 48 42 H30 L21 50 V42 H16 Q12 42 12 38 V20 Q12 16 16 16 Z" stroke-width="3.2" stroke-linejoin="round"/>
+  <path class="wave" d="M22 29 V29.01 M27 24 V34 M32 21 V37 M37 25 V33 M42 29 V29.01" stroke-width="3.4" stroke-linecap="round"/>
+</svg>

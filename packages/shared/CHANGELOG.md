@@ -14,7 +14,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ## [0.20.0] - 2026-12-17
 
 ### Added
-- `ProgressRing` and `ProgressMotion` (#262): progress for slow on-device work. The ring fills with color as real progress comes in and keeps turning at a steady pace between updates, so a stall shows; with reduced motion it pulses slowly instead. No visible wording (screen readers get a label). Each app picks its icon, color, size and placement. Pure helpers `clampProgress`, `progressOf` and `megabytes`. No new storage keys, hosts or CSP change.
+- `ProgressRing` and `ProgressMotion` (#262): progress for slow on-device work. The ring fills with color as real progress comes in and keeps turning at a steady pace between updates, so a stall shows; with reduced motion it pulses slowly instead. No visible wording (screen readers get a label). Each app picks its icon, color, size and placement. Pure helpers `clampProgress`, `progressOf` and `megabytes`.
+- `newId` and `localDayKey` (`core/ids.ts`), which Shed, Stall, Turn, Wad and Couch each had a copy of. Pure code can import them from `@hp/shared/ids`; `isPlainRecord` is also exported as `@hp/shared/safety`.
+- `hasMediaInput`, `isPermissionBlocked` and `mediaBlockedNote` (`web/mediaAccess.ts`): Shed's camera pattern (show the feature only with the input; when access is blocked, keep the button and say how to allow it) for camera or microphone.
+- Shed's form look as namespaced classes in `chrome.css`: `hp-field`, `hp-field-label`, `hp-input`, `hp-form-error`, `hp-form-actions` and `hp-form-spacer`. Apps with their own `.input` or `.field-label` are unchanged.
+
+No new storage keys, hosts or CSP change. Bleat is the first app to use these; the other apps can switch from their copies when next changed.
 
 ## [0.19.0] - 2026-12-16
 

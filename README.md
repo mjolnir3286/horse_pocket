@@ -16,6 +16,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://horsepocket.com/loft/) |
 | **Turn** | Roll tabletop dice and spin a wheel of your own choices, with fair results | [Open](https://horsepocket.com/turn/) |
 | **Stall** | Keep a list of things coming up, one-off or repeating, and add them to your calendar | [Open](https://horsepocket.com/stall/) |
+| **Bleat** | Notes you type or speak; voice turns into text on your device | [Open](https://horsepocket.com/bleat/) |
 
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
@@ -38,6 +39,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/loft/` — Loft PWA (`/loft/`)
 - `apps/turn/` — Turn PWA (`/turn/`)
 - `apps/stall/` — Stall PWA (`/stall/`)
+- `apps/bleat/` — Bleat PWA (`/bleat/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
@@ -69,6 +71,9 @@ cd apps/turn && npm ci && npm test && npm run lint && npm run build && npm run d
 
 # Stall
 cd apps/stall && npm ci && npm test && npm run lint && npm run build && npm run dev
+
+# Bleat (the build downloads the pinned speech model files once, about 60 MB, into models-cache/)
+cd apps/bleat && npm ci && npm test && npm run lint && npm run build && npm run dev
 ```
 
 Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has

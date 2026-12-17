@@ -25,6 +25,8 @@
   --turn-fill: #3f0d1a;
   --stall-outline: #9cbfa4;
   --stall-fill: #1b2a20;
+  --bleat-outline: #a78bfa;
+  --bleat-fill: #2e1065;
   --tile-shadow: rgba(0, 0, 0, 0.28);
   --radius: 18px;
 }
@@ -57,6 +59,8 @@
     --turn-fill: #ffe4e6;
     --stall-outline: #3f6b4a;
     --stall-fill: #e3efe4;
+    --bleat-outline: #7c3aed;
+    --bleat-fill: #ede9fe;
     --tile-shadow: rgba(24, 24, 27, 0.08);
   }
 }

@@ -20,7 +20,9 @@
       "types": "./src/vite/ocrAssets.d.mts",
       "default": "./src/vite/ocrAssets.mjs"
     },
-    "./frame-analysis": "./src/core/frameAnalysis.ts"
+    "./frame-analysis": "./src/core/frameAnalysis.ts",
+    "./ids": "./src/core/ids.ts",
+    "./safety": "./src/core/backup/safety.ts"
   },
   "sideEffects": [
     "*.css"

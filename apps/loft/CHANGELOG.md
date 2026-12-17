@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-16
+
+### Added
+
+- `licenses.txt` in the build with the license notices of the bundled packages (`@hp/shared` 0.19.0 `licenseNotices`, #248). Nothing in the app links to it. Service worker shell cache `loft-shell-v15` to `loft-shell-v16`.
+
+
 ## [0.8.2] - 2026-12-16
 
 ### Fixed

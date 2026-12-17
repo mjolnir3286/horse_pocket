@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { helpMd, securityMeta } from '@hp/shared/vite';
+import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
 
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
@@ -53,7 +53,7 @@ export default defineConfig({
   base: '/couch/',
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
-  plugins: [react(), securityMeta({ csp: CSP, referrer: REFERRER }), helpMd({ icons: HELP_ICON_NAMES })],
+  plugins: [react(), securityMeta({ csp: CSP, referrer: REFERRER }), helpMd({ icons: HELP_ICON_NAMES }), licenseNotices({ appName: 'Couch' })],
   build: { outDir: 'dist' },
   server: { host: '0.0.0.0', port: 4173, fs: { allow: [appRoot, sharedRoot] } },
   preview: { host: '0.0.0.0', port: 4173 },

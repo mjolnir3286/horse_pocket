@@ -10,7 +10,7 @@ npm run dev        # port 4173
 npm run collect    # refreshes the Upcoming data file (TVmaze only)
 ```
 
-- **Shared package:** `@hp/shared` is pinned to a published snapshot (`file:../../packages/shared/published/0.18.0`). Never edit a snapshot. The menu, About, Help, legal notice, backup (with the optional password box), reset and install come from it. The tab bar is the shared `TabBar`, with Couch's tabs and number badges.
+- **Shared package:** `@hp/shared` is pinned to a published snapshot (`file:../../packages/shared/published/0.19.0`). Never edit a snapshot. The menu, About, Help, legal notice, backup (with the optional password box), reset and install come from it. The tab bar is the shared `TabBar`, with Couch's tabs and number badges.
 - **Achievements (#127):** the list and the pure rules are in `src/lib/achievements.ts`; `earn()` calls sit where each feature is first used (`src/App.tsx`, plus `onEpisodeChecked` and `onSimilarOpened` on the title sheet). The store is never read by backup export or written by import. Raise `DB_VERSION` whenever a store is added.
 - **Install:** the header Install button shows only while not installed (`useInstallPrompt`). The menu entry reads "Install Couch from Horse Pocket" (`installName`).
 - **Relay:** TMDB is reached only through the relay at `https://relay.horsepocket.com` (`src/config/relay.ts`). The same host is in the build-time CSP (`vite.config.ts`) and `RELAY_HOST` in `public/sw.js`; `src/config/relay.test.ts` keeps the three in step. The TMDB token is a Worker secret and is never in this repo. TVmaze is called directly.

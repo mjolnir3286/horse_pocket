@@ -1,7 +1,7 @@
 # Turn
 
 A dice roller and wheel spinner at `/turn/` (#158). Built from [`templates/app`](../../templates/app) on
-`@hp/shared` 0.15.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+`@hp/shared` 0.16.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
 npm ci

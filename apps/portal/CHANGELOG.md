@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
 ### Added
 
 - Bleat tile (notes you type or speak, #154), with its violet icon drawn inline, and Bleat in the FAQ's app list. The tile and FAQ use Kale's wording, "Notes from text or voice".

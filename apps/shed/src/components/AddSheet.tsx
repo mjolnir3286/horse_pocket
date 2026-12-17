@@ -10,7 +10,8 @@ import { JournalAddForm } from './JournalAddForm';
 export type AddFlow =
   | { step: 'choose' }
   | { step: 'food'; meal?: Meal; date?: string; initial?: AddInitial }
-  | { step: 'journal'; initial?: JournalForm };
+  /** `back`: opened from the choose step, so Cancel returns there (#260). */
+  | { step: 'journal'; initial?: JournalForm; back?: boolean };
 
 interface AddSheetProps {
   flow: AddFlow;
@@ -30,7 +31,10 @@ interface AddSheetProps {
 
 const TITLES = { choose: 'Add', food: 'Add food', journal: 'Add to journal' } as const;
 
-/** The sheet behind the + button: choose Food or Journal, then fill in that form. Cancel and Escape close it. */
+/**
+ * The sheet behind the + button: choose Food or Journal, then fill in that form. Escape closes it. Cancel on
+ * Add food closes it; Cancel on Add to journal goes back to the choice when it came from there (#260).
+ */
 export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, onEarn, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -64,7 +68,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
               <Utensils size={22} aria-hidden="true" />
               <span>Food</span>
             </button>
-            <button type="button" className="card add-choice" onClick={() => onStep({ step: 'journal' })}>
+            <button type="button" className="card add-choice" onClick={() => onStep({ step: 'journal', back: true })}>
               <NotebookPen size={22} aria-hidden="true" />
               <span>Journal</span>
             </button>
@@ -92,7 +96,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
           />
         )}
 
-        {flow.step === 'journal' && <JournalAddForm initial={flow.initial} journalEntries={journalEntries} onAdd={onAddJournal} onCancel={onClose} />}
+        {flow.step === 'journal' && <JournalAddForm initial={flow.initial} journalEntries={journalEntries} onAdd={onAddJournal} onCancel={flow.back ? () => onStep({ step: 'choose' }) : onClose} />}
       </div>
     </div>
   );

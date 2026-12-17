@@ -1,5 +1,6 @@
 import React from 'react';
 import { CameraScanner as SharedCameraScanner, type CameraProblem, type CameraScannerProps } from '@hp/shared';
+import { CAMERA_BLOCKED_NOTE } from '../lib/cameraAccess';
 import { CAPTURE_PAD, FRAME_ASPECT, SCAN_HINTS, SCAN_THRESHOLDS } from '../config/scanThresholds';
 
 export type { CameraProblem };
@@ -10,10 +11,11 @@ type Props = Omit<CameraScannerProps, 'thresholds' | 'hints' | 'frameAspect' | '
 const TEXT: NonNullable<CameraScannerProps['text']> = {
   title: 'Scan label',
   problems: {
-    denied: 'Camera access is off. You can take the photo with your camera app instead.',
-    none: 'No camera was found. You can choose a photo of the label instead.',
-    busy: 'The camera is in use by another app. Close it and try again, or use your camera app instead.',
-    other: 'The camera couldn’t start. You can take the photo with your camera app or choose one instead.',
+    // Camera only (#260): no camera-app or photo fallbacks to offer.
+    denied: CAMERA_BLOCKED_NOTE,
+    none: 'No camera was found.',
+    busy: 'The camera is in use by another app. Close it and try again.',
+    other: 'The camera couldn’t start. Try again.',
   },
 };
 

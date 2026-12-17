@@ -18,6 +18,7 @@ import {
   createResetPlan,
   hasAcknowledgedLegalNotice,
   openAppDatabase,
+  splitDocStore,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
@@ -31,16 +32,15 @@ import { HELP } from './config/help';
 import {
   DATA_STORE,
   DATA_VERSION,
-  EMPTY_DATA,
   MAX_LISTS,
   deleteList,
   rememberEntries,
   renameList,
   sanitizeData,
   saveList,
-  starterData,
   type AppData,
 } from './lib/data';
+import { DB_VERSION, STORES, dataFields, joinData, splitData } from './lib/stores';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
 import { countD20Crit } from './lib/stats';
 import { shakeTarget } from './lib/shake';
@@ -66,8 +66,6 @@ function newListId(): string {
   return crypto.randomUUID().slice(0, 13);
 }
 
-/** IndexedDB version of `turn_data`. 1: data. 2: plus the achievements store. */
-const DB_VERSION = 2;
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
@@ -81,12 +79,31 @@ interface Loaded {
  * runs `migrateFromLocalStorage` between these two steps (see the shared README) and throws if it fails.
  */
 async function load(): Promise<Loaded> {
-  // Version 2 adds the achievements store (#220). The upgrade only creates missing stores, so saved data stays.
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DB_VERSION });
-  const stored = await database.loadDoc(DATA_STORE);
-  // Nothing saved yet (first visit, or after Reset): start with the starter lists (#246).
-  const data = stored === undefined ? starterData() : (sanitizeData(stored) ?? EMPTY_DATA);
-  return { database, data };
+  // Version 2 added the achievements store (#220), version 3 the per-record stores (#266). Upgrades only
+  // create missing stores, so saved data stays. The old `data` store stays listed for the one-time move.
+  const database = await openAppDatabase({ appId: APP_ID, stores: ALL_STORES, version: DB_VERSION });
+  // Turn 0.4 saved everything as one document. Move it into per-record stores, checking the result
+  // loads back the same before the old document is deleted.
+  const split = await splitDocStore({
+    appId: APP_ID,
+    database,
+    from: DATA_STORE,
+    split: (old) => {
+      const data = sanitizeData(old);
+      return data ? splitData(data) : null;
+    },
+    check: async (old) => JSON.stringify(await loadData(database)) === JSON.stringify(sanitizeData(old)),
+  });
+  if (split === 'failed') throw new Error('Could not move saved data');
+  // Nothing saved yet (first visit, or after Reset): joinData starts with the starter lists (#246).
+  return { database, data: await loadData(database) };
+}
+
+const ALL_STORES = [DATA_STORE, STORES.lists, STORES.fields, ACHIEVEMENTS_STORE];
+
+async function loadData(database: AppDatabase): Promise<AppData> {
+  const [lists, fields] = await Promise.all([database.loadList<unknown>(STORES.lists), database.loadFields(STORES.fields)]);
+  return joinData(lists, fields);
 }
 
 export default function App() {
@@ -142,8 +159,20 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       firstSave.current = false;
       return;
     }
-    void database.saveDoc(DATA_STORE, data);
+    // Only changed lists and values are written, so two tabs editing different things keep both (#152).
+    void database.saveList(STORES.lists, data.lists, (list) => list.id);
+    void database.saveFields(STORES.fields, dataFields(data));
   }, [data, database]);
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (!stores.has(STORES.lists) && !stores.has(STORES.fields)) return;
+        void loadData(database).then(setData);
+      }),
+    [database]
+  );
 
   const openDie = useCallback((die: DieKind) => setRollCard({ target: { kind: 'single', die }, signal: 0, key: Date.now() }), []);
   const rollGroupNow = useCallback((shake = false) => {

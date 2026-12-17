@@ -51,7 +51,7 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 - **Spinner:** 2 to `MAX_ENTRIES` (12) entries, trimmed, at most 40 characters, repeats dropped (ignoring case).
   2 to 5 entries repeat round-robin to at least 6 slices; each entry keeps one color (`colors.ts`). The spin takes
   4.2 s and eases out. A changed list resets the wheel. A swipe across the wheel (at least 24 px, `swipeSpinDirection`) spins it in the swipe's direction; `touch-action: none` on the wheel keeps the swipe from scrolling the page. The disc sits in `.wheel-clip`, which clips the rotated square SVG so it can't widen the page and push the phone tab bar off screen.
-- **Starter lists (#246):** when no data document is saved yet (first visit or after Reset), `starterData()` in `data.ts` supplies the wheel and lists: **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi) on the wheel, and **Foods** and **Odds/Evens** (Odd, Even) in Saved lists. They are ordinary saved lists. Any stored document is loaded as before.
+- **Starter lists (#246):** when nothing is saved yet (first visit or after Reset), `starterData()` in `data.ts` supplies the wheel and lists: **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi) on the wheel, and **Foods** and **Odds/Evens** (Odd, Even) in Saved lists. They are ordinary saved lists. Saved data is never replaced by them.
 - **Edit sheet:** **Done** (the sheet's bottom button) is disabled until the wheel has at least 2 entries; the header X still closes it. Saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
   recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
@@ -60,13 +60,18 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 
 ## Data
 
-One document in the `turn_data` IndexedDB database, store `data`, `DATA_VERSION` 1:
+The `turn_data` IndexedDB database (version 3, #266) holds the saved lists one record each in `lists` (each record
+holds its place, `saveList`) and the separate values in `fields` (`wheel`, `recent`, `settings`, `d20Crits`, one
+record each, `saveFields`). `src/lib/stores.ts` splits and joins them. The app data, and the backup (`DATA_VERSION` 1), keep this shape:
 
 ```ts
 { wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean }; d20Crits: { successes, failures } }
 ```
 
-`sanitizeData` rebuilds it from known fields for storage and imports. Backups use the shared
+Turn 0.4 saved it all as one document in the `data` store. The first start moves it once with `splitDocStore`
+(`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write
+only what changed, and another tab's save reloads the data (`onChangedElsewhere`), so two tabs don't overwrite
+each other (#152). `sanitizeData` rebuilds the data from known fields for storage and imports. Backups use the shared
 `horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
 `settings.vibrate` is `true` only when stored or imported as a real `true`. The d20 critical counters (#250) are the only saved results; they count single d20 rolls of 20 and 1,
 and data saved before #250 reads them as 0. Nothing else is stored: no other results, no d2 stats,

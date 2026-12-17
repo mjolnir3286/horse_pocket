@@ -1,4 +1,4 @@
-import { diffEntries, entriesById, recordSignature } from './recordDiff.ts';
+import { diffEntries, entriesById, fieldEntries, listEntries, listFromRecords, recordSignature } from './recordDiff.ts';
 import { reportSaveResult } from './saveStatus.ts';
 
 /**
@@ -14,6 +14,10 @@ import { reportSaveResult } from './saveStatus.ts';
  * - Saves are queued, so they never overlap. If a store is saved again before its queued save
  *   starts, only the newest state is written.
  * - Every save reports success or failure to `reportSaveResult`, which drives the failed-save banner.
+ * - After a save that wrote something, other open tabs of the same app hear about it
+ *   (`onChangedElsewhere`), so they can reload instead of saving over it with a stale copy (#152).
+ * - Store layout (#266): lists go in per-record stores (`saveList`), separate values such as
+ *   settings in a field store (`saveFields`), one record per field. Avoid one big document.
  */
 
 const META_STORE = '_meta';
@@ -66,6 +70,10 @@ export class AppDatabase {
   private readonly loaded = new Set<string>();
   private readonly pending = new Map<string, { entries: Map<string, unknown>; quiet: boolean; promise: Promise<boolean> }>();
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly channel: BroadcastChannel | null = null;
+  private readonly listeners = new Set<(stores: ReadonlySet<string>) => void>();
+  private heard = new Set<string>();
+  private heardTimer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly db: IDBDatabase;
   readonly stores: readonly string[];
@@ -75,6 +83,40 @@ export class AppDatabase {
     this.stores = stores;
     // Another tab upgrading or deleting this database (for example Reset) must not be blocked by us.
     db.onversionchange = () => db.close();
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        this.channel = new BroadcastChannel(db.name);
+        this.channel.onmessage = (event: MessageEvent) => this.hear(event.data);
+      }
+    } catch {
+      // no cross-tab notice; saves still work
+    }
+  }
+
+  /** Collects other tabs' save notices for a moment, then tells the listeners once. */
+  private hear(message: unknown): void {
+    const store = (message as { store?: unknown } | null)?.store;
+    if (typeof store !== 'string' || !this.stores.includes(store)) return;
+    this.heard.add(store);
+    if (this.heardTimer !== undefined) return;
+    this.heardTimer = setTimeout(() => {
+      const stores = this.heard;
+      this.heard = new Set();
+      this.heardTimer = undefined;
+      for (const listener of this.listeners) listener(stores);
+    }, 150);
+  }
+
+  /**
+   * Calls `listener` when another tab of this app saved changes, with the stores it changed.
+   * Reload those stores (`loadList`, `loadFields`, ...) and show the result, so this tab doesn't
+   * save over the other tab's edit (#152). Returns a function that stops listening.
+   */
+  onChangedElsewhere(listener: (stores: ReadonlySet<string>) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   private saved(store: string): Map<string, string> {
@@ -122,6 +164,110 @@ export class AppDatabase {
     return this.enqueue(store, entriesById(items, getId), options?.quiet === true);
   }
 
+  /**
+   * Reads a list saved with `saveList`, in the saved order. Remembers the records so later saves
+   * write only the changes.
+   */
+  async loadList<T>(store: string): Promise<T[]> {
+    const { keys, values } = await this.readAll(store);
+    return listFromRecords<T>(keys, values);
+  }
+
+  /**
+   * Saves an ordered list, one record per item, each holding its place. Only new, changed, moved or
+   * removed items are written, so two tabs editing different items keep both edits.
+   */
+  saveList<T>(store: string, items: readonly T[], getId: (item: T) => string, options?: SaveOptions): Promise<boolean> {
+    return this.enqueue(store, listEntries(items, getId), options?.quiet === true);
+  }
+
+  /** Reads a field store saved with `saveFields`: one value per field name. */
+  async loadFields(store: string): Promise<Record<string, unknown>> {
+    const { keys, values } = await this.readAll(store);
+    const fields: Record<string, unknown> = {};
+    keys.forEach((key, i) => {
+      fields[key] = values[i];
+    });
+    return fields;
+  }
+
+  /** Saves separate values (settings, counters) one record per field. Only changed fields are written. */
+  saveFields(store: string, fields: Readonly<Record<string, unknown>>): Promise<boolean> {
+    return this.enqueue(store, fieldEntries(fields));
+  }
+
+  private async readAll(store: string): Promise<{ keys: string[]; values: unknown[] }> {
+    this.assertStore(store);
+    const tx = this.db.transaction(store, 'readonly');
+    const os = tx.objectStore(store);
+    const [rawKeys, values] = await Promise.all([requestResult(os.getAllKeys()), requestResult(os.getAll())]);
+    const keys = rawKeys.map((key) => String(key));
+    const map = this.saved(store);
+    map.clear();
+    keys.forEach((key, i) => map.set(key, recordSignature(values[i])));
+    this.loaded.add(store);
+    return { keys, values };
+  }
+
+  /** Every record of a store as saved, by key. For checks such as a migration's; doesn't change what later saves diff against. */
+  async readEntries(store: string): Promise<Map<string, unknown>> {
+    this.assertStore(store);
+    const os = this.db.transaction(store, 'readonly').objectStore(store);
+    const [keys, values] = await Promise.all([requestResult(os.getAllKeys()), requestResult(os.getAll())]);
+    return new Map(keys.map((key, i) => [String(key), values[i]]));
+  }
+
+  /** Reads a document store's one record without remembering it. For migrations. */
+  async readDoc(store: string): Promise<unknown> {
+    this.assertStore(store);
+    return requestResult(this.db.transaction(store, 'readonly').objectStore(store).get(DOC_KEY));
+  }
+
+  /**
+   * Empties the given stores and writes the given records, all in one transaction: either all of it
+   * is saved or none. For migrations only (see `splitDocStore`).
+   */
+  async replaceStores(contents: ReadonlyMap<string, ReadonlyMap<string, unknown>>): Promise<void> {
+    const names = [...contents.keys()];
+    names.forEach((name) => this.assertStore(name));
+    if (names.length === 0) return;
+    const tx = this.db.transaction(names, 'readwrite');
+    try {
+      for (const [name, entries] of contents) {
+        const os = tx.objectStore(name);
+        os.clear();
+        for (const [id, value] of entries) os.put(value, id);
+      }
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        // already finished
+      }
+      throw error;
+    }
+    await transactionDone(tx);
+    for (const [name, entries] of contents) {
+      const map = this.saved(name);
+      map.clear();
+      for (const [id, value] of entries) map.set(id, recordSignature(value));
+    }
+  }
+
+  /** Deletes a document store's one record. For removing an old document after a verified migration. */
+  async deleteDoc(store: string): Promise<boolean> {
+    try {
+      this.assertStore(store);
+      const tx = this.db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(DOC_KEY);
+      await transactionDone(tx);
+      this.saved(store).clear();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Saves a document store's one record. Skips the write when nothing changed. Use a store for either `saveDoc` or `saveCollection`, not both. */
   saveDoc(store: string, value: unknown): Promise<boolean> {
     return this.enqueue(store, new Map([[DOC_KEY, value]]));
@@ -164,6 +310,11 @@ export class AppDatabase {
         for (const { id, signature } of changes.puts) saved.set(id, signature);
         for (const id of changes.deletes) saved.delete(id);
         if (this.loaded.has(store)) void this.requestPersistenceOnce();
+        try {
+          this.channel?.postMessage({ store });
+        } catch {
+          // other tabs reload at their next start
+        }
       }
       if (!quiet) reportSaveResult(true);
       return true;
@@ -225,6 +376,8 @@ export class AppDatabase {
   }
 
   close(): void {
+    clearTimeout(this.heardTimer);
+    this.channel?.close();
     this.db.close();
   }
 }

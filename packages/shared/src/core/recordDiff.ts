@@ -38,3 +38,47 @@ export function diffEntries<T>(saved: SavedSignatures, next: ReadonlyMap<string,
   }
   return changes;
 }
+
+/** A list record as saved by `saveList`: the item plus its place in the list. */
+export interface ListRecord<T> {
+  position: number;
+  value: T;
+}
+
+/** Turns an ordered list into id-keyed records that remember their place. */
+export function listEntries<T>(items: readonly T[], getId: (item: T) => string): Map<string, ListRecord<T>> {
+  const entries = new Map<string, ListRecord<T>>();
+  items.forEach((value, position) => entries.set(getId(value), { position, value }));
+  return entries;
+}
+
+/**
+ * Rebuilds the list from saved records: by place, then by id when two tabs added at the same place.
+ * Records that aren't list records are skipped.
+ */
+export function listFromRecords<T>(keys: readonly string[], records: readonly unknown[]): T[] {
+  const rows: { key: string; position: number; value: T }[] = [];
+  records.forEach((record, i) => {
+    if (typeof record !== 'object' || record === null || !('value' in record)) return;
+    const position = (record as { position?: unknown }).position;
+    rows.push({ key: keys[i], position: typeof position === 'number' && Number.isFinite(position) ? position : Number.MAX_SAFE_INTEGER, value: (record as { value: T }).value });
+  });
+  rows.sort((a, b) => a.position - b.position || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return rows.map((r) => r.value);
+}
+
+/** One record per field, for a store of separate values (settings, counters). `undefined` fields are left out. */
+export function fieldEntries(fields: Readonly<Record<string, unknown>>): Map<string, unknown> {
+  const entries = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined) entries.set(key, value);
+  return entries;
+}
+
+/** True when the stored records are exactly the expected ones. */
+export function sameEntries(expected: ReadonlyMap<string, unknown>, actual: ReadonlyMap<string, unknown>): boolean {
+  if (expected.size !== actual.size) return false;
+  for (const [id, value] of expected) {
+    if (!actual.has(id) || recordSignature(actual.get(id)) !== recordSignature(value)) return false;
+  }
+  return true;
+}

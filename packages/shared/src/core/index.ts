@@ -4,6 +4,7 @@ export * from './reset.ts';
 export * from './recordDiff.ts';
 export * from './appDatabase.ts';
 export * from './migrate.ts';
+export * from './splitDoc.ts';
 export * from './url.ts';
 export * from './legal.ts';
 export * from './backup/safety.ts';

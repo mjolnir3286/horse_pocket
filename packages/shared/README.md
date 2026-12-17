@@ -110,7 +110,7 @@ unknown name, so a mismatch shows up on the first run.
 
 ## Search, sort, and filter
 
-`HeaderSearch` is the one search field in the app header, outside the tabs. Render it
+`HeaderSearch` is the one search field under the app header, outside the tabs. Since 0.17.0 it goes in a `<div className="header-below">` right after `</header>`, so on phones only the title bar stays pinned and the search scrolls away with the page. Render it
 once and leave it mounted. It does not call the network and it does not save the text.
 Put the string in component state. Pass `tabKey`; changing it clears the field.
 

@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-16
+
+### Changed
+- The top title bar (menu, app name, link back to Horse Pocket) stays pinned at the top while the page scrolls, on phones too. On phones `.top-chrome` is `display: contents`, so the sticky `.app-header` sticks within `.app-shell`; desktop is unchanged (`.top-chrome` was already sticky).
+- New `.header-below` wrapper for what sat under the title row inside the header: the header search (Couch, Loft, Shed, Stall) or Wad's budget summary. Place it right after `</header>`, inside `.top-chrome`. It keeps the old padding, background and bottom border, so the top of the page looks the same, and on phones it scrolls away under the pinned title bar. Apps that don't use it look as before.
+
 ## [0.16.0] - 2026-12-16
 
 Step 1 of the shared sheet and button cleanup (#264): sheets have no close X, and a shared red trash delete button. Shared only: apps adopt it in their own PRs.

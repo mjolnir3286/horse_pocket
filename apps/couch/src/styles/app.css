@@ -32,10 +32,19 @@
 /* Header */
 .app-header {
   position: sticky;
-  background: var(--header-bg);
-  backdrop-filter: blur(14px);
+  /* Solid, like the shared pinned title bar (0.17.0). */
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   padding: 10px 16px 8px;
+  /* Couch's padding reset the shared top safe-area inset; keep it so the title bar clears a notch when pinned. */
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+@media (max-width: 767px) {
+  .app-header:has(+ .header-below:not([hidden])) {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
 }
 
 .menu-btn {

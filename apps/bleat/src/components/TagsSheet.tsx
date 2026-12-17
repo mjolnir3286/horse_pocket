@@ -1,6 +1,7 @@
+
 import { useState, type RefObject } from 'react';
-import { Ban } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { Ban, Plus } from 'lucide-react';
+import { ModalSheet, TrashDeleteButton, newId } from '@hp/shared';
 import { TAG_COLORS, TAG_NAME_MAX, findTagByName, type Tag } from '../lib/data';
 
 interface TagsSheetProps {
@@ -8,18 +9,20 @@ interface TagsSheetProps {
   tags: readonly Tag[];
   /** How many notes use each tag. */
   counts: ReadonlyMap<string, number>;
+  onAdd: (tag: Tag) => void;
   onChange: (tag: Tag) => void;
   onDelete: (tag: Tag) => void;
   onClose: () => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-/** The one place to rename tags, change their colors and delete them. Opened from the Notes filters. */
-export function TagsSheet({ open, tags, counts, onChange, onDelete, onClose, restoreFocusRef }: TagsSheetProps) {
+/** The one place to add tags ahead of time, rename them, change their colors and delete them. Opened from the Notes filters. */
+export function TagsSheet({ open, tags, counts, onAdd, onChange, onDelete, onClose, restoreFocusRef }: TagsSheetProps) {
   return (
     <ModalSheet open={open} onClose={onClose} kicker="Notes" title="Tags" restoreFocusRef={restoreFocusRef} className="tags-sheet">
+      <NewTag tags={tags} onAdd={onAdd} />
       {tags.length === 0 ? (
-        <p className="muted">No tags yet. Add them in a note.</p>
+        <p className="muted">No tags yet.</p>
       ) : (
         <ul className="tag-list">
           {tags.map((tag) => (
@@ -28,6 +31,61 @@ export function TagsSheet({ open, tags, counts, onChange, onDelete, onClose, res
         </ul>
       )}
     </ModalSheet>
+  );
+}
+
+/** Name and optional color, checked like a new tag in the note form: trimmed, spaces collapsed, no duplicate name. */
+function NewTag({ tags, onAdd }: { tags: readonly Tag[]; onAdd: (tag: Tag) => void }) {
+  const [name, setName] = useState('');
+  const [color, setColor] = useState<string | null>(null);
+  const clean = name.trim().replace(/\s+/g, ' ');
+  const clash = clean ? findTagByName(tags, clean) : undefined;
+  const add = () => {
+    if (!clean || clash) return;
+    onAdd({ id: newId(), name: clean, color });
+    setName('');
+    setColor(null);
+  };
+  return (
+    <div className="tag-add">
+      <div className="tag-new">
+        <input
+          className="hp-input"
+          value={name}
+          maxLength={TAG_NAME_MAX}
+          placeholder="New tag"
+          aria-label="New tag"
+          autoComplete="off"
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+        />
+        <button type="button" className="secondary-btn" onClick={add} disabled={!clean || !!clash}>
+          <Plus size={16} aria-hidden="true" /> Add
+        </button>
+      </div>
+      {clash && <p className="hp-form-error">There’s already a tag with that name.</p>}
+      <div className="swatches" role="group" aria-label="Color of the new tag">
+        <button type="button" className={`swatch none${color === null ? ' active' : ''}`} aria-label="No color" aria-pressed={color === null} onClick={() => setColor(null)}>
+          <Ban size={14} aria-hidden="true" />
+        </button>
+        {TAG_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={`swatch${color === c ? ' active' : ''}`}
+            style={{ background: c }}
+            aria-label={`Color ${c}`}
+            aria-pressed={color === c}
+            onClick={() => setColor(c)}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 

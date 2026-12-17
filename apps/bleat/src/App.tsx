@@ -390,6 +390,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         open={tagsOpen}
         tags={data.tags}
         counts={tagCounts}
+        onAdd={(tag) => updateData((d) => ({ ...d, tags: [...d.tags, tag] }))}
         onChange={(tag) => updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === tag.id ? tag : t)) }))}
         onDelete={(tag) => {
           updateData((d) => deleteTag(d, tag.id));

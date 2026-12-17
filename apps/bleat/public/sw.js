@@ -6,8 +6,8 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'bleat';
-const SHELL_CACHE = `${PREFIX}-shell-v1`;
-const ASSET_CACHE = `${PREFIX}-assets-v1`;
+const SHELL_CACHE = `${PREFIX}-shell-v2`;
+const ASSET_CACHE = `${PREFIX}-assets-v2`;
 const ASSET_MAX = 60;
 const BASE = self.registration.scope;
 
@@ -82,6 +82,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (!sameOrigin(url)) return;
+  // The speech model (/models/) is downloaded by the page and kept in IndexedDB. Leave those requests to the
+  // browser: passing a big file through the service worker adds a second fetch that can fail on its own.
+  if (url.pathname.startsWith(`${new URL(BASE).pathname}models/`)) return;
   if (isHtml(req, url)) {
     event.respondWith(networkFirstHtml(event));
   } else if (isAsset(url)) {

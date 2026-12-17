@@ -56,7 +56,7 @@ folder. On first use the app downloads the pack with progress, joins and checks 
 `bleat_model`, and deletes older packs. Vite also emits its own copy of the ORT wasm in `assets/`; it is unused
 and harmless.
 
-- The service worker does not precache the model (it would add about 60 MB to every install), and the model
+- The service worker does not handle `/models/` requests at all (the page downloads the model itself), and it does not precache the model (it would add about 60 MB to every install), and the model
   is not in backups. Reset deletes it (`createResetPlan` `extra`).
 - CI: `.github/ci-apps.json` gives Bleat a `filesCache` on `models-cache/`, keyed on `models.lock.json`, so the
   model files are downloaded only when the pin changes. Unchanged Bleat builds reuse the cached output.

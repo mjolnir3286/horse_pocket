@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. The header search moved from inside the header into a `.header-below` block right after it, so on phones it scrolls away under the pinned title bar. Couch's own header style now uses the solid pinned background and keeps the top safe-area inset. Service worker shell cache `couch-shell-v36` to `couch-shell-v37`.
 - Moved to `@hp/shared` 0.16.0 (#264). The welcome card and title details no longer have a close X. The welcome card closes with **Get started**. Title details, which had only the X, gets a bottom **Close** button in the shared sheet style. Escape and a tap outside still close both.
 - Watchlist rows: the remove button is the shared red trash button (`TrashDeleteButton`) instead of an X, in the same place at the row's end, with the same "Remove … from Watchlist" label.
 - Service worker shell cache bumped to `couch-shell-v36`.

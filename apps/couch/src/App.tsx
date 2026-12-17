@@ -806,6 +806,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
               )}
             </div>
           </div>
+        </header>
+        <div className="header-below">
           <HeaderSearch
             tabKey={activeTab}
             mode={activeTab === 'discover' ? 'online' : 'local'}
@@ -823,7 +825,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             }
             busy={searching}
           />
-        </header>
+        </div>
 
         <nav className="primary-nav" aria-label="Primary navigation" {...navSwipe}>
           <div className="primary-nav-inner">

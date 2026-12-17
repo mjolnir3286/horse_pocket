@@ -45,7 +45,7 @@ npm run dev
 
 ## Data
 
-One document in the `stall_data` IndexedDB database, store `data`, `DATA_VERSION` 1. The database is version 2, which adds the `alerts` store (`{ key, at }` records):
+The `stall_data` IndexedDB database is version 3 (#266): events one record each in `events` (each record holds its place, `saveList`; `src/lib/stores.ts`), and alerted occurrences in `alerts` (`{ key, at }` records, outside backups). Stall 0.2 saved the events as one document in the `data` store; the first start moves it once with `splitDocStore` (`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write only changed events, and another tab's save reloads them (`onChangedElsewhere`, #152). The app data and the backup (`DATA_VERSION` 1) keep this shape:
 
 ```ts
 { events: { id, title, date, time, endDate, endTime, repeat: { freq, interval } | null, location, notes, color }[] }

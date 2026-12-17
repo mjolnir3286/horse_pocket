@@ -14,6 +14,7 @@ import {
   createResetPlan,
   hasAcknowledgedLegalNotice,
   openAppDatabase,
+  splitDocStore,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
@@ -26,7 +27,8 @@ import {
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { ALERTS_STORE, DATA_STORE, DATA_VERSION, EMPTY_DATA, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
+import { ALERTS_STORE, DATA_STORE, DATA_VERSION, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
+import { DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
 import { alertBody, newAlerts, rememberAlerts } from './lib/alerts';
 import {
   dispatchLocalAlertNotification,
@@ -53,12 +55,29 @@ interface Loaded {
   alerted: AlertedOccurrence[];
 }
 
-/** IndexedDB version of `stall_data`. 1: data. 2: plus the alerted-occurrences store. */
-const DB_VERSION = 2;
+/** Every store. The old `data` store stays listed for the one-time move (#266). */
+const ALL_STORES = [DATA_STORE, ALERTS_STORE, EVENTS_STORE];
+
+async function loadData(database: AppDatabase): Promise<AppData> {
+  return joinData(await database.loadList<unknown>(EVENTS_STORE));
+}
 
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ALERTS_STORE], version: DB_VERSION });
-  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
+  const database = await openAppDatabase({ appId: APP_ID, stores: ALL_STORES, version: DB_VERSION });
+  // Stall 0.2 saved the events as one document. Move them into one record per event, checking the
+  // result loads back the same before the old document is deleted.
+  const split = await splitDocStore({
+    appId: APP_ID,
+    database,
+    from: DATA_STORE,
+    split: (old) => {
+      const data = sanitizeData(old);
+      return data ? splitData(data) : null;
+    },
+    check: async (old) => JSON.stringify(await loadData(database)) === JSON.stringify(sanitizeData(old)),
+  });
+  if (split === 'failed') throw new Error('Could not move saved data');
+  const data = await loadData(database);
   const alerted = sanitizeAlerted(await database.loadCollection(ALERTS_STORE));
   return { database, data, alerted };
 }
@@ -108,10 +127,20 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
     (change: (current: AppData) => AppData) => {
       setData((current) => {
         const next = change(current);
-        void database.saveDoc(DATA_STORE, next);
+        // Only changed events are written, so two tabs editing different events keep both (#152).
+        void database.saveList(EVENTS_STORE, next.events, (event) => event.id);
         return next;
       });
     },
+    [database]
+  );
+
+  // Another tab saved events: show them here, so this tab doesn't save over them (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (stores.has(EVENTS_STORE)) void loadData(database).then(setData);
+      }),
     [database]
   );
 

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Saved data uses a field store (`fields`, one record per field, `saveFields`) instead of one `data` document, and reloads when another tab saves (`onChangedElsewhere`), following the shared "Store layout" guidelines (`@hp/shared` 0.19.0, #266, #152). The template has no users, so there is no move; an app that already saved one document moves it with `splitDocStore`.
+
+### Added
+
+- `licenses.txt` in the build with the license notices of the bundled packages (`licenseNotices`, #248). Rename `appName` in `vite.config.ts` with the app.
+
+Service worker shell cache `my-app-shell-v4` to `my-app-shell-v5`.
+
+
 ### Fixed
 
 - Phones: after swiping sideways on the bottom tab bar to change tabs, the next tap on a tab now selects it (`@hp/shared` 0.18.0, #295). Service worker shell cache `my-app-shell-v3` to `my-app-shell-v4`.

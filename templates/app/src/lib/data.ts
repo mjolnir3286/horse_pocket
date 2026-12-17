@@ -5,9 +5,11 @@
 
 /**
  * The app's data lives in its own IndexedDB database (`my-app_data`, named from `APP_ID`).
- * This is the object store that holds it. Reset app data deletes the whole database.
+ * This field store holds one record per top-level field (`saveFields`). Put lists in their own
+ * per-record stores with `saveList`, not in one big document (shared README, "Store layout", #266).
+ * Reset app data deletes the whole database.
  */
-export const DATA_STORE = 'data';
+export const DATA_STORE = 'fields';
 
 /** The app's own data version, written into backups. Bump it when the shape changes. */
 export const DATA_VERSION = 1;

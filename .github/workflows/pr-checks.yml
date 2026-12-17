@@ -63,6 +63,8 @@ jobs:
       test-command: ${{ matrix.test }}
       build-command: ${{ matrix.build }}
       output-dir: ${{ matrix.output }}
+      files-cache-path: ${{ matrix.filesCachePath }}
+      files-cache-key: ${{ matrix.filesCacheKey }}
 
   # The required check. It runs even when every app job was skipped, and fails when
   # any job it depends on failed or was cancelled.

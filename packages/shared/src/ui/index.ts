@@ -29,3 +29,5 @@ export * from './hooks/useAchievements.ts';
 export * from './components/Achievements.tsx';
 export * from './components/DieIcon.tsx';
 export * from './components/TrashDeleteButton.tsx';
+export * from './progress.ts';
+export * from './components/ProgressRing.tsx';

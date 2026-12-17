@@ -45,6 +45,14 @@ const stallIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <circle cx="32" cy="24" r="2.4" fill="var(--stall-outline)"/>
 </svg>`;
 
+// Bleat's icon: a speech bubble with a sound wave, in the clipped-corner frame (apps/bleat/public/favicon.svg).
+const bleatIconSvg = `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <polygon fill="var(--bleat-outline)" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path fill="var(--bleat-fill)" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <path fill="var(--bleat-fill)" stroke="var(--bleat-outline)" d="M16 16 H48 Q52 16 52 20 V38 Q52 42 48 42 H30 L21 50 V42 H16 Q12 42 12 38 V20 Q12 16 16 16 Z" stroke-width="3.2" stroke-linejoin="round"/>
+  <path stroke="var(--bleat-outline)" d="M22 29 V29.01 M27 24 V34 M32 21 V37 M37 25 V33 M42 29 V29.01" stroke-width="3.4" stroke-linecap="round"/>
+</svg>`;
+
 function renderTileIcon(kind: PortalApp['icon']): string {
   if (kind === 'couch') {
     return `<img class="app-tile-img" src="${appUrl('couch-icon.png')}" alt="" width="68" height="68" />`;
@@ -52,6 +60,7 @@ function renderTileIcon(kind: PortalApp['icon']): string {
   if (kind === 'shed') return shedIconSvg;
   if (kind === 'turn') return turnIconSvg;
   if (kind === 'stall') return stallIconSvg;
+  if (kind === 'bleat') return bleatIconSvg;
   if (kind === 'loft') {
     return `<img class="app-tile-img" src="${appUrl('loft-icon.png')}" alt="" width="68" height="68" />`;
   }

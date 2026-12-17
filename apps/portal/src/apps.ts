@@ -6,7 +6,7 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn' | 'stall';
+  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn' | 'stall' | 'bleat';
 }
 
 export const PORTAL_META = {
@@ -89,5 +89,15 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     description: 'Keep a list of things coming up, one-off or repeating, and add them to your calendar. Your events stay on your device.',
     cta: 'Open Stall',
     icon: 'stall',
+  },
+  {
+    id: 'bleat',
+    name: 'Bleat',
+    path: 'bleat/',
+    blurb: 'Notes from text or voice',
+    category: 'Notes',
+    description: 'Write notes, or talk and see your words turn into text on your device.',
+    cta: 'Open Bleat',
+    icon: 'bleat',
   },
 ];

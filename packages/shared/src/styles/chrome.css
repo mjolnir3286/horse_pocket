@@ -1194,3 +1194,155 @@ summary:focus-visible {
     order: 3;
   }
 }
+
+/* ---------- Form fields (0.20.0) ----------
+   Shed's form look, for any app's forms. Namespaced (hp-), so apps with their own .input or .field-label keep them. */
+.hp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hp-field-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  padding: 0;
+}
+
+.hp-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.hp-input::placeholder {
+  color: var(--text-soft);
+}
+
+.hp-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hp-form-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.84rem;
+}
+
+/* A form's bottom buttons: Delete on the left, then a spacer, then Cancel and Save, as in Shed. */
+.hp-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-form-actions > .hp-form-spacer {
+  flex: 1;
+}
+
+/* ---------- Progress (#262) ----------
+   Steady motion the whole time work runs, so a stall shows. Reduced motion: a slower, gentle pulse. */
+.hp-progress {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--hp-progress-size, 56px);
+  height: var(--hp-progress-size, 56px);
+  flex-shrink: 0;
+}
+
+.hp-progress > .hp-progress-motion,
+.hp-progress-ring {
+  width: 100%;
+  height: 100%;
+}
+
+.hp-progress-motion {
+  display: inline-block;
+}
+
+.hp-progress-motion.is-spin {
+  animation: hp-progress-spin 1.4s linear infinite;
+}
+
+.hp-progress-motion.is-pulse {
+  animation: hp-progress-pulse 1.4s ease-in-out infinite;
+}
+
+.hp-progress-ring {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.hp-progress-ring circle {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.hp-progress-track {
+  stroke: var(--border, rgba(127, 127, 127, 0.25));
+}
+
+.hp-progress-lead,
+.hp-progress-fill {
+  stroke: var(--hp-progress-color, var(--accent, #7c3aed));
+}
+
+.hp-progress-lead {
+  opacity: 0.45;
+}
+
+.hp-progress-fill {
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.hp-progress-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--hp-progress-color, var(--accent, #7c3aed));
+}
+
+@keyframes hp-progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hp-progress-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-progress-motion.is-spin,
+  .hp-progress-motion.is-pulse {
+    animation: hp-progress-pulse 2.8s ease-in-out infinite;
+  }
+
+  .hp-progress-fill {
+    transition: none;
+  }
+}

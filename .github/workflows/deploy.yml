@@ -67,6 +67,8 @@ jobs:
       test-command: ${{ matrix.test }}
       build-command: ${{ matrix.build }}
       output-dir: ${{ matrix.output }}
+      files-cache-path: ${{ matrix.filesCachePath }}
+      files-cache-key: ${{ matrix.filesCacheKey }}
       artifact-name: site-${{ matrix.name }}
       cache-key: ${{ matrix.cacheKey }}
 

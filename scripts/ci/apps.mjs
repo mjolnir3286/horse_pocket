@@ -31,6 +31,9 @@ export function loadManifest(file) {
       extraInputs: merged.extraInputs ?? [],
       // site: folder under the Pages root ('' is the root), or null when the app is not published.
       site: merged.site ?? null,
+      // filesCache: optional { path, keyFiles } inside the app, kept in the Actions cache between builds and keyed
+      // on the keyFiles' contents. Bleat keeps its verified speech model files there (#154).
+      filesCache: merged.filesCache ?? null,
     };
   });
   return { node: String(raw.node), globalInputs: raw.globalInputs ?? [], apps };
@@ -79,7 +82,23 @@ export function cacheKey(manifest, app, readText, objectHash) {
   return `hp-app-${app.name}-${digest}`;
 }
 
-export function matrixEntry(manifest, app, key = '') {
+/** Cache key for an app's filesCache: changes only when its keyFiles change. '' when the app has none. */
+export function filesCacheKey(app, readText) {
+  if (!app.filesCache) return '';
+  const hash = createHash('sha256');
+  for (const f of [...app.filesCache.keyFiles].sort()) {
+    let body = '';
+    try {
+      body = readText(`${app.path}/${f}`);
+    } catch {
+      body = 'missing';
+    }
+    hash.update(`${f}\n${body}\n`);
+  }
+  return `hp-files-${app.name}-${hash.digest('hex').slice(0, 20)}`;
+}
+
+export function matrixEntry(manifest, app, key = '', readText = null) {
   return {
     name: app.name,
     path: app.path,
@@ -90,6 +109,8 @@ export function matrixEntry(manifest, app, key = '') {
     output: app.output,
     site: app.site,
     cacheKey: key,
+    filesCachePath: app.filesCache ? `${app.path}/${app.filesCache.path}` : '',
+    filesCacheKey: app.filesCache && readText ? filesCacheKey(app, readText) : '',
   };
 }
 
@@ -158,7 +179,7 @@ function main(argv) {
     }
     const apps = files === null ? manifest.apps : affectedApps(manifest, files, readText);
     if (files !== null) console.log(`${files.length} changed file(s)`);
-    writeOutputs(apps.map((a) => matrixEntry(manifest, a)), reason);
+    writeOutputs(apps.map((a) => matrixEntry(manifest, a, '', readText)), reason);
   } else if (command === 'all') {
     const keys = argv.includes('--keys');
     const objectHash = (p) => {
@@ -169,7 +190,7 @@ function main(argv) {
       }
     };
     const apps = manifest.apps.filter((a) => !argv.includes('--deploy') || a.site !== null);
-    writeOutputs(apps.map((a) => matrixEntry(manifest, a, keys ? cacheKey(manifest, a, readText, objectHash) : '')), 'all apps');
+    writeOutputs(apps.map((a) => matrixEntry(manifest, a, keys ? cacheKey(manifest, a, readText, objectHash) : '', readText)), 'all apps');
   } else if (command === 'assemble') {
     const names = assembleSite(manifest, arg(argv, '--artifacts'), arg(argv, '--out'));
     console.log(`Assembled ${names.join(', ')} into ${arg(argv, '--out')}`);

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Bleat tile (notes you type or speak, #154), with its violet icon drawn inline, and Bleat in the FAQ's app list. The tile and FAQ use Kale's wording, "Notes from text or voice".
+
 ### Changed
 
 - The Turn and Stall tiles use the apps' new icon colors: bold red/coral for Turn and muted green for Stall.

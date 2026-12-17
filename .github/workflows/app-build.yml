@@ -21,6 +21,11 @@ name: Build one app
 #                    must change whenever any input changes (see scripts/ci/apps.mjs `all --keys`).
 #                    Empty always builds.
 #   ref              Commit to build. Empty uses the triggering commit.
+#   files-cache-path  Folder (from the repo root) kept in the Actions cache between builds, for
+#                    large pinned downloads the build checks itself (Bleat's speech model files,
+#                    #154). Restored before Install and saved after the job when it was a miss.
+#   files-cache-key   Key for files-cache-path; changes only when the pin changes (see
+#                    filesCache in .github/ci-apps.json). Empty skips this cache.
 #
 # For Android, a later change can add inputs here (for example java-version) or copy this file
 # to a sibling; keep app-path, the three commands, and artifact-name so callers stay the same.
@@ -72,6 +77,16 @@ on:
         required: false
         type: string
         default: ''
+      files-cache-path:
+        description: 'Folder kept in the Actions cache between builds (pinned downloads). Empty skips it.'
+        required: false
+        type: string
+        default: ''
+      files-cache-key:
+        description: 'Key for files-cache-path. Empty skips it.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -99,6 +114,12 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: ${{ inputs.install-command != '' && 'npm' || '' }}
           cache-dependency-path: ${{ inputs.app-path }}/package-lock.json
+      - name: Restore pinned downloads
+        if: steps.cache.outputs.cache-hit != 'true' && inputs.files-cache-key != '' && inputs.files-cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.files-cache-path }}
+          key: ${{ inputs.files-cache-key }}
       - name: Install
         if: steps.cache.outputs.cache-hit != 'true' && inputs.install-command != ''
         working-directory: ${{ inputs.app-path }}

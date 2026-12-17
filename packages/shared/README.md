@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption), fair random pick (`randomIndex`, `pickRandom`) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, and `TrashDeleteButton` | yes |
+| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, `TrashDeleteButton`, and the `ProgressRing` for slow on-device work | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags), `helpMd` (builds Help from `HELP.md`) and `licenseNotices` (third-party `licenses.txt`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -191,6 +191,38 @@ const visible = applyListQuery(items, {
 
 Styles for these controls are in `chrome.css`, scoped under `hp-*` so they do not restyle
 the copies still in the apps. Apps are not wired to this yet.
+
+## Progress for slow on-device work (0.20.0, #262)
+
+For work that takes a while on the device, such as a first-time model download or reading a photo. It shows real
+progress, never a fake timer, and no wording: the visual alone shows what's happening.
+
+- `ProgressRing({ value, label, size?, icon?, color?, motion? })`: a ring that fills with color as `value` goes from
+  0 to 1 and keeps turning at a steady pace the whole time, even between updates, so a stall is visible. `value: null`
+  means the total isn't known yet (it keeps moving with no fill). `label` is for screen readers only
+  (`role="progressbar"` with `aria-valuenow`). The app's `icon` sits still in the middle.
+- `ProgressMotion({ motion, children })`: the same steady motion around an app's own visual (`spin` or `pulse`).
+- Reduced motion: with the device's reduced-motion setting on, both use a slower, gentle pulse instead of spinning.
+- Pure helpers: `clampProgress`, `progressOf(done, total)` and `megabytes(bytes)` (for "12.3 / 40.0 MB").
+
+The look is a starting point. Each app picks its icon, color (`color` or `--hp-progress-color`, else `--accent`),
+size and placement. The styles are in `chrome.css`, which apps already import.
+
+```tsx
+<ProgressRing value={progressOf(loaded, total)} label="Downloading the speech model" icon={<Mic size={20} />} />
+```
+
+## Small helpers, media access and form fields (0.20.0)
+
+- **Ids and days.** `newId()` gives a record id (`crypto.randomUUID` where available). `localDayKey(date)` gives the local
+  calendar day as `YYYY-MM-DD`. Pure code and `node --test` files can import them from `@hp/shared/ids`, and
+  `isPlainRecord` from `@hp/shared/safety`, without pulling in React.
+- **Camera and microphone.** `hasMediaInput('audioinput' | 'videoinput')` says whether the device has the input
+  (`null` when the browser can't tell). `isPermissionBlocked('camera' | 'microphone')` is true when the person blocked it.
+  `mediaBlockedNote('Microphone', appName)` is the short note shown then: keep the button, and say how to allow access.
+- **Form fields.** Shed's form look as namespaced classes: `hp-field` (a label and its control), `hp-field-label`,
+  `hp-input` (inputs, selects, textareas), `hp-form-error`, and `hp-form-actions` with an `hp-form-spacer` between
+  Delete and Cancel / Save.
 
 ## Rules shared code follows
 

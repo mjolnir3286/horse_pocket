@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { affectedApps, assembleSite, cacheKey, loadManifest, pinnedPaths } from './apps.mjs';
+import { affectedApps, assembleSite, cacheKey, filesCacheKey, loadManifest, matrixEntry, pinnedPaths } from './apps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = loadManifest(path.join(root, '.github/ci-apps.json'));
@@ -126,7 +126,7 @@ function fakeArtifacts(dir, spec) {
     }
   }
 }
-const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
+const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
 
 test('assembleSite puts the portal at the root and every other app in its folder', () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-'));
@@ -135,7 +135,7 @@ test('assembleSite puts the portal at the root and every other app in its folder
   assert.equal(readFileSync(path.join(tmp, 'www/index.html'), 'utf8'), 'portal');
   assert.ok(existsSync(path.join(tmp, 'www/privacy/index.html')));
   assert.ok(existsSync(path.join(tmp, 'www/.nojekyll')));
-  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn', 'stall']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
+  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
   assert.ok(!existsSync(path.join(tmp, 'www/couch-relay')));
 });
 
@@ -191,7 +191,7 @@ test('the CLI picks apps from a real git diff and falls back to every app', () =
   writeFileSync(path.join(tmp, 'out'), '');
   run('node', cli, 'all', '--keys', '--deploy');
   const entries = JSON.parse(outputs().matrix).include;
-  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall']);
+  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat']);
   assert.ok(entries.every((e) => /^hp-app-/.test(e.cacheKey)));
 });
 
@@ -245,4 +245,19 @@ test('each app counts the snapshot it really pins today as its input (real repo)
   }
   // Live shared source selects the apps whose tests import it (their extraInputs), whichever snapshot they pin.
   assert.deepEqual(affectedApps(manifest, ['packages/shared/src/index.ts'], readText).map((a) => a.name).sort(), ['couch', 'loft', 'shed']);
+});
+
+test('an app can keep files in the Actions cache, keyed on its pin files (Bleat models, #154)', () => {
+  const manifest = loadManifest(path.join(root, '.github/ci-apps.json'));
+  const bleat = manifest.apps.find((a) => a.name === 'bleat');
+  const read = (p) => (p === 'apps/bleat/models.lock.json' ? '{"pack":"a"}' : '');
+  const key = filesCacheKey(bleat, read);
+  assert.match(key, /^hp-files-bleat-[0-9a-f]{20}$/);
+  assert.notEqual(key, filesCacheKey(bleat, () => '{"pack":"b"}'));
+  const entry = matrixEntry(manifest, bleat, '', read);
+  assert.equal(entry.filesCachePath, 'apps/bleat/models-cache');
+  assert.equal(entry.filesCacheKey, key);
+  const couch = matrixEntry(manifest, manifest.apps.find((a) => a.name === 'couch'), '', read);
+  assert.equal(couch.filesCachePath, '');
+  assert.equal(couch.filesCacheKey, '');
 });

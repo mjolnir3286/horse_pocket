@@ -121,6 +121,23 @@ model are copied into the Shed build and are not loaded from a CDN.
 - Tesseract OCR is a separate project originally developed at Hewlett-Packard
   Laboratories and now maintained by Google and the Tesseract community.
 
+### Whisper and Silero VAD — Bleat
+
+Bleat turns speech into text on the device. Its build ships these model files
+(pinned with hashes in `apps/bleat/models.lock.json`); the app downloads them
+from its own site, never from a third party.
+
+- Whisper tiny.en, OpenAI, MIT License (Copyright (c) 2022 OpenAI):
+  https://github.com/openai/whisper. Bleat uses the ONNX export
+  https://huggingface.co/onnx-community/whisper-tiny.en (the conversion repo is
+  tagged Apache-2.0).
+- Silero VAD v5, Silero Team, MIT License: https://github.com/snakers4/silero-vad,
+  ONNX copy from https://huggingface.co/onnx-community/silero-vad.
+
+MIT requires the copyright and license notice to travel with copies. Both full
+license texts are added to Bleat's `licenses.txt` at build time. No About
+credit is required; Bleat's About credits Lucide only, like the other apps.
+
 ### Other bundled runtime libraries
 
 These libraries are bundled into one or more app builds. Unless noted, their
@@ -130,14 +147,16 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall | MIT |
-| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall | ISC |
+| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat | MIT |
+| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
 | recharts | Wad | MIT |
+| @huggingface/transformers (Transformers.js) | Bleat | Apache-2.0 |
+| onnxruntime-web | Bleat | MIT |
 
 Shed's and Wad's About also credit Lucide and Recharts as needed. Couch,
-Loft, Turn, and Stall use Lucide for icons as well; a compact credit is included in
+Loft, Turn, Stall, and Bleat use Lucide for icons as well; a compact credit is included in
 each app's About.
 
 No copyleft licenses that would require this project's source to be licensed

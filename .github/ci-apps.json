@@ -21,6 +21,12 @@
     { "name": "loft", "path": "apps/loft", "site": "loft", "extraInputs": ["packages/shared/src"] },
     { "name": "turn", "path": "apps/turn", "site": "turn" },
     { "name": "stall", "path": "apps/stall", "site": "stall" },
+    {
+      "name": "bleat",
+      "path": "apps/bleat",
+      "site": "bleat",
+      "filesCache": { "path": "models-cache", "keyFiles": ["models.lock.json"] }
+    },
     { "name": "couch-relay", "path": "apps/couch-relay", "install": null, "build": null, "site": null }
   ]
 }

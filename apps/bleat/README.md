@@ -1,0 +1,75 @@
+# Bleat
+
+Notes you type or speak, served at `/bleat/`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.20.0
+(#154). Voice is turned into text on the device with Whisper tiny.en and Silero VAD; audio is never saved or sent.
+User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+
+```sh
+npm ci
+npm test        # src/lib/*.test.ts
+npm run lint
+npm run models  # download and check the pinned model files into models-cache/ (the build does this too)
+npm run build
+npm run dev
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/App.tsx` | Shell from the template: header, Notes and Voice tabs (both stay mounted), the floating add button (Notes only), side menu, Help, About, legal notice, backup and Reset. Saves voice text into its note as each chunk arrives, then opens the note form. |
+| `src/components/NotesView.tsx` | Note list: date chips (Any date, Today, 7 days, 30 days, Dates), sort, tag chips, the shared header search. |
+| `src/components/NoteForm.tsx` | Add/edit note in the shared `ModalSheet` with the shared `hp-field` form classes: title (placeholder is the first line), text with a dictate button, tags, Delete / Cancel / Save. |
+| `src/components/TagsSheet.tsx` | Rename, color and delete tags. |
+| `src/components/VoiceView.tsx` | Listen button, model download (shared `ProgressRing`), Import recording (shared `ProgressMotion`), live text. |
+| `src/speech/engine.ts` | Support check, mic capture (AudioWorklet `public/capture-worklet.js`), screen wake lock, recording decode, worker client. |
+| `src/speech/speech.worker.ts` | Silero VAD + Whisper on onnxruntime-web (wasm, one thread), confidence for `<unclear>`. |
+| `src/lib/chunker.ts` | VAD-driven chunks: cut at pauses, 3–15 s, 1 s overlap only when a cut falls mid-speech. |
+| `src/lib/transcript.ts` | Words from tokens, `<unclear>` marking, overlap trimming, appending. |
+| `src/lib/modelPack.ts` | Download, check (sha256) and store the model pack in IndexedDB `bleat_model`. |
+| `src/config/speech.ts` | Every speech threshold, the `<unclear>` threshold (`UNCLEAR_BELOW`) and import limits. Tune here only. |
+| `models.lock.json` | Pinned model repos, revisions, licenses, file sizes and sha256. |
+| `scripts/models.mjs` | `fetch` downloads missing pinned files into `models-cache/` (gitignored) and fails on any hash mismatch; `pin` fills in hashes for a new pin. |
+| `scripts/modelAssets.mjs` | Vite plugin: adds the model licenses to `licenses.txt` and writes `dist/models/<pack>/`. |
+
+## Speech pipeline
+
+- Runtime: `@huggingface/transformers` 4.3.2 and `onnxruntime-web` (both pinned exactly). `vite.config.ts` aliases
+  `onnxruntime-web/webgpu` to the plain wasm build: about 14 MB instead of the WebGPU build's 27 MB, and one
+  thread avoids needing cross-origin isolation. The wasm binary is read from IndexedDB and
+  handed to ORT as `wasmBinary`, so nothing loads from a CDN.
+- Models: Whisper tiny.en (q8, onnx-community/whisper-tiny.en @ `794207f`) and Silero VAD v5
+  (onnx-community/silero-vad @ `e71cae9`). Transformers.js reads them through a custom cache that serves the
+  IndexedDB copies; remote models are off.
+- Every ONNX run goes through one queue (`withOrt`); overlapping VAD and Whisper runs failed in testing.
+- `<unclear>`: a logits processor records the chosen token's probability (suppressed and timestamp tokens left
+  out). A word whose geometric-mean probability is below `UNCLEAR_BELOW` (0.3) becomes `<unclear>`, and a run of
+  them is one marker, also across chunks. Silence adds nothing; a processing error shows as an error.
+- Import: `decodeRecording` decodes at 16 kHz with `OfflineAudioContext`, up to 50 MB and 5 minutes.
+
+## Model pack
+
+The build (`scripts/modelAssets.mjs`) copies the ORT wasm and the pinned model files into
+`dist/models/<pack>/`, split into 20,000,000-byte parts (under the 25 MB per-file limit of Cloudflare's static hosting), with `manifest.json` (sizes, parts, sha256). The pack name
+carries the model revisions and the ORT version (`__BLEAT_MODEL_PACK__`), so a new pin or ORT version is a new
+folder. On first use the app downloads the pack with progress, joins and checks each file, keeps it in
+`bleat_model`, and deletes older packs. Vite also emits its own copy of the ORT wasm in `assets/`; it is unused
+and harmless.
+
+- The service worker does not precache the model (it would add about 60 MB to every install), and the model
+  is not in backups. Reset deletes it (`createResetPlan` `extra`).
+- CI: `.github/ci-apps.json` gives Bleat a `filesCache` on `models-cache/`, keyed on `models.lock.json`, so the
+  model files are downloaded only when the pin changes. Unchanged Bleat builds reuse the cached output.
+
+## Data
+
+The `bleat_data` IndexedDB database: `notes` and `tags` stores, one record each (`saveCollection`),
+`DATA_VERSION` 1, reloaded in `onChangedElsewhere`. `sanitizeData` rebuilds both from known fields for storage and
+imports. Backups use the shared `horse-pocket-backup` format. Reset deletes the database, the model store, the
+`bleat_` keys and the `bleat-` caches.
+
+CSP: `'self'` plus `'wasm-unsafe-eval'` (ORT wasm), `worker-src 'self' blob:` and `media-src 'self' blob:
+mediastream:` (mic and imported files). No network calls besides the app's own files.
+
+Bump `bleat-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered
+from `public/favicon.svg`.

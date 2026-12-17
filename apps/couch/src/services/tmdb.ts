@@ -64,7 +64,7 @@ const ROW_STORE = 'couch_tmdb_rows_v2';
 /** Subscription, free, and free-with-ads: anything but rent/buy. */
 const WATCHABLE_TYPES = 'flatrate|free|ads';
 
-async function relayGet<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
+export async function relayGet<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(`${RELAY_URL}/tmdb${path}${qs ? `?${qs}` : ''}`, { signal });
   if (!res.ok) throw new RelayError(`Relay HTTP ${res.status}`, res.status);

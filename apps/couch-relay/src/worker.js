@@ -66,7 +66,7 @@ const ALLOWED_PARAMS = new Set([
   'vote_count.gte',
   'append_to_response',
 ]);
-const ALLOWED_APPEND = new Set(['watch/providers', 'external_ids']);
+const ALLOWED_APPEND = new Set(['watch/providers', 'external_ids', 'credits']);
 
 // Per-route parameter rules: only these keys, and each value must pass its check.
 const MONETIZATION = new Set(['flatrate', 'free', 'ads']);

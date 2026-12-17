@@ -11,6 +11,21 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-16
+
+Step 1 of the shared sheet and button cleanup (#264): sheets have no close X, and a shared red trash delete button. Shared only: apps adopt it in their own PRs.
+
+### Added
+
+- `TrashDeleteButton` (`ui`): a red trash-can icon button for anything that deletes or clears, modeled on Shed's row delete (`ghost-btn icon-btn`, 38px, 16px `Trash2`) in the `--danger-text` color. `label` is required (accessible name and tooltip). The `row-delete` class keeps it at the row's trailing edge.
+- `ModalSheet`: `dismiss` (`'close'` default, or `'cancel'`) picks the bottom button text; `showDismissButton` (default `true`) hides it when the content has its own Cancel or Close; `dismissDisabled` (default `false`) disables it.
+
+### Changed
+
+- `ModalSheet` has no close X. The bottom button is the one back-out control: Close for sheets that don't save, Cancel for forms. Escape and a backdrop tap still close the sheet. On open, focus goes to the sheet itself instead of the X, so it doesn't scroll to the bottom button. Focus trap and focus restore are unchanged.
+- **Breaking (look only):** apps that hid the shared bottom button with CSS and relied on the X (Loft Add book and Remove confirm, Stall event form) show no back-out button until they adopt 0.16.0 and stop hiding it. `closeLabel` is deprecated and ignored, but still accepted, so calls compile unchanged.
+- `chrome.css`: `.sheet-actions` gets `gap: 8px`, `align-items: center` and wrapping, so buttons an app adds beside Close or Cancel line up.
+
 ## [0.15.0] - 2026-12-10
 
 A fair random pick and a die icon (#157). Shared only: no app uses them yet. The Couch and Loft die buttons (#157) and Turn (#158) adopt them in their own PRs.

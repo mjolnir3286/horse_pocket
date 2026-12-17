@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-16
+
+### Changed
+
+- Simpler Add food screen (#260). The form is always shown, and the food name doubles as the search: the search button (or the keyboard's search key) looks it up in USDA, on tap only, and results show under the field. Picking one fills the form; if none is picked, the typed text stays as the name. Saved foods that match still show while typing. The barcode and Nutrition Facts label buttons sit beside the search button and open the camera. The separate Search foods and Scan a label cards, the barcode lookup field, and the Enter it myself and Search by name buttons are gone.
+- Camera only: barcodes and labels are read from the live camera, never from the photo library or the camera app, so the Choose photo buttons and the file-input fallback are removed (`@hp/shared` 0.19.0 makes the camera's fallback buttons optional). Without a usable camera (no camera API, not a secure context, or no video input in `enumerateDevices()`) the two camera buttons are not shown. If camera access is blocked, the buttons stay and a tap shows a short note on how to allow it.
+- A scanned barcode is still looked up in your saved foods first, then USDA. If neither has it, the number goes in the form's Barcode field and is saved with what you enter.
+- Cancel on Add to journal goes back to the Food or Journal choice instead of closing. Cancel on Add food still closes the sheet.
+- Help's Add food tip describes the new screen.
+
+Service worker shell cache `shed-shell-v32` to `shed-shell-v33`.
+
+
 ## [0.15.3] - 2026-12-16
 
 ### Added

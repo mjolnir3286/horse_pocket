@@ -105,7 +105,6 @@
   .view > .plan-section-full,
   .view > .summary-card,
   .view > .water-card,
-  .view > .scan-card,
   .view > .empty-card {
     grid-column: 1 / -1;
   }
@@ -716,15 +715,6 @@ select.input {
 }
 
 /* ---------- Scan ---------- */
-.scan-card .muted.small {
-  margin: -2px 0 10px;
-}
-
-.scan-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 
 .scan-status-row {
   display: flex;
@@ -1811,8 +1801,15 @@ select.input {
 }
 
 /* ---------- Food search (#40) ---------- */
-.lookup-card .muted.small {
-  margin: -2px 0 10px;
+/* The food name doubles as the search, with the camera buttons beside it (#260). */
+.food-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lookup-note {
+  margin: 2px 0 0;
 }
 
 .lookup-row {
@@ -1834,23 +1831,12 @@ select.input {
   padding-inline: 10px;
 }
 
-.lookup-barcode {
-  margin-top: 12px;
-}
-
 .lookup-status:not(:empty) {
   margin-top: 8px;
 }
 
 .lookup-results {
   margin: 10px 0 0;
-}
-
-.lookup-miss-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 .lookup-more {
@@ -1863,20 +1849,7 @@ select.input {
   overflow-wrap: anywhere;
 }
 
-/* No barcode scanning in this browser: the barcode field's label is shown above it. */
-.lookup-barcode {
-  flex-wrap: wrap;
-}
-
-.lookup-barcode-label {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 .lookup-more-error {
   margin-top: 8px;
 }
 
-.lookup-barcode .input::placeholder {
-  font-size: 0.8rem;
-}

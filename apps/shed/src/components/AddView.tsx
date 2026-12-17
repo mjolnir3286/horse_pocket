@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, Trash2, TriangleAlert } from 'lucide-react';
+import { Camera, Lightbulb, Loader2, PencilLine, Trash2, TriangleAlert } from 'lucide-react';
 import { suggestFoods, SUGGEST_MIN_LETTERS } from '../lib/listSearch';
 import {
   emptyNutrients,
@@ -19,7 +19,8 @@ import { Segmented } from './Segmented';
 import { TagFields } from './TagFields';
 import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
-import { FoodLookupCard } from './FoodLookupCard';
+import { FoodNameField } from './FoodNameField';
+import { useCameraAccess } from '../lib/cameraAccess';
 import type { FoodFields } from '../lib/foodSearch';
 import { barcodeFromField, fieldAfterMiss, scannedAfterLookup, startingBarcode } from '../lib/foodBarcode';
 
@@ -32,10 +33,6 @@ const ISSUE_WORDS: Record<Exclude<ScanIssue, 'ok'>, string> = {
   'no-label': 'the label wasn’t in the frame',
   blurry: 'the picture was blurry',
 };
-
-/** Live camera needs the camera API (HTTPS only) and, when we can tell, a camera. */
-const liveCameraApiAvailable = () =>
-  typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
 
 interface Draft {
   name: string;
@@ -138,41 +135,22 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const [amount, setAmount] = useState(() => String(initial?.servings ?? 1));
   const [mode, setMode] = useState<AmountMode>('servings');
   const [formError, setFormError] = useState<string | null>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const pickerRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const barcodeRef = useRef<HTMLInputElement>(null);
   /** The barcode of an unmatched lookup (neither the saved foods nor USDA had it) in this flow; a code scanned in this flow and found nowhere else. A ref, so a lookup that finishes later still sees it. Clear, loadFood, a new lookup, and a lookup that finds a food forget it. */
   const scannedRef = useRef<string | null>(null);
-  const takePhotoRef = useRef<HTMLButtonElement>(null);
+  const takePhotoRef = useRef<HTMLButtonElement | null>(null);
   const [cameraOpen, setCameraOpenState] = useState(false);
   const setCameraOpen = (open: boolean) => {
     setCameraOpenState(open);
     onCameraOpenChange?.(open, takePhotoRef.current);
   };
-  /** Set when the live camera was refused or missing, so Take photo goes straight to the camera app this session. */
-  const [liveCameraOff, setLiveCameraOff] = useState(() => !liveCameraApiAvailable());
   const [captureIssue, setCaptureIssue] = useState<ScanIssue | null>(null);
   const [tipDismissed, setTipDismissed] = useState(false);
 
-  // No camera at all (most desktops): skip the live view and use the file picker.
-  useEffect(() => {
-    if (!liveCameraApiAvailable() || !navigator.mediaDevices.enumerateDevices) return;
-    let active = true;
-    const check = () =>
-      navigator.mediaDevices
-        .enumerateDevices()
-        .then((devices) => {
-          if (active && !devices.some((d) => d.kind === 'videoinput')) setLiveCameraOff(true);
-        })
-        .catch(() => undefined);
-    check();
-    navigator.mediaDevices.addEventListener?.('devicechange', check);
-    return () => {
-      active = false;
-      navigator.mediaDevices.removeEventListener?.('devicechange', check);
-    };
-  }, []);
+  /** Camera only (#260): without a usable camera the scan buttons aren't shown. */
+  const camera = useCameraAccess();
+
 
   useEffect(() => () => {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
@@ -215,16 +193,10 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     setPhotoUrl(null);
   };
 
-  const onPhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    void readPhoto(file, null);
-  };
+  const openCamera = () => setCameraOpen(true);
 
-  const openCamera = () => {
-    if (liveCameraOff) cameraRef.current?.click();
-    else setCameraOpen(true);
+  const retryCamera = async () => {
+    if (await camera.beforeOpen()) setCameraOpen(true);
   };
 
   const onCameraCapture = (photo: Blob, issue: ScanIssue | null) => {
@@ -233,12 +205,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   };
 
   const onCameraUnavailable = (problem: CameraProblem) => {
-    if (problem === 'denied' || problem === 'none') setLiveCameraOff(true);
-  };
-
-  const fallbackTo = (input: React.RefObject<HTMLInputElement | null>) => {
-    setCameraOpen(false);
-    input.current?.click();
+    camera.report(problem);
+    if (problem === 'denied' || problem === 'none') setCameraOpen(false);
   };
 
   const readPhoto = async (file: Blob, issue: ScanIssue | null) => {
@@ -330,11 +298,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     setDraft((d) => ({ ...d, barcode: fieldAfterMiss(d.barcode, foodId, code) }));
   };
 
-  const enterYourself = () => {
-    nameRef.current?.focus();
-    nameRef.current?.scrollIntoView({ block: 'center' });
-  };
-
   const suggestions = useMemo(
     () => (foodId || draft.name.trim().length < SUGGEST_MIN_LETTERS ? [] : suggestFoods(foods, log, draft.name)),
     [foods, log, foodId, draft.name]
@@ -395,139 +358,11 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
 
   return (
     <div className="add-food">
-      <FoodLookupCard
-        foods={foods}
-        onPick={loadFields}
-        onPickSaved={loadFood}
-        onLookupStart={() => {
-          scannedRef.current = null;
-        }}
-        onFound={() => {
-          scannedRef.current = null;
-        }}
-        onMiss={onBarcodeMiss}
-        onEnterYourself={enterYourself}
-        onCameraOpenChange={onCameraOpenChange}
-        onEarn={onEarn}
-      />
-
-      <section className="card scan-card" aria-labelledby="scan-title">
-        <div className="card-head">
-          <h3 id="scan-title" className="card-title">
-            Scan a Nutrition Facts label
-          </h3>
-        </div>
-        <p className="muted small">Read on your device. Nothing is uploaded.</p>
-        <div className="scan-actions">
-          <button
-            ref={takePhotoRef}
-            type="button"
-            className="primary-btn"
-            onClick={openCamera}
-            disabled={scan.kind === 'working'}
-          >
-            <Camera size={17} aria-hidden="true" />
-            Take photo
-          </button>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => pickerRef.current?.click()}
-            disabled={scan.kind === 'working'}
-          >
-            <ImageUp size={16} aria-hidden="true" />
-            Choose photo
-          </button>
-          <input
-            ref={cameraRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="visually-hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={onPhoto}
-          />
-          <input
-            ref={pickerRef}
-            type="file"
-            accept="image/*"
-            className="visually-hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={onPhoto}
-          />
-        </div>
-
-        {(photoUrl || scan.kind !== 'idle') && (
-          <div className="scan-status-row">
-            {photoUrl && <img className="scan-thumb" src={photoUrl} alt="Label photo" />}
-            <div className="scan-status" role="status" aria-live="polite">
-              {scan.kind === 'working' && (
-                <>
-                  <p className="scan-line">
-                    <Loader2 size={16} className="spin" aria-hidden="true" /> {scan.status}…
-                  </p>
-                  <div className="progress small" aria-hidden="true">
-                    <div className="progress-fill" style={{ width: `${Math.round(scan.progress * 100)}%` }} />
-                  </div>
-                </>
-              )}
-              {scan.kind === 'done' && (
-                <>
-                  {captureIssue && captureIssue !== 'ok' && (
-                    <p className="scan-line scan-note">
-                      <TriangleAlert size={15} aria-hidden="true" /> Taken while {ISSUE_WORDS[captureIssue]}, so it may not read well.
-                    </p>
-                  )}
-                  <p className="scan-line">
-                    {scan.found >= 4 ? 'Read the label.' : scan.found > 0 ? 'Read part of the label.' : 'Couldn’t find label values.'}{' '}
-                    {scan.uncertain > 0 ? 'Check the highlighted fields.' : scan.found > 0 ? 'Check the numbers before adding.' : 'Try another photo or type them in.'}
-                  </p>
-                  <details className="raw-text">
-                    <summary>Text the reader saw</summary>
-                    <pre>{scan.text.trim() || '(nothing)'}</pre>
-                  </details>
-                </>
-              )}
-              {scan.kind === 'error' && (
-                <p className="scan-line text-danger">
-                  <TriangleAlert size={16} aria-hidden="true" /> {scan.message}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {scan.kind === 'done' && !tipDismissed && isPoorRead(scan.found, scan.uncertain) && (
-          <div className="retry-tip" role="note" aria-labelledby="retry-tip-title">
-            <p id="retry-tip-title" className="retry-tip-title">
-              <Lightbulb size={16} aria-hidden="true" /> Didn’t read well? Try again
-            </p>
-            <ul>
-              <li>Lay the package flat and fill the frame with the top of the label.</li>
-              <li>Use bright, even light. Tilt the package if you see a shiny spot.</li>
-              <li>Hold steady until the frame turns green.</li>
-            </ul>
-            <div className="retry-tip-actions">
-              <button type="button" className="primary-btn" onClick={openCamera}>
-                <Camera size={16} aria-hidden="true" /> Try again
-              </button>
-              <button type="button" className="ghost-btn" onClick={() => setTipDismissed(true)}>
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
       {cameraOpen && (
         <CameraScanner
           onClose={() => setCameraOpen(false)}
           onCapture={onCameraCapture}
           onUnavailable={onCameraUnavailable}
-          onUseCameraApp={() => fallbackTo(cameraRef)}
-          onChoosePhoto={() => fallbackTo(pickerRef)}
           restoreFocusRef={takePhotoRef}
         />
       )}
@@ -545,31 +380,88 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             )}
           </div>
 
-          <label className="field">
-            <span className="field-label">Food name</span>
-            <input
-              ref={nameRef}
-              className="input"
-              value={draft.name}
-              placeholder="e.g. Granola bar"
-              autoComplete="off"
-              onChange={(e) => setField({ name: e.target.value })}
-            />
-          </label>
-          <p className="visually-hidden" role="status">
-            {suggestions.length > 0 ? `${suggestions.length} saved ${suggestions.length === 1 ? 'food matches' : 'foods match'}. Tab to choose one.` : ''}
-          </p>
-          {suggestions.length > 0 && (
-            <ul className="suggest-list" aria-label="Saved foods that match">
-              {suggestions.map((f) => (
-                <li key={f.id}>
-                  <button type="button" className="suggest-row" onClick={() => loadFood(f)}>
-                    <span className="entry-name">{f.name}</span>
-                    <span className="entry-meta">{f.per.calories ?? '–'} kcal{f.servingSize ? ` per ${f.servingSize}` : ' per serving'}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <FoodNameField
+            name={draft.name}
+            onNameChange={(name) => setField({ name })}
+            nameRef={nameRef}
+            savedMatches={suggestions}
+            foods={foods}
+            onPick={loadFields}
+            onPickSaved={loadFood}
+            onLookupStart={() => {
+              scannedRef.current = null;
+            }}
+            onFound={() => {
+              scannedRef.current = null;
+            }}
+            onMiss={onBarcodeMiss}
+            camera={camera}
+            onScanLabel={openCamera}
+            labelBusy={scan.kind === 'working'}
+            labelButtonRef={takePhotoRef}
+            onCameraOpenChange={onCameraOpenChange}
+            onEarn={onEarn}
+          />
+
+          {(photoUrl || scan.kind !== 'idle') && (
+            <div className="scan-status-row">
+              {photoUrl && <img className="scan-thumb" src={photoUrl} alt="Label photo" />}
+              <div className="scan-status" role="status" aria-live="polite">
+                {scan.kind === 'working' && (
+                  <>
+                    <p className="scan-line">
+                      <Loader2 size={16} className="spin" aria-hidden="true" /> {scan.status}…
+                    </p>
+                    <div className="progress small" aria-hidden="true">
+                      <div className="progress-fill" style={{ width: `${Math.round(scan.progress * 100)}%` }} />
+                    </div>
+                  </>
+                )}
+                {scan.kind === 'done' && (
+                  <>
+                    {captureIssue && captureIssue !== 'ok' && (
+                      <p className="scan-line scan-note">
+                        <TriangleAlert size={15} aria-hidden="true" /> Taken while {ISSUE_WORDS[captureIssue]}, so it may not read well.
+                      </p>
+                    )}
+                    <p className="scan-line">
+                      {scan.found >= 4 ? 'Read the label.' : scan.found > 0 ? 'Read part of the label.' : 'Couldn’t find label values.'}{' '}
+                      {scan.uncertain > 0 ? 'Check the highlighted fields.' : scan.found > 0 ? 'Check the numbers before adding.' : 'Try another photo or type them in.'}
+                    </p>
+                    <details className="raw-text">
+                      <summary>Text the reader saw</summary>
+                      <pre>{scan.text.trim() || '(nothing)'}</pre>
+                    </details>
+                  </>
+                )}
+                {scan.kind === 'error' && (
+                  <p className="scan-line text-danger">
+                    <TriangleAlert size={16} aria-hidden="true" /> {scan.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {scan.kind === 'done' && !tipDismissed && isPoorRead(scan.found, scan.uncertain) && (
+            <div className="retry-tip" role="note" aria-labelledby="retry-tip-title">
+              <p id="retry-tip-title" className="retry-tip-title">
+                <Lightbulb size={16} aria-hidden="true" /> Didn’t read well? Try again
+              </p>
+              <ul>
+                <li>Lay the package flat and fill the frame with the top of the label.</li>
+                <li>Use bright, even light. Tilt the package if you see a shiny spot.</li>
+                <li>Hold steady until the frame turns green.</li>
+              </ul>
+              <div className="retry-tip-actions">
+                <button type="button" className="primary-btn" onClick={() => void retryCamera()}>
+                  <Camera size={16} aria-hidden="true" /> Try again
+                </button>
+                <button type="button" className="ghost-btn" onClick={() => setTipDismissed(true)}>
+                  Dismiss
+                </button>
+              </div>
+            </div>
           )}
 
           <label className="field">

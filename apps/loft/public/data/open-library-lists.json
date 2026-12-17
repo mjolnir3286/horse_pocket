@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-16T12:07:53.034Z",
+  "generatedAt": "2026-12-17T12:07:02.171Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-16T12:07:53.034Z",
+    "fetchedAt": "2026-12-17T12:07:02.171Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-16T12:07:53.034Z",
+    "fetchedAt": "2026-12-17T12:07:02.171Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -1007,25 +1007,6 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
-        "authors": [
-          {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
-          }
-        ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL1168083W",
         "title": "1984",
         "authors": [
@@ -1045,36 +1026,17 @@
         "series": null
       },
       {
-        "key": "/works/OL492640W",
-        "title": "The Battle of the Labyrinth",
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
           }
         ],
-        "year": 2005,
-        "coverId": 6274739,
+        "year": 2019,
+        "coverId": 13156188,
         "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
-        "authors": [
-          {
-            "key": "OL3085520A",
-            "name": "Esquire"
-          }
-        ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1102,36 +1064,36 @@
         "series": null
       },
       {
-        "key": "/works/OL8483260W",
-        "title": "Diary of a Wimpy Kid",
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
         "authors": [
           {
-            "key": "OL2832500A",
-            "name": "Jeff Kinney"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 2007,
-        "coverId": 14376136,
+        "year": 2005,
+        "coverId": 6274739,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Diary of a Wimpy Kid"
+        "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL1037811W",
-        "title": "Wings of Fire",
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
         "authors": [
           {
-            "key": "OL101656A",
-            "name": "A. P. J. Abdul Kalam"
+            "key": "OL21594A",
+            "name": "Jane Austen"
           }
         ],
-        "year": 1999,
-        "coverId": 9153819,
-        "editionKey": "OL155884M",
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1159,23 +1121,42 @@
         "series": null
       },
       {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL21594A",
-            "name": "Jane Austen"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL8483260W",
+        "title": "Diary of a Wimpy Kid",
+        "authors": [
+          {
+            "key": "OL2832500A",
+            "name": "Jeff Kinney"
+          }
+        ],
+        "year": 2007,
+        "coverId": 14376136,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Diary of a Wimpy Kid"
       },
       {
         "key": "/works/OL2780331W",
@@ -1189,6 +1170,25 @@
         "year": 1991,
         "coverId": 6694177,
         "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL20234863W",
+        "title": "Girl in Pieces",
+        "authors": [
+          {
+            "key": "OL7632574A",
+            "name": "Kathleen Glasgow"
+          }
+        ],
+        "year": 2000,
+        "coverId": 8888850,
+        "editionKey": "OL27428293M",
         "isbn": null,
         "formats": [
           "ebook"

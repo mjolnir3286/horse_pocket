@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.16.0 (#264). Help and About no longer have a close X; the bottom button closes them (Help keeps "Got it"). The shared red trash button (`TrashDeleteButton`) is available for deletes and clears.
+- Service worker shell cache bumped to `my-app-shell-v2`.
+
 ### Added
 
 - First version, built from `templates/app` on `@hp/shared` 0.15.0. Service worker cache `my-app-shell-v1`.

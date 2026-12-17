@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `.github/workflows/close-issues.yml`: when a PR merges into `next`, it closes the open issues its body names with `Closes`, `Fixes` or `Resolves #N` and comments "Closed by #PR". GitHub only closes them itself for PRs into `main`. Built-in `GITHUB_TOKEN` with `issues: write` and `pull-requests: read`; no third-party action.
+
 ## [batch-2026-12-16b] - 2026-12-16
 
 Couch 0.8.2, Wad 0.5.2, Shed 0.15.2, Loft 0.8.2, Turn 0.4.1, Stall 0.2.3. Shared 0.18.0: tapping a tab right after a swipe now works in every app.

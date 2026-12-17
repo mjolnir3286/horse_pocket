@@ -1,0 +1,42 @@
+name: Close linked issues
+
+# GitHub closes issues named with "Closes #N" only when a PR merges into the default
+# branch (main). Our PRs merge into next, and main is fast-forwarded later, so those
+# issues stayed open. When a PR merges into next, this closes the open issues its body
+# names with a closing keyword (Closes, Fixes or Resolves #N, one keyword per issue).
+# References to other repositories (owner/repo#N) are ignored.
+#
+# Uses only the built-in GITHUB_TOKEN and the gh CLI on the runner: no third-party action.
+# The PR body is passed in an environment variable, never pasted into the script.
+on:
+  pull_request:
+    types: [closed]
+    branches: [next]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  close:
+    name: Close issues the PR finishes
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close issues named with closing keywords
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          numbers=$(printf '%s\n' "$BODY" \
+            | grep -oiE '(^|[^[:alnum:]_/])(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+#[0-9]+' \
+            | grep -oE '[0-9]+$' | sort -un || true)
+          for n in $numbers; do
+            info=$(gh api "repos/$REPO/issues/$n" --jq '[.state, (.pull_request != null)] | @tsv' 2>/dev/null) || continue
+            state=$(printf '%s' "$info" | cut -f1)
+            is_pr=$(printf '%s' "$info" | cut -f2)
+            if [ "$state" != "open" ] || [ "$is_pr" = "true" ]; then continue; fi
+            gh issue close "$n" --repo "$REPO" --comment "Grok Bot: Closed by #$PR (merged into next)."
+          done

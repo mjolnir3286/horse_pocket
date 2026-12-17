@@ -108,6 +108,9 @@ should follow this format.
 
 - Target `next`, unless you are on a `feature/<name>` branch.
 - One issue per pull request, kept small enough to review.
+- In the body, name each issue the PR finishes with `Closes #N` (one keyword per issue, for example
+  `Closes #12` and `Closes #15`). When the PR merges into `next`, the Close linked issues workflow closes
+  them; GitHub only does this itself for PRs into `main`. Use `Refs #N` for issues the PR only helps.
 - Use the pull request template checklist.
 - Title and body: bot accounts start with `<Bot name>:` (for example
   `Grok Bot:`). Human contributors do not need that prefix.

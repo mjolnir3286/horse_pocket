@@ -14,12 +14,42 @@
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);
 }
 
+/* Phones: .top-chrome only wraps the header (the tab bar is fixed at the bottom), so it is as tall
+   as the header and a sticky header inside it could not stick. display: contents lets the header stick
+   within .app-shell instead. Desktop keeps .top-chrome sticky (below). */
+@media (max-width: 767px) {
+  .top-chrome {
+    display: contents;
+  }
+}
+
+/* The search bar (Couch, Loft, Shed, Stall) or Wad's budget summary sits right after the header, not in it,
+   so on phones only the title bar stays pinned and this part scrolls away with the page. Its padding,
+   background and bottom border match what the header gave it before, so the top of the page looks the same. */
+.header-below {
+  padding: 0 16px 8px;
+  background: var(--header-bg);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-below[hidden] {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app-header:has(+ .header-below:not([hidden])) {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+}
+
 .app-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--header-bg);
-  backdrop-filter: blur(14px);
+  /* Solid page color (same as --header-bg without its alpha), so content scrolling under the pinned bar doesn't show through. */
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   padding: 10px 16px 8px;
   padding-top: calc(10px + env(safe-area-inset-top));
@@ -134,8 +164,7 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: var(--header-bg);
-    backdrop-filter: blur(14px);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
 
@@ -145,6 +174,13 @@
     backdrop-filter: none;
     border-bottom: none;
     padding: 12px 18px 8px;
+  }
+
+  .header-below {
+    padding: 0 18px 8px;
+    background: transparent;
+    backdrop-filter: none;
+    border-bottom: none;
   }
 
   .primary-nav {

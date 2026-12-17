@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-16
+
 ### Changed
 
 - Title info pages get a collapsed **Top cast** section (#50), right before Seasons & episodes (after the synopsis, next-episode panel and Where to watch). Open it to see up to 12 billed actors in a sideways row like Discover's Popular rows, each with photo, actor name and character. Photos load only when opened (TMDB `w185`, lazy loading); with no photo, initials show. Hidden when a title has no cast. TMDB movies use `/movie/{id}?append_to_response=credits` through couch-relay; TMDB shows add `append_to_response=credits` to the existing `/tv/{id}` seasons call, and seasons and Top cast share that one request; TVmaze-only shows use TVmaze `/shows/{id}/cast`. Cast is cached on the device for 24 hours, like providers, external IDs and seasons. The CSP `img-src` adds `https://static.tvmaze.com` for TVmaze cast photos. Service worker shell cache `couch-shell-v37` to `couch-shell-v38`.

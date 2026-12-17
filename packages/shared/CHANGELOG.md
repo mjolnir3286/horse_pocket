@@ -14,7 +14,7 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ## [0.18.0] - 2026-12-16
 
 ### Fixed
-- Phones: after swiping sideways on the bottom tab bar to change tabs, the next tap on a tab now selects it. `.primary-nav` used `touch-action: pan-y`, so Android Chrome treated the sideways swipe as a blocked gesture and dropped the click of the next tap for about half a second. It is now `touch-action: pan-x pan-y`, which still blocks pinch-zoom on the tab bar. Swipe and look are unchanged.
+- Phones: after swiping sideways on the bottom tab bar to change tabs, the next tap on a tab now selects it. The bar uses `touch-action: pan-y`, and after a sideways swipe Chrome drops the `click` of the next tap on the bar for about half a second (the tap only focuses). `useTabSwipe` now selects the tab on `pointerup` for a touch tap, which still arrives, and ignores the `click` that follows so a tab is not selected twice. Keyboard clicks work as before. Swipe, `touch-action` and look are unchanged.
 
 ## [0.17.0] - 2026-12-16
 

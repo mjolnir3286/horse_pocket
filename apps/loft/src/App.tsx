@@ -505,6 +505,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           closeLabel="Keep the book"
           intro="Removing it from your Readlist deletes your rating and notes for it."
           className="confirm-sheet"
+          showDismissButton={false}
         >
           <div className="detail-actions">
             <button

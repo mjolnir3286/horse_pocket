@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.16.0 (#264). Sheets no longer have a close X. Book details close with the bottom **Close** button. The Add book card and the Remove confirm keep their own buttons (Cancel; Remove and Keep), with the shared bottom button left off (`showDismissButton={false}`) instead of hidden by CSS, so each sheet has one way to back out. Escape and a tap outside still close a sheet.
+- Service worker shell cache bumped to `loft-shell-v13`.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

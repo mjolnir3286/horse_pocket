@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. Service worker shell cache `turn-shell-v8` to `turn-shell-v9`.
+
 ### Added
 
 - d2 stats and d20 critical counters (#250): the d2 roll screen has a **Stats** switch that shows how many 1s and 2s were rolled and their percentages, colored green when both are above 48%, amber when one is at or below 48%, and red when they differ by 5 points or more. Stats are in memory only and clear and switch off when the d2 screen closes (and when the switch is turned off). The d20 roll screen shows saved counters of critical successes (natural 20) and critical failures (natural 1), in gold and red; only single d20 rolls count, not d20s in a group. The counters are a new `d20Crits` field in the saved data document, kept by `sanitizeData`, so they are covered by backup export/import and Reset app data. Data saved before this change loads unchanged, with both counters at 0; `DATA_VERSION` stays 1. Service worker cache `turn-shell-v6`.

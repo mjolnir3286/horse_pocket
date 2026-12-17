@@ -151,6 +151,9 @@ branches from an earlier session.
   words, and the auditor merges. New commits after his approval need a new
   approval. Any bot other than the author, or Kale, reviews and merges the
   auditor's own PRs.
+- PR bodies name each issue the PR finishes with `Closes #N`, one keyword per
+  issue. A workflow (`.github/workflows/close-issues.yml`) closes them when the
+  PR merges into `next`. Use `Refs #N` for partial work.
 - Only finished, standalone work merges into `next`. Each PR leaves every app
   working on its own, with tests and builds passing. A `feature/<name>`
   branch merges into `next` only when the whole feature is complete and

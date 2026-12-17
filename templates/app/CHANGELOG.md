@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. Service worker shell cache `my-app-shell-v2` to `my-app-shell-v3`.
 - Moved to `@hp/shared` 0.16.0 (#264). Help and About no longer have a close X; the bottom button closes them (Help keeps "Got it"). The shared red trash button (`TrashDeleteButton`) is available for deletes and clears.
 - Service worker shell cache bumped to `my-app-shell-v2`.
 

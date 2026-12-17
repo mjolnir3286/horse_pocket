@@ -19,6 +19,9 @@ until they are ready to upgrade. Breaking changes require a major bump.
 - `onChangedElsewhere` (#152): after a save that wrote something, the database tells the app's other open tabs which store changed (`BroadcastChannel` named after the database), so they can reload instead of saving over it with a stale copy. Notices are gathered for 150 ms. No new storage keys, hosts or CSP change.
 - `licenseNotices` Vite plugin (#248): writes `licenses.txt` with the license text of every third-party package bundled into the app, plus any listed in `extra`. `copyOcrAssets` also copies Tesseract's `worker.min.js.LICENSE.txt`.
 
+### Changed
+- `CameraScanner` (and `BarcodeCameraScanner`): `onUseCameraApp` and `onChoosePhoto` are optional. Leave them out for a camera-only scanner: the use-camera-app and choose-photo buttons are then not shown, and the live view keeps its layout with a spacer where the choose-photo button was (Shed, #260). Apps that pass them see no change.
+
 ### Tests
 - Real-browser test (headless Chrome, skipped without it): an old one-document database moves into per-record stores with the same rows in the same order, and two tabs holding the same data edit different rows and both edits are kept, each tab hearing the other's save.
 

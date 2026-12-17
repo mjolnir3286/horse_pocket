@@ -67,9 +67,12 @@ export interface CameraScannerProps {
    * Read once, when the camera starts (the start effect runs once per mount).
    */
   onUnavailable: (problem: CameraProblem) => void;
-  /** Fallback buttons: these must run inside the click so the file picker is allowed to open. */
-  onUseCameraApp: () => void;
-  onChoosePhoto: () => void;
+  /**
+   * Fallback buttons: these must run inside the click so the file picker is allowed to open.
+   * Leave them out for a camera-only scanner (Shed, #260): the buttons are then not shown.
+   */
+  onUseCameraApp?: () => void;
+  onChoosePhoto?: () => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
   /** Limits for the light, glare, movement, and focus checks. Read once when the camera starts; later changes are ignored until it reopens. */
   thresholds: ScanThresholds;
@@ -346,14 +349,16 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               <TriangleAlert size={28} aria-hidden="true" />
               <p>{problem ? PROBLEM_TEXT[problem] : PROBLEM_TEXT.other}</p>
               <div className="camera-problem-actions">
-                {problem !== 'none' && (
+                {problem !== 'none' && onUseCameraApp && (
                   <button type="button" className="primary-btn" onClick={onUseCameraApp}>
                     <Camera size={17} aria-hidden="true" /> {words.useCameraAppLabel}
                   </button>
                 )}
-                <button type="button" className={problem === 'none' ? 'primary-btn' : 'secondary-btn'} onClick={onChoosePhoto}>
-                  <ImageUp size={16} aria-hidden="true" /> {words.choosePhotoButton}
-                </button>
+                {onChoosePhoto && (
+                  <button type="button" className={problem === 'none' ? 'primary-btn' : 'secondary-btn'} onClick={onChoosePhoto}>
+                    <ImageUp size={16} aria-hidden="true" /> {words.choosePhotoButton}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -370,9 +375,13 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           {phase !== 'error' && (
             <>
               <div className="camera-controls">
-                <button type="button" className="camera-round-btn" aria-label={words.choosePhotoLabel} onClick={onChoosePhoto}>
-                  <ImageUp size={20} aria-hidden="true" />
-                </button>
+                {onChoosePhoto ? (
+                  <button type="button" className="camera-round-btn" aria-label={words.choosePhotoLabel} onClick={onChoosePhoto}>
+                    <ImageUp size={20} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className="camera-round-spacer" aria-hidden="true" />
+                )}
                 <button
                   type="button"
                   className={`camera-shutter${ready ? ' is-ready' : ''}`}

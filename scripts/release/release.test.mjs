@@ -243,3 +243,21 @@ test('merge-back merges main into next only when main has commits next lacks', (
   assert.equal(s.g('rev-list', '--count', 'origin/next..origin/main'), '0');
   assert.equal(s.g('rev-parse', 'HEAD'), s.g('rev-parse', 'origin/next'));
 });
+
+test('tag --auto tags the release commit even after later commits, and tags only once', () => {
+  const s = scratch();
+  assert.notEqual(s.release('tag', '--auto').status, 0);
+  assert.equal(s.release('prepare', '--summary', 'x', '--date', '2026-01-02').status, 0);
+  const release = s.g('rev-parse', 'HEAD');
+  s.put('apps/couch/public/data/upcoming-releases.json', '{"n":3}\n');
+  s.g('add', '-A');
+  s.g('commit', '-m', 'chore: update daily collector data');
+  const later = s.g('rev-parse', 'HEAD');
+  const first = s.release('tag', '--auto', '--sha', later);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /Tags pushed/);
+  assert.equal(s.g('rev-parse', 'batch-2026-01-02^{commit}'), release);
+  assert.equal(s.g('rev-parse', 'shed-v0.2.0^{commit}'), release);
+  assert.match(s.g('ls-remote', '--tags', 'origin', 'batch-2026-01-02'), /batch-2026-01-02/);
+  assert.match(s.release('tag', '--auto', '--sha', later).stdout, /already tagged/);
+});

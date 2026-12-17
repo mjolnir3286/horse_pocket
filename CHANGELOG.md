@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `.github/workflows/tag-release.yml` tags the batch and each app version when the Deploy run on `main` succeeds, so the release no longer needs a manual `tag` step. `release.mjs tag --auto --sha <commit>` does the work.
+
+### Changed
+
+- `release.mjs tag` tags the release commit instead of the tip of `main`, and looks for the Deploy run on either, so a collector commit after a publish no longer blocks it.
+
 ## [batch-2026-12-16c] - 2026-12-16
 
 Couch 0.8.3, Wad 0.6.0, Shed 0.16.0, Loft 0.8.3, Turn 0.5.0, Stall 0.3.0. Shared 0.19.0: Wad, Turn and Stall keep one record per item and reload when another tab saves. Shed has a simpler camera-only Add food screen. Third-party license notices ship with every app. Closing keywords now close issues when a PR merges into next.

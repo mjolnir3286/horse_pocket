@@ -12,12 +12,16 @@
 //   node scripts/release/release.mjs tag --approval "<Kale's words>" [--dry-run]
 //       After the Deploy run succeeds: tag the batch and each app version, push the tags, then
 //       run merge-back.
+//   node scripts/release/release.mjs tag --auto --sha <commit> [--dry-run]
+//       What .github/workflows/tag-release.yml runs after a successful Deploy run. No approval
+//       argument (the Deploy run is the approval), no Deploy lookup, no merge-back.
 //   node scripts/release/release.mjs merge-back
 //       Merge origin/main into `next` and push it, only when main has commits next lacks
 //       (the daily collector commits to main).
 //
-// Nothing here replaces Kale's approval. `publish` and `tag` need his quoted words, and the
-// Deploy run still waits for his approval on the GitHub website.
+// Nothing here replaces Kale's approval. `publish` needs his quoted words, and the Deploy run
+// still waits for his approval on the GitHub website. `tag` only labels a commit that is already
+// live, so the workflow may run it with --auto once that Deploy run succeeds.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -133,7 +137,7 @@ export function parseArgs(argv) {
       const [app, kind] = (argv[++i] ?? '').split('=');
       if (!app || !kind) throw new Error('--bump needs app=patch|minor|major');
       out.bump[app] = kind;
-    } else if (['--relay-ok', '--dry-run'].includes(a)) out[a.slice(2)] = true;
+    } else if (['--relay-ok', '--dry-run', '--auto'].includes(a)) out[a.slice(2)] = true;
     else {
       const value = argv[++i];
       if (value === undefined) throw new Error(`${a} needs a value`);
@@ -397,38 +401,55 @@ async function publish(args) {
   console.log('No Deploy run found yet. If the batch has app changes, check the Actions tab.');
 }
 
+/** The batch heading at the top of the root CHANGELOG as of `sha`, and the commit that added it. */
+function batchCommit(sha) {
+  const batch = /^## \[(batch-[^\]]+)\]/m.exec(show(sha, 'CHANGELOG.md') ?? '')?.[1];
+  if (!batch) throw new Error(`No "## [batch-...]" heading in the root CHANGELOG.md at ${sha.slice(0, 7)}.`);
+  const commit = lines(git('log', '--format=%H', `-S## [${batch}]`, sha, '--', 'CHANGELOG.md')).pop();
+  if (!commit) throw new Error(`Could not find the commit that added "## [${batch}]".`);
+  return { batch, commit };
+}
+
 function tag(args) {
-  requireApproval(args);
-  fetchAll();
-  const tip = git('rev-parse', 'origin/main');
-  const deploys = runConclusions(tip, DEPLOY);
-  if (deploys === null || !deploys.includes('success')) {
-    throw new Error(`No successful "${DEPLOY}" run for ${tip.slice(0, 7)} (found: ${deploys?.join(', ') || 'none'}). Wait for it, or tag by hand if the batch triggers no deploy.`);
+  const auto = Boolean(args.auto);
+  if (auto) {
+    if (!args.sha) throw new Error('--auto needs --sha <the commit whose Deploy run succeeded>.');
+  } else {
+    requireApproval(args);
+    fetchAll();
   }
-  const batch = /^## \[(batch-[^\]]+)\]/m.exec(show(tip, 'CHANGELOG.md') ?? '')?.[1];
-  if (!batch) throw new Error('No "## [batch-...]" heading in the root CHANGELOG.md at origin/main.');
+  const tip = git('rev-parse', auto ? args.sha : 'origin/main');
+  // Tag the release commit itself, so a collector commit landing after it changes nothing.
+  const { batch, commit } = batchCommit(tip);
+  if (!auto) {
+    const deploys = [...new Set([commit, tip])].flatMap((sha) => runConclusions(sha, DEPLOY) ?? []);
+    if (!deploys.includes('success')) {
+      throw new Error(`No successful "${DEPLOY}" run for ${commit.slice(0, 7)} or ${tip.slice(0, 7)}. Wait for it, or tag by hand if the batch triggers no deploy.`);
+    }
+  }
   const existing = new Set(lines(git('tag', '-l')));
-  const note = `Kale approved in session: "${args.approval.trim()}"`;
+  const note = auto
+    ? `Tagged automatically after the "${DEPLOY}" run for ${tip.slice(0, 7)} succeeded.`
+    : `Kale approved in session: "${args.approval.trim()}"`;
   const tags = [];
   if (!existing.has(batch)) tags.push({ name: batch, message: `${batch}. ${note}` });
   const manifest = loadManifest(path.join(root(), '.github/ci-apps.json'));
   for (const app of manifest.apps.filter((a) => a.site !== null)) {
-    const version = JSON.parse(show(tip, `${app.path}/package.json`)).version;
+    const version = JSON.parse(show(commit, `${app.path}/package.json`)).version;
     if (!existing.has(`${app.name}-v${version}`)) tags.push({ name: `${app.name}-v${version}`, message: `${app.name} ${version} (${batch}). ${note}` });
   }
   if (!tags.length) console.log('Everything is already tagged.');
   else {
-    console.log(`Tags on ${tip.slice(0, 7)}: ${tags.map((t) => t.name).join(', ')}`);
+    console.log(`Tags on ${commit.slice(0, 7)}: ${tags.map((t) => t.name).join(', ')}`);
     if (!args['dry-run']) {
-      for (const t of tags) git(...gitIdentity, 'tag', '-a', '--no-sign', t.name, tip, '-m', t.message);
+      for (const t of tags) git(...gitIdentity, 'tag', '-a', '--no-sign', t.name, commit, '-m', t.message);
       git('push', 'origin', ...tags.map((t) => t.name));
       console.log('Tags pushed.');
     }
   }
-  mergeBack(args);
+  if (!auto) mergeBack(args);
 }
 
-/** Merge main into next only when main has commits next lacks (collector commits). A normal merge, never a force-push. */
 function mergeBack(args = {}) {
   fetchAll();
   const behind = Number(git('rev-list', '--count', 'origin/next..origin/main'));

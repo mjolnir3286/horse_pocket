@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2, X } from 'lucide-react';
+import { Repeat2, Trash2 } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import { applyEdit, formFromEntry, type EditForm } from '../lib/editEntry';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
@@ -26,12 +26,11 @@ interface EditEntryModalProps {
 export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, onClose, tags, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<EditForm>(() => formFromEntry(entry));
   const [error, setError] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState<FoodTags | null>(tags ?? null);
 
-  useFocusTrap(true, dialogRef, onClose, closeRef, restoreFocusRef);
+  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const patch = (next: Partial<EditForm>) => {
     setForm((f) => ({ ...f, ...next }));
@@ -68,9 +67,6 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
               Edit food
             </h2>
           </div>
-          <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
 
         <form className="edit-entry-form" onSubmit={submit} noValidate>

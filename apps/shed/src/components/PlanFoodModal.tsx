@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import {
   formatAmount,
   scaleNutrients,
@@ -41,7 +41,6 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
 }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [meal, setMeal] = useState<Meal>(initialMeal);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,7 +48,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
   const [mode, setMode] = useState<AmountMode>('servings');
   const [error, setError] = useState<string | null>(null);
 
-  useFocusTrap(open, dialogRef, onClose, closeRef, restoreFocusRef);
+  useFocusTrap(open, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   useEffect(() => {
     if (open) {
@@ -125,9 +124,6 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
               Add saved food
             </h2>
           </div>
-          <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
 
         {foods.length === 0 ? (

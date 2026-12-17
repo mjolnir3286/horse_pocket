@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2, X } from 'lucide-react';
+import { Repeat2, Trash2 } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import { NUTRIENT_FIELDS } from '../lib/nutrition';
 import type { FoodItem } from '../lib/storage';
@@ -24,10 +24,9 @@ interface FoodDetailsModalProps {
 export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved, tags, today, onClose, onSaveTags, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<FoodTags>(tags);
 
-  useFocusTrap(true, dialogRef, onClose, closeRef, restoreFocusRef);
+  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const changed = draft.meal !== tags.meal || draft.type !== tags.type;
 
@@ -50,9 +49,6 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved,
             </h2>
             <p className="muted small">{food.servingSize ? `Per ${food.servingSize}` : 'Per serving'}</p>
           </div>
-          <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
 
         <dl className="food-facts">
@@ -84,6 +80,11 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved,
               <Repeat2 size={16} aria-hidden="true" /> Log again
             </button>
           </div>
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="primary-btn" onClick={onClose}>
+            Close
+          </button>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2, X } from 'lucide-react';
+import { Repeat2, Trash2 } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
 import { newId } from '../lib/storage';
@@ -22,11 +22,10 @@ interface JournalEntryModalProps {
 export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<JournalForm>(() => formFromJournalEntry(entry));
   const [error, setError] = useState<string | null>(null);
 
-  useFocusTrap(true, dialogRef, onClose, closeRef, restoreFocusRef);
+  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const patch = (next: Partial<JournalForm>) => {
     setForm((f) => ({ ...f, ...next }));
@@ -62,9 +61,6 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
             </h2>
             {note && <p className="muted small journal-note">{note}</p>}
           </div>
-          <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
 
         <form className="edit-entry-form" onSubmit={submit} noValidate>

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. The budget summary moved from inside the header into a `.header-below` block right after it, so on phones it scrolls away under the pinned title bar. Service worker shell cache `wad-shell-v15` to `wad-shell-v16`.
 - Moved to `@hp/shared` 0.16.0 (#264). The delete buttons on Income, Expenses and Taxes rows are the shared red trash button (`TrashDeleteButton`) instead of an X, with the same labels. They stay in the same place: the row's trailing edge, and on phones the top right of the row.
 - Service worker shell cache bumped to `wad-shell-v15`.
 

@@ -222,6 +222,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               </div>
             )}
           </div>
+        </header>
+        <div className="header-below">
           <dl className="summary" aria-label="Budget summary">
             <div className="summary-net">
               <dt className="muted small">Net income / {PER_LABELS[data.timeframe]}</dt>
@@ -240,7 +242,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <dd className="amount-negative">{formatCurrency(expenses)}</dd>
             </div>
           </dl>
-        </header>
+        </div>
         <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
 

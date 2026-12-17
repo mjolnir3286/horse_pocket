@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-17b] - 2026-12-17
+
+Bleat 0.1.1. Bleat 0.1.1: the speech model download skips the service worker and resumes after a dropped connection; tags can be added from Edit tags.
+
 ## [batch-2026-12-17] - 2026-12-17
 
 Portal 0.8.0, Bleat 0.1.0. New app: Bleat, notes you speak, turned into text on your device. A Bleat tile on the portal. Shared 0.20.0 progress ring for slow on-device work. Batches are now tagged automatically after the deploy.

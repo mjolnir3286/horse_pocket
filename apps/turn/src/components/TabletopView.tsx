@@ -1,4 +1,4 @@
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import { DieIcon } from '@hp/shared';
 import { DICE, MAX_GROUP_DICE, SIDES, formatGroup, groupSize, type DieKind, type GroupCounts } from '../lib/dice';
 import { DieShape } from './DieShape';
@@ -94,8 +94,8 @@ export function TabletopView({ counts, onCountChange, onClear, onOpenDie, onRoll
               {lastGroup !== null ? `Last: ${lastGroup}` : full ? `Up to ${MAX_GROUP_DICE} dice` : '\u00a0'}
             </span>
           </div>
-          <button type="button" className="secondary-btn group-bar-clear" onClick={onClear}>
-            <X size={15} aria-hidden="true" />
+          <button type="button" className="secondary-btn group-bar-clear trash-delete-btn" onClick={onClear}>
+            <Trash2 size={15} aria-hidden="true" />
             Clear
           </button>
           <button type="button" className="primary-btn group-bar-roll" onClick={() => onRollGroup()}>

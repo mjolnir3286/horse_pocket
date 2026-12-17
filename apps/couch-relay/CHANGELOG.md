@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `append_to_response` also accepts `credits` (#50, Couch Top cast). Additive: same routes, origins and rate limits; other append values are still dropped.
 - The old `https://couch-relay.mjolnir3286.workers.dev` address is turned off (2026-12-16, approved by Kale),
   so the relay answers only at `https://relay.horsepocket.com`. `workers_dev = false` in `wrangler.toml`
   keeps it off on later deploys. No code or route changed.

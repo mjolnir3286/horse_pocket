@@ -43,7 +43,7 @@ limit are shared too. If an app ever needs its own origins, split them per route
   - `/configuration`
 - **Query parameters:** only `query, page, language, region, include_adult, watch_region,
   with_watch_providers, with_watch_monetization_types, sort_by, vote_count.gte, append_to_response`
-  (and `append_to_response` only with `watch/providers` / `external_ids`). Others are dropped.
+  (and `append_to_response` only with `watch/providers` / `external_ids` / `credits`). Others are dropped.
 - When TMDB answers with an error, the relay returns a generic `{"error": ...}` instead of TMDB's body:
   `404` stays `404`, `429` stays `429`, anything else is `502`. The success body is TMDB's JSON only.
 

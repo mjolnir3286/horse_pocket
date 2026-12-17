@@ -49,7 +49,7 @@ export class RelayError extends Error {
 }
 
 const SEARCH_TTL_MS = 30 * 60 * 1000;
-const DETAILS_TTL_MS = 24 * 60 * 60 * 1000;
+export const DETAILS_TTL_MS = 24 * 60 * 60 * 1000;
 const SEARCH_STORE = 'couch_tmdb_search_v1';
 const PROVIDER_STORE = 'couch_tmdb_providers_v1';
 /** One shared cache for /discover pages, used by Discover rows and Platforms cards. */
@@ -64,7 +64,7 @@ const ROW_STORE = 'couch_tmdb_rows_v2';
 /** Subscription, free, and free-with-ads: anything but rent/buy. */
 const WATCHABLE_TYPES = 'flatrate|free|ads';
 
-async function relayGet<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
+export async function relayGet<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(`${RELAY_URL}/tmdb${path}${qs ? `?${qs}` : ''}`, { signal });
   if (!res.ok) throw new RelayError(`Relay HTTP ${res.status}`, res.status);
@@ -215,7 +215,35 @@ export interface TmdbSeason {
   airDate: string | null;
 }
 
-/** A show's seasons from TMDB /tv/{id} (already allowlisted). Cached 24 hours. */
+/** Raw TMDB /tv/{id}?append_to_response=credits response: seasons plus the cast (#50). */
+export interface TvDetailsWithCredits {
+  seasons?: Array<{ season_number: number; name?: string; episode_count?: number; air_date?: string | null }>;
+  credits?: { cast?: Array<{ name?: string; character?: string; profile_path?: string | null; order?: number }> };
+}
+
+/**
+ * A show's /tv/{id} details with credits appended, in one request (#50). Seasons (getTvSeasons) and Top cast
+ * both call this, and share one in-flight request through the same dedupe key when they ask at the same time.
+ */
+export function getTvDetailsWithCredits(id: number): Promise<TvDetailsWithCredits> {
+  return dedupe(`tv-details:${id}`, () =>
+    relayGet<TvDetailsWithCredits>(`/tv/${id}`, { language: 'en-US', append_to_response: 'credits' }),
+  );
+}
+
+/** Saves a show's seasons from a details response in the seasons cache (24 hours). */
+export function cacheTvSeasons(id: number, data: TvDetailsWithCredits): TmdbSeason[] {
+  const seasons = (data.seasons ?? []).map((s) => ({
+    seasonNumber: s.season_number,
+    name: s.name || `Season ${s.season_number}`,
+    episodeCount: s.episode_count ?? 0,
+    airDate: s.air_date || null,
+  }));
+  cacheSet('local', SEASONS_STORE, String(id), seasons, DETAILS_TTL_MS);
+  return seasons;
+}
+
+/** A show's seasons from TMDB /tv/{id}, fetched with credits appended so Top cast needs no extra request (#50). Cached 24 hours. */
 export async function getTvSeasons(id: number): Promise<TmdbSeason[]> {
   const key = String(id);
   const cached = cacheGet<TmdbSeason[]>('local', SEASONS_STORE, key);
@@ -223,17 +251,10 @@ export async function getTvSeasons(id: number): Promise<TmdbSeason[]> {
   return dedupe(`seasons:${key}`, async () => {
     const again = cacheGet<TmdbSeason[]>('local', SEASONS_STORE, key);
     if (again) return again;
-    const data = await relayGet<{
-      seasons?: Array<{ season_number: number; name?: string; episode_count?: number; air_date?: string | null }>;
-    }>(`/tv/${id}`, { language: 'en-US' });
-    const seasons = (data.seasons ?? []).map((s) => ({
-      seasonNumber: s.season_number,
-      name: s.name || `Season ${s.season_number}`,
-      episodeCount: s.episode_count ?? 0,
-      airDate: s.air_date || null,
-    }));
-    cacheSet('local', SEASONS_STORE, key, seasons, DETAILS_TTL_MS);
-    return seasons;
+    const data = await getTvDetailsWithCredits(id);
+    // Fill the Top cast cache from the same response (loaded on demand to avoid an import cycle).
+    void import('./cast').then((m) => m.cacheTmdbCast('tv', id, data)).catch(() => undefined);
+    return cacheTvSeasons(id, data);
   });
 }
 

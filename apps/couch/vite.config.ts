@@ -11,7 +11,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://image.tmdb.org",
+  "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com",
   "connect-src 'self' https://relay.horsepocket.com https://api.tvmaze.com",
   "font-src 'self'",
   "manifest-src 'self'",

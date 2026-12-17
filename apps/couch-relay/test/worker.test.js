@@ -452,3 +452,38 @@ describe('edge cache', () => {
     assert.equal(cache.puts.length, 0);
   });
 });
+
+describe('append_to_response=credits (#50)', () => {
+  it('passes credits through to TMDB for movie and tv details, alone or with existing values', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    const urls = [];
+    globalThis.fetch = async (u) => {
+      urls.push(String(u));
+      return new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    for (const p of ['/tmdb/movie/438631?append_to_response=credits', '/tmdb/tv/1399?append_to_response=credits', '/tmdb/tv/1399?append_to_response=watch/providers,credits']) {
+      const res = await worker.fetch(req(p), env, ctx);
+      assert.equal(res.status, 200);
+    }
+    assert.equal(urls.length, 3);
+    assert.ok(urls[0].includes('append_to_response=credits'));
+    assert.ok(urls[1].includes('append_to_response=credits'));
+    assert.ok(urls[2].includes('credits') && urls[2].includes('watch'));
+  });
+
+  it('still drops other append values, and keeps the Origin check', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    const urls = [];
+    globalThis.fetch = async (u) => {
+      urls.push(String(u));
+      return new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    await worker.fetch(req('/tmdb/movie/438631?append_to_response=videos,credits'), env, ctx);
+    assert.ok(urls[0].includes('append_to_response=credits'));
+    assert.ok(!urls[0].includes('videos'));
+    await worker.fetch(req('/tmdb/movie/438631?append_to_response=videos'), env, ctx);
+    assert.ok(!urls[1].includes('append_to_response'));
+    const refused = await worker.fetch(req('/tmdb/movie/438631?append_to_response=credits', { origin: 'https://evil.example' }), env, ctx);
+    assert.equal(refused.status, 403);
+  });
+});

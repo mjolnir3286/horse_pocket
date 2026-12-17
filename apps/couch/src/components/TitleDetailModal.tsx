@@ -7,6 +7,7 @@ import { isTitleWatched, type WatchedEntry } from '../services/watched';
 import { EpisodesSection } from './EpisodesSection';
 import { WatchOptionsFull } from './WatchOptions';
 import { MoreLikeThis } from './MoreLikeThis';
+import { TopCastSection } from './TopCastSection';
 import { safeHttpUrl } from '../lib/safeUrl';
 
 /** A TMDB title, or a TVmaze-only show from the Upcoming feed (tmdbless). */
@@ -166,6 +167,10 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
           </a>
         )}
         <p className="fineprint">Where-to-watch data by JustWatch, via TMDB. Availability can change.</p>
+
+        {/* Top cast (#50): between the synopsis and Seasons & episodes. Right before Seasons & episodes, so it
+            follows the next-episode panel and Where to watch, which sit between the synopsis and that section. */}
+        <TopCastSection key={'cast-' + item.mediaType + '-' + item.id} item={item} tvmazeId={tvmazeId} />
 
         {item.mediaType === 'tv' && (
           <EpisodesSection

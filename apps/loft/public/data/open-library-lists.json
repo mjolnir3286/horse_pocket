@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-13T12:09:53.617Z",
+  "generatedAt": "2026-12-16T12:07:53.034Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-13T12:09:53.617Z",
+    "fetchedAt": "2026-12-16T12:07:53.034Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-13T12:09:53.617Z",
+    "fetchedAt": "2026-12-16T12:07:53.034Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -802,25 +802,6 @@
         "series": null
       },
       {
-        "key": "/works/OL5735363W",
-        "title": "The Hunger Games",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2008,
-        "coverId": 12646537,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
         "key": "/works/OL1063267W",
         "title": "How to Win Friends and Influence People",
         "authors": [
@@ -838,6 +819,25 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL82563W",
@@ -878,44 +878,6 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
-        "authors": [
-          {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
-          }
-        ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL27310398W",
         "title": "Haunting Adeline",
         "authors": [
@@ -933,36 +895,17 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
         "authors": [
           {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
           }
         ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -990,17 +933,17 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
           }
         ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1009,17 +952,36 @@
         "series": null
       },
       {
-        "key": "/works/OL1168083W",
-        "title": "1984",
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
         "authors": [
           {
-            "key": "OL118077A",
-            "name": "George Orwell"
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
           }
         ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1056,6 +1018,63 @@
         "year": 2019,
         "coverId": 13156188,
         "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 6274739,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
+        "authors": [
+          {
+            "key": "OL3085520A",
+            "name": "Esquire"
+          }
+        ],
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1102,74 +1121,21 @@
         "series": "Diary of a Wimpy Kid"
       },
       {
-        "key": "/works/OL5735360W",
-        "title": "Catching Fire",
+        "key": "/works/OL1037811W",
+        "title": "Wings of Fire",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL101656A",
+            "name": "A. P. J. Abdul Kalam"
           }
         ],
-        "year": 2009,
-        "coverId": 12646539,
-        "editionKey": "OL37079405M",
+        "year": 1999,
+        "coverId": 9153819,
+        "editionKey": "OL155884M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
-        "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
-        "key": "/works/OL18108064W",
-        "title": "Can't Hurt Me",
-        "authors": [
-          {
-            "key": "OL7440751A",
-            "name": "David Goggins"
-          }
-        ],
-        "year": 2018,
-        "coverId": 8305903,
-        "editionKey": "OL26618658M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL20234863W",
-        "title": "Girl in Pieces",
-        "authors": [
-          {
-            "key": "OL7632574A",
-            "name": "Kathleen Glasgow"
-          }
-        ],
-        "year": 2000,
-        "coverId": 8888850,
-        "editionKey": "OL27428293M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
-        "authors": [
-          {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
-          }
-        ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
-        "isbn": null,
-        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1184,6 +1150,44 @@
         ],
         "year": 2016,
         "coverId": 8231990,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2780331W",
+        "title": "The psychology of money",
+        "authors": [
+          {
+            "key": "OL410303A",
+            "name": "Henry Clay Lindgren"
+          }
+        ],
+        "year": 1991,
+        "coverId": 6694177,
         "editionKey": null,
         "isbn": null,
         "formats": [

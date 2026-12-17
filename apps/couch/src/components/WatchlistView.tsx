@@ -1,10 +1,10 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Bell, BellOff, BellRing, RefreshCw, Trash2, X } from 'lucide-react';
+import { Bell, BellOff, BellRing, RefreshCw, Trash2 } from 'lucide-react';
 import type { NewEpisodeAlert } from '../types/streaming';
 import type { NotificationSupportState } from '../services/notifications';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
-import { EmptyMatches, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
+import { EmptyMatches, TrashDeleteButton, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
 import {
   applyWatchlistView,
   parseWatchlistSortKey,
@@ -249,9 +249,11 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                   </span>
                 </button>
                 <WatchedButton watched={ws.watched} partial={ws.partial} title={f.title} onToggle={() => onToggleWatched(f)} />
-                <button type="button" className="follow-icon-btn" aria-label={`Remove ${f.title} from Watchlist`} title="Remove" onClick={() => onUnfollow(f.key)}>
-                  <X size={15} />
-                </button>
+                <TrashDeleteButton
+                  className="row-delete"
+                  label={`Remove ${f.title} from Watchlist`}
+                  onClick={() => onUnfollow(f.key)}
+                />
               </div>
             );
           })}

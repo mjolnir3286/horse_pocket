@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Bell, BellRing, Clapperboard, Layers, Search, X } from 'lucide-react';
+import { Bell, BellRing, Clapperboard, Layers, Search } from 'lucide-react';
 import { SITE } from '../config/site';
 import type { NotificationSupportState } from '../services/notifications';
 
@@ -46,7 +46,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [dontShowAgain, setDontShowAgain] = useState(true);
   const dontShowAgainRef = useRef(dontShowAgain);
 
@@ -76,7 +75,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
     const dialog = dialogRef.current;
     const focusFirst = () => {
       const first = dialog?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (closeButtonRef.current ?? first ?? dialog)?.focus();
+      (first ?? dialog)?.focus();
     };
     const frame = window.requestAnimationFrame(focusFirst);
 
@@ -149,15 +148,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               {SITE.name}
             </h2>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="follow-icon-btn"
-            aria-label="Close welcome"
-            onClick={handleClose}
-          >
-            <X size={16} />
-          </button>
         </div>
 
         <p id={descriptionId} className="welcome-intro">

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BellRing, Bookmark, Check, CheckCircle2, Circle, ExternalLink, X } from 'lucide-react';
+import { BellRing, Bookmark, Check, CheckCircle2, Circle, ExternalLink } from 'lucide-react';
 import { getWatchOptions, posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
 import type { FollowedTitle } from '../services/follows';
 import type { TvmazeEpisode } from '../services/tvmaze';
@@ -121,9 +121,6 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
               </div>
             </div>
           </div>
-          <button type="button" className="follow-icon-btn" onClick={onClose} aria-label="Close details">
-            <X size={16} />
-          </button>
         </div>
 
         {item.overview && <p className="detail-overview">{item.overview}</p>}
@@ -225,6 +222,11 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
             title={item.mediaType === 'tv' && !watched ? 'Marks every aired episode watched and adds the show to your Watchlist' : undefined}
           >
             {watched ? <CheckCircle2 size={16} /> : <Circle size={16} />} Watched
+          </button>
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="primary-btn" onClick={onClose}>
+            Close
           </button>
         </div>
       </div>

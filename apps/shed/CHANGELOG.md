@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-16
+
+### Added
+
+- `licenses.txt` in the build with the license notices of the bundled packages (`@hp/shared` 0.19.0 `licenseNotices`, #248). Tesseract's worker, cores and English model are listed too, and the worker's own `worker.min.js.LICENSE.txt` is now copied into `ocr/`. Nothing in the app links to them. Service worker shell cache `shed-shell-v31` to `shed-shell-v32`.
+
+
 ## [0.15.2] - 2026-12-16
 
 ### Fixed

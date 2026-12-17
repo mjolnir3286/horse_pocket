@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-17
+
+### Added
+- `ProgressRing` and `ProgressMotion` (#262): progress for slow on-device work. The ring fills with color as real progress comes in and keeps turning at a steady pace between updates, so a stall shows; with reduced motion it pulses slowly instead. No visible wording (screen readers get a label). Each app picks its icon, color, size and placement. Pure helpers `clampProgress`, `progressOf` and `megabytes`. No new storage keys, hosts or CSP change.
+
 ## [0.19.0] - 2026-12-16
 
 ### Added

@@ -39,6 +39,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 export interface VoiceControl {
   /** Starts listening, downloading the model first if this is the first use. */
   start: () => void;
+  /**
+   * Ends the current work the way the user would: listening stops and what's recorded is transcribed.
+   * Other work (processing, an import) runs to its end. Resolves when nothing is running.
+   */
+  stop: () => Promise<void>;
 }
 
 export function VoiceView({ support, noteText, controlRef, onText, onFinished, onBegin, onError }: VoiceViewProps) {
@@ -114,7 +119,10 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
       await worker.load(BASE);
       return true;
     } catch (err) {
-      fail(err instanceof Error ? err.message : 'Speech-to-text couldn’t start.');
+      const message = err instanceof Error ? err.message : '';
+      // A browser fetch error here has no useful text; say what the app was doing instead.
+      if (!message || /failed to fetch|load failed|networkerror/i.test(message)) fail('Couldn’t load the model.');
+      else fail(message);
       return false;
     }
   };
@@ -176,7 +184,32 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
     worker.send({ type: 'file', samples: decoded.samples }, [decoded.samples.buffer]);
   };
 
-  useImperativeHandle(controlRef, () => ({ start: () => void startListening() }));
+  const idleWaiters = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    if (phase.kind !== 'idle') return;
+    const waiters = idleWaiters.current;
+    idleWaiters.current = [];
+    for (const resolve of waiters) resolve();
+  }, [phase.kind]);
+
+  const stopWhenListening = useRef(false);
+  const stopWork = (): Promise<void> => {
+    const kind = phase.kind;
+    if (kind === 'idle') return Promise.resolve();
+    const done = new Promise<void>((resolve) => idleWaiters.current.push(resolve));
+    if (kind === 'listening') stopListening();
+    // Still getting ready: stop as soon as listening starts.
+    else if (kind === 'downloading' || kind === 'loading') stopWhenListening.current = true;
+    return done;
+  };
+  useEffect(() => {
+    if (phase.kind === 'listening' && stopWhenListening.current) {
+      stopWhenListening.current = false;
+      stopListening();
+    } else if (phase.kind === 'idle') stopWhenListening.current = false;
+  }, [phase.kind]);
+
+  useImperativeHandle(controlRef, () => ({ start: () => void startListening(), stop: stopWork }));
 
   if (support !== 'ok') {
     return (

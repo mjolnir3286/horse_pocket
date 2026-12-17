@@ -106,6 +106,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [voiceTarget, setVoiceTarget] = useState<VoiceTarget | null>(null);
   const voiceRef = useRef<VoiceTarget | null>(null);
   const voiceControl = useRef<VoiceControl>(null);
+  const voiceShown = useRef(tab === 'voice');
+  useEffect(() => {
+    voiceShown.current = tab === 'voice';
+  }, [tab]);
   const [discardAsk, setDiscardAsk] = useState<VoiceTarget | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
@@ -176,6 +180,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (!form) return;
     if (form.note || !isEmpty(draft)) saveDraft(form.note, draft, newTags);
     setForm(null);
+    // The note keeps its text; only the Voice tab's copy on screen is cleared.
+    setVoiceTarget(null);
   };
 
   const handleDictate = (draft: NoteDraft, newTags: Tag[]) => {
@@ -190,9 +196,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     voiceControl.current?.start();
   };
 
+  const closeForm = () => {
+    setForm(null);
+    setVoiceTarget(null);
+  };
+
   const handleDelete = (note: Note) => {
     updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== note.id) }));
-    setForm(null);
+    closeForm();
     showToast(`Deleted “${noteTitle(note).slice(0, 40)}”.`);
   };
 
@@ -238,6 +249,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (!voiceTarget) return '';
     return data.notes.find((n) => n.id === voiceTarget.id)?.text ?? voiceTarget.draft?.text ?? '';
   }, [data.notes, voiceTarget]);
+
+
+  // Leaving the Voice tab ends any listening first, then clears the transcript shown there.
+  const changeTab = (next: TabKey) => {
+    if (tab === 'voice' && next !== 'voice') {
+      void (voiceControl.current?.stop() ?? Promise.resolve()).then(() => {
+        // Clear only what's on screen. The text is already saved in its note.
+        if (!voiceShown.current) setVoiceTarget(null);
+      });
+    }
+    setTab(next);
+  };
 
   // ---- Tags ----
 
@@ -322,7 +345,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             <HeaderSearch tabKey={tab} mode="local" value={search} onValueChange={setSearch} placeholder="Search notes" />
           </div>
         )}
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+        <TabBar tabs={TABS} active={tab} onChange={changeTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">
@@ -381,7 +404,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           onSave={handleSave}
           onDictate={handleDictate}
           onDelete={handleDelete}
-          onCancel={() => setForm(null)}
+          onCancel={closeForm}
           restoreFocusRef={formTriggerRef}
         />
       )}
@@ -421,7 +444,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           >
             Keep
           </button>
-          <button type="button" className="danger-btn" onClick={() => setDiscardAsk(null)}>
+          <button
+            type="button"
+            className="danger-btn"
+            onClick={() => {
+              setDiscardAsk(null);
+              setVoiceTarget(null);
+            }}
+          >
             Discard
           </button>
         </div>

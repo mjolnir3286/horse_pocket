@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Voice: starting the mic after a page refresh could fail many times in a row with "Failed to fetch" until the saved model finally loaded. Stored model files are now read into memory as soon as they come out of IndexedDB and passed to the speech engine as bytes instead of as stored Blobs, a failed read is tried again, the models load one at a time, and a failed load is retried inside the app up to 3 times. A load error without useful text now says "Couldn’t load the model.". Service worker caches `bleat-shell-v2` to `bleat-shell-v3` and `bleat-assets-v2` to `bleat-assets-v3`.
+
+### Changed
+
+- Voice: shorter error messages: "Couldn’t load the model.", "File couldn’t be read.", "Download interrupted. Try again." (was "The speech model download was interrupted. Check the connection and try again.") and "Couldn’t download the model." (was "The speech model couldn’t be downloaded. Check the connection and try again.").
+- Voice: the transcript on the Voice tab is cleared when its note form closes and when leaving the Voice tab. Leaving while listening or loading stops it like the stop button, so the text is still saved in the note.
+
 - Voice: the speech model download no longer goes through the service worker, which passed every `/models/` request on with its own fetch. A dropped connection is retried up to 4 times per piece and continues from the bytes already received (Range request), and files already downloaded and checked are kept for the next try. A network failure now says "The speech model download was interrupted. Check the connection and try again." instead of "Failed to fetch". Service worker caches `bleat-shell-v1` to `bleat-shell-v2` and `bleat-assets-v1` to `bleat-assets-v2`.
 
 ### Added

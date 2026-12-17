@@ -6,7 +6,6 @@ import {
   AchievementsMenuEntry,
   AchievementsScreen,
   HeaderSearch,
-  formatTabBadge,
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
@@ -22,7 +21,8 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
-  useTabSwipe,
+  TabBar,
+  type TabDef,
   type AppDatabase,
   type ValidBackup,
 } from '@hp/shared';
@@ -100,10 +100,6 @@ type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
 
 /** Accessible name for a tab that shows a number badge. */
-function tabLabel(name: string, badge: string | null): string {
-  return badge ? `${name}, ${badge}` : name;
-}
-
 function normalizeTitle(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -220,7 +216,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   }, [earn]);
 
   // Phones: swipe sideways on the bottom tab bar to change tabs (issue #5).
-  const navSwipe = useTabSwipe(TABS, activeTab, setActiveTab, isPhone);
 
   // ---- Episode checks: on open, and when the user taps "Check now" ----
   const runEpisodeCheck = useCallback(async (manual: boolean) => {
@@ -760,8 +755,18 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   const tvFollowCount = follows.filter((f) => f.mediaType === 'tv').length;
   // Tab badges: shown by the number, "99+" above 99. Watchlist counts new-episode alerts, or saved titles when there are none.
-  const upcomingBadge = formatTabBadge(matchedUpcomingLeads.length);
-  const watchlistBadge = formatTabBadge(alerts.length > 0 ? alerts.length : tvFollowCount > 0 ? follows.length : 0);
+
+  const tabDefs: readonly TabDef<TabId>[] = [
+    { key: 'upcoming', label: 'Upcoming', icon: Rss, badge: matchedUpcomingLeads.length },
+    { key: 'discover', label: 'Discover', icon: Film },
+    {
+      key: 'watchlist',
+      label: 'Watchlist',
+      icon: Bookmark,
+      badge: alerts.length > 0 ? alerts.length : tvFollowCount > 0 ? follows.length : 0,
+    },
+    { key: 'platforms', label: 'Platforms', icon: Layers },
+  ];
 
   return (
     <MyServicesContext.Provider value={myServicesValue}>
@@ -827,28 +832,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           />
         </div>
 
-        <nav className="primary-nav" aria-label="Primary navigation" {...navSwipe}>
-          <div className="primary-nav-inner">
-            <button type="button" className={`nav-tab ${activeTab === 'upcoming' ? 'active' : ''}`} aria-label={tabLabel('Upcoming', upcomingBadge)} aria-current={activeTab === 'upcoming' ? 'page' : undefined} onClick={() => setActiveTab('upcoming')}>
-              <Rss size={19} />
-              {upcomingBadge && <span className="nav-badge" aria-hidden="true">{upcomingBadge}</span>}
-              <span>Upcoming</span>
-            </button>
-            <button type="button" className={`nav-tab ${activeTab === 'discover' ? 'active' : ''}`} aria-current={activeTab === 'discover' ? 'page' : undefined} onClick={() => setActiveTab('discover')}>
-              <Film size={19} />
-              <span>Discover</span>
-            </button>
-            <button type="button" className={`nav-tab ${activeTab === 'watchlist' ? 'active' : ''}`} aria-label={tabLabel('Watchlist', watchlistBadge)} aria-current={activeTab === 'watchlist' ? 'page' : undefined} onClick={() => setActiveTab('watchlist')}>
-              <Bookmark size={19} />
-              {watchlistBadge && <span className="nav-badge" aria-hidden="true">{watchlistBadge}</span>}
-              <span>Watchlist</span>
-            </button>
-            <button type="button" className={`nav-tab ${activeTab === 'platforms' ? 'active' : ''}`} aria-current={activeTab === 'platforms' ? 'page' : undefined} onClick={() => setActiveTab('platforms')}>
-              <Layers size={19} />
-              <span>Platforms</span>
-            </button>
-          </div>
-        </nav>
+        <TabBar tabs={tabDefs} active={activeTab} onChange={setActiveTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">

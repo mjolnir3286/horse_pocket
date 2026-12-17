@@ -98,7 +98,7 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
     const button = buttonRef.current;
     if (!menu || !button) return;
     const rect = button.getBoundingClientRect();
-    const nav = document.querySelector('.bottom-nav');
+    const nav = document.querySelector('.primary-nav');
     const navTop = nav?.getBoundingClientRect().top ?? window.innerHeight;
     const gap = 6;
     const pad = 24;

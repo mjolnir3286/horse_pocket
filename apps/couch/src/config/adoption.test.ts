@@ -23,7 +23,9 @@ test('tab badges use the shared format: hidden at 0, 99+ above 99', () => {
   assert.equal(formatTabBadge(7), '7');
   assert.equal(formatTabBadge(99), '99');
   assert.equal(formatTabBadge(100), '99+');
-  assert.match(app, /formatTabBadge\(matchedUpcomingLeads\.length\)/);
+  // The shared TabBar formats the badge counts (hidden at 0, 99+ above 99).
+  assert.match(app, /<TabBar tabs=\{tabDefs\}/);
+  assert.match(app, /badge: matchedUpcomingLeads\.length/);
   assert.ok(!read('../styles/app.css').includes('.nav-badge'), 'badge styles come from the shared chrome.css');
 });
 

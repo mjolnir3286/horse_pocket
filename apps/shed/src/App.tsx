@@ -486,11 +486,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
               </div>
             )}
           </div>
-          {/* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */}
-          <div hidden={tab === 'profile'}>
-            <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
-          </div>
         </header>
+        {/* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */}
+        <div className="header-below" hidden={tab === 'profile'}>
+          <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
+        </div>
 
         <TabBar tabs={TABS} active={tab} onChange={goTab} swipe={isPhone} />
       </div>

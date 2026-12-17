@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { EmptyMatches, applyListQuery } from '@hp/shared';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { EmptyMatches, TrashDeleteButton, applyListQuery } from '@hp/shared';
 import { byNameQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients } from '../lib/nutrition';
@@ -167,15 +167,11 @@ export const PlanView: React.FC<PlanViewProps> = ({
                   >
                     <Check size={16} aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    className="ghost-btn icon-btn"
-                    aria-label={`Remove planned ${item.name}`}
-                    title="Remove"
+                  <TrashDeleteButton
+                    className="row-delete"
+                    label={`Remove planned ${item.name}`}
                     onClick={() => onDeletePlanItem(item)}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>

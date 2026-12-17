@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { NotebookPen, Utensils, X } from 'lucide-react';
+import { NotebookPen, Utensils } from 'lucide-react';
 import { useFocusTrap } from '@hp/shared';
 import type { JournalEntry, JournalForm } from '../lib/journal';
 import type { FoodItem, LogEntry, Meal } from '../lib/storage';
@@ -34,13 +34,12 @@ const TITLES = { choose: 'Add', food: 'Add food', journal: 'Add to journal' } as
 export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, onEarn, restoreFocusRef }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   /** Where focus goes when the trap resumes after the camera closes: the button that opened it. */
   const returnRef = useRef<HTMLElement | null>(null);
 
   // The full-screen camera runs its own focus trap, so this one pauses while it is open.
-  useFocusTrap(!cameraOpen, dialogRef, onClose, returnRef.current ? returnRef : closeRef, restoreFocusRef);
+  useFocusTrap(!cameraOpen, dialogRef, onClose, returnRef.current ? returnRef : dialogRef, restoreFocusRef);
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -57,9 +56,6 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
           <h2 id={titleId} className="sheet-title">
             {TITLES[flow.step]}
           </h2>
-          <button ref={closeRef} type="button" className="secondary-btn icon-btn" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
 
         {flow.step === 'choose' && (

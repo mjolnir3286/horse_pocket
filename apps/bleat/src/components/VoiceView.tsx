@@ -121,7 +121,7 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       // A browser fetch error here has no useful text; say what the app was doing instead.
-      if (!message || /failed to fetch|load failed|networkerror/i.test(message)) fail('Speech-to-text couldn’t load the saved speech model.');
+      if (!message || /failed to fetch|load failed|networkerror/i.test(message)) fail('Couldn’t load the model.');
       else fail(message);
       return false;
     }

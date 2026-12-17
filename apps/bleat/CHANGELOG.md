@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Voice: starting the mic after a page refresh could fail many times in a row with "Failed to fetch" until the saved model finally loaded. Stored model files are now read into memory as soon as they come out of IndexedDB and passed to the speech engine as bytes instead of as stored Blobs, a failed read is tried again, the models load one at a time, and a failed load is retried inside the app up to 3 times. A load error without useful text now says "Speech-to-text couldn’t load the saved speech model.". Service worker caches `bleat-shell-v2` to `bleat-shell-v3` and `bleat-assets-v2` to `bleat-assets-v3`.
+- Voice: starting the mic after a page refresh could fail many times in a row with "Failed to fetch" until the saved model finally loaded. Stored model files are now read into memory as soon as they come out of IndexedDB and passed to the speech engine as bytes instead of as stored Blobs, a failed read is tried again, the models load one at a time, and a failed load is retried inside the app up to 3 times. A load error without useful text now says "Couldn’t load the model.". Service worker caches `bleat-shell-v2` to `bleat-shell-v3` and `bleat-assets-v2` to `bleat-assets-v3`.
 
 ### Changed
 

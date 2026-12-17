@@ -44,7 +44,7 @@ npm run dev
   taken from IndexedDB (up to 3 tries) and handed on as bytes, not as the stored `Blob`, and the model, processor,
   tokenizer and VAD load one after another. If loading the worker fails, the app tries again up to 3 times before
   showing an error. A load error with no useful text (such as the browser's "Failed to fetch") is shown as
-  "Speech-to-text couldn’t load the saved speech model.".
+  "Couldn’t load the model.".
 - Voice tab text: the transcript shown on Voice is cleared when its note form closes (saved, cancelled or deleted)
   and when the user leaves the Voice tab. Leaving while listening or loading stops it the way the stop button does,
   so what's recorded is still transcribed into the note. Only the display is cleared; the note is not changed.

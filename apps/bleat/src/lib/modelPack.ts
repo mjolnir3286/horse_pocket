@@ -77,7 +77,8 @@ export async function readPackFile(key: string, pack = MODEL_PACK): Promise<Blob
 /** Thrown when a stored model file can't be read from this device's storage. */
 export class StoredModelReadError extends Error {
   constructor(key: string, cause: unknown) {
-    super(`The saved speech model couldn’t be read from this device (${key}).`, { cause });
+    super('File couldn’t be read.', { cause });
+    console.warn(`Stored model file couldn’t be read: ${key}`, cause);
     this.name = 'StoredModelReadError';
   }
 }

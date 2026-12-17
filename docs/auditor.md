@@ -264,21 +264,28 @@ checkout of the repo; it never force-pushes and never touches the relay.
    GitHub website (his mobile app's approval doesn't work). A batch that only
    touches `docs/**`, markdown or `apps/couch-relay/` does not trigger Pages
    (`paths-ignore`), so there is nothing to approve.
-6. **Tag.** After the Deploy run succeeds,
-   `node scripts/release/release.mjs tag --approval "<Kale's words>"` tags
-   the batch and each published app version, quoting the approval. It refuses
-   if the Deploy run for `main` hasn't succeeded. It then runs
-   `merge-back` (also runnable alone): only if
+6. **Tag.** Automatic. When the Deploy run on `main` succeeds,
+   `.github/workflows/tag-release.yml` runs `release.mjs tag --auto`, which
+   tags the release commit (not a later collector commit) with the batch and
+   each published app version, and skips tags that exist. Kale's approval of
+   the Deploy run is the approval; tagging labels a commit that is already
+   live and publishes nothing. Check that the tags exist before step 7. If the
+   workflow didn't run (a docs-only batch triggers no Deploy, or the run is
+   waiting for approval), tag by hand:
+   `node scripts/release/release.mjs tag --approval "<Kale's words>"`. It
+   refuses unless the Deploy run for the release commit (or `main`'s tip) has
+   succeeded, then runs `merge-back` (also runnable alone): only if
    `git rev-list --count origin/next..origin/main` is above 0, it merges
    `main` into `next` (a normal merge, never a force-push) and pushes `next`.
-   If the count is 0 it does nothing.
+   If the count is 0 it does nothing. The workflow does not merge back, and
+   `prepare` merges `main` in anyway.
 7. **Close out.** One short comment on each issue that needs a status, close
    the ones the batch finishes, and tell Kale it is live. Kale checks the
    live apps on his phone. State plainly what I couldn't check.
 
 `prepare` merges `main` into `next` before the fast-forward, so the merge back
 is usually a no-op. It matters only when the collector commits to `main`
-between `publish` and `tag`. `prepare` refuses to run twice (a batch heading
+between `publish` and the next `prepare`. `prepare` refuses to run twice (a batch heading
 not yet on `main`, or HEAD already a release commit), and it blocks when
 `main` carries anything beyond data, docs and version bumps. A change to
 `package.json` or a lockfile counts as safe only if nothing but `version`

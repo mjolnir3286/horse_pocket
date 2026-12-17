@@ -1,0 +1,49 @@
+name: Tag published batch
+
+# After a "Deploy to GitHub Pages" run on main succeeds, tag the release batch and each
+# published app version (for example batch-2026-12-16c and couch-v0.8.3). Kale's approval
+# of that Deploy run on the GitHub website is the approval, so nothing else is needed.
+# Tagging only labels a commit that is already live. It publishes nothing.
+#
+# `release.mjs tag --auto` tags the release commit (not the newest commit on main), skips
+# tags that exist, and does nothing when the batch is already tagged. It uses only the
+# built-in GITHUB_TOKEN: no third-party action beyond checkout and setup-node, both pinned.
+# The commit comes from the workflow_run event and goes through an environment variable,
+# never pasted into the script. Runs only for pushes to this repository's main.
+on:
+  workflow_run:
+    workflows: ['Deploy to GitHub Pages']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the batch and each app version
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Tag the batch
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HP_GIT_NAME: github-actions[bot]
+          HP_GIT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node scripts/release/release.mjs tag --auto --sha "$SHA"

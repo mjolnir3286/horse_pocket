@@ -1,7 +1,8 @@
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { MAX_ROWS, PER_LABELS, TAX_NAME_MAX, newId, type DisplayTimeframe, type TaxRow } from '../lib/data';
 import { formatCurrency, taxAmount } from '../lib/money';
 import { NumberField, PeriodSelect, ViewHead } from './fields';
+import { TrashDeleteButton } from '@hp/shared';
 
 interface Props {
   taxes: TaxRow[];
@@ -60,14 +61,11 @@ export default function TaxesView({ taxes, onChange, display, onDisplayChange, i
             ) : (
               <span />
             )}
-            <button
-              type="button"
-              className="ghost-btn icon-btn"
-              aria-label={`Delete ${tax.name || 'tax'}`}
+            <TrashDeleteButton
+              className="row-delete"
+              label={`Delete ${tax.name || 'tax'}`}
               onClick={() => onChange(taxes.filter((t) => t.id !== tax.id))}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+            />
           </div>
         ))}
         <div className="card-foot">

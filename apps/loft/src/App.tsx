@@ -368,6 +368,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
               </div>
             )}
           </div>
+        </header>
+        <div className="header-below">
           <HeaderSearch
             tabKey={tab}
             mode={tab === 'discover' ? 'online' : 'local'}
@@ -380,7 +382,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : undefined}
             busy={discoverBusy}
           />
-        </header>
+        </div>
         <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
 

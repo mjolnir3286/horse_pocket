@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. The header search moved from inside the header into a `.header-below` block right after it, so on phones it scrolls away under the pinned title bar. Service worker shell cache `loft-shell-v13` to `loft-shell-v14`.
 - Moved to `@hp/shared` 0.16.0 (#264). Sheets no longer have a close X. Book details close with the bottom **Close** button. The Add book card and the Remove confirm keep their own buttons (Cancel; Remove and Keep), with the shared bottom button left off (`showDismissButton={false}`) instead of hidden by CSS, so each sheet has one way to back out. Escape and a tap outside still close a sheet.
 - Service worker shell cache bumped to `loft-shell-v13`.
 

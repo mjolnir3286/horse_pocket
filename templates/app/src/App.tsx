@@ -48,8 +48,11 @@ interface Loaded {
  */
 async function load(): Promise<Loaded> {
   const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE] });
-  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? EMPTY_DATA;
-  return { database, data };
+  return { database, data: await loadData(database) };
+}
+
+async function loadData(database: AppDatabase): Promise<AppData> {
+  return sanitizeData(await database.loadFields(DATA_STORE)) ?? EMPTY_DATA;
 }
 
 export default function App() {
@@ -85,8 +88,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const updateData = useCallback(
     (next: AppData) => {
       setData(next);
-      void database.saveDoc(DATA_STORE, next);
+      void database.saveFields(DATA_STORE, { ...next });
     },
+    [database]
+  );
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (stores.has(DATA_STORE)) void loadData(database).then(setData);
+      }),
     [database]
   );
 

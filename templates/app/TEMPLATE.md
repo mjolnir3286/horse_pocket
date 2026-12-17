@@ -7,7 +7,7 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.18.0`). The portal is not involved.
+(`packages/shared/published/0.19.0`). The portal is not involved.
 
 ## What you get
 
@@ -40,7 +40,7 @@ It uses `@hp/shared` through a pinned snapshot
    - `package.json` name
    - `src/config/site.ts` (`APP_ID`, `BASE_PATH`, `SITE`, `LEGAL_DETAILS`)
      `SITE.brandLine` is the small line under the app name, and `SITE.fullName` is the full name ("<App> from Horse Pocket") used for the About title and the install texts (#160).
-   - `vite.config.ts` (`base`)
+   - `vite.config.ts` (`base`, and `appName` for `licenseNotices`)
    - `public/manifest.webmanifest` and `public/sw.js` (`PREFIX`, cache names)
    - `index.html` titles
    - icon paths in `public/manifest.webmanifest`

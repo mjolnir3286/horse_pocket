@@ -1,7 +1,7 @@
 # My App
 
 Short technical description of My App, served at `/my-app/`. Built from [`templates/app`](../../templates/app)
-on `@hp/shared` 0.18.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+on `@hp/shared` 0.19.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
 npm ci
@@ -23,8 +23,9 @@ npm run dev
 
 ## Data
 
-One document in the `my-app_data` IndexedDB database, store `data`, `DATA_VERSION` 1. `sanitizeData`
-rebuilds it from known fields for storage and imports. Backups use the shared `horse-pocket-backup` format;
+The `my-app_data` IndexedDB database, field store `fields` (one record per field, `saveFields`), `DATA_VERSION` 1.
+`sanitizeData` rebuilds it from known fields for storage and imports. Put lists in their own per-record stores with
+`saveList`, and reload in `onChangedElsewhere` so two tabs don't overwrite each other (shared README, "Store layout", #266, #152). Backups use the shared `horse-pocket-backup` format;
 Reset app data deletes the database and the `my-app_` keys and `my-app-` caches. No network calls; the CSP
 allows only `'self'`.
 

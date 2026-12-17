@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-16
+
 ### Fixed
 
 - Phones: after swiping sideways on the bottom tab bar to change tabs, the next tap on a tab now selects it (`@hp/shared` 0.18.0, #295). Couch now uses the shared `TabBar` (and its swipe handling) instead of its own tab bar markup, with the same tabs, badges and behavior. The platform filter menu finds the tab bar by `.primary-nav` instead of the old `.bottom-nav`. Service worker shell cache `couch-shell-v38` to `couch-shell-v39`.

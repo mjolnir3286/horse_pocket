@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-16b] - 2026-12-16
+
+Couch 0.8.2, Wad 0.5.2, Shed 0.15.2, Loft 0.8.2, Turn 0.4.1, Stall 0.2.3. Shared 0.18.0: tapping a tab right after a swipe now works in every app.
+
 ## [batch-2026-12-16] - 2026-12-16
 
 Couch 0.8.1, Wad 0.5.1, Shed 0.15.1, Loft 0.8.1, Turn 0.4.0, Stall 0.2.2. Shared 0.17.0 pinned top title bar and 0.16.0 sheets without a close X with red trash buttons across all apps. Couch Top cast on title pages, Upcoming tab tidy, Episodes start collapsed. Turn d2 stats and wheel starter lists. Stall All day checkbox and Add to calendar buttons. Relay workers.dev address turned off.

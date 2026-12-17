@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. The History search moved from inside the header into a `.header-below` block right after it, so on phones it scrolls away under the pinned title bar. Service worker shell cache `stall-shell-v9` to `stall-shell-v10`.
 - Moved to `@hp/shared` 0.16.0 (#264). Sheets no longer have a close X. The calendar sheet closes with the bottom **Close** button. The event form keeps its own Cancel beside Save, with the shared bottom button left off (`showDismissButton={false}`, `dismiss="cancel"`) instead of hidden by CSS. Escape and a tap outside still close a sheet.
 - Service worker shell cache bumped to `stall-shell-v9`.
 

@@ -1872,13 +1872,6 @@
   box-shadow: 0 0 0 2px var(--bg-card);
 }
 
-/* Phones: let the tab bar take sideways swipes without the page panning. */
-@media (max-width: 767px) {
-  .primary-nav {
-    touch-action: pan-y pinch-zoom;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .platform-panel,
   .skeleton-card .skeleton {

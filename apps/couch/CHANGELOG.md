@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - On a show's title card, the Seasons & episodes section starts collapsed. Tapping its header still expands it (#265). Service worker cache bumped from `couch-shell-v32` to `couch-shell-v33`.
 - Upcoming: removed the "Upcoming Releases" card at the top, and the list header shows the updated-on date (for example, "Updated Dec 16, 2026") in place of the "N shown" count, keeping the platform filter note after it. The header search placeholders are "Search upcoming" on Upcoming and "Search Platforms" on Platforms (part of #263). Service worker cache bumped from `couch-shell-v33` to `couch-shell-v34`.
+- Phones: the bottom tab bar no longer allows pinch-zoom, so it matches the shared tab bar (`touch-action: pan-y`, which still lets sideways swipes change tabs). Couch's phone-only override was removed (part of #264). Service worker cache bumped from `couch-shell-v34` to `couch-shell-v35`.
 
 ## [0.8.0] - 2026-12-10
 

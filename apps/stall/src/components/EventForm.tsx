@@ -75,7 +75,8 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
       kicker="Stall"
       title={mode === 'edit' ? 'Edit event' : 'Add event'}
       closeLabel="Close"
-      closeButtonText="Cancel"
+      dismiss="cancel"
+      showDismissButton={false}
       className="event-sheet"
     >
       <form className="event-form" onSubmit={submit} noValidate>

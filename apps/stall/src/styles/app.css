@@ -404,11 +404,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Cancel sits beside Save in the pinned action row, so the shared bottom Cancel is hidden. */
-.event-sheet > .sheet-actions {
-  display: none;
-}
-
 .event-sheet {
   padding-bottom: 0;
 }

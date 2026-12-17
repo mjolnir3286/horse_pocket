@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Moved to `@hp/shared` 0.16.0 (#264). Sheets no longer have a close X. The calendar sheet closes with the bottom **Close** button. The event form keeps its own Cancel beside Save, with the shared bottom button left off (`showDismissButton={false}`, `dismiss="cancel"`) instead of hidden by CSS. Escape and a tap outside still close a sheet.
+- Service worker shell cache bumped to `stall-shell-v9`.
+
+### Changed
+
 - History's search box moves from the page body into the header, using the shared `HeaderSearch` like Couch, Shed and Loft. Upcoming keeps its in-body search, and the placeholder stays "Search" (part of #247).
 - Service worker cache `stall-shell-v8`.
 - The event form has an **All day** checkbox under Date and Time. Checking it hides the Time and End time fields and saves the event with no time; unchecking it shows Time again, which is then required. The hint "Leave the time empty for an all-day event." is removed. Events already saved with no time open with **All day** checked, so nothing stored changes, and the `.ics` file and Google Calendar link are unchanged (#247).

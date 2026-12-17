@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Bleat tile (notes you type or speak, #154), with its violet icon drawn inline, and Bleat in the FAQ's app list.
+- Bleat tile (notes you type or speak, #154), with its violet icon drawn inline, and Bleat in the FAQ's app list. The tile and FAQ use Kale's wording, "Notes from text or voice".
 
 ### Changed
 

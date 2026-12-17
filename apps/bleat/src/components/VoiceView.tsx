@@ -249,7 +249,7 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
       </div>
 
       {modelReady === false && phase.kind === 'idle' && (
-        <p className="muted small voice-hint">The first time, the speech model (about 60 MB) downloads to this device.</p>
+        <p className="muted small voice-hint">Speech-to-text model: {__BLEAT_MODEL_NAME__} {__BLEAT_MODEL_SIZE__}</p>
       )}
       {blockedNote && (
         <p className="voice-warning" role="alert">

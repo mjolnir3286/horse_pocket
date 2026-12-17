@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Kale's wording: About says "Bleat lets you take notes with text or voice. Recordings are never saved.", and the Voice tab line before the first download says "Speech-to-text model: Whisper tiny.en 60 MB". The name and size come from the build (the model files in `models.lock.json` plus ONNX Runtime's WebAssembly file, rounded to whole MB).
+
 ### Added
 
 - First version (#154), built from `templates/app` on `@hp/shared` 0.20.0. Service worker cache `bleat-shell-v1`.

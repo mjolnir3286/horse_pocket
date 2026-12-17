@@ -12,7 +12,7 @@ export const SITE = {
   brandLine: 'from Horse Pocket',
   /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
   fullName: 'Bleat from Horse Pocket',
-  description: 'Bleat keeps typed notes and turns your voice into text on your device. Recordings are never saved. No account; everything stays on your device.',
+  description: 'Bleat lets you take notes with text or voice. Recordings are never saved.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
   makerName: 'Horse Pocket',

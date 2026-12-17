@@ -78,10 +78,37 @@ export class SpeechWorker {
   private handlers: WorkerHandlers | null = null;
 
   load(baseUrl: string): Promise<void> {
-    if (this.ready) return this.ready;
+    if (!this.ready) {
+      // A failed load (a stored file that couldn't be read this time) is tried again inside the app,
+      // so the user doesn't have to keep tapping the mic.
+      this.ready = this.loadWithRetries(baseUrl);
+      this.ready.catch(() => {
+        this.ready = null;
+      });
+    }
+    return this.ready;
+  }
+
+  private async loadWithRetries(baseUrl: string): Promise<void> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await this.loadOnce(baseUrl);
+        return;
+      } catch (err) {
+        lastError = err;
+        this.dispose();
+        if (err instanceof Error && err.message.includes('isn’t on this device yet')) break;
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      }
+    }
+    throw lastError;
+  }
+
+  private loadOnce(baseUrl: string): Promise<void> {
     const worker = new Worker(new URL('./speech.worker.ts', import.meta.url), { type: 'module' });
     this.worker = worker;
-    this.ready = new Promise<void>((resolve, reject) => {
+    const ready = new Promise<void>((resolve, reject) => {
       worker.onmessage = (event: MessageEvent<FromWorker>) => {
         const msg = event.data;
         if (msg.type === 'ready') resolve();
@@ -95,9 +122,8 @@ export class SpeechWorker {
         else reject(new Error(message));
       };
     });
-    this.ready.catch(() => this.dispose());
     this.send({ type: 'init', baseUrl });
-    return this.ready;
+    return ready;
   }
 
   private dispatch(msg: FromWorker) {

@@ -17,7 +17,7 @@ import {
 } from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web/wasm';
 import { Chunker, type Chunk } from '../lib/chunker';
-import { readPackFile } from '../lib/modelPack';
+import { readPackBytes } from '../lib/modelPack';
 import { appendText, toWords, trimRepeat, wordsToText, type TokenPiece } from '../lib/transcript';
 import { SAMPLE_RATE, VAD_FRAME } from '../config/speech';
 import type { FromWorker, ToWorker } from './protocol';
@@ -35,8 +35,10 @@ let vad: ort.InferenceSession | null = null;
 async function fromStore(input: string | URL): Promise<Response | undefined> {
   const url = String(input);
   if (!url.startsWith(LOCAL)) return undefined;
-  const blob = await readPackFile(url.slice(LOCAL.length));
-  return blob ? new Response(blob, { headers: { 'content-length': String(blob.size) } }) : undefined;
+  // Bytes copied into memory, not the stored Blob: Transformers.js reads this Response later, and a stored
+  // Blob read at that point can fail with "Failed to fetch".
+  const bytes = await readPackBytes(url.slice(LOCAL.length));
+  return bytes ? new Response(bytes, { headers: { 'content-length': String(bytes.byteLength) } }) : undefined;
 }
 
 /** Transformers.js reads model files through this cache, from IndexedDB. Nothing is fetched or written. */
@@ -52,9 +54,8 @@ async function localFetch(input: string | URL): Promise<Response> {
 
 async function init(): Promise<void> {
   if (model) return;
-  const wasm = await readPackFile('ort/ort-wasm-simd-threaded.wasm');
-  if (!wasm) throw new Error('The speech model isn’t on this device yet.');
-  const wasmBinary = await wasm.arrayBuffer();
+  const wasmBinary = await readPackBytes('ort/ort-wasm-simd-threaded.wasm');
+  if (!wasmBinary) throw new Error('The speech model isn’t on this device yet.');
   // One thread: the site isn't cross-origin isolated. The binary comes from IndexedDB, not a CDN.
   for (const target of [env.backends.onnx, ort.env]) {
     if (!target.wasm) continue;
@@ -73,14 +74,13 @@ async function init(): Promise<void> {
   env.useWasmCache = false;
   env.fetch = localFetch;
 
-  const [vadBlob, loaded, proc, tok] = await Promise.all([
-    readPackFile('silero/onnx/model.onnx'),
-    WhisperForConditionalGeneration.from_pretrained(WHISPER, { dtype: 'q8', device: 'wasm' }),
-    AutoProcessor.from_pretrained(WHISPER),
-    AutoTokenizer.from_pretrained(WHISPER),
-  ]);
-  if (!vadBlob) throw new Error('The speech model isn’t on this device yet.');
-  vad = await ort.InferenceSession.create(new Uint8Array(await vadBlob.arrayBuffer()), { executionProviders: ['wasm'] });
+  // One at a time, so the phone holds fewer copies of the weights at once.
+  const loaded = await WhisperForConditionalGeneration.from_pretrained(WHISPER, { dtype: 'q8', device: 'wasm' });
+  const proc = await AutoProcessor.from_pretrained(WHISPER);
+  const tok = await AutoTokenizer.from_pretrained(WHISPER);
+  const vadBytes = await readPackBytes('silero/onnx/model.onnx');
+  if (!vadBytes) throw new Error('The speech model isn’t on this device yet.');
+  vad = await ort.InferenceSession.create(new Uint8Array(vadBytes), { executionProviders: ['wasm'] });
   model = loaded as WhisperForConditionalGeneration;
   processor = proc;
   tokenizer = tok;

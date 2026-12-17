@@ -74,6 +74,34 @@ export async function readPackFile(key: string, pack = MODEL_PACK): Promise<Blob
   }
 }
 
+/** Thrown when a stored model file can't be read from this device's storage. */
+export class StoredModelReadError extends Error {
+  constructor(key: string, cause: unknown) {
+    super(`The saved speech model couldn’t be read from this device (${key}).`, { cause });
+    this.name = 'StoredModelReadError';
+  }
+}
+
+/**
+ * A stored file's bytes, read fully into memory, or null if it isn't stored. Large values in IndexedDB live in
+ * separate files on disk, and reading such a Blob later can fail (low memory, for example). Reading it right
+ * away, and again on a failure, keeps that from reaching the speech engine as a bare "Failed to fetch".
+ */
+export async function readPackBytes(key: string, pack = MODEL_PACK): Promise<ArrayBuffer | null> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const blob = await readPackFile(key, pack);
+    if (!blob) return null;
+    try {
+      return await blob.arrayBuffer();
+    } catch (err) {
+      lastError = err;
+      await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+    }
+  }
+  throw new StoredModelReadError(key, lastError);
+}
+
 export async function sha256Hex(data: BufferSource): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

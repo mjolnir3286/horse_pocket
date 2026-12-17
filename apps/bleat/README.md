@@ -40,7 +40,14 @@ npm run dev
   handed to ORT as `wasmBinary`, so nothing loads from a CDN.
 - Models: Whisper tiny.en (q8, onnx-community/whisper-tiny.en @ `794207f`) and Silero VAD v5
   (onnx-community/silero-vad @ `e71cae9`). Transformers.js reads them through a custom cache that serves the
-  IndexedDB copies; remote models are off.
+  IndexedDB copies; remote models are off. Each stored file is read into an `ArrayBuffer` as soon as it is
+  taken from IndexedDB (up to 3 tries) and handed on as bytes, not as the stored `Blob`, and the model, processor,
+  tokenizer and VAD load one after another. If loading the worker fails, the app tries again up to 3 times before
+  showing an error. A load error with no useful text (such as the browser's "Failed to fetch") is shown as
+  "Speech-to-text couldn’t load the saved speech model.".
+- Voice tab text: the transcript shown on Voice is cleared when its note form closes (saved, cancelled or deleted)
+  and when the user leaves the Voice tab. Leaving while listening or loading stops it the way the stop button does,
+  so what's recorded is still transcribed into the note. Only the display is cleared; the note is not changed.
 - Every ONNX run goes through one queue (`withOrt`); overlapping VAD and Whisper runs failed in testing.
 - `<unclear>`: a logits processor records the chosen token's probability (suppressed and timestamp tokens left
   out). A word whose geometric-mean probability is below `UNCLEAR_BELOW` (0.3) becomes `<unclear>`, and a run of

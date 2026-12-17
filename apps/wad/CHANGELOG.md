@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Moved to `@hp/shared` 0.16.0 (#264). The delete buttons on Income, Expenses and Taxes rows are the shared red trash button (`TrashDeleteButton`) instead of an X, with the same labels. They stay in the same place: the row's trailing edge, and on phones the top right of the row.
+- Service worker shell cache bumped to `wad-shell-v15`.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

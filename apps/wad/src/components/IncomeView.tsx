@@ -1,4 +1,5 @@
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { TrashDeleteButton } from '@hp/shared';
 import {
   HOURLY_INCOME_CATEGORIES,
   INCOME_CATEGORIES,
@@ -105,14 +106,11 @@ export default function IncomeView({ rows, onChange, display, onDisplayChange, t
                   />
                 </div>
               )}
-              <button
-                type="button"
-                className="ghost-btn icon-btn"
-                aria-label={`Delete income source ${i + 1}`}
+              <TrashDeleteButton
+                className="row-delete"
+                label={`Delete income source ${i + 1}`}
                 onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
+              />
             </div>
           );
         })}

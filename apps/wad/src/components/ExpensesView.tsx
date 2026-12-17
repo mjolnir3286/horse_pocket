@@ -12,6 +12,7 @@ import {
 } from '../lib/data';
 import { formatCurrency } from '../lib/money';
 import { NumberField, PeriodSelect, SelectField, ViewHead } from './fields';
+import { TrashDeleteButton } from '@hp/shared';
 
 const STANDARD_TYPES: readonly string[] = EXPENSE_TYPES.filter((t) => t !== 'Other');
 const TYPE_OPTIONS = EXPENSE_TYPES.map((t) => ({ value: t as string, label: t }));
@@ -90,14 +91,11 @@ export default function ExpensesView({ expenses, onChange, display, onDisplayCha
                 value={Math.abs(expense.amount)}
                 onChange={(amount) => update(expense.id, { amount })}
               />
-              <button
-                type="button"
-                className="ghost-btn icon-btn"
-                aria-label={`Delete expense ${i + 1}`}
+              <TrashDeleteButton
+                className="row-delete"
+                label={`Delete expense ${i + 1}`}
                 onClick={() => onChange(expenses.filter((e) => e.id !== expense.id))}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
+              />
             </div>
           );
         })}

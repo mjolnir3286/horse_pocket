@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, TriangleAlert, X } from 'lucide-react';
+import { Camera, ImageUp, Lightbulb, Loader2, PencilLine, Trash2, TriangleAlert } from 'lucide-react';
 import { suggestFoods, SUGGEST_MIN_LETTERS } from '../lib/listSearch';
 import {
   emptyNutrients,
@@ -539,8 +539,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
               <PencilLine size={16} aria-hidden="true" /> {foodId ? 'Saved food' : 'Food details'}
             </h3>
             {(draft.name || foodId || scan.kind === 'done') && (
-              <button type="button" className="ghost-btn" onClick={resetForm}>
-                <X size={15} aria-hidden="true" /> Clear
+              <button type="button" className="ghost-btn trash-delete-btn" onClick={resetForm}>
+                <Trash2 size={15} aria-hidden="true" /> Clear
               </button>
             )}
           </div>

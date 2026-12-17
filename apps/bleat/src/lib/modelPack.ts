@@ -79,18 +79,48 @@ export async function sha256Hex(data: BufferSource): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Network failures (TypeError "Failed to fetch") are retried this many times per piece, continuing with a Range request. */
+const RETRIES = 4;
+
+const isNetworkError = (err: unknown) => err instanceof TypeError;
+
+/**
+ * Fetches one piece, retrying a dropped connection and asking only for the bytes still missing (Range),
+ * so a failure partway through a big file doesn't start it over. A server that ignores Range answers 200
+ * with the whole piece, and the piece starts again.
+ */
 async function readWithProgress(url: string, onBytes: (n: number) => void, signal?: AbortSignal): Promise<Uint8Array> {
-  const res = await fetch(url, { signal, cache: 'no-cache' });
-  if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
-  const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
+  let failures = 0;
   for (;;) {
-    const { done: end, value } = await reader.read();
-    if (end) break;
-    chunks.push(value);
-    length += value.length;
-    onBytes(value.length);
+    try {
+      const headers: Record<string, string> = length > 0 ? { Range: `bytes=${length}-` } : {};
+      const res = await fetch(url, { signal, cache: 'no-cache', headers });
+      if (length > 0 && res.status === 200) {
+        // Range ignored: start this piece over.
+        for (const c of chunks) onBytes(-c.length);
+        chunks.length = 0;
+        length = 0;
+      } else if (!(res.ok || res.status === 206) || !res.body) {
+        throw new Error(`Download failed (${res.status})`);
+      }
+      const reader = res.body!.getReader();
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (end) break;
+        chunks.push(value);
+        length += value.length;
+        onBytes(value.length);
+      }
+      break;
+    } catch (err) {
+      if (signal?.aborted || !isNetworkError(err) || ++failures > RETRIES) {
+        if (isNetworkError(err)) throw new Error('The speech model download was interrupted. Check the connection and try again.', { cause: err });
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 500 * failures));
+    }
   }
   const out = new Uint8Array(length);
   let at = 0;
@@ -112,7 +142,19 @@ export interface DownloadProgress {
  */
 export async function downloadPack(baseUrl: string, onProgress: (p: DownloadProgress) => void, signal?: AbortSignal): Promise<void> {
   const root = `${baseUrl}models/${MODEL_PACK}/`;
-  const res = await fetch(`${root}manifest.json`, { signal, cache: 'no-cache' });
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(`${root}manifest.json`, { signal, cache: 'no-cache' });
+      break;
+    } catch (err) {
+      if (signal?.aborted || !isNetworkError(err) || attempt >= RETRIES) {
+        if (isNetworkError(err)) throw new Error('The speech model couldn’t be downloaded. Check the connection and try again.', { cause: err });
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
   if (!res.ok) throw new Error(`Download failed (${res.status})`);
   const manifest = (await res.json()) as PackManifest;
   if (manifest.pack !== MODEL_PACK) throw new Error('The speech model on the site changed. Reload the app and try again.');

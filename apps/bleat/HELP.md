@@ -11,7 +11,7 @@ Bleat keeps your notes, typed or spoken. Speech is turned into text on this devi
 - **Title**: A note's first line is its title until you type one.
 - [Search] **Search**: The field at the top finds notes by their words and tags.
 - [Tags] **Tags**: Add tags in a note, then filter by them on Notes. Filter by date there too.
-- [Pencil] **Edit tags**: The pencil next to the tag filters renames tags, changes their colors, or deletes them.
+- [Pencil] **Edit tags**: The pencil next to the tag filters adds tags ahead of time, renames tags, changes their colors, or deletes them.
 - [Mic] **Dictate into a note**: The microphone in a note switches to Voice, and the text goes into that note.
 - [FileAudio] **Import recording**: On Voice, pick a recording (up to 50 MB and 5 minutes) to turn into a note. The file itself isn't changed or copied.
 - **Unclear words**: When Bleat can't make out part of what was said, the note shows `<unclear>` there instead of a guess. Change or delete it like any text.

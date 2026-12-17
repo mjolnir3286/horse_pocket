@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Voice: the speech model download no longer goes through the service worker, which passed every `/models/` request on with its own fetch. A dropped connection is retried up to 4 times per piece and continues from the bytes already received (Range request), and files already downloaded and checked are kept for the next try. A network failure now says "The speech model download was interrupted. Check the connection and try again." instead of "Failed to fetch". Service worker caches `bleat-shell-v1` to `bleat-shell-v2` and `bleat-assets-v1` to `bleat-assets-v2`.
+
+### Added
+
+- Edit tags (the pencil on Notes) can add a tag ahead of time, with a name and an optional color, checked like a new tag in the note form. The empty list says "No tags yet."
+
 ### Changed
 
 - Kale's wording: About says "Bleat lets you take notes with text or voice. Recordings are never saved.", and the Voice tab line before the first download says "Speech-to-text model: Whisper tiny.en 60 MB". The name and size come from the build (the model files in `models.lock.json` plus ONNX Runtime's WebAssembly file, rounded to whole MB).

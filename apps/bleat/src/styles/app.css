@@ -147,6 +147,16 @@
   gap: 6px;
 }
 
+.tag-add {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tag-add .tag-new {
+  margin-top: 0;
+}
+
 .tag-new {
   display: flex;
   gap: 8px;

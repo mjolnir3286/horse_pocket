@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Moved to `@hp/shared` 0.16.0 (#264). Edit the wheel no longer has a close X; the bottom **Done** button is the one way to finish, and it is disabled below 2 entries through the shared `dismissDisabled` option instead of the earlier workaround. Escape and a tap outside still close the sheet.
+- Saved-list deletes and entry removes in Edit the wheel use the shared red trash button (`TrashDeleteButton`). The entry remove button was an X before.
+- Service worker shell cache bumped to `turn-shell-v7`.
 - Spinner wheel fixes (part of #246): the "Add at least 2 entries with Edit." line under the wheel is gone, and **Done** in Edit the wheel stays disabled until the wheel has at least 2 entries (the header X still closes the sheet; shared `ModalSheet` has no disabled option, so the button is switched from `EditListSheet`). On a start with nothing saved (first visit, or after Reset app data), the wheel shows the starter list **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi), and **Saved lists** holds **Foods** and **Odds/Evens** (Odd, Even). Any saved data is loaded as before, unchanged. No data shape change (`DATA_VERSION` 1). Service worker cache `turn-shell-v5`.
 - The app icon (favicon, PWA and apple-touch icons) uses a bold red/coral palette instead of the template periwinkle. Service worker cache `turn-shell-v4`.
 

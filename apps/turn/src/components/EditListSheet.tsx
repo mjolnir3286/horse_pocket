@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Check, ListPlus, Pencil, Trash2, X } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
+import { useState, type RefObject } from 'react';
+import { Check, ListPlus, Pencil, X } from 'lucide-react';
+import { ModalSheet, TrashDeleteButton } from '@hp/shared';
 import { ENTRY_MAX_LENGTH, NAME_MAX_LENGTH, cleanEntries, suggestEntries, type AppData, type SavedList } from '../lib/data';
 import { MAX_ENTRIES, MIN_ENTRIES } from '../lib/spinner';
 
@@ -65,14 +65,9 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
 
   const suggestions = focused !== null ? suggestEntries(drafts[focused] ?? '', data, entries) : [];
 
-  // Done stays off until the wheel has at least 2 entries (#246). The shared sheet's bottom button has
-  // no disabled option, so it is switched here. The header X still closes the sheet.
-  const marker = useRef<HTMLSpanElement>(null);
+  // Done stays off until the wheel has at least 2 entries (#246).
   const canFinish = entries.length >= MIN_ENTRIES;
-  useEffect(() => {
-    const done = marker.current?.closest('.modal-sheet')?.querySelector<HTMLButtonElement>('.sheet-actions .primary-btn');
-    if (done) done.disabled = !canFinish;
-  }, [canFinish]);
+
 
   return (
     <ModalSheet
@@ -82,10 +77,10 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
       title="Edit the wheel"
       closeLabel="Close"
       closeButtonText="Done"
+      dismissDisabled={!canFinish}
       className="edit-sheet"
       restoreFocusRef={restoreFocusRef}
     >
-      <span ref={marker} hidden />
       <section className="edit-section" aria-labelledby="saved-lists-title">
         <h3 id="saved-lists-title" className="edit-heading">
           Saved lists
@@ -152,9 +147,7 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
                     >
                       <Pencil size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" className="secondary-btn icon-btn" aria-label={`Delete ${list.name}`} onClick={() => setDeleting(list.id)}>
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
+                    <TrashDeleteButton className="row-delete" label={`Delete ${list.name}`} onClick={() => setDeleting(list.id)} />
                   </>
                 )}
               </li>
@@ -188,9 +181,7 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
                     else document.getElementById(`entry-${i + 1}`)?.focus();
                   }}
                 />
-                <button type="button" className="secondary-btn icon-btn" aria-label={`Remove entry ${i + 1}`} onClick={() => removeField(i)}>
-                  <X size={15} aria-hidden="true" />
-                </button>
+                <TrashDeleteButton label={`Remove entry ${i + 1}`} onClick={() => removeField(i)} />
               </div>
               {focused === i && suggestions.length > 0 && (
                 <div className="suggestions" aria-label="Suggestions">

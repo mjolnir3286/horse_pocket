@@ -145,7 +145,7 @@ async function readWithProgress(url: string, onBytes: (n: number) => void, signa
       break;
     } catch (err) {
       if (signal?.aborted || !isNetworkError(err) || ++failures > RETRIES) {
-        if (isNetworkError(err)) throw new Error('The speech model download was interrupted. Check the connection and try again.', { cause: err });
+        if (isNetworkError(err)) throw new Error('Download interrupted. Try again.', { cause: err });
         throw err;
       }
       await new Promise((r) => setTimeout(r, 500 * failures));
@@ -178,7 +178,7 @@ export async function downloadPack(baseUrl: string, onProgress: (p: DownloadProg
       break;
     } catch (err) {
       if (signal?.aborted || !isNetworkError(err) || attempt >= RETRIES) {
-        if (isNetworkError(err)) throw new Error('The speech model couldn’t be downloaded. Check the connection and try again.', { cause: err });
+        if (isNetworkError(err)) throw new Error('Couldn’t download the model.', { cause: err });
         throw err;
       }
       await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));

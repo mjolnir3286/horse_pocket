@@ -25,12 +25,13 @@ test('the service worker cache name is versioned', () => {
   assert.match(read('../../public/sw.js'), /const SHELL_CACHE = `\$\{PREFIX\}-shell-v\d+`;/);
 });
 
-test('achievements: the database adds the achievements store with a version bump, keeping the data store (#125)', () => {
+test('the database adds the achievements store, then the per-record stores, keeping the data store (#125, #266)', () => {
   const app = read('../../src/App.tsx');
   const calls = app.match(/openAppDatabase\(\{[^}]*\}\)/g) ?? [];
   assert.equal(calls.length, 1);
-  assert.equal(calls[0], 'openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DATABASE_VERSION })');
-  assert.match(app, /const DATABASE_VERSION = 2;/);
+  assert.equal(calls[0], 'openAppDatabase({ appId: APP_ID, stores: ALL_STORES, version: DATABASE_VERSION })');
+  // Version 3 adds the per-record stores (#266); the old data store stays listed for the one-time move.
+  assert.match(app, /const ALL_STORES = \[DATA_STORE, \.\.\.LIST_STORES, STORES\.fields, ACHIEVEMENTS_STORE\];/);
   assert.equal(DATA_STORE, 'data');
   // The backup holds only the budget and plan, so achievements stay out of exports and imports.
   assert.match(app, /exportData: \(\) => \(\{ version: DATA_VERSION, data \}\)/);

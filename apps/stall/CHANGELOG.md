@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Changed
+
+- Events are stored one record each (`events` store, #266). Database `stall_data` version 3. The first start moves the old one-document `data` store once with `splitDocStore` (`@hp/shared` 0.19.0): new records are written in one transaction and checked to load back exactly as before, and only then is the old document deleted. If anything fails, the old document stays, the app shows its can't-open screen, and the next start tries again. Backups are unchanged (data version 1).
+
+### Fixed
+
+- Two open tabs no longer overwrite each other's event edits (#152): saves write only changed events, and a tab reloads when another tab saves.
+
+### Added
+
+- `licenses.txt` in the build with the license notices of the bundled packages (#248).
+
+Service worker shell cache `stall-shell-v11` to `stall-shell-v12`.
+
+
 ## [0.2.3] - 2026-12-16
 
 ### Fixed

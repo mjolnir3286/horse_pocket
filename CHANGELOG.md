@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-16c] - 2026-12-16
+
+Couch 0.8.3, Wad 0.6.0, Shed 0.16.0, Loft 0.8.3, Turn 0.5.0, Stall 0.3.0. Shared 0.19.0: Wad, Turn and Stall keep one record per item and reload when another tab saves. Shed has a simpler camera-only Add food screen. Third-party license notices ship with every app. Closing keywords now close issues when a PR merges into next.
+
 ### Added
 
 - `.github/workflows/close-issues.yml`: when a PR merges into `next`, it closes the open issues its body names with `Closes`, `Fixes` or `Resolves #N` and comments "Closed by #PR". GitHub only closes them itself for PRs into `main`. Built-in `GITHUB_TOKEN` with `issues: write` and `pull-requests: read`; no third-party action.

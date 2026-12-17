@@ -269,6 +269,8 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
       closeLabel="Close add a book"
       intro="Scan the barcode on the back of a book, type its ISBN, or enter the book yourself. Books you enter are saved on this device only."
       className="add-book-sheet"
+      dismiss="cancel"
+      showDismissButton={false}
       restoreFocusRef={restoreFocusRef}
     >
       {scanMatch ? (

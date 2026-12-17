@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-16
+
+### Fixed
+- Phones: after swiping sideways on the bottom tab bar to change tabs, the next tap on a tab now selects it. The bar uses `touch-action: pan-y`, and after a sideways swipe Chrome drops the `click` of the next tap on the bar for about half a second (the tap only focuses). `useTabSwipe` now selects the tab on `pointerup` for a touch tap, which still arrives, and ignores the `click` that follows so a tab is not selected twice. Keyboard clicks work as before. Swipe, `touch-action` and look are unchanged.
+
 ## [0.17.0] - 2026-12-16
 
 ### Changed

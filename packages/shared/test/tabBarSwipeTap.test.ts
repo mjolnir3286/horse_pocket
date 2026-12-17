@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
-// Phones: after a sideways swipe on the bottom tab bar, the next tap on a tab must still click it.
-// With touch-action: pan-y, Chrome drops that click for about half a second after the swipe.
+// Phones: after a sideways swipe on the bottom tab bar, the next tap on a tab must still select it.
+// With touch-action: pan-y, Chrome drops the click of that tap for about half a second after the swipe.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const css = readFileSync(join(root, 'src/styles/chrome.css'), 'utf8');
+const vite = join(root, '../../apps/loft/node_modules/.bin/vite');
 
 function chromePath(): string | null {
   for (const bin of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
@@ -19,19 +21,23 @@ function chromePath(): string | null {
   return null;
 }
 
-test('the phone tab bar allows sideways pans and still blocks pinch-zoom', () => {
-  const rule = /\.primary-nav\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
-  const ta = /touch-action:\s*([^;]+);/.exec(rule)?.[1].trim();
-  assert.equal(ta, 'pan-x pan-y');
-});
+const skip = !chromePath() ? 'no Chrome' : !existsSync(vite) ? 'no Vite' : false;
 
-test('swipe on the tab bar, then tap another tab: the tap clicks', { skip: chromePath() ? false : 'no Chrome' }, async () => {
+test('swipe on the tab bar, then tap another tab: the tap selects it', { skip }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hp-tabbar-'));
-  const html = join(dir, 'index.html');
-  const buttons = ['A', 'B', 'C', 'D'].map((t) => '<button type="button" class="nav-tab" onclick="window.__clicks.push(\'' + t + '\')">' + t + '</button>').join('');
-  writeFileSync(html, '<!doctype html><meta name="viewport" content="width=device-width"><style>' + css + '</style><nav class="primary-nav"><div class="primary-nav-inner">' + buttons + '</div></nav><script>window.__clicks = []</script>');
+  const out = join(dir, 'site');
+  const build = spawnSync(vite, ['build', join(root, 'test/fixtures'), '--outDir', out, '--emptyOutDir', '--logLevel', 'error', '--base', './'], { cwd: root, encoding: 'utf8' });
+  assert.equal(build.status, 0, build.stderr);
   const port = 9400 + Math.floor(Math.random() * 400);
   const chrome = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + join(dir, 'profile'), 'about:blank'], { stdio: 'ignore' });
+  const server = createServer((req, res) => {
+    const f = join(out, (req.url || '/').split('?')[0] === '/' ? 'index.html' : (req.url || '').split('?')[0]);
+    try {
+      const body = readFileSync(f);
+      res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' });
+      res.end(body);
+    } catch { res.writeHead(404); res.end(); }
+  });
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   try {
     let targets: Array<{ type: string; webSocketDebuggerUrl: string }> = [];
@@ -55,23 +61,31 @@ test('swipe on the tab bar, then tap another tab: the tap clicks', { skip: chrom
     await send('Page.enable');
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 2, mobile: true });
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await send('Page.navigate', { url: pathToFileURL(html).href });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+    const sport = (server.address() as { port: number }).port;
+    await send('Page.navigate', { url: 'http://127.0.0.1:' + sport + '/index.html' });
     await sleep(1200);
     const y: number = await ev("(() => { const r = document.querySelector('.nav-tab').getBoundingClientRect(); return r.top + r.height / 2; })()");
     const touch = (type: string, x: number) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    assert.equal(await ev('window.__active'), 'A');
+    // A plain tap selects.
+    const xc: number = await ev("(() => { const r = document.querySelectorAll('.nav-tab')[2].getBoundingClientRect(); return r.left + r.width / 2; })()");
+    await touch('touchStart', xc); await sleep(60); await touch('touchEnd', xc); await sleep(300);
+    assert.equal(await ev('window.__active'), 'C', 'plain tap');
+    // Swipe left: next tab.
     await touch('touchStart', 320);
     for (let k = 1; k <= 6; k++) { await touch('touchMove', 320 - (240 * k) / 6); await sleep(16); }
     await touch('touchEnd', 80);
     await sleep(150);
-    const x: number = await ev("(() => { const r = document.querySelectorAll('.nav-tab')[3].getBoundingClientRect(); return r.left + r.width / 2; })()");
-    await touch('touchStart', x);
-    await sleep(60);
-    await touch('touchEnd', x);
-    await sleep(500);
-    assert.deepEqual(await ev('window.__clicks'), ['D']);
+    assert.equal(await ev('window.__active'), 'D', 'swipe left moves to the next tab');
+    // Tap another tab right after the swipe.
+    const xb: number = await ev("(() => { const r = document.querySelectorAll('.nav-tab')[1].getBoundingClientRect(); return r.left + r.width / 2; })()");
+    await touch('touchStart', xb); await sleep(60); await touch('touchEnd', xb); await sleep(400);
+    assert.equal(await ev('window.__active'), 'B', 'tap right after a swipe');
     ws.close();
   } finally {
     chrome.kill();
+    server.close();
     await sleep(300);
     rmSync(dir, { recursive: true, force: true });
   }

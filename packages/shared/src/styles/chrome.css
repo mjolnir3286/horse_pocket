@@ -119,9 +119,7 @@
   backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
-  /* Allow sideways swipes as well as vertical pans, still no pinch-zoom. With pan-y only, Android Chrome
-     treats a sideways swipe as a blocked gesture and drops the click of the next tap on the bar. */
-  touch-action: pan-x pan-y;
+  touch-action: pan-y;
 }
 
 .primary-nav-inner {

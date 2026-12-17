@@ -2,7 +2,7 @@
 
 A Couch-style book app: find books, keep a Readlist with a Finished marker (like Couch's Watchlist
 and Watched), follow authors, and see recent and newly listed books. Built from `templates/app` on
-`@hp/shared` 0.4.0 and now on 0.16.0, using its header search, sort menu, filter chips, and local achievements. Served at
+`@hp/shared` 0.4.0 and now on 0.17.0, using its header search, sort menu, filter chips, and local achievements. Served at
 `/horse_pocket/loft/` and linked from the portal. Scope: issues #19 and #108.
 
 - Data: Open Library's public JSON APIs, called directly (no relay, no key, no account), about one

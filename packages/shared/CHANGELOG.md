@@ -11,6 +11,20 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-16
+
+### Added
+- Store layout helpers (#266): `saveList`/`loadList` save an ordered list one record per item, each record holding its place; `saveFields`/`loadFields` save separate values one record per field. The README's new "Store layout" section gives the guidelines (lists per record, settings in a field store, ISO times, what goes in a backup).
+- `splitDocStore`: a one-time, verified move of one big document into per-record stores. It writes the new records in one transaction, reads them back and compares, runs the app's own check, marks the move done, and only then deletes the old document. Any failure keeps the old document and returns `'failed'`. Two tabs take turns (Web Locks). `AppDatabase` gains `readDoc`, `readEntries`, `replaceStores` and `deleteDoc` for it, plus the pure `listEntries`, `listFromRecords`, `fieldEntries` and `sameEntries`.
+- `onChangedElsewhere` (#152): after a save that wrote something, the database tells the app's other open tabs which store changed (`BroadcastChannel` named after the database), so they can reload instead of saving over it with a stale copy. Notices are gathered for 150 ms. No new storage keys, hosts or CSP change.
+- `licenseNotices` Vite plugin (#248): writes `licenses.txt` with the license text of every third-party package bundled into the app, plus any listed in `extra`. `copyOcrAssets` also copies Tesseract's `worker.min.js.LICENSE.txt`.
+
+### Changed
+- `CameraScanner` (and `BarcodeCameraScanner`): `onUseCameraApp` and `onChoosePhoto` are optional. Leave them out for a camera-only scanner: the use-camera-app and choose-photo buttons are then not shown, and the live view keeps its layout with a spacer where the choose-photo button was (Shed, #260). Apps that pass them see no change.
+
+### Tests
+- Real-browser test (headless Chrome, skipped without it): an old one-document database moves into per-record stores with the same rows in the same order, and two tabs holding the same data edit different rows and both edits are kept, each tab hearing the other's save.
+
 ## [0.18.0] - 2026-12-16
 
 ### Fixed

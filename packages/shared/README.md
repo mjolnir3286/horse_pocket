@@ -11,7 +11,7 @@ time. It is modules only, not an app. The portal does not use it.
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
 | `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, and `TrashDeleteButton` | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
-| `src/vite/` | `securityMeta` (CSP and referrer meta tags) and `helpMd` (builds Help from `HELP.md`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
+| `src/vite/` | `securityMeta` (CSP and referrer meta tags), `helpMd` (builds Help from `HELP.md`) and `licenseNotices` (third-party `licenses.txt`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
 Each app keeps its own copy of what is app-specific: its CSP host list, help text,
 storage keys, data shape, and extra CSS tokens.
@@ -107,6 +107,17 @@ const HELP = resolveHelp(help, { House: <House size={18} />, Square: <Square siz
 
 Keep the icon names in `vite.config.ts` and the map in sync. `resolveHelp` also throws on an
 unknown name, so a mismatch shows up on the first run.
+
+## Third-party license notices (0.19.0, #248)
+
+`licenseNotices({ appName })` writes `licenses.txt` to the build root with the license text of every
+third-party package bundled into the app, since the build strips license comments. List packages whose
+files are copied into `public/` without being bundled in `extra` (Shed: Tesseract's worker, cores and model).
+Nothing links to it in the app. `copyOcrAssets` also copies Tesseract's `worker.min.js.LICENSE.txt`.
+
+```ts
+plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons }), licenseNotices({ appName: 'Shed', extra: ['tesseract.js-core'] })],
+```
 
 ## Search, sort, and filter
 
@@ -247,6 +258,58 @@ void database.saveDoc('settings', profile);
 - **Menu and banner.** `SideMenu` takes `database` and shows the app's size and the site's usage from
   `navigator.storage.estimate()` (`estimateStorage`), warning at 80%. `SaveFailureBanner` and `useSaveFailed`
   show a persistent alert with a Download backup button (`downloadPlainBackup`) while a save is refused.
+
+### Store layout (0.19.0, #266)
+
+Guidelines, not strict rules. Each app owns its stores, record fields and data version; shared owns the
+database plumbing (names, keys, `_meta`, Reset, the backup envelope, achievements).
+
+- **Lists go in per-record stores**, one record per item, not in one big document. `saveList` keeps the
+  list's order (each record holds its place); `saveCollection` is fine when the app sorts after loading.
+  Two tabs editing different items then keep both edits (#152), and a save writes only what changed.
+- **Separate values** (settings, counters, the current selection) go in a field store: `saveFields` writes
+  one record per field, so changing one setting doesn't rewrite the others.
+- **Other tabs.** After a save, other open tabs of the app hear about it. Reload the changed stores in
+  `onChangedElsewhere` and show the result, so a stale tab doesn't save over a newer edit.
+- **Times** are ISO strings and calendar days `YYYY-MM-DD`; use epoch ms only with a stated reason.
+  **Ids** are strings, unique in their store, and stable for the record's life.
+- **What travels in a backup.** User settings worth keeping live in the database and in the backup.
+  Device-only preferences (the Add button spot, the legal notice) may stay in prefixed `localStorage`.
+  Caches and downloaded models stay out of backups, and Reset removes only the app's own.
+- **Backups keep their shape.** The backup holds the app's data as the app uses it, not the store layout,
+  so a store change needs no data version bump and older backups still import.
+
+```ts
+const database = await openAppDatabase({ appId: 'wad', stores: ['data', 'income', 'fields'], version: 3 });
+const income = await database.loadList<IncomeRow>('income');            // saved order
+const fields = await database.loadFields('fields');                     // { timeframe: 'monthly', ... }
+void database.saveList('income', income, (row) => row.id);
+void database.saveFields('fields', { timeframe, plan });
+const stop = database.onChangedElsewhere((stores) => { /* reload those stores */ });
+```
+
+### Moving one document into per-record stores
+
+An app that saved everything as one document moves it once with `splitDocStore`. It builds the new
+records with `split` (from the app's sanitizer), writes them in one transaction, reads them back and checks
+they match, runs the app's own `check`, marks the move done, and only then deletes the old document. Any
+failure keeps the old document and returns `'failed'`; show the can't-open screen, and the next start tries
+again. Keep the old store in the store list (raise `version` to add the new stores).
+
+```ts
+const result = await splitDocStore({
+  appId: APP_ID,
+  database,
+  from: 'data',
+  split: (old) => {
+    const data = sanitizeData(old);
+    if (!data) return null;                          // unusable: left in place, app starts empty
+    return new Map([['income', listEntries(data.incomeRows, (r) => r.id)], ['fields', fieldEntries({ timeframe: data.timeframe })]]);
+  },
+  check: async (old) => recordSignature(await loadData(database)) === recordSignature(sanitizeData(old)),
+});
+if (result === 'failed') throw new Error('Could not move saved data');
+```
 
 ### Moving old localStorage data
 

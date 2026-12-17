@@ -122,10 +122,11 @@ test('a failed load can be retried', async () => {
   assert.equal(tries, 2);
 });
 
-test('plan lists the worker, three cores, and the model, all inside outDir', () => {
+test('plan lists the worker, its license notices, three cores, and the model, all inside outDir', () => {
   const plan = planOcrAssets({ tesseractDir: '/n/tesseract.js', coreDir: '/n/core', langDir: '/n/data', outDir: '/app/public/ocr' });
-  assert.equal(plan.length, 2 + OCR_CORE_FILES.length);
+  assert.equal(plan.length, 3 + OCR_CORE_FILES.length);
   assert.deepEqual(plan[0], { from: '/n/tesseract.js/dist/worker.min.js', to: '/app/public/ocr/worker.min.js' });
+  assert.deepEqual(plan[1], { from: '/n/tesseract.js/dist/worker.min.js.LICENSE.txt', to: '/app/public/ocr/worker.min.js.LICENSE.txt' });
   assert.deepEqual(plan.at(-1), {
     from: '/n/data/4.0.0_best_int/eng.traineddata.gz',
     to: '/app/public/ocr/lang/eng.traineddata.gz',
@@ -145,7 +146,7 @@ function fakeApp(prefix = 'hp-ocr-'): string {
     }
   };
   writeFileSync(join(root, 'package.json'), '{"name":"fake-app"}');
-  pkg('tesseract.js', { 'dist/worker.min.js': 'worker' });
+  pkg('tesseract.js', { 'dist/worker.min.js': 'worker', 'dist/worker.min.js.LICENSE.txt': 'notices' });
   pkg('tesseract.js-core', Object.fromEntries(OCR_CORE_FILES.map((f: string) => [f, 'core'])));
   pkg('@tesseract.js-data/eng', { '4.0.0_best_int/eng.traineddata.gz': 'model' });
   return root;
@@ -158,6 +159,7 @@ test('copyOcrAssets rebuilds public/ocr from the app\'s own node_modules', () =>
   writeFileSync(join(out, 'stale.txt'), 'old');
   copyOcrAssets({ appRoot: root, quiet: true });
   assert.ok(existsSync(join(out, 'worker.min.js')));
+  assert.ok(existsSync(join(out, 'worker.min.js.LICENSE.txt')));
   assert.ok(!existsSync(join(out, 'stale.txt')), 'old files are removed');
   assert.deepEqual(readdirSync(join(out, 'core')).sort(), [...OCR_CORE_FILES].sort());
   assert.ok(existsSync(join(out, 'lang', 'eng.traineddata.gz')));

@@ -37,6 +37,8 @@ export const OCR_LANG_VARIANT = '4.0.0_best_int';
 export function planOcrAssets({ tesseractDir, coreDir, langDir, outDir, lang = 'eng', cores = OCR_CORE_FILES, langVariant = OCR_LANG_VARIANT }) {
   return [
     { from: join(tesseractDir, 'dist', 'worker.min.js'), to: join(outDir, 'worker.min.js') },
+    // The worker's bundled license notices, which worker.min.js points to (#248).
+    { from: join(tesseractDir, 'dist', 'worker.min.js.LICENSE.txt'), to: join(outDir, 'worker.min.js.LICENSE.txt') },
     ...cores.map((f) => ({ from: join(coreDir, f), to: join(outDir, 'core', f) })),
     {
       from: join(langDir, langVariant, `${lang}.traineddata.gz`),

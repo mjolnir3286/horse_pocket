@@ -305,12 +305,12 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
               </div>
             )}
           </div>
-          {/* History search sits in the header like the other apps (part of #247). Hidden on Upcoming, which keeps its in-body search.
-              Kept mounted so a remount cannot miss a tab change. tabKey is fixed so switching tabs keeps the search text, as before. */}
-          <div hidden={tab !== 'history'}>
-            <HeaderSearch tabKey="stall" mode="local" value={query} onValueChange={setQuery} placeholder="Search" label="Search events" />
-          </div>
         </header>
+        {/* History search sits in the header like the other apps (part of #247). Hidden on Upcoming, which keeps its in-body search.
+            Kept mounted so a remount cannot miss a tab change. tabKey is fixed so switching tabs keeps the search text, as before. */}
+        <div className="header-below" hidden={tab !== 'history'}>
+          <HeaderSearch tabKey="stall" mode="local" value={query} onValueChange={setQuery} placeholder="Search" label="Search events" />
+        </div>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
 

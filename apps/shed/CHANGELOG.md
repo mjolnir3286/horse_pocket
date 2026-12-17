@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Pinned top title bar (`@hp/shared` 0.17.0, #286): the title bar with the menu and the link back to Horse Pocket stays at the top while the page scrolls. The header search moved from inside the header into a `.header-below` block right after it, so on phones it scrolls away under the pinned title bar. Service worker shell cache `shed-shell-v29` to `shed-shell-v30`.
 - Food form: the **Clear** button shows the shared red trash icon (`trash-delete-btn`) instead of an X, with the same label and behavior (#264). Service worker shell cache bumped to `shed-shell-v29`.
 - Moved to `@hp/shared` 0.16.0 (#264). Shed's sheets no longer have a close X. The Add sheet steps, Edit food, Edit journal entry and Plan food keep their own Cancel (Plan food's empty state keeps **Add a food**). Saved food details, which had only the X, gets a bottom **Close** button. Escape and a tap outside still close a sheet. On open, focus goes to the sheet itself.
 - Plan rows use the shared red trash button (`TrashDeleteButton`) in place of the muted trash button, with the same label and place at the row's end.

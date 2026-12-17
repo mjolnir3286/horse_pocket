@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `docs/rollback.md`: how to roll back a published batch with a revert PR into `next` and a new approved publish, never rewinding `main` (#34).
+
 ## [batch-2026-12-13c] - 2026-12-13
 
 Stall 0.2.1. Stall shows its icon in the header next to the name.

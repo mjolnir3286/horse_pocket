@@ -287,6 +287,8 @@ changed; any other change needs a green CI run on that commit.
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.
 
+To undo a published batch instead, see [rollback.md](rollback.md).
+
 ## Advising Kale
 
 Point out risks and better options for the work at hand, especially on

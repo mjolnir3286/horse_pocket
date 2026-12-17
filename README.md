@@ -82,6 +82,7 @@ Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base.
 - [Security policy](SECURITY.md)
 - Legal pages (on the live site, after the next approved publish): [Terms of Use](https://horsepocket.com/terms/), [Privacy Policy](https://horsepocket.com/privacy/), [Data Collection](https://horsepocket.com/data/)
 - [AGENTS.md](AGENTS.md) and [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md) — project workflow and design patterns
+- [docs/auditor.md](docs/auditor.md) and [docs/team-lead.md](docs/team-lead.md) — role playbooks; [docs/rollback.md](docs/rollback.md) — how to roll back a published batch
 
 ## Roadmap
 

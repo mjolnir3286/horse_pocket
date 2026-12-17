@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+### Changed
+
+- Saved data is stored one record per row (#266): Income, Taxes and Expenses rows each in their own store (`income`, `taxes`, `expenses`, each record holding its place), and the display period and Plan in a `fields` store. Database `wad_data` version 3. The first start moves the old one-document `data` store across once with `splitDocStore` (`@hp/shared` 0.19.0): it writes the new records in one transaction, checks they load back exactly as before, and only then deletes the old document; if anything fails the old document stays and the app shows its can't-open screen, and the next start tries again.
+- Backups are unchanged (data version 1): old backups import as before.
+
+### Fixed
+
+- Two open tabs no longer lose each other's edits (#152). Each save writes only the rows that changed, and a tab reloads when another tab saves.
+
+### Added
+
+- `licenses.txt` in the build with the license notices of the bundled packages (#248). Nothing in the app links to it.
+
+Service worker shell cache `wad-shell-v17` to `wad-shell-v18`.
+
+
 ## [0.5.2] - 2026-12-16
 
 ### Fixed

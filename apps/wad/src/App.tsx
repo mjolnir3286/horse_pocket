@@ -16,6 +16,7 @@ import {
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
+  splitDocStore,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
@@ -28,7 +29,8 @@ import {
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, emptyData, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { DATABASE_VERSION, LIST_STORES, STORES, joinData, splitData } from './lib/stores';
 import { tabBadgeCounts } from './lib/tabs';
 import { WAD_ACHIEVEMENTS, achievementsForEdit, type WadEditSection } from './lib/achievements';
 import { convertDisplayPeriod, formatCurrency, totalExpenses, totalIncome, totalTaxes } from './lib/money';
@@ -57,12 +59,35 @@ interface Loaded {
   data: AppData;
 }
 
-/** Database version 2 adds the achievements store (#125). The bump keeps existing stores and data. */
-const DATABASE_VERSION = 2;
+/** Every store. The old `data` store stays listed so the one-time move can read it. */
+const ALL_STORES = [DATA_STORE, ...LIST_STORES, STORES.fields, ACHIEVEMENTS_STORE];
 
-/** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it. */
+/** Reads the budget and plan from the per-record stores (#266). */
+async function loadData(database: AppDatabase): Promise<AppData> {
+  const [incomeRows, taxes, expenses, fields] = await Promise.all([
+    database.loadList<unknown>(STORES.income),
+    database.loadList<unknown>(STORES.taxes),
+    database.loadList<unknown>(STORES.expenses),
+    database.loadFields(STORES.fields),
+  ]);
+  return joinData({ incomeRows, taxes, expenses, fields });
+}
+
+/** Saves only the rows and values that changed, so two tabs editing different rows keep both edits (#152). */
+function saveData(database: AppDatabase, data: AppData): void {
+  const byId = (row: { id: string }) => row.id;
+  void database.saveList(STORES.income, data.incomeRows, byId);
+  void database.saveList(STORES.taxes, data.taxes, byId);
+  void database.saveList(STORES.expenses, data.expenses, byId);
+  void database.saveFields(STORES.fields, { timeframe: data.timeframe, plan: data.plan });
+}
+
+/**
+ * Opens the database, moves data saved by earlier versions once (localStorage, then the one
+ * `data` document into per-record stores), then reads it.
+ */
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE], version: DATABASE_VERSION });
+  const database = await openAppDatabase({ appId: APP_ID, stores: ALL_STORES, version: DATABASE_VERSION });
   const moved = await migrateFromLocalStorage({
     appId: APP_ID,
     database,
@@ -82,8 +107,20 @@ async function load(): Promise<Loaded> {
   });
   // Starting on an empty database after a failed move would let a later retry overwrite new edits.
   if (moved === 'failed') throw new Error('Could not move saved data');
-  const data = sanitizeData(await database.loadDoc(DATA_STORE)) ?? emptyData();
-  return { database, data };
+  // Wad 0.5 saved everything as one document. Move it into per-record stores, checking the result
+  // loads back the same before the old document is deleted (#266).
+  const split = await splitDocStore({
+    appId: APP_ID,
+    database,
+    from: DATA_STORE,
+    split: (old) => {
+      const data = sanitizeData(old);
+      return data ? splitData(data) : null;
+    },
+    check: async (old) => JSON.stringify(await loadData(database)) === JSON.stringify(sanitizeData(old)),
+  });
+  if (split === 'failed') throw new Error('Could not move saved data');
+  return { database, data: await loadData(database) };
 }
 
 export default function App() {
@@ -142,8 +179,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       firstSave.current = false;
       return;
     }
-    void database.saveDoc(DATA_STORE, data);
+    saveData(database, data);
   }, [data, database]);
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (![...LIST_STORES, STORES.fields].some((store) => stores.has(store))) return;
+        void loadData(database).then(setData);
+      }),
+    [database]
+  );
 
   const changeDisplay = useCallback(
     (to: DisplayTimeframe) => {

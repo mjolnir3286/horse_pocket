@@ -1,8 +1,8 @@
-# Couch TMDB relay. Free Workers plan, workers.dev subdomain only.
+# Couch TMDB relay. Free Workers plan. Served only at the relay.horsepocket.com custom domain; workers.dev is off.
 name = "couch-relay"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 
 # Secret (not stored here): TMDB_TOKEN = TMDB v4 "API Read Access Token"
 # Set with: npx wrangler secret put TMDB_TOKEN   (or the Cloudflare dashboard)

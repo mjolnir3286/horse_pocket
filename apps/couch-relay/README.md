@@ -10,9 +10,10 @@ Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-rela
                                                         api.themoviedb.org/3
 ```
 
-Live at `https://relay.horsepocket.com` (Workers Custom Domain, added 2026-12-09 with Kale's approval)
-and at `https://couch-relay.mjolnir3286.workers.dev`. Both serve the same Worker with the same Origin
-allowlist, routes and rate limit. The workers.dev address stays on so Couch keeps working.
+Live at `https://relay.horsepocket.com` (Workers Custom Domain, added 2026-12-09 with Kale's approval).
+The old `https://couch-relay.mjolnir3286.workers.dev` address was turned off on 2026-12-16 with Kale's
+approval, because Couch and Shed only use `relay.horsepocket.com`. `workers_dev = false` keeps it off on
+later deploys.
 
 | App | Origins | Paths | Secret |
 | --- | --- | --- | --- |

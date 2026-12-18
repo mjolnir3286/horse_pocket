@@ -9,6 +9,8 @@ interface EventListProps {
   empty: string;
   openedAt: Date;
   highlightDueSoon: boolean;
+  /** False on History, whose past one-off events don't get an Add to calendar button. */
+  showCalendar?: boolean;
   onEdit: (event: StallEvent) => void;
   onCopy: (event: StallEvent) => void;
 }
@@ -48,7 +50,7 @@ async function addToCalendar(event: StallEvent) {
   }
 }
 
-export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, onCopy }: EventListProps) {
+export function EventList({ items, empty, openedAt, highlightDueSoon, showCalendar = true, onEdit, onCopy }: EventListProps) {
   const [calendarFor, setCalendarFor] = useState<StallEvent | null>(null);
   if (items.length === 0) return <p className="muted">{empty}</p>;
   return (
@@ -79,15 +81,17 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, onEdit, on
                 <button type="button" className="secondary-btn icon-btn" aria-label={`Copy ${event.title}`} title="Copy" onClick={() => onCopy(event)}>
                   <Copy size={16} aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  className="secondary-btn pill-btn"
-                  aria-label={`Add ${event.title} to calendar`}
-                  onClick={() => setCalendarFor(event)}
-                >
-                  <CalendarPlus size={14} aria-hidden="true" />
-                  Add to calendar
-                </button>
+                {showCalendar && (
+                  <button
+                    type="button"
+                    className="secondary-btn pill-btn"
+                    aria-label={`Add ${event.title} to calendar`}
+                    onClick={() => setCalendarFor(event)}
+                  >
+                    <CalendarPlus size={14} aria-hidden="true" />
+                    Add to calendar
+                  </button>
+                )}
               </div>
             </li>
           );

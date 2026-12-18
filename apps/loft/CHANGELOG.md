@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `@hp/shared` 0.19.0 to 0.21.0.
+- Allowing notifications no longer shows a toast. New-book alert pop-ups and toasts drop “or updated on Open Library”. The Help pop-up notifications line no longer says in-app alerts always work under the bell.
 
 - The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `loft-shell-v16` to `loft-shell-v17`.
 

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The alerts card and new-episode list on the Watchlist are removed. The Watchlist tab badge shows the saved-title count. The header **Install** button is removed; Install stays in the side menu. Help describes the bell and Alerts sheet. Service worker shell cache `couch-shell-v40` to `couch-shell-v41`.
+- Allowing notifications no longer shows a toast. The Help pop-up notifications line no longer says in-app alerts always work under the bell. Service worker shell cache `couch-shell-v41` to `couch-shell-v42`.
 
 ## [0.8.3] - 2026-12-16
 

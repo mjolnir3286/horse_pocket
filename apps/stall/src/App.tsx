@@ -255,7 +255,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const handleRequestNotifications = async () => {
     const result = await requestNotificationPermission();
     setPermissionState(result);
-    if (result === 'granted') showToast('Phone notifications on.');
   };
 
   /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */

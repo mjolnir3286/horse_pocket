@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The Alerts card on Upcoming is removed. The header **Install** button is removed; Install stays in the side menu. Help describes the bell and Alerts sheet. Service worker shell cache `stall-shell-v13` to `stall-shell-v14`.
+- Allowing notifications no longer shows a toast. The Help pop-up notifications line no longer says in-app alerts always work under the bell. Service worker shell cache `stall-shell-v14` to `stall-shell-v15`.
 
 ### Fixed
 

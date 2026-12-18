@@ -371,8 +371,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           const first = merged.added[0];
           const body =
             merged.added.length === 1
-              ? `“${first.book.title}” by ${first.book.authors.map((a) => a.name).slice(0, 2).join(', ') || 'a followed author'} is new or updated on Open Library.`
-              : `“${first.book.title}” and ${merged.added.length - 1} more from authors you follow are new or updated on Open Library.`;
+              ? `“${first.book.title}” by ${first.book.authors.map((a) => a.name).slice(0, 2).join(', ') || 'a followed author'} is new.`
+              : `“${first.book.title}” and ${merged.added.length - 1} more from authors you follow.`;
           const delivery = await dispatchLocalNotification({
             title: `${SITE.name}: new books`,
             body,
@@ -432,7 +432,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const handleRequestNotifications = async () => {
     const result = await requestNotificationPermission();
     setPermissionState(result);
-    if (result === 'granted') showToast('New-book alerts turned on.');
   };
 
   const menuProps = useMemo(

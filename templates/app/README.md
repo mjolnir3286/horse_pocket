@@ -15,7 +15,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template: header with the app icon (`favicon.svg`) beside the name and Install, tabs, the floating add button, side menu, Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell from the template: header with the app icon (`favicon.svg`) beside the name (apps with alerts add the shared header bell, #330), tabs, the floating add button, side menu, Help, About, legal notice, backup and Reset. |
 | `src/config/site.ts` | App id, base path, title, About text and credits. |
 | `src/lib/addButton.ts` | Loads and saves the floating add button's spot (`my-app_add_button_v1`, not backed up). |
 | `src/lib/data.ts` | Saved data shape and `sanitizeData`. |

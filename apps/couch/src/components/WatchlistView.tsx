@@ -1,7 +1,4 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Bell, BellOff, BellRing, RefreshCw, Trash2 } from 'lucide-react';
-import type { NewEpisodeAlert } from '../types/streaming';
-import type { NotificationSupportState } from '../services/notifications';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
 import { EmptyMatches, TrashDeleteButton, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
@@ -19,15 +16,8 @@ import { WatchedButton } from './WatchedButton';
 
 interface WatchlistViewProps {
   follows: FollowedTitle[];
-  alerts: NewEpisodeAlert[];
-  permissionState: NotificationSupportState;
-  checking: boolean;
-  lastCheckedAt: string | null;
-  onRequestPermission: () => void;
-  onCheckNow: () => void;
   onUnfollow: (key: string) => void;
   onOpen: (follow: FollowedTitle) => void;
-  onClearAlerts: () => void;
   watchedState: (follow: FollowedTitle) => { watched: boolean; partial: string | null; caughtUp: boolean };
   onToggleWatched: (follow: FollowedTitle) => void;
   hideWatched: boolean;
@@ -55,15 +45,8 @@ function episodeLine(f: FollowedTitle): string {
 
 export const WatchlistView: React.FC<WatchlistViewProps> = ({
   follows,
-  alerts,
-  permissionState,
-  checking,
-  lastCheckedAt,
-  onRequestPermission,
-  onCheckNow,
   onUnfollow,
   onOpen,
-  onClearAlerts,
   watchedState,
   onToggleWatched,
   hideWatched,
@@ -78,15 +61,6 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
   useEffect(() => {
     writeWatchlistView(view);
   }, [view]);
-
-  const permissionLabel =
-    permissionState === 'granted'
-      ? 'On'
-      : permissionState === 'denied'
-        ? 'Blocked (alerts still show here)'
-        : permissionState === 'unsupported'
-          ? 'Not supported (alerts still show here)'
-          : 'Off';
 
   const searching = foldSearchText(query) !== '';
   const { typeFilteredCount, matchedCount, items: visible } = useMemo(
@@ -103,56 +77,6 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
 
   return (
     <div>
-      <div className="panel">
-        <div className="panel-row">
-          <div>
-            <div className="panel-title">
-              {permissionState === 'granted' ? <BellRing size={17} /> : <BellOff size={17} />}
-              New episode alerts: {permissionLabel}
-            </div>
-            <div className="muted small">
-              Couch checks your Watchlist each time you open it.
-              {lastCheckedAt ? ` Last checked ${new Date(lastCheckedAt).toLocaleString()}.` : ''}
-            </div>
-          </div>
-          <div className="button-row">
-            {permissionState === 'default' && (
-              <button type="button" className="secondary-btn" onClick={onRequestPermission}>
-                <Bell size={15} /> Turn on
-              </button>
-            )}
-            <button type="button" className="primary-btn" disabled={checking || follows.length === 0} onClick={onCheckNow}>
-              <RefreshCw size={15} />
-              {checking ? 'Checking…' : 'Check now'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {alerts.length > 0 && (
-        <div className="panel">
-          <div className="panel-row">
-            <div className="panel-title">New episodes ({alerts.length})</div>
-            <button type="button" className="text-btn" onClick={onClearAlerts}>
-              <Trash2 size={13} /> Clear
-            </button>
-          </div>
-          {alerts.map((a) => (
-            <div key={a.id} className="alert-item">
-              <div>
-                <div className="alert-title">
-                  {a.showTitle} • S{a.season}E{a.episode} “{a.episodeTitle}”
-                </div>
-                <div className="muted small">
-                  Aired {formatDate(a.airdate)}
-                  {a.network ? ` on ${a.network}` : ''}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
       {watchNext}
 
       <div className="section-heading watchlist-heading">

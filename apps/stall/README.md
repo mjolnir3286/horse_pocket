@@ -15,7 +15,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template: header with the app icon (`favicon.svg`) beside the name and Install, Upcoming and History tabs, side menu, Help, About, legal notice, backup and Reset. Holds the open time, range, search, form state and the alert check. |
+| `src/App.tsx` | Shell from the template: header with the app icon (`favicon.svg`) beside the name and the alerts bell, Upcoming and History tabs, side menu, Help, About, legal notice, backup and Reset. Holds the open time, range, search, form state and the alert check. |
 | `src/lib/addButton.ts` | Loads and saves the floating add button's spot (`stall_add_button_v1`, as in Shed; not backed up). |
 | `src/components/EventForm.tsx` | Add, edit and copy form in the shared `ModalSheet`. Time (hidden when the **All day** checkbox is checked; a saved event with no time opens with it checked), optional end date and time, title suggestions from earlier events. The **Every** field for a repeat keeps the typed text (`intervalFieldText`, `typedInterval`, `intervalFromField` in `src/lib/events.ts`): it starts empty with placeholder `1` for a new event or an interval of 1, shows a larger interval when editing, can be cleared while editing, takes digits only up to 999, and saves 1 when left empty or 0. Cancel and Save sit side by side, pinned to the bottom. Edit has a one-tap `danger-btn` Delete with `Trash2`, like Shed's journal entry. |
 | `src/components/EventList.tsx` | Event cards (tap to edit, copy icon, Add to calendar; History passes `showCalendar={false}`, so its past one-off events show only the copy icon) and the Add to calendar sheet (shares or downloads the .ics file, or opens a Google Calendar link). |
@@ -23,7 +23,7 @@ npm run dev
 | `src/lib/calendar.ts` | `.ics` building (escaping, folding, RRULE), safe file names, Google Calendar link. |
 | `src/lib/data.ts` | Saved data shape, `sanitizeData` and `sanitizeAlerted`. |
 | `src/lib/alerts.ts` | Which events in the range to alert about, and the alerted-occurrence list. |
-| `src/services/notifications.ts` | Local notifications, following Couch's. |
+| `src/lib/alertsRange.ts` | The saved alerts range (`stall_alerts_range_v1`, device-local), using the shared range helpers. |
 
 ## Behavior
 
@@ -32,7 +32,7 @@ npm run dev
 - **Upcoming:** each event's next occurrence, in date order. Ranges run from the open time: next day (+1 day), next 7 days, next month (same day next month, clamped), all.
 - **History:** past one-off events, newest first. Repeating events always have a next date, so they stay in Upcoming.
 - **Due soon:** next occurrence within 24 hours of the time the app opened, or under way then.
-- **Alerts:** on open and on **Check now**, `newAlerts` takes the events whose next occurrence is in the selected Upcoming range (search ignored) and drops occurrences already alerted. Keys are `<event id>@<occurrence start ms>`, so a repeating event alerts again for its next occurrence. They are stored in the `alerts` store (not in backups) and entries whose start is more than about a year past are dropped, so a long multi-day event isn't alerted again. One notification is sent through the service worker, or the page; if notifications aren't granted, the text shows as a toast. The card on Upcoming shows the permission state, **Turn on**, and **Check now**, like Couch's new-episode alerts. As on the web generally, checks only run while Stall is open.
+- **Alerts (#330):** the header bell (shared `HeaderAlertsButton`) opens the shared `AlertsSheet`. The sheet has the alerts range (`Off`, `Next day`, `Next week` default, `Next month`, `Next year`), separate from the Upcoming view filter. On open, on Refresh in the sheet, and when the range changes, `alertCandidates` takes the events whose next occurrence is within the range's forward window (`alertsWindowEdge`), and the shared `mergeAlerts` merges them into the list: deleted alerts stay out, listed alerts keep their read state, and new ones are added unread. Deleting a row or using **Clear read** records the alert ID in `stall_deleted_alerts_v1`, and IDs whose occurrence is over or whose event was deleted are dropped. With the range `Off`, checks are skipped and the bell is grayed out and crossed out. Alert rows are kept in the `alert_items` store (outside backups) with a read flag; tapping a row marks it read and opens the event. Rows whose event was deleted or whose occurrence has passed are dropped. The range is saved in `stall_alerts_range_v1`. All alert state (range, alert rows, deleted alert IDs) is device-local: it isn't exported or restored in backups, and Reset app data clears it. Notifications use the shared notification helper from `@hp/shared` 0.21.0. Keys are `<event id>@<occurrence start ms>`, so a repeating event alerts again for its next occurrence. The old `alerts` store (already-alerted occurrences) is kept in the store list so existing databases open, but is no longer read. One notification is sent through the service worker, or the page; if notifications aren't granted, the text shows as a toast. As on the web generally, checks only run while Stall is open.
 - **Colors:** a new event gets the least-used palette color. The color is stored on the event, so every repeat shares it.
 
 ## Calendar export
@@ -45,7 +45,7 @@ npm run dev
 
 ## Data
 
-The `stall_data` IndexedDB database is version 3 (#266): events one record each in `events` (each record holds its place, `saveList`; `src/lib/stores.ts`), and alerted occurrences in `alerts` (`{ key, at }` records, outside backups). Stall 0.2 saved the events as one document in the `data` store; the first start moves it once with `splitDocStore` (`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write only changed events, and another tab's save reloads them (`onChangedElsewhere`, #152). The app data and the backup (`DATA_VERSION` 1) keep this shape:
+The `stall_data` IndexedDB database is version 4 (#330 adds `alert_items`, the Alerts sheet rows `{ id, eventId, at, read, createdAt }`, outside backups); version 3 (#266): events one record each in `events` (each record holds its place, `saveList`; `src/lib/stores.ts`), and alerted occurrences in `alerts` (`{ key, at }` records, outside backups). Stall 0.2 saved the events as one document in the `data` store; the first start moves it once with `splitDocStore` (`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write only changed events, and another tab's save reloads them (`onChangedElsewhere`, #152). The app data and the backup (`DATA_VERSION` 1) keep this shape:
 
 ```ts
 { events: { id, title, date, time, endDate, endTime, repeat: { freq, interval } | null, location, notes, color }[] }

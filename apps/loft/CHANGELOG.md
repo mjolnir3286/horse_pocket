@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `loft-shell-v16` to `loft-shell-v17`.
+
 ## [0.8.3] - 2026-12-16
 
 ### Added

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, Compass, Download, Menu, UserRound } from 'lucide-react';
+import { BookMarked, CalendarClock, Compass, Menu, UserRound } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -359,14 +359,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
                 </div>
               </div>
             </div>
-            {!installed && (
-              <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              </div>
-            )}
           </div>
         </header>
         <div className="header-below">

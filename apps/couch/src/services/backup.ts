@@ -7,6 +7,8 @@
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
+import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.21.0/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.21.0/src/core/alertsMerge.ts';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { safeHttpUrl } from '../lib/safeUrl';
 import type { TvmazeEpisode } from './tvmaze';
@@ -121,7 +123,7 @@ export interface CouchData {
   watchlist: {
     follows: FollowedTitle[];
     followedLeadNames: string[];
-    alerts: NewEpisodeAlert[];
+    // Alert items (#330) are device-local and not in backups; older backups' `alerts` are ignored.
     lastCheckedAt: string | null;
   };
   watched: Record<string, unknown>;
@@ -145,7 +147,6 @@ export interface CouchData {
 export interface CouchExportInput {
   follows: FollowedTitle[];
   followedLeadNames: string[];
-  alerts: NewEpisodeAlert[];
   lastCheckedAt: string | null;
   watched: WatchedStore;
   welcomeDismissed: boolean;
@@ -161,7 +162,6 @@ export function buildCouchData(input: CouchExportInput): CouchData {
     watchlist: {
       follows: input.follows,
       followedLeadNames: input.followedLeadNames,
-      alerts: input.alerts,
       lastCheckedAt: input.lastCheckedAt,
     },
     watched: input.watched,
@@ -271,6 +271,7 @@ function rebuildAlert(a: NewEpisodeAlert): NewEpisodeAlert {
     airdate: str(raw.airdate, 40),
     network: str(raw.network),
     detectedAt: str(raw.detectedAt, 40) ?? new Date().toISOString(),
+    ...(raw.read === true ? { read: true } : {}),
   };
 }
 
@@ -317,9 +318,6 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
   ) {
     return { ok: false, error: friendly };
   }
-  if (!Array.isArray(wl.alerts) || wl.alerts.length > 1000 || !wl.alerts.every(isValidAlert)) {
-    return { ok: false, error: friendly };
-  }
   if (wl.lastCheckedAt !== null && wl.lastCheckedAt !== undefined && typeof wl.lastCheckedAt !== 'string') {
     return { ok: false, error: friendly };
   }
@@ -351,7 +349,6 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
       watchlist: {
         follows: wl.follows.map(rebuildFollow),
         followedLeadNames: wl.followedLeadNames.slice(),
-        alerts: wl.alerts.slice(0, 30).map(rebuildAlert),
         lastCheckedAt: typeof wl.lastCheckedAt === 'string' ? wl.lastCheckedAt.slice(0, 40) : null,
       },
       watched: sanitizeWatched(watched),
@@ -399,4 +396,44 @@ export function applyCouchSettingsToStorage(backup: CouchData) {
     sort: backup.filters.watchlistSort ?? 'recent',
     typeFilter: backup.filters.watchlistType ?? 'all',
   });
+}
+
+/** localStorage key for the alerts range (#330). Starts with the app's prefix, so Reset app data clears it. */
+export const ALERTS_RANGE_KEY = 'couch_alerts_range_v1';
+
+export function readAlertsRange(): AlertsRange {
+  try {
+    const raw = localStorage.getItem(ALERTS_RANGE_KEY);
+    return normalizeAlertsRange(raw == null ? null : JSON.parse(raw));
+  } catch {
+    return normalizeAlertsRange(null);
+  }
+}
+
+export function writeAlertsRange(range: AlertsRange): void {
+  try {
+    localStorage.setItem(ALERTS_RANGE_KEY, JSON.stringify(range));
+  } catch {
+    // ignore
+  }
+}
+
+/** localStorage key for deleted alert IDs (#330). Device-local, not in backups. */
+export const DELETED_ALERTS_KEY = 'couch_deleted_alerts_v1';
+
+export function readDeletedAlertIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_ALERTS_KEY);
+    return raw == null ? [] : sanitizeIds(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeDeletedAlertIds(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(DELETED_ALERTS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore
+  }
 }

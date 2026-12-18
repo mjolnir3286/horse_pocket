@@ -48,7 +48,7 @@ export interface SideMenuProps {
   installed: boolean;
   /**
    * Name in the menu's Install entry ("Install <installName>"). Defaults to `appName`.
-   * Pass the full name, for example "Couch from Horse Pocket", to match the header Install button (#160).
+   * Pass the full name, for example "Couch from Horse Pocket" (#160).
    * The menu title, storage line and reset text keep using `appName`.
    */
   installName?: string;

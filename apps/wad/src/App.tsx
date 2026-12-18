@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -260,14 +260,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 </div>
               </div>
             </div>
-            {!installed && (
-              <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              </div>
-            )}
           </div>
         </header>
         <div className="header-below">

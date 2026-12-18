@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, BellOff, BellRing, Download, History, ListTodo, Menu, RefreshCw, Search } from 'lucide-react';
+import { History, ListTodo, Menu, Search } from 'lucide-react';
 import {
   AboutSheet,
+  AlertsSheet,
+  HeaderAlertsButton,
   HelpSheet,
   LegalNotice,
   SaveFailureBanner,
@@ -11,6 +13,12 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  addDeletedAlertIds,
+  mergeAlerts,
+  alertsWindowEdge,
+  dispatchLocalNotification,
+  getNotificationPermission,
+  requestNotificationPermission,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   openAppDatabase,
@@ -19,24 +27,21 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  type AlertsRange,
   type AppDatabase,
   type FloatingPosition,
+  type NotificationSupportState,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { loadAddButton, saveAddButton } from './lib/addButton';
+import { loadAlertsRange, loadDeletedAlertIds, saveAlertsRange, saveDeletedAlertIds } from './lib/alertsRange';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { ALERTS_STORE, DATA_STORE, DATA_VERSION, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
-import { DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
-import { alertBody, newAlerts, rememberAlerts } from './lib/alerts';
-import {
-  dispatchLocalAlertNotification,
-  getNotificationPermission,
-  requestAlertNotificationPermission,
-  type NotificationSupportState,
-} from './services/notifications';
-import { RANGES, autoColor, dateString, historyList, timeString, upcomingList, type Range, type StallEvent } from './lib/events';
+import { DATA_STORE, DATA_VERSION, newId, sanitizeData, type AppData } from './lib/data';
+import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
+import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StallAlert } from './lib/alerts';
+import { RANGES, autoColor, dateString, formatListed, historyList, timeString, upcomingList, type Parts, type Range, type StallEvent } from './lib/events';
 import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
 
@@ -52,11 +57,12 @@ const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 interface Loaded {
   database: AppDatabase;
   data: AppData;
-  alerted: AlertedOccurrence[];
+  alertItems: StallAlert[];
 }
 
 /** Every store. The old `data` store stays listed for the one-time move (#266). */
-const ALL_STORES = [DATA_STORE, ALERTS_STORE, EVENTS_STORE];
+// The old alerts store (already-alerted occurrences) stays listed so existing databases keep opening; it is no longer read.
+const ALL_STORES = ['alerts', DATA_STORE, EVENTS_STORE, ALERT_ITEMS_STORE];
 
 async function loadData(database: AppDatabase): Promise<AppData> {
   return joinData(await database.loadList<unknown>(EVENTS_STORE));
@@ -78,13 +84,13 @@ async function load(): Promise<Loaded> {
   });
   if (split === 'failed') throw new Error('Could not move saved data');
   const data = await loadData(database);
-  const alerted = sanitizeAlerted(await database.loadCollection(ALERTS_STORE));
-  return { database, data, alerted };
+  const alertItems = sanitizeAlertItems(await database.loadCollection(ALERT_ITEMS_STORE));
+  return { database, data, alertItems };
 }
 
 export default function App() {
   const startup = useStartupLoad(load);
-  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} initialAlerted={startup.value.alerted} />;
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} initialAlertItems={startup.value.alertItems} />;
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
@@ -93,7 +99,7 @@ interface FormState {
   initial: StallEvent;
 }
 
-function MainApp({ database, initialData, initialAlerted }: { database: AppDatabase; initialData: AppData; initialAlerted: AlertedOccurrence[] }) {
+function MainApp({ database, initialData, initialAlertItems }: { database: AppDatabase; initialData: AppData; initialAlertItems: StallAlert[] }) {
   const [tab, setTab] = useState<TabKey>('upcoming');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -149,8 +155,148 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
     saveAddButton(position);
   };
 
+  const handleInstall = async () => {
+    const result = await install();
+    if (result.outcome !== 'accepted') showToast(result.message);
+  };
+
+  // ---- Alerts (#330): the header bell opens the shared Alerts sheet. Checks run on open and on Refresh. ----
+  const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
+  const [checking, setChecking] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsRange, setAlertsRange] = useState<AlertsRange>(loadAlertsRange);
+  const [alertItems, setAlertItems] = useState<StallAlert[]>(initialAlertItems);
+  const alertsRangeRef = useRef(alertsRange);
+  const alertItemsRef = useRef(alertItems);
+  const deletedIdsRef = useRef<string[]>(loadDeletedAlertIds());
+  const checkingRef = useRef(false);
+  const eventsRef = useRef(data.events);
+  useEffect(() => {
+    eventsRef.current = data.events;
+  }, [data.events]);
+
+  const saveAlertItems = useCallback(
+    (next: StallAlert[]) => {
+      alertItemsRef.current = next;
+      setAlertItems(next);
+      void database.saveCollection(ALERT_ITEMS_STORE, next, (a) => a.id, { quiet: true });
+    },
+    [database]
+  );
+
+  const runAlertCheck = useCallback(
+    async (manual: boolean) => {
+      if (checkingRef.current) return;
+      const range = alertsRangeRef.current;
+      const now = new Date();
+      // Past events drop off the list either way.
+      const pruned = pruneAlertItems(alertItemsRef.current, eventsRef.current, now);
+      if (pruned.length !== alertItemsRef.current.length) saveAlertItems(pruned);
+      if (range === 'off') return;
+      checkingRef.current = true;
+      setChecking(true);
+      try {
+        const windowEnd = alertsWindowEdge(range, now, 'forward');
+        const keptDeleted = pruneDeletedAlertIds(deletedIdsRef.current, eventsRef.current, now);
+        if (keptDeleted.length !== deletedIdsRef.current.length) {
+          deletedIdsRef.current = keptDeleted;
+          saveDeletedAlertIds(keptDeleted);
+        }
+        // Shared merge: deleted alerts stay out, listed alerts keep their read state, new ones are unread.
+        const candidates = alertCandidates(eventsRef.current, now, windowEnd);
+        const { alerts: merged, added } = mergeAlerts(alertItemsRef.current, candidates, deletedIdsRef.current);
+        if (JSON.stringify(merged) !== JSON.stringify(alertItemsRef.current)) saveAlertItems(merged);
+        const alerts = added;
+        if (alerts.length > 0) {
+          const body = alertBody(alerts.map((a) => ({ event: { title: eventsRef.current.find((e) => e.id === a.eventId)?.title ?? '' } })));
+          const delivery = await dispatchLocalNotification({
+            title: `${SITE.name}: coming up`,
+            body,
+            tag: 'stall-alert',
+            icon: `${BASE_PATH}icons/icon-192.png`,
+            url: BASE_PATH,
+          });
+          if (delivery.deliveredVia === 'in-app-only') showToast(body);
+        } else if (manual) {
+          showToast('Nothing coming up in this range.');
+        }
+      } finally {
+        checkingRef.current = false;
+        setChecking(false);
+      }
+    },
+    [saveAlertItems, showToast]
+  );
+
+  const checkedOnOpen = useRef(false);
+  useEffect(() => {
+    if (checkedOnOpen.current) return;
+    checkedOnOpen.current = true;
+    void runAlertCheck(false);
+  }, [runAlertCheck]);
+
+  // Events edited, deleted, or saved by another tab: drop alerts whose event is gone or past.
+  useEffect(() => {
+    const pruned = pruneAlertItems(alertItemsRef.current, data.events, new Date());
+    if (pruned.length !== alertItemsRef.current.length) saveAlertItems(pruned);
+  }, [data.events, saveAlertItems]);
+
+  const changeAlertsRange = useCallback(
+    (range: AlertsRange) => {
+      const changed = range !== alertsRangeRef.current;
+      alertsRangeRef.current = range;
+      setAlertsRange(range);
+      saveAlertsRange(range);
+      if (changed && range !== 'off') void runAlertCheck(false);
+    },
+    [runAlertCheck]
+  );
+
+  const handleRequestNotifications = async () => {
+    const result = await requestNotificationPermission();
+    setPermissionState(result);
+    if (result === 'granted') showToast('Phone notifications on.');
+  };
+
+  /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
+  const rememberDeleted = (ids: readonly string[]) => {
+    deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
+    saveDeletedAlertIds(deletedIdsRef.current);
+  };
+
+  const setAlertsRead = (ids: ReadonlySet<string> | null, read: boolean, onlyRead?: boolean) =>
+    saveAlertItems(
+      alertItemsRef.current.map((a) => (ids === null || ids.has(a.id) ? (onlyRead === undefined || a.read === onlyRead ? { ...a, read } : a) : a))
+    );
+
+  const openAlertItem = (id: string) => {
+    setAlertsRead(new Set([id]), true);
+    const alert = alertItemsRef.current.find((a) => a.id === id);
+    const event = alert && data.events.find((e) => e.id === alert.eventId);
+    if (event) {
+      setAlertsOpen(false);
+      openEdit(event);
+    }
+  };
+
+  const alertWhen = (alert: StallAlert): string => {
+    const event = data.events.find((e) => e.id === alert.eventId);
+    const d = new Date(alert.at);
+    const when: Parts = { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), min: d.getMinutes() };
+    return event ? formatListed({ event, when }) : '';
+  };
+
+  const alertSheetItems = alertItems.map((a) => ({
+    id: a.id,
+    title: data.events.find((e) => e.id === a.eventId)?.title ?? '',
+    detail: alertWhen(a),
+    read: a.read,
+  }));
+  const unreadAlerts = alertsRange === 'off' ? 0 : alertItems.filter((a) => !a.read).length;
+
   const menuProps = useMemo(
     () => ({
+      // Alert state (range, alert rows, deleted alert IDs) stays on this device and isn't in backups.
       exportData: () => ({ version: DATA_VERSION, data }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
@@ -163,7 +309,9 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
           ok: true as const,
           pending: {
             summary: `This replaces your ${SITE.name} events and setting on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
-            apply: () => updateData(() => next),
+            apply: () => {
+              updateData(() => next);
+            },
           },
         };
       },
@@ -173,73 +321,6 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
 
   const exportData = menuProps.exportData;
 
-  const handleInstall = async () => {
-    const result = await install();
-    if (result.outcome !== 'accepted') showToast(result.message);
-  };
-
-  // ---- Alerts, like Couch's new-episode alerts: on open, and when the user taps "Check now" ----
-  const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
-  const [checking, setChecking] = useState(false);
-  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
-  const alertedRef = useRef<AlertedOccurrence[]>(initialAlerted);
-  const checkingRef = useRef(false);
-  const eventsRef = useRef(data.events);
-  const rangeRef = useRef(range);
-  useEffect(() => {
-    eventsRef.current = data.events;
-    rangeRef.current = range;
-  }, [data.events, range]);
-
-  const runAlertCheck = useCallback(
-    async (manual: boolean) => {
-      if (checkingRef.current) return;
-      checkingRef.current = true;
-      setChecking(true);
-      try {
-        const now = new Date();
-        const alerts = newAlerts(eventsRef.current, now, rangeRef.current, alertedRef.current);
-        setLastCheckedAt(now.toISOString());
-        if (alerts.length > 0) {
-          const next = rememberAlerts(alertedRef.current, alerts, now);
-          alertedRef.current = next;
-          void database.saveCollection(ALERTS_STORE, next, (a) => a.key, { quiet: true });
-          const body = alertBody(alerts);
-          const delivery = await dispatchLocalAlertNotification({ title: `${SITE.name}: coming up`, body, tag: 'stall-alert' });
-          if (delivery.deliveredVia === 'in-app-only') showToast(body);
-        } else if (manual) {
-          showToast('Nothing new coming up in this range.');
-        }
-      } finally {
-        checkingRef.current = false;
-        setChecking(false);
-      }
-    },
-    [database, showToast]
-  );
-
-  const checkedOnOpen = useRef(false);
-  useEffect(() => {
-    if (checkedOnOpen.current) return;
-    checkedOnOpen.current = true;
-    void runAlertCheck(false);
-  }, [runAlertCheck]);
-
-  const handleRequestNotifications = async () => {
-    const result = await requestAlertNotificationPermission();
-    setPermissionState(result);
-    if (result === 'granted') showToast('Event alerts turned on.');
-    else if (result === 'denied') showToast('Notifications are blocked. Alerts will still show in Stall.');
-  };
-
-  const permissionLabel =
-    permissionState === 'granted'
-      ? 'On'
-      : permissionState === 'denied'
-        ? 'Blocked (alerts still show here)'
-        : permissionState === 'unsupported'
-          ? 'Not supported (alerts still show here)'
-          : 'Off';
 
   const blankEvent = (): StallEvent => {
     const soon = new Date();
@@ -325,14 +406,9 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
                 </div>
               </div>
             </div>
-            {!installed && (
-              <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              </div>
-            )}
+            <div className="header-actions">
+              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
+            </div>
           </div>
         </header>
         {/* History search sits in the header like the other apps (part of #247). Hidden on Upcoming, which keeps its in-body search.
@@ -350,31 +426,6 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
               <h2 id="upcoming-title" className="view-title">
                 Upcoming
               </h2>
-            </div>
-            <div className="card alerts-card">
-              <div className="panel-row">
-                <div>
-                  <div className="panel-title">
-                    {permissionState === 'granted' ? <BellRing size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />}
-                    Event alerts: {permissionLabel}
-                  </div>
-                  <div className="muted small">
-                    Stall checks your events in the selected range each time you open it.
-                    {lastCheckedAt ? ` Last checked ${new Date(lastCheckedAt).toLocaleString()}.` : ''}
-                  </div>
-                </div>
-                <div className="button-row">
-                  {permissionState === 'default' && (
-                    <button type="button" className="secondary-btn" onClick={() => void handleRequestNotifications()}>
-                      <Bell size={15} aria-hidden="true" /> Turn on
-                    </button>
-                  )}
-                  <button type="button" className="primary-btn" disabled={checking || data.events.length === 0} onClick={() => void runAlertCheck(true)}>
-                    <RefreshCw size={15} aria-hidden="true" />
-                    {checking ? 'Checking…' : 'Check now'}
-                  </button>
-                </div>
-              </div>
             </div>
             <div className="list-tools">
               <div className="range-filter" role="group" aria-label="Show">
@@ -434,6 +485,36 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
           onClose={() => setForm(null)}
         />
       )}
+
+      <AlertsSheet
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        appName={SITE.name}
+        items={alertSheetItems}
+        range={alertsRange}
+        direction="forward"
+        onRangeChange={changeAlertsRange}
+        onRefresh={() => void runAlertCheck(true)}
+        checking={checking}
+        permission={permissionState}
+        onEnableNotifications={() => void handleRequestNotifications()}
+        onMarkAllRead={() => setAlertsRead(null, true)}
+        onMarkAllUnread={() => setAlertsRead(null, false)}
+        onClearRead={() => {
+          rememberDeleted(alertItemsRef.current.filter((a) => a.read).map((a) => a.id));
+          saveAlertItems(alertItemsRef.current.filter((a) => !a.read));
+        }}
+        onOpenItem={openAlertItem}
+        onToggleRead={(id) => {
+          const a = alertItemsRef.current.find((x) => x.id === id);
+          if (a) setAlertsRead(new Set([id]), !a.read);
+        }}
+        onDelete={(id) => {
+          rememberDeleted([id]);
+          saveAlertItems(alertItemsRef.current.filter((a) => a.id !== id));
+        }}
+        restoreFocusRef={menuButtonRef}
+      />
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu

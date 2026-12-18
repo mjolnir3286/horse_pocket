@@ -30,6 +30,7 @@ const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.ur
 const HELP_ICON_NAMES = [
   'ArrowLeftRight',
   'Backup',
+  'Bell',
   'BellRing',
   'Bookmark',
   'BookmarkCheck',
@@ -39,7 +40,6 @@ const HELP_ICON_NAMES = [
   'Eye',
   'Film',
   'Layers',
-  'RefreshCw',
   'RotateCcw',
   'Rss',
   'Season',

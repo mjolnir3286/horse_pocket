@@ -28,4 +28,4 @@ Bleat keeps your notes, typed or spoken. Speech is turned into text on this devi
 
 - [FileDown] **Back up**: In the menu under Data, Export saves your notes and tags to a file and Import restores them. The speech model isn't in backups.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Bleat's notes, tags and speech model on this device.
-- [Download] **Install**: Use Install in the header or the menu to add Bleat to your home screen.
+- [Download] **Install**: Use Install in the menu to add Bleat to your home screen.

@@ -17,7 +17,8 @@ import {
   type StallEvent,
 } from './events.ts';
 import { EMPTY_DATA, sanitizeAlerted, sanitizeData } from './data.ts';
-import { alertBody, newAlerts, rememberAlerts } from './alerts.ts';
+import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems } from './alerts.ts';
+import { mergeAlerts } from '../../../../packages/shared/published/0.21.0/src/core/alertsMerge.ts';
 
 let n = 0;
 function ev(date: string, time: string, repeat: Repeat | null = null, extra: Partial<StallEvent> = {}): StallEvent {
@@ -101,21 +102,41 @@ test('sanitizeData keeps known fields, drops bad events and duplicate ids', () =
   assert.equal(sanitizeData({ note: '' }), null);
 });
 
-test('alerts: events in the selected range not alerted before, then remembered', () => {
+test('alerts: candidates are the events in the alerts window; deleted ones stay out and listed ones keep read state', () => {
   const now = new Date('2026-12-13T10:00');
   const soon = ev('2026-12-13', '18:00', null, { title: 'Oil change' });
   const far = ev('2027-03-01', '08:00');
-  const first = newAlerts([soon, far], now, 'week', []);
-  assert.deepEqual(first.map((x) => x.event.title), ['Oil change']);
-  const alerted = rememberAlerts([], first, now);
-  assert.equal(alerted.length, 1);
-  assert.deepEqual(newAlerts([soon, far], now, 'week', alerted), []);
-  assert.deepEqual(newAlerts([soon, far], now, 'all', alerted).map((x) => x.event.title), [far.title]);
-  // A repeating event alerts again for its next occurrence.
+  const weekEnd = new Date('2026-12-20T10:00').getTime();
+  const first = alertCandidates([soon, far], now, weekEnd);
+  assert.deepEqual(first.map((x) => x.eventId), [soon.id]);
+  const merged = mergeAlerts([], first, []);
+  assert.equal(merged.alerts.length, 1);
+  // Checking again keeps the listed alert and its read state.
+  const read = merged.alerts.map((r) => ({ ...r, read: true }));
+  assert.deepEqual(mergeAlerts(read, first, []).alerts, read);
+  // A deleted alert doesn't come back.
+  assert.deepEqual(mergeAlerts([], first, [first[0].id]).alerts, []);
+  // A wider range brings in the farther event.
+  assert.equal(alertCandidates([soon, far], now, Infinity).length, 2);
+  // A repeating event alerts again for its next occurrence (a new occurrence key).
   const weekly = ev('2026-12-14', '08:00', { freq: 'weekly', interval: 1 });
-  const w1 = rememberAlerts([], newAlerts([weekly], now, 'all', []), now);
-  assert.equal(newAlerts([weekly], now, 'all', w1).length, 0);
-  assert.equal(newAlerts([weekly], new Date('2026-12-15T10:00'), 'all', w1).length, 1);
+  const w1 = mergeAlerts([], alertCandidates([weekly], now, Infinity), []).alerts;
+  const later = alertCandidates([weekly], new Date('2026-12-15T10:00'), Infinity);
+  assert.equal(mergeAlerts(w1, later, []).added.length, 1);
+});
+
+test('alert rows: past or deleted events are pruned from the list and the deleted IDs', () => {
+  const now = new Date('2026-12-13T10:00');
+  const soon = ev('2026-12-13', '18:00', null, { title: 'Oil change' });
+  const rows = alertCandidates([soon], now, Infinity);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].read, false);
+  assert.equal(pruneAlertItems(rows, [soon], new Date('2026-12-13T17:00')).length, 1);
+  assert.equal(pruneAlertItems(rows, [soon], new Date('2026-12-13T19:00')).length, 0);
+  assert.equal(pruneAlertItems(rows, [], now).length, 0);
+  assert.deepEqual(pruneDeletedAlertIds([rows[0].id], [soon], new Date('2026-12-13T17:00')), [rows[0].id]);
+  assert.deepEqual(pruneDeletedAlertIds([rows[0].id], [soon], new Date('2026-12-13T19:00')), []);
+  assert.deepEqual(sanitizeAlertItems([{ ...rows[0] }, { id: 'x', eventId: 'y', at: 1 }, 'junk']).map((r) => r.id), [rows[0].id]);
 });
 
 test('alert text and stored alert list sanitizing', () => {

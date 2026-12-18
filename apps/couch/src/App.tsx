@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Download, Film, Layers, Menu, Rss } from 'lucide-react';
+import { Bookmark, Film, Layers, Menu, Rss } from 'lucide-react';
 import {
   AboutSheet,
+  AlertsSheet,
+  HeaderAlertsButton,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -12,6 +14,12 @@ import {
   SideMenu,
   StartupScreen,
   acknowledgeLegalNotice,
+  alertsWindowEdge,
+  addDeletedAlertIds,
+  mergeAlerts,
+  dispatchLocalNotification,
+  getNotificationPermission,
+  requestNotificationPermission,
   createAchievements,
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
@@ -22,6 +30,8 @@ import {
   useMediaQuery,
   useStartupLoad,
   TabBar,
+  type AlertsRange,
+  type NotificationSupportState,
   type TabDef,
   type AppDatabase,
   type ValidBackup,
@@ -55,16 +65,14 @@ import {
   applyCouchSettingsToStorage,
   buildCouchData,
   DATA_VERSION,
+  readAlertsRange,
+  writeAlertsRange,
+  readDeletedAlertIds,
+  writeDeletedAlertIds,
   readCouchData,
   type DiscoverTypeFilter,
 } from './services/backup';
 import { COUCH_RESET_PLAN } from './services/reset';
-import {
-  dispatchLocalEpisodeNotification,
-  getNotificationPermission,
-  requestEpisodeNotificationPermission,
-  type NotificationSupportState,
-} from './services/notifications';
 import {
   checkFollowedShows,
   followKey,
@@ -95,6 +103,12 @@ import {
   saveWatched,
   type CouchLists,
 } from './services/persist';
+
+function formatAirdate(iso: string | null | undefined): string {
+  if (!iso) return 'TBA';
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
 
 type TabId = 'discover' | 'upcoming' | 'watchlist' | 'platforms';
 const TABS: TabId[] = ['upcoming', 'discover', 'watchlist', 'platforms'];
@@ -169,6 +183,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [checking, setChecking] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(readLastCheck);
   const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsRange, setAlertsRange] = useState<AlertsRange>(readAlertsRange);
+  const alertsRangeRef = useRef(alertsRange);
+  alertsRangeRef.current = alertsRange;
+  const alertsRef = useRef(alerts);
+  alertsRef.current = alerts;
+  const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
   const { install, installed } = useInstallPrompt(SITE.fullName);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
@@ -220,6 +241,9 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   // ---- Episode checks: on open, and when the user taps "Check now" ----
   const runEpisodeCheck = useCallback(async (manual: boolean) => {
     if (checkingRef.current) return;
+    const range = alertsRangeRef.current;
+    // Alerts Off: skip episode checks.
+    if (range === 'off') return;
     const current = followsRef.current;
     if (!current.some((f) => f.mediaType === 'tv')) {
       if (manual) showToast('Add a show to your Watchlist first to get episode alerts.');
@@ -228,18 +252,31 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     checkingRef.current = true;
     setChecking(true);
     try {
-      const result = await checkFollowedShows(current, manual);
+      const result = await checkFollowedShows(current, manual, alertsWindowEdge(range, new Date(), 'backward'));
       // Merge so follows added or removed during the check aren't lost.
       setFollows((prev) => prev.map((f) => result.follows.find((u) => u.key === f.key) ?? f));
       setLastCheckedAt(new Date().toISOString());
-      if (result.alerts.length > 0) {
-        setAlerts((prev) => [...result.alerts, ...prev.filter((p) => !result.alerts.some((a) => a.id === p.id))]);
-        const first = result.alerts[0];
+      // Shared merge: deleted alerts stay out, listed alerts keep their read state, new ones are unread.
+      const merged = mergeAlerts<NewEpisodeAlert & { read: boolean }>(
+        alertsRef.current.map((a) => ({ ...a, read: a.read === true })),
+        result.alerts.map((a) => ({ ...a, read: false })),
+        deletedIdsRef.current,
+      );
+      alertsRef.current = merged.alerts;
+      setAlerts(merged.alerts);
+      if (merged.added.length > 0) {
+        const first = merged.added[0];
         const body =
-          result.alerts.length === 1
+          merged.added.length === 1
             ? `${first.showTitle} S${first.season}E${first.episode} “${first.episodeTitle}” is out${first.network ? ` on ${first.network}` : ''}.`
-            : `${first.showTitle} and ${result.alerts.length - 1} more have new episodes.`;
-        const delivery = await dispatchLocalEpisodeNotification({ title: `${SITE.name}: new episode`, body, tag: `couch-ep-${first.id}` });
+            : `${first.showTitle} and ${merged.added.length - 1} more have new episodes.`;
+        const delivery = await dispatchLocalNotification({
+          title: `${SITE.name}: new episode`,
+          body,
+          tag: `couch-ep-${first.id}`,
+          icon: assetUrl('icons/icon-192.png'),
+          url: `${BASE_PATH}?tab=watchlist`,
+        });
         if (delivery.deliveredVia === 'in-app-only') showToast(body);
       } else if (manual) {
         showToast(result.errors > 0 ? 'Some shows could not be checked. Try again later.' : 'No new episodes since the last check.');
@@ -697,7 +734,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       data: buildCouchData({
         follows,
         followedLeadNames,
-        alerts,
         lastCheckedAt,
         watched,
         welcomeDismissed: readWelcomeDismissed(),
@@ -724,7 +760,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             applyCouchSettingsToStorage(data);
             setFollows(data.watchlist.follows);
             setFollowedLeadNames(data.watchlist.followedLeadNames);
-            setAlerts(data.watchlist.alerts);
             setLastCheckedAt(data.watchlist.lastCheckedAt);
             setTypeFilter(data.settings.discoverTypeFilter);
             setWatched(sanitizeWatched(data.watched));
@@ -743,17 +778,49 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     showToast(result.outcome === 'accepted' ? `${SITE.name} installed` : result.message);
   };
 
+  const changeAlertsRange = (range: AlertsRange) => {
+    const changed = range !== alertsRangeRef.current;
+    alertsRangeRef.current = range;
+    setAlertsRange(range);
+    writeAlertsRange(range);
+    if (changed && range !== 'off') void runEpisodeCheck(false);
+  };
+
+  /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
+  const rememberDeleted = (ids: readonly string[]) => {
+    deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
+    writeDeletedAlertIds(deletedIdsRef.current);
+  };
+
+  const setAlertsRead = (id: string | null, read: boolean) =>
+    setAlerts((prev) => prev.map((a) => (id === null || a.id === id ? { ...a, read } : a)));
+
+  const openAlertItem = (id: string) => {
+    setAlertsRead(id, true);
+    const alert = alerts.find((a) => a.id === id);
+    const follow = alert && follows.find((f) => f.key === alert.followKey);
+    setAlertsOpen(false);
+    if (follow) openFollow(follow);
+    else setActiveTab('watchlist');
+  };
+
+  const alertSheetItems = alerts.map((a) => ({
+    id: a.id,
+    title: `${a.showTitle} • S${a.season}E${a.episode}${a.episodeTitle ? ` “${a.episodeTitle}”` : ''}`,
+    detail: `Aired ${formatAirdate(a.airdate)}${a.network ? ` on ${a.network}` : ''}`,
+    read: a.read === true,
+  }));
+  const unreadAlerts = alertsRange === 'off' ? 0 : alerts.filter((a) => a.read !== true).length;
+
   const handleRequestNotifications = async () => {
-    const result = await requestEpisodeNotificationPermission();
+    const result = await requestNotificationPermission();
     setPermissionState(result);
     if (result === 'granted') {
       earn(ACH.neverMissIt);
       showToast('Episode alerts turned on.');
     }
-    else if (result === 'denied') showToast('Notifications are blocked. Alerts will still show in the Watchlist.');
   };
 
-  const tvFollowCount = follows.filter((f) => f.mediaType === 'tv').length;
   // Tab badges: shown by the number, "99+" above 99. Watchlist counts new-episode alerts, or saved titles when there are none.
 
   const tabDefs: readonly TabDef<TabId>[] = [
@@ -763,7 +830,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       key: 'watchlist',
       label: 'Watchlist',
       icon: Bookmark,
-      badge: alerts.length > 0 ? alerts.length : tvFollowCount > 0 ? follows.length : 0,
+      badge: follows.length,
     },
     { key: 'platforms', label: 'Platforms', icon: Layers },
   ];
@@ -803,12 +870,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
               </div>
             </div>
             <div className="header-actions">
-              {!installed && (
-                <button type="button" className="secondary-btn pill-btn" onClick={handleInstallClick} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              )}
+              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
             </div>
           </div>
         </header>
@@ -922,15 +984,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           <WatchlistView
             key={backupGeneration}
             follows={follows}
-            alerts={alerts}
-            permissionState={permissionState}
-            checking={checking}
-            lastCheckedAt={lastCheckedAt}
-            onRequestPermission={handleRequestNotifications}
-            onCheckNow={() => void runEpisodeCheck(true)}
             onUnfollow={unfollow}
             onOpen={openFollow}
-            onClearAlerts={() => setAlerts([])}
             watchedState={watchedFollowState}
             onToggleWatched={toggleFollowWatched}
             hideWatched={hideWatched}
@@ -956,6 +1011,36 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           <PlatformPage platforms={platforms} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} query={queryText} />
         )}
       </main>
+
+      <AlertsSheet
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        appName={SITE.name}
+        items={alertSheetItems}
+        range={alertsRange}
+        direction="backward"
+        onRangeChange={changeAlertsRange}
+        onRefresh={() => void runEpisodeCheck(true)}
+        checking={checking}
+        permission={permissionState}
+        onEnableNotifications={() => void handleRequestNotifications()}
+        onMarkAllRead={() => setAlertsRead(null, true)}
+        onMarkAllUnread={() => setAlertsRead(null, false)}
+        onClearRead={() => {
+          rememberDeleted(alerts.filter((a) => a.read === true).map((a) => a.id));
+          setAlerts((prev) => prev.filter((a) => a.read !== true));
+        }}
+        onOpenItem={openAlertItem}
+        onToggleRead={(id) => {
+          const a = alerts.find((x) => x.id === id);
+          if (a) setAlertsRead(id, a.read !== true);
+        }}
+        onDelete={(id) => {
+          rememberDeleted([id]);
+          setAlerts((prev) => prev.filter((a) => a.id !== id));
+        }}
+        restoreFocusRef={menuButtonRef}
+      />
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 

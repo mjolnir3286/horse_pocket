@@ -8,8 +8,9 @@ import { LEGAL_DETAILS, SITE } from './site.ts';
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const app = read('../App.tsx');
 
-test('the header Install button is hidden once installed, and matches the other apps', () => {
-  assert.match(app, /\{!installed && \(\s*<button type="button" className="secondary-btn pill-btn"/);
+test('the header has the alerts bell and no Install button; Install stays in the menu (#330)', () => {
+  assert.match(app, /<HeaderAlertsButton /);
+  assert.ok(!app.includes('pill-btn'));
   assert.ok(!app.includes('install-btn'));
 });
 

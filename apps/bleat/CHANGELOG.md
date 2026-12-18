@@ -37,3 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The speech model downloads once with a progress ring (shared `ProgressRing`, #262), is checked by sha256 and kept
   in `bleat_model`. It is not precached by the service worker and not backed up; Reset deletes it.
 - `licenses.txt` includes the Whisper (MIT, OpenAI) and Silero VAD (MIT) licenses and the packages bundled into the speech worker (Transformers.js, ONNX Runtime), which the shared `licenseNotices` doesn't see on its own (`workerPackages` in `scripts/modelAssets.mjs`).
+
+### Changed
+
+- The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `bleat-shell-v3` to `bleat-shell-v4`.

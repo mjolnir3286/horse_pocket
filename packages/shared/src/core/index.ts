@@ -15,3 +15,5 @@ export * from './frameAnalysis.ts';
 export * from './achievements.ts';
 export * from './random.ts';
 export * from './ids.ts';
+export * from './alertsRange.ts';
+export * from './alertsMerge.ts';

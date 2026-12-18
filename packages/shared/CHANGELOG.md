@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-17
+
+### Added
+- Shared alerts (#330): `AlertsSheet` (range dropdown, compact icon toolbar for Refresh, Mark all read, Mark all unread, Clear read, and a notify button shown only while notification permission hasn't been asked; rows with a read/unread checkmark and the trailing red trash icon; bottom `Close`), `HeaderAlertsButton` (bell with unread badge; grayed-out crossed-out bell with no badge when alerts are `Off`), the alerts range helpers (`AlertsRange`: `off`, `1d`, `1w`, `1m`, `1y`; default `1w`; forward and backward labels; `normalizeAlertsRange`, `alertsWindowEdge`, `isInAlertsWindow`), the shared deleted-alert merge (`mergeAlerts`, `addDeletedAlertIds`, `sanitizeDeletedAlertIds`), and the shared notification helper (`getNotificationPermission`, `requestNotificationPermission`, `dispatchLocalNotification`).
+- Header and Alerts sheet styles in `chrome.css`.
+
 ## [0.20.0] - 2026-12-17
 
 ### Added

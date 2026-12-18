@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Shared Alerts sheet (#330, `@hp/shared` 0.21.0). The header bell opens the Alerts sheet, with an unread count badge. The sheet has the alerts range (**Off**, **Next day**, **Next week** default, **Next month**, **Next year**), a compact icon toolbar (Refresh, Mark all read, Mark all unread, Clear read, and a notify button shown only while notification permission hasn't been asked), and rows with a read/unread check mark and the trailing red trash icon. Tapping a row marks it read and opens the event. When the range is **Off**, the bell is grayed out and crossed out and checks are skipped. Checks list every event in range except alerts you deleted (row trash or **Clear read**); deleted alert IDs are saved on the device, and a listed alert you marked read stays read. Alerts for deleted or past events drop off. Alert rows are in a new `alert_items` store (database version 4). All alert state (range, alert rows, deleted alerts) stays on the device: it isn't in backups, and Reset app data clears it.
+
+### Changed
+
+- The Alerts card on Upcoming is removed. The header **Install** button is removed; Install stays in the side menu. Help describes the bell and Alerts sheet. Service worker shell cache `stall-shell-v13` to `stall-shell-v14`.
+
 ### Fixed
 
 - The **Every** field for a repeat can be cleared with backspace and takes a typed number as is. It starts empty with a placeholder `1` for a new event or an interval of 1, shows a larger interval when editing, and saves 1 when left empty. Service worker shell cache `stall-shell-v12` to `stall-shell-v13`.

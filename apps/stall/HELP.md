@@ -16,8 +16,9 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Alerts
 
-- **Event alerts**: each time Stall opens, it checks the events in the selected Upcoming range and alerts you about any it hasn't alerted you about yet. **Check now** checks again.
-- **Turn on**: lets Stall show phone notifications. If notifications are off or blocked, alerts show as a message in Stall.
+- [Bell] **Alerts**: the bell in the header opens your alerts. Its number counts unread alerts. Tap an alert to open the event, the check mark to mark it read or unread, and the trash icon to delete it.
+- **Range**: in the Alerts sheet, pick how far ahead to look: Off, Next day, Next week, Next month or Next year. When Off, the bell is crossed out. The refresh icon checks again.
+- **Pop-up notifications**: Turn them on or change them in your device or app settings; in-app alerts always work under the bell.
 
 ## Add to calendar
 

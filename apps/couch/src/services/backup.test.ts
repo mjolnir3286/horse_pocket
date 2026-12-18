@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DATA_VERSION, readCouchData } from './backup.ts';
+import { DATA_VERSION, buildCouchData, readCouchData } from './backup.ts';
 // The shared backup reader, by path: the package entry also loads React, which these Node tests don't need.
 import { buildBackup, readBackup } from '../../../../packages/shared/published/0.15.0/src/core/backup/format.ts';
 import { decryptBackup, encryptBackup } from '../../../../packages/shared/published/0.15.0/src/core/backup/crypto.ts';
@@ -195,4 +195,34 @@ test('a password-protected backup asks for the password, then goes through the s
     const result = parseCouchBackup(right.text);
     assert.equal(result.ok, true);
   }
+});
+
+test('alert state stays out of backups: exports carry no alerts, and older backups\' alert fields are ignored (#330)', () => {
+  const data = buildCouchData({
+    follows: [],
+    followedLeadNames: [],
+    lastCheckedAt: null,
+    watched: {},
+    welcomeDismissed: true,
+    discoverTypeFilter: 'all',
+    hideWatched: false,
+    myServices: [],
+  });
+  const text = JSON.stringify(data);
+  assert.doesNotMatch(text, /"alerts"|alertsRange|deletedAlertIds/);
+  const old = readCouchData({
+    watchlist: {
+      follows: [],
+      followedLeadNames: [],
+      alerts: [{ id: 'ep-1', followKey: 'tv-1', showTitle: 'Show', season: 1, episode: 1, episodeTitle: '', airdate: null, network: null, detectedAt: '2026-12-01T00:00:00.000Z' }],
+      lastCheckedAt: null,
+    },
+    watched: {},
+    settings: { welcomeDismissed: true, discoverTypeFilter: 'all', hideWatched: false, myServices: [], alertsRange: 'off', deletedAlertIds: ['ep-1'] },
+    filters: { watchlistOnly: false, upcomingPlatforms: [], upcomingSort: 'date-soonest' },
+  });
+  assert.equal(old.ok, true);
+  if (old.ok) assert.doesNotMatch(JSON.stringify(old.data), /"alerts"|alertsRange|deletedAlertIds/);
+  const missing = readCouchData({ watchlist: { follows: [], followedLeadNames: [], lastCheckedAt: null }, watched: {}, settings: { welcomeDismissed: true, discoverTypeFilter: 'all', hideWatched: false, myServices: [] }, filters: { watchlistOnly: false, upcomingPlatforms: [], upcomingSort: 'date-soonest' } });
+  assert.equal(missing.ok, true);
 });

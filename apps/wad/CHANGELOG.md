@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
 ### Changed
 
 - The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `wad-shell-v18` to `wad-shell-v19`.

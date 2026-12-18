@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-17d] - 2026-12-17
+
+Couch 0.9.0, Wad 0.6.1, Shed 0.16.1, Loft 0.9.0, Turn 0.5.1, Stall 0.4.0, Bleat 0.1.3. Shared header bell and Alerts sheet for Stall and Couch, new-book alerts for followed authors in Loft, Install moves out of the header in every app, and Stall's repeat Every field and History fixes.
+
 ## [batch-2026-12-17c] - 2026-12-17
 
 Bleat 0.1.2. Fix intermittent Bleat speech model load failures, clear the Voice transcript on close/tab switch, and shorten model error messages

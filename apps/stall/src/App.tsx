@@ -413,6 +413,7 @@ function MainApp({ database, initialData, initialAlerted }: { database: AppDatab
               empty="No past events yet."
               openedAt={openedAt}
               highlightDueSoon={false}
+              showCalendar={false}
               onEdit={openEdit}
               onCopy={openCopy}
             />

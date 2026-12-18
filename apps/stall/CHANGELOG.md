@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The **Every** field for a repeat can be cleared with backspace and takes a typed number as is. It starts empty with a placeholder `1` for a new event or an interval of 1, shows a larger interval when editing, and saves 1 when left empty. Service worker shell cache `stall-shell-v12` to `stall-shell-v13`.
+
 ## [0.3.0] - 2026-12-16
 
 ### Changed

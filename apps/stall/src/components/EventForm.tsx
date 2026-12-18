@@ -7,6 +7,9 @@ import {
   LOCATION_MAX,
   MAX_INTERVAL,
   NOTES_MAX,
+  intervalFieldText,
+  intervalFromField,
+  typedInterval,
   TITLE_MAX,
   endBeforeStart,
   isValidDate,
@@ -39,7 +42,8 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
   const listId = useId();
   const set = <K extends keyof StallEvent>(key: K, value: StallEvent[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const freq: Freq = draft.repeat?.freq ?? 'monthly';
-  const interval = draft.repeat?.interval ?? 1;
+  const [intervalText, setIntervalText] = useState(() => intervalFieldText(draft.repeat?.interval ?? 1));
+  const interval = intervalFromField(intervalText);
   const suggestions = mode === 'edit' ? [] : titleSuggestions(events, draft.title);
 
   /** Typing a title; picking a suggestion also fills location and notes from that event when they are empty. */
@@ -152,15 +156,13 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
               <span>Every</span>
               <input
                 className="text-field"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={1}
-                max={MAX_INTERVAL}
-                value={interval}
-                onChange={(e) => {
-                  const n = Math.round(Number(e.target.value));
-                  set('repeat', { freq, interval: Number.isFinite(n) ? Math.min(MAX_INTERVAL, Math.max(1, n)) : 1 });
-                }}
+                pattern="[0-9]*"
+                maxLength={String(MAX_INTERVAL).length}
+                placeholder="1"
+                value={intervalText}
+                onChange={(e) => setIntervalText(typedInterval(e.target.value))}
               />
             </label>
           )}

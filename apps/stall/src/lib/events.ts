@@ -34,6 +34,29 @@ export const TITLE_MAX = 200;
 export const LOCATION_MAX = 300;
 export const NOTES_MAX = 2000;
 export const MAX_INTERVAL = 999;
+
+/**
+ * The Every field of the event form keeps what the user typed as text, so it can be cleared while editing.
+ * It shows an empty field (placeholder 1) for a new event or an interval of 1, and the interval otherwise.
+ */
+export function intervalFieldText(interval: number): string {
+  return interval > 1 ? String(interval) : '';
+}
+
+/** Typing in the Every field: digits only, at most MAX_INTERVAL. An empty field stays empty. */
+export function typedInterval(text: string): string {
+  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if (digits === '') return '';
+  return Number(digits) > MAX_INTERVAL ? String(MAX_INTERVAL) : digits;
+}
+
+/** The interval saved from the Every field: 1 when left empty, otherwise the number within 1 to MAX_INTERVAL. */
+export function intervalFromField(text: string): number {
+  const n = Math.round(Number(text));
+  if (text.trim() === '' || !Number.isFinite(n)) return 1;
+  return Math.min(MAX_INTERVAL, Math.max(1, n));
+}
+
 export const MAX_EVENTS = 5000;
 
 export interface Parts {

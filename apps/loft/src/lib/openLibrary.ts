@@ -22,6 +22,7 @@ export const SEARCH_FIELDS = [
   'format',
   'subject',
   'series_name',
+  'last_modified_i',
 ].join(',');
 
 export type SearchMode = 'all' | 'title' | 'author';
@@ -121,6 +122,11 @@ export function deriveFormats(format: unknown, ebookAccess: unknown): BookFormat
   return (['print', 'ebook', 'audio'] as const).filter((f) => out.has(f));
 }
 
+/** Open Library `last_modified_i`: Unix seconds of the work's last catalog change. Null when missing or not a positive integer. */
+export function cleanLastModified(v: unknown): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 1e12 ? v : null;
+}
+
 /** One search or trending doc to a Book. Returns null without a work key and title. */
 export function parseDoc(doc: unknown): Book | null {
   if (!isRecord(doc)) return null;
@@ -147,6 +153,7 @@ export function parseDoc(doc: unknown): Book | null {
       .map((s) => cleanText(s, LIMITS.subject))
       .filter(Boolean),
     series: series ? cleanText(series, LIMITS.series) || null : null,
+    lastModified: cleanLastModified(doc.last_modified_i),
   };
 }
 

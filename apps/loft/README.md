@@ -2,7 +2,7 @@
 
 A Couch-style book app: find books, keep a Readlist with a Finished marker (like Couch's Watchlist
 and Watched), follow authors, and see recent and newly listed books. Built from `templates/app` on
-`@hp/shared` 0.4.0 and now on 0.19.0, using its header search, sort menu, filter chips, and local achievements. Served at
+`@hp/shared` 0.4.0 and now on 0.21.0, using its header search, sort menu, filter chips, and local achievements. Served at
 `/horse_pocket/loft/` and linked from the portal. Scope: issues #19 and #108.
 
 - Data: Open Library's public JSON APIs, called directly (no relay, no key, no account), about one
@@ -13,6 +13,7 @@ and Watched), follow authors, and see recent and newly listed books. Built from 
 - UI consistency (#175) and neutral wording (#172), on `@hp/shared` 0.14.0: a header Install button (shown only when not installed, `.pill-btn` in `app.css`), tab badges on Upcoming, Readlist and Authors (`src/lib/tabBadges.ts`; Upcoming counts followed-author works from last year onward, read at start from the 6-hour cache only and otherwise loaded by the lazy fetch), the shared icon-only search button, `installName` on the side menu, and About reduced to the credit lines. Loft's own user text no longer says "browser" or "this site".
 - Storage: the `loft_data` IndexedDB database (`library` and `follows` records keyed by Open Library key, a `view` document, and the shared `achievements` store; database version 2; `src/lib/persist.ts`). The old `loft_library_v1`, `loft_follows_v1`, and `loft_view_v1` `localStorage` keys are read once, to move old data, then removed. `localStorage` keeps `loft_cache_v1` (not backed up) and the shared `loft_legal_ack_v1`. Lists load in a fixed order: the Readlist newest added first, followed authors oldest followed first. Service worker caches `loft-shell-v13`, `loft-assets-v2`, and `loft-lists-v1` (the daily file, refreshed within six hours).
 - Data version 2 (`DATA_VERSION`): each Readlist book has `finished` and `readAt` (when it was marked Finished) instead of a To Read or Read shelf. Being saved is the Readlist marker. Version 1 data and backups are no longer read, and version 1 backups are refused. The Finished eye (`hideFinished`) is part of the `view` document.
+- Followed-author alerts (#331): the header bell (`HeaderAlertsButton`) opens the shared `AlertsSheet` (`direction="backward"`). `src/lib/alerts.ts` builds candidates from the followed authors' works (the same batched `authorsWorksUrl` requests, cached 6 hours; manual Refresh passes `force` to `getJson`) whose `last_modified_i` is in the backward range, keeps only works by a followed author, and the shared `mergeAlerts` applies the deleted-ID rule. Alert items (`loft_alerts_v1`), the range (`loft_alerts_range_v1`), and deleted alert IDs (`loft_deleted_alerts_v1`) stay in `localStorage`, are not exported or restored, and Reset clears them with the other `loft_` keys. Search results parse `last_modified_i` onto `Book.lastModified`; `cleanBook` and the daily lists file drop it.
 - Sort and filter: `src/lib/views.ts`, modeled on Couch's `watchlistView.ts`. Each tab builds a query for the shared `applyListQuery`.
 
 ```sh

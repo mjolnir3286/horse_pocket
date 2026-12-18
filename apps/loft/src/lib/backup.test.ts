@@ -81,3 +81,34 @@ test('imported records are rebuilt from known fields; injected URLs and fields a
 test('the import size cap is 50 MB', () => {
   assert.equal(MAX_IMPORT_BYTES, 50 * 1024 * 1024);
 });
+
+test('alert state stays out of Loft backups, and importing a backup leaves device alert state alone (#331)', () => {
+  const store = new Map<string, string>([
+    ['loft_alerts_v1', JSON.stringify([{ id: '/works/OL1W' }])],
+    ['loft_alerts_range_v1', JSON.stringify('off')],
+    ['loft_deleted_alerts_v1', JSON.stringify(['/works/OL2W'])],
+  ]);
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  const before = [...store.entries()];
+  // What App's exportData writes.
+  const library = cleanLibrary([dune]);
+  const exported = { library, follows: [], view: { hideFinished: true } };
+  const text = JSON.stringify(buildBackup('loft', DATA_VERSION, exported));
+  assert.doesNotMatch(text, /alert/i);
+
+  // A backup that carries alert fields anyway: the rebuild drops them, and nothing writes alert keys.
+  const withAlerts = JSON.stringify(
+    buildBackup('loft', DATA_VERSION, { ...exported, alerts: [{ id: '/works/OL3W' }], alertsRange: '1y', deletedAlertIds: [] }),
+  );
+  const r = readBackup(withAlerts, 'loft', 'Loft');
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  const data = readLoftData(r.data);
+  assert.ok(data);
+  assert.deepEqual(Object.keys(data).sort(), ['follows', 'library', 'view']);
+  assert.deepEqual([...store.entries()], before);
+});

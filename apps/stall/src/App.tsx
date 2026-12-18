@@ -15,11 +15,9 @@ import {
   acknowledgeLegalNotice,
   addDeletedAlertIds,
   mergeAlerts,
-  sanitizeDeletedAlertIds,
   alertsWindowEdge,
   dispatchLocalNotification,
   getNotificationPermission,
-  normalizeAlertsRange,
   requestNotificationPermission,
   createResetPlan,
   hasAcknowledgedLegalNotice,
@@ -298,7 +296,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { ...data, alertsRange, deletedAlertIds: deletedIdsRef.current } }),
+      // Alert state (range, alert rows, deleted alert IDs) stays on this device and isn't in backups.
+      exportData: () => ({ version: DATA_VERSION, data }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -306,24 +305,18 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         }
         const next = sanitizeData(backup.data);
         if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
-        // Older backups have no alerts range: they fall back to the default.
-        const importedRange = normalizeAlertsRange((backup.data as Record<string, unknown> | null)?.alertsRange);
-        const importedDeleted = sanitizeDeletedAlertIds((backup.data as Record<string, unknown> | null)?.deletedAlertIds);
         return {
           ok: true as const,
           pending: {
             summary: `This replaces your ${SITE.name} events and setting on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
             apply: () => {
               updateData(() => next);
-              deletedIdsRef.current = importedDeleted;
-              saveDeletedAlertIds(importedDeleted);
-              changeAlertsRange(importedRange);
             },
           },
         };
       },
     }),
-    [data, alertsRange, updateData, changeAlertsRange]
+    [data, updateData]
   );
 
   const exportData = menuProps.exportData;

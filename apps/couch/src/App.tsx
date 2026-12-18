@@ -734,15 +734,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       data: buildCouchData({
         follows,
         followedLeadNames,
-        alerts,
         lastCheckedAt,
         watched,
         welcomeDismissed: readWelcomeDismissed(),
         discoverTypeFilter: typeFilter,
         hideWatched,
         myServices,
-        alertsRange,
-        deletedAlertIds: deletedIdsRef.current,
       }),
     }),
     // Only the shared checks have run. Check the version, then rebuild from known fields.
@@ -763,17 +760,11 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             applyCouchSettingsToStorage(data);
             setFollows(data.watchlist.follows);
             setFollowedLeadNames(data.watchlist.followedLeadNames);
-            setAlerts(data.watchlist.alerts);
             setLastCheckedAt(data.watchlist.lastCheckedAt);
             setTypeFilter(data.settings.discoverTypeFilter);
             setWatched(sanitizeWatched(data.watched));
             setHideWatched(data.settings.hideWatched);
             setMyServices(data.settings.myServices);
-            alertsRangeRef.current = data.settings.alertsRange ?? '1w';
-            setAlertsRange(alertsRangeRef.current);
-            writeAlertsRange(alertsRangeRef.current);
-            deletedIdsRef.current = data.settings.deletedAlertIds ?? [];
-            writeDeletedAlertIds(deletedIdsRef.current);
             setBackupGeneration((n) => n + 1);
             showToast('Lists replaced from backup.');
           },

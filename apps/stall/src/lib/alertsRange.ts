@@ -1,6 +1,6 @@
 import { normalizeAlertsRange, type AlertsRange } from '@hp/shared';
 
-/** localStorage key for the alerts range. Starts with `APP_ID` + `_`, so Reset app data clears it. Included in backups. */
+/** localStorage key for the alerts range. Starts with `APP_ID` + `_`, so Reset app data clears it. Not in backups. */
 export const ALERTS_RANGE_KEY = 'stall_alerts_range_v1';
 
 export function loadAlertsRange(): AlertsRange {
@@ -20,7 +20,7 @@ export function saveAlertsRange(range: AlertsRange): void {
   }
 }
 
-/** localStorage key for deleted alert IDs (#330). Included in backups, so deleted alerts stay gone after a restore. */
+/** localStorage key for deleted alert IDs (#330). Device-local, not in backups. */
 export const DELETED_ALERTS_KEY = 'stall_deleted_alerts_v1';
 
 export function loadDeletedAlertIds(): string[] {

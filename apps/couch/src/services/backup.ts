@@ -123,16 +123,12 @@ export interface CouchData {
   watchlist: {
     follows: FollowedTitle[];
     followedLeadNames: string[];
-    alerts: NewEpisodeAlert[];
+    // Alert items (#330) are device-local and not in backups; older backups' `alerts` are ignored.
     lastCheckedAt: string | null;
   };
   watched: Record<string, unknown>;
   settings: {
     welcomeDismissed: boolean;
-    /** Alerts range (#330). Missing in older backups: the default. */
-    alertsRange?: AlertsRange;
-    /** Deleted alert IDs (#330). Missing in older backups: none. */
-    deletedAlertIds?: string[];
     discoverTypeFilter: DiscoverTypeFilter;
     hideWatched: boolean;
     /** Platforms-tab "My services". */
@@ -151,12 +147,9 @@ export interface CouchData {
 export interface CouchExportInput {
   follows: FollowedTitle[];
   followedLeadNames: string[];
-  alerts: NewEpisodeAlert[];
   lastCheckedAt: string | null;
   watched: WatchedStore;
   welcomeDismissed: boolean;
-  alertsRange: AlertsRange;
-  deletedAlertIds: string[];
   discoverTypeFilter: DiscoverTypeFilter;
   hideWatched: boolean;
   myServices: PlatformId[];
@@ -169,14 +162,11 @@ export function buildCouchData(input: CouchExportInput): CouchData {
     watchlist: {
       follows: input.follows,
       followedLeadNames: input.followedLeadNames,
-      alerts: input.alerts,
       lastCheckedAt: input.lastCheckedAt,
     },
     watched: input.watched,
     settings: {
       welcomeDismissed: input.welcomeDismissed,
-      alertsRange: input.alertsRange,
-      deletedAlertIds: input.deletedAlertIds,
       discoverTypeFilter: input.discoverTypeFilter,
       hideWatched: input.hideWatched,
       myServices: sanitizeMyServices(input.myServices),
@@ -328,9 +318,6 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
   ) {
     return { ok: false, error: friendly };
   }
-  if (!Array.isArray(wl.alerts) || wl.alerts.length > 1000 || !wl.alerts.every(isValidAlert)) {
-    return { ok: false, error: friendly };
-  }
   if (wl.lastCheckedAt !== null && wl.lastCheckedAt !== undefined && typeof wl.lastCheckedAt !== 'string') {
     return { ok: false, error: friendly };
   }
@@ -362,15 +349,11 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
       watchlist: {
         follows: wl.follows.map(rebuildFollow),
         followedLeadNames: wl.followedLeadNames.slice(),
-        alerts: wl.alerts.slice(0, 30).map(rebuildAlert),
         lastCheckedAt: typeof wl.lastCheckedAt === 'string' ? wl.lastCheckedAt.slice(0, 40) : null,
       },
       watched: sanitizeWatched(watched),
       settings: {
         welcomeDismissed: settings.welcomeDismissed,
-        // Missing or unsupported values (older backups) fall back to the default.
-        alertsRange: normalizeAlertsRange(settings.alertsRange),
-        deletedAlertIds: sanitizeIds(settings.deletedAlertIds),
         discoverTypeFilter,
         hideWatched: settings.hideWatched === true,
         myServices: sanitizeMyServices(settings.myServices),
@@ -435,7 +418,7 @@ export function writeAlertsRange(range: AlertsRange): void {
   }
 }
 
-/** localStorage key for deleted alert IDs (#330). Included in backups, so deleted alerts stay gone after a restore. */
+/** localStorage key for deleted alert IDs (#330). Device-local, not in backups. */
 export const DELETED_ALERTS_KEY = 'couch_deleted_alerts_v1';
 
 export function readDeletedAlertIds(): string[] {

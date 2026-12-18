@@ -55,6 +55,11 @@ export interface Book {
   formats: BookFormat[];
   subjects: string[];
   series: string | null;
+  /**
+   * Open Library `last_modified_i` (Unix seconds), from search results only (#331). Used for author alerts;
+   * `cleanBook` drops it, so saved books and backups never hold it.
+   */
+  lastModified?: number | null;
 }
 
 /**
@@ -264,8 +269,9 @@ export function manualBook(input: { title: string; author: string; year: string;
   };
 }
 
+// Rebuilt from known fields, so search-only fields such as `lastModified` aren't saved or backed up.
 const newItem = (book: Book, finished: boolean, ts: string): LibraryItem => ({
-  ...book,
+  ...(cleanBook(book) ?? book),
   finished,
   rating: null,
   notes: '',

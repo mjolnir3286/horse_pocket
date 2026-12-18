@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Followed-author alerts (#331): the header bell (with an unread count, or grayed out and crossed out when alerts are Off) opens the shared Alerts sheet from `@hp/shared` 0.21.0. The sheet has the backward range (Off, Past day, Past week, Past month, Past year; default Past week), Refresh, Mark all read, Mark all unread, Clear read, and the notify button while notification permission hasn't been asked. Alerts are works by followed authors whose Open Library `last_modified_i` is in the range. Deleted alerts (trash icon or Clear read) stay gone on Refresh, and listed alerts keep their read state. Alert items, the range, and deleted alert IDs are device-local, not in backups, and cleared by Reset app data. Help has Bell, Alerts range, and Pop-up notifications entries. Service worker shell cache `loft-shell-v17` to `loft-shell-v18`.
+
 ### Changed
+
+- `@hp/shared` 0.19.0 to 0.21.0.
+- Allowing notifications no longer shows a toast. New-book alert pop-ups and toasts drop “or updated on Open Library”. The Help pop-up notifications line no longer says in-app alerts always work under the bell.
 
 - The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `loft-shell-v16` to `loft-shell-v17`.
 

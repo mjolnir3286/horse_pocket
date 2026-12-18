@@ -31,7 +31,7 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 - [CheckCircle2] **Watched**: In a title’s details, a filled circle means you’ve marked it watched.
 - [Bell] **Bell**: In the header, opens your new-episode alerts. Its number counts unread alerts. Tap an alert to open the show, the check mark to mark it read or unread, and the trash icon to delete it.
 - **Alerts range**: In the Alerts sheet, pick how far back new episodes count: Off, Past day, Past week, Past month, or Past year. When Off, the bell is crossed out. The refresh icon checks again.
-- **Pop-up notifications**: Turn them on or change them in your device or app settings; in-app alerts always work under the bell.
+- **Pop-up notifications**: Turn them on or change them in your device or app settings.
 - [TrendingUp] **Trending and Popular**: Rows of titles that are popular this week, overall or on one service.
 - **Unconfirmed**: An Upcoming date that is rough or missing, so it may change.
 - **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts your saved titles. Above 99 it shows 99+.

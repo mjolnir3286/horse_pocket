@@ -88,9 +88,10 @@ const abortError = () => new DOMException('Aborted', 'AbortError');
  * is aborted only when every caller waiting on it has aborted. A caller rejects with an AbortError only
  * when its own signal aborts; the others still get the data.
  */
-export function getJson<T>(url: string, ttlMs: number, parse: (json: unknown) => T, signal?: AbortSignal): Promise<T> {
+export function getJson<T>(url: string, ttlMs: number, parse: (json: unknown) => T, signal?: AbortSignal, force = false): Promise<T> {
   if (signal?.aborted) return Promise.reject(abortError());
-  const hit = cacheGet<T>(store(), CACHE_KEY, url);
+  // `force` (manual alert Refresh, #331) skips the cached value and asks Open Library; the answer is cached as usual.
+  const hit = force ? undefined : cacheGet<T>(store(), CACHE_KEY, url);
   if (hit !== undefined) return Promise.resolve(hit);
 
   let shared = inflight.get(url);

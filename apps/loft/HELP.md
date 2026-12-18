@@ -20,6 +20,9 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 
 ## Symbols and terms
 
+- [Bell] **Bell**: In the header, opens new-book alerts for authors you follow. Its number counts unread alerts. Tap an alert to open the book, the check mark to mark it read or unread, and the trash icon to delete it.
+- **Alerts range**: In the Alerts sheet, pick how far back new or updated books count: Off, Past day, Past week, Past month, or Past year. When Off, the bell is crossed out. The refresh icon checks again.
+- **Pop-up notifications**: Turn them on or change them in your device or app settings.
 - [Bookmark] **Bookmark**: Adds a book to your Readlist. Tap it again to remove it; if the book has a rating or notes, Loft asks first.
 - [Check] **Finished**: Marks a book finished. Marking it also adds it to your Readlist.
 - [EyeOff] **Hide finished**: The eye in the filter row hides or shows finished books.

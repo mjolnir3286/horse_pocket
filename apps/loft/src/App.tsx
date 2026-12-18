@@ -3,6 +3,8 @@ import { BookMarked, CalendarClock, Compass, Menu, UserRound } from 'lucide-reac
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AlertsSheet,
+  HeaderAlertsButton,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -15,6 +17,11 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  addDeletedAlertIds,
+  mergeAlerts,
+  dispatchLocalNotification,
+  getNotificationPermission,
+  requestNotificationPermission,
   createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
@@ -25,7 +32,9 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  type AlertsRange,
   type AppDatabase,
+  type NotificationSupportState,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
@@ -54,6 +63,16 @@ import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/vi
 import { loftBadges } from './lib/tabBadges';
 import { LOFT_ACHIEVEMENTS, achievementsFor, type LoftAchievementEvent } from './lib/achievements';
 import { followedChunkUrls, joinCachedChunks } from './lib/cachedFollowed';
+import {
+  authorAlertCandidates,
+  readAlerts,
+  readAlertsRange,
+  readDeletedAlertIds,
+  writeAlerts,
+  writeAlertsRange,
+  writeDeletedAlertIds,
+  type LoftAlert,
+} from './lib/alerts';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -85,14 +104,19 @@ type Load = { status: 'idle' | 'loading' | 'done' | 'error'; data: Book[]; error
 const IDLE: Load = { status: 'idle', data: [] };
 
 /** Newest works for followed authors, 40 per request, paced by the client queue. */
-async function loadFollowedWorks(follows: readonly FollowedAuthor[]): Promise<Book[]> {
+async function loadFollowedWorks(follows: readonly FollowedAuthor[], force = false): Promise<Book[]> {
   const year = new Date().getFullYear();
   const out: Book[] = [];
   for (let i = 0; i < follows.length; i += 40) {
     const url = authorsWorksUrl(follows.slice(i, i + 40).map((f) => f.key), year);
-    if (url) out.push(...(await getJson(url, TTL.upcoming, parseSearchResponse)));
+    if (url) out.push(...(await getJson(url, TTL.upcoming, parseSearchResponse, undefined, force)));
   }
   return out;
+}
+
+function formatModified(ms: number): string {
+  const d = new Date(ms);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /** Opens the database, moves data saved by earlier versions (localStorage) once, then reads it all. */
@@ -143,6 +167,20 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [discoverBusy, setDiscoverBusy] = useState(false);
   const [recent, setRecent] = useState<Load>(IDLE);
   const [followedWorks, setFollowedWorks] = useState<Load>(IDLE);
+  // Followed-author alerts (#331). Device-local, not in backups; Reset app data clears them.
+  const [alerts, setAlerts] = useState<LoftAlert[]>(readAlerts);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsRange, setAlertsRange] = useState<AlertsRange>(readAlertsRange);
+  const [alertChecking, setAlertChecking] = useState(false);
+  const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
+  const alertsRangeRef = useRef(alertsRange);
+  alertsRangeRef.current = alertsRange;
+  const alertsRef = useRef(alerts);
+  alertsRef.current = alerts;
+  const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
+  const alertCheckingRef = useRef(false);
+  const followsRef = useRef(follows);
+  followsRef.current = follows;
   /** Undefined until the daily file has been fetched. Null means missing, unreadable, or failed. */
   const [listsFile, setListsFile] = useState<LoftListsFile | null | undefined>(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -185,6 +223,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   useAutoSave(library, (v) => saveLibraryTo(database, v));
   useAutoSave(follows, (v) => saveFollowsTo(database, v));
   useAutoSave(view, (v) => saveViewTo(database, v));
+  useEffect(() => writeAlerts(alerts), [alerts]);
   const viewRef = useRef(view);
   const saveView = useCallback(
     (next: LoftView) => {
@@ -305,6 +344,96 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     [award, follows, saveFollows, showToast]
   );
 
+  // ---- Followed-author alert checks (#331): on open, when the follows change, and on Refresh ----
+  const runAlertCheck = useCallback(
+    async (manual: boolean) => {
+      if (alertCheckingRef.current) return;
+      const range = alertsRangeRef.current;
+      // Alerts Off: skip alert checks.
+      if (range === 'off') return;
+      const current = followsRef.current;
+      if (current.length === 0) {
+        if (manual) showToast('Follow an author first to get new-book alerts.');
+        return;
+      }
+      alertCheckingRef.current = true;
+      setAlertChecking(true);
+      try {
+        // On open, the 6-hour cache answers when it can; manual Refresh asks Open Library again.
+        const works = await loadFollowedWorks(current, manual);
+        const now = new Date();
+        const candidates = authorAlertCandidates(works, followsRef.current, range, now);
+        // Shared merge: deleted alerts stay out, listed alerts keep their read state, new ones are unread.
+        const merged = mergeAlerts(alertsRef.current, candidates, deletedIdsRef.current);
+        alertsRef.current = merged.alerts;
+        setAlerts(merged.alerts);
+        if (merged.added.length > 0) {
+          const first = merged.added[0];
+          const body =
+            merged.added.length === 1
+              ? `“${first.book.title}” by ${first.book.authors.map((a) => a.name).slice(0, 2).join(', ') || 'a followed author'} is new.`
+              : `“${first.book.title}” and ${merged.added.length - 1} more from authors you follow.`;
+          const delivery = await dispatchLocalNotification({
+            title: `${SITE.name}: new books`,
+            body,
+            tag: `loft-book-${first.id}`,
+            icon: assetUrl(BASE_PATH, 'icons/icon-192.png'),
+            url: BASE_PATH,
+          });
+          if (delivery.deliveredVia === 'in-app-only') showToast(body);
+        } else if (manual) {
+          showToast('No new books in this range.');
+        }
+      } catch {
+        if (manual) showToast('Couldn’t check for new books. Try again later.');
+      } finally {
+        alertCheckingRef.current = false;
+        setAlertChecking(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    void runAlertCheck(false);
+  }, [followKeys, runAlertCheck]);
+
+  const changeAlertsRange = (range: AlertsRange) => {
+    const changed = range !== alertsRangeRef.current;
+    alertsRangeRef.current = range;
+    setAlertsRange(range);
+    writeAlertsRange(range);
+    if (changed && range !== 'off') void runAlertCheck(false);
+  };
+
+  /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
+  const rememberDeleted = (ids: readonly string[]) => {
+    deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
+    writeDeletedAlertIds(deletedIdsRef.current);
+  };
+
+  const setAlertsRead = (id: string | null, read: boolean) => setAlerts((prev) => prev.map((a) => (id === null || a.id === id ? { ...a, read } : a)));
+
+  const openAlertItem = (id: string) => {
+    setAlertsRead(id, true);
+    const alert = alerts.find((a) => a.id === id);
+    setAlertsOpen(false);
+    if (alert) openBook(alert.book);
+  };
+
+  const alertSheetItems = alerts.map((a) => ({
+    id: a.id,
+    title: a.book.title,
+    detail: [a.book.authors.map((x) => x.name).slice(0, 3).join(', '), a.modifiedAt ? `Updated ${formatModified(a.modifiedAt)}` : ''].filter(Boolean).join(' • '),
+    read: a.read,
+  }));
+  const unreadAlerts = alertsRange === 'off' ? 0 : alerts.filter((a) => !a.read).length;
+
+  const handleRequestNotifications = async () => {
+    const result = await requestNotificationPermission();
+    setPermissionState(result);
+  };
+
   const menuProps = useMemo(
     () => ({
       exportData: () => ({ version: DATA_VERSION, data: { library, follows, view } }),
@@ -358,6 +487,9 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
                   <span className="brand-byline">{SITE.brandLine}</span>
                 </div>
               </div>
+            </div>
+            <div className="header-actions">
+              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
             </div>
           </div>
         </header>
@@ -443,6 +575,36 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           />
         )}
       </main>
+
+      <AlertsSheet
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        appName={SITE.name}
+        items={alertSheetItems}
+        range={alertsRange}
+        direction="backward"
+        onRangeChange={changeAlertsRange}
+        onRefresh={() => void runAlertCheck(true)}
+        checking={alertChecking}
+        permission={permissionState}
+        onEnableNotifications={() => void handleRequestNotifications()}
+        onMarkAllRead={() => setAlertsRead(null, true)}
+        onMarkAllUnread={() => setAlertsRead(null, false)}
+        onClearRead={() => {
+          rememberDeleted(alerts.filter((a) => a.read).map((a) => a.id));
+          setAlerts((prev) => prev.filter((a) => !a.read));
+        }}
+        onOpenItem={openAlertItem}
+        onToggleRead={(id) => {
+          const a = alerts.find((x) => x.id === id);
+          if (a) setAlertsRead(id, !a.read);
+        }}
+        onDelete={(id) => {
+          rememberDeleted([id]);
+          setAlerts((prev) => prev.filter((a) => a.id !== id));
+        }}
+        restoreFocusRef={menuButtonRef}
+      />
 
       {shownBook && (
         <BookDetail

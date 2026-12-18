@@ -83,7 +83,9 @@ function setSlot(file: LoftListsFile, kind: ListKind, value: CollectedList): voi
 }
 
 function parseKind(kind: ListKind, json: unknown): Book[] {
-  const books = kind === 'upcoming' ? parseSearchResponse(json) : parseTrendingResponse(json);
+  const parsed = kind === 'upcoming' ? parseSearchResponse(json) : parseTrendingResponse(json);
+  // `lastModified` (#331) is only for author alerts; the daily file doesn't store it.
+  const books = parsed.map(({ lastModified: _lastModified, ...book }) => book);
   const cap = kind === 'upcoming' ? UPCOMING_LIMIT : POPULAR_LIMIT;
   return books.slice(0, cap);
 }

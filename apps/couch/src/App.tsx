@@ -817,7 +817,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     setPermissionState(result);
     if (result === 'granted') {
       earn(ACH.neverMissIt);
-      showToast('Episode alerts turned on.');
     }
   };
 

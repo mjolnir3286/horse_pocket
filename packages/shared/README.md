@@ -508,7 +508,7 @@ no stored data.
   and shows "99+" above 99 (`formatTabBadge` in `ui/tabBadge.ts`). The badge is read with the tab label.
 - **`SideMenu` install name.** Optional `installName` is the name in the menu's Install entry
   ("Install <installName>"). It defaults to `appName`. Pass the full name ("Couch from Horse Pocket") to match
-  the header Install button (#160). The menu title, storage line and reset text still use `appName`.
+  the app's full name (#160). The menu title, storage line and reset text still use `appName`.
 - **`SideMenu` data heading.** "Your Data" is now "Data" (#175 item 10).
 - **Neutral text (#172).** Startup, failed-save, legal notice and camera-denied messages, the default
   `StorageUnavailableError` message, and the iOS install instructions no longer say "browser", "this site" or
@@ -565,3 +565,18 @@ at the row's trailing edge (`margin-left: auto`).
 ```tsx
 <TrashDeleteButton className="row-delete" label={`Remove planned ${item.name}`} onClick={() => onDelete(item)} />
 ```
+
+## 0.21.0: shared alerts (#330)
+
+- **`HeaderAlertsButton`.** The header bell for apps with alerts, with an unread count badge. When the
+  alerts range is `Off` it shows a grayed-out, crossed-out bell with no badge. The header has no Install
+  button; Install stays in the side menu.
+- **`AlertsSheet`.** The shared Alerts sheet (`ModalSheet`, bottom `Close`, no `X`): the alerts range
+  dropdown, a compact icon toolbar (Refresh, Mark all read, Mark all unread, Clear read, and a notify
+  button shown only while notification permission is `default`), and rows where a tap marks the alert
+  read and opens the item, a check mark toggles read/unread, and the trailing red trash icon deletes it.
+- **Alerts range** (`core/alertsRange.ts`): `off`, `1d`, `1w` (default), `1m`, `1y`, with forward labels
+  (Stall) or backward labels (Couch, Loft). `normalizeAlertsRange`, `alertsRangeOptions`,
+  `alertsWindowEdge`, `isInAlertsWindow`.
+- **Notifications** (`web/notifications.ts`): `getNotificationPermission`,
+  `requestNotificationPermission`, `dispatchLocalNotification`, shared by the apps with alerts.

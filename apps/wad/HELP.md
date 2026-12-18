@@ -14,7 +14,7 @@ Wad works out your take-home pay and what is left after taxes and expenses, then
 - **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
 - **Back up**: In the menu under Data, Export saves a file and Import restores it, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
 - **Reset**: Reset app data in the menu erases Wad's saved numbers on this device and starts fresh. Export first to keep a copy.
-- **Install**: Use Install in the header or the menu, or Add to Home screen.
+- **Install**: Use Install in the menu, or Add to Home screen.
 - **Achievements**: Just for fun. The Achievements entry in the menu unlocks after you earn your first one. Earned ones show a gold trophy; the rest stay secret until you find them. A small toast appears when you earn one, and you can turn it off on the Achievements screen. Achievements stay on this device, aren't in backups, and are cleared by Reset.
 
 ## Symbols and terms

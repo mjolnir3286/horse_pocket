@@ -77,10 +77,22 @@ function isFresh(checkedAt?: string): boolean {
   return Number.isFinite(t) && Date.now() - t < CHECK_TTL_MS;
 }
 
-/** Check followed shows. On open, skip a show if it was checked in the last 6 hours. Manual refresh passes force=true. */
+/** When an episode aired, ms, from its airstamp or air date; NaN when unknown. */
+export function episodeAiredAt(ep: Pick<TvmazeEpisode, 'airstamp' | 'airdate'>): number {
+  const stamp = ep.airstamp ? Date.parse(ep.airstamp) : NaN;
+  if (Number.isFinite(stamp)) return stamp;
+  return ep.airdate ? Date.parse(`${ep.airdate}T00:00:00`) : NaN;
+}
+
+/**
+ * Check followed shows. On open, skip a show if it was checked in the last 6 hours. Manual refresh passes force=true.
+ * `lookbackStart` (ms) is the start of the alerts range's lookback window: a new episode that aired before it
+ * is still marked as notified, so it isn't resurrected later, but doesn't create an alert (#330).
+ */
 export async function checkFollowedShows(
   follows: FollowedTitle[],
-  force = false
+  force = false,
+  lookbackStart: number | null = null
 ): Promise<{ follows: FollowedTitle[]; alerts: NewEpisodeAlert[]; errors: number }> {
   const now = new Date().toISOString();
   const alerts: NewEpisodeAlert[] = [];
@@ -116,7 +128,8 @@ export async function checkFollowedShows(
           prev.id !== f.lastNotifiedEpisodeId &&
           (prev.airstamp ?? '') > (f.lastNotifiedAirstamp ?? '')
         ) {
-          alerts.push({
+          const airedAt = episodeAiredAt(prev);
+          if (lookbackStart == null || !Number.isFinite(airedAt) || airedAt >= lookbackStart) alerts.push({
             id: `ep-${prev.id}`,
             followKey: f.key,
             showTitle: f.title,

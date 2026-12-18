@@ -4,7 +4,7 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 
 - [Rss] **Upcoming**: Browse new releases, then filter by platform or date.
 - [Film] **Discover**: Browse what’s popular on your services, or search any title (the search bar at the top, then Enter) to see where it streams, plays free, or is for rent or purchase in the US.
-- [Bookmark] **Watchlist**: Titles you’ve saved, with sort and All/Shows/Movies filters. Titles added before this update sort by title at the bottom of Recently added. Couch checks for new episodes when you open this tab.
+- [Bookmark] **Watchlist**: Titles you’ve saved, with sort and All/Shows/Movies filters. Titles added before this update sort by title at the bottom of Recently added. Couch checks for new episodes when you open it.
 - [Layers] **Platforms**: Check the services you have. Tap one to see what’s popular there and a link to its site.
 
 ## Tips
@@ -22,15 +22,16 @@ Couch helps you find where to watch and keep up with new episodes. Everything is
 - [Backup] **Back up**: In the menu under Data, Export saves a file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
 - **Achievements**: Just for fun. Each one unlocks the first time you try a feature, and the menu lists them. They stay on this device and aren’t in backups.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
-- [Download] **Install**: Use Install in the header or the menu, or Add to Home screen.
+- [Download] **Install**: Use Install in the menu, or Add to Home screen.
 
 ## Symbols and terms
 
 - [Bookmark] **Bookmark**: Adds a title to your Watchlist. A filled bookmark with a check means it’s already on your Watchlist; tap it again to remove it.
 - [Check] **Check mark**: Marks a title or episode watched. Tap it again to unmark.
 - [CheckCircle2] **Watched**: In a title’s details, a filled circle means you’ve marked it watched.
-- [BellRing] **Bell**: Episode alerts. On the Watchlist tab it shows whether notifications are on for this device.
-- [RefreshCw] **Check now**: On the Watchlist tab, checks your shows for new episodes right away.
+- [Bell] **Bell**: In the header, opens your new-episode alerts. Its number counts unread alerts. Tap an alert to open the show, the check mark to mark it read or unread, and the trash icon to delete it.
+- **Alerts range**: In the Alerts sheet, pick how far back new episodes count: Off, Past day, Past week, Past month, or Past year. When Off, the bell is crossed out. The refresh icon checks again.
+- **Pop-up notifications**: Turn them on or change them in your device or app settings; in-app alerts always work under the bell.
 - [TrendingUp] **Trending and Popular**: Rows of titles that are popular this week, overall or on one service.
 - **Unconfirmed**: An Upcoming date that is rough or missing, so it may change.
-- **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts new-episode alerts, or your saved titles when there are no alerts. Above 99 it shows 99+.
+- **Badge numbers**: The number on the Upcoming tab counts upcoming titles on your Watchlist. On the Watchlist tab it counts your saved titles. Above 99 it shows 99+.

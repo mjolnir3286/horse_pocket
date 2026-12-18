@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, Download, History, Menu, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, History, Menu, UserRound } from 'lucide-react';
 import {
   AboutSheet,
   AchievementToast,
@@ -477,14 +477,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
                 </div>
               </div>
             </div>
-            {!installed && (
-              <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={handleInstall} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              </div>
-            )}
           </div>
         </header>
         {/* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */}

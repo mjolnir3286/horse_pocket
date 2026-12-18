@@ -17,7 +17,7 @@ Turn rolls dice and spins a wheel. Every result is fair, and your lists are save
 - **Starter lists**: On a first visit, the wheel shows Foods, and Saved lists has Foods and Odds/Evens.
 - **Saved lists**: In Edit, Save list keeps the entries under a name. Choose a saved list to load it, or rename or delete it there.
 - **Up to 12 entries**: Short lists repeat around the wheel. Every entry still has the same chance.
-- **Install**: Use Install in the header or the menu, or Add to Home screen.
+- **Install**: Use Install in the menu, or Add to Home screen.
 
 ## Achievements
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Bell, BellRing, Clapperboard, Layers, Search } from 'lucide-react';
 import { SITE } from '../config/site';
-import type { NotificationSupportState } from '../services/notifications';
+import type { NotificationSupportState } from '@hp/shared';
 
 export const WELCOME_DISMISSED_KEY = 'horse_pocket_welcome_dismissed_v1';
 

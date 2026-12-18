@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Shared Alerts sheet (#330, `@hp/shared` 0.21.0). The header bell opens the Alerts sheet, with an unread count badge. The sheet has the alerts range (**Off**, **Past day**, **Past week** default, **Past month**, **Past year**), a compact icon toolbar (Refresh, Mark all read, Mark all unread, Clear read, and a notify button shown only while notification permission hasn't been asked), and rows with a read/unread check mark and the trailing red trash icon. Tapping a row marks it read and opens the show. New-episode alerts only count episodes that aired within the range; older ones stay marked as seen. When the range is **Off**, the bell is grayed out and crossed out and checks are skipped. The range is saved on the device and included in backups.
+
+### Changed
+
+- The alerts card and new-episode list on the Watchlist are removed. The Watchlist tab badge shows the saved-title count. The header **Install** button is removed; Install stays in the side menu. Help describes the bell and Alerts sheet. Service worker shell cache `couch-shell-v40` to `couch-shell-v41`.
+
 ## [0.8.3] - 2026-12-16
 
 ### Added

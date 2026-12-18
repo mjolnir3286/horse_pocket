@@ -7,6 +7,7 @@
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
+import { normalizeAlertsRange, type AlertsRange } from '@hp/shared';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { safeHttpUrl } from '../lib/safeUrl';
 import type { TvmazeEpisode } from './tvmaze';
@@ -127,6 +128,8 @@ export interface CouchData {
   watched: Record<string, unknown>;
   settings: {
     welcomeDismissed: boolean;
+    /** Alerts range (#330). Missing in older backups: the default. */
+    alertsRange?: AlertsRange;
     discoverTypeFilter: DiscoverTypeFilter;
     hideWatched: boolean;
     /** Platforms-tab "My services". */
@@ -149,6 +152,7 @@ export interface CouchExportInput {
   lastCheckedAt: string | null;
   watched: WatchedStore;
   welcomeDismissed: boolean;
+  alertsRange: AlertsRange;
   discoverTypeFilter: DiscoverTypeFilter;
   hideWatched: boolean;
   myServices: PlatformId[];
@@ -167,6 +171,7 @@ export function buildCouchData(input: CouchExportInput): CouchData {
     watched: input.watched,
     settings: {
       welcomeDismissed: input.welcomeDismissed,
+      alertsRange: input.alertsRange,
       discoverTypeFilter: input.discoverTypeFilter,
       hideWatched: input.hideWatched,
       myServices: sanitizeMyServices(input.myServices),
@@ -271,6 +276,7 @@ function rebuildAlert(a: NewEpisodeAlert): NewEpisodeAlert {
     airdate: str(raw.airdate, 40),
     network: str(raw.network),
     detectedAt: str(raw.detectedAt, 40) ?? new Date().toISOString(),
+    ...(raw.read === true ? { read: true } : {}),
   };
 }
 
@@ -357,6 +363,8 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
       watched: sanitizeWatched(watched),
       settings: {
         welcomeDismissed: settings.welcomeDismissed,
+        // Missing or unsupported values (older backups) fall back to the default.
+        alertsRange: normalizeAlertsRange(settings.alertsRange),
         discoverTypeFilter,
         hideWatched: settings.hideWatched === true,
         myServices: sanitizeMyServices(settings.myServices),
@@ -399,4 +407,24 @@ export function applyCouchSettingsToStorage(backup: CouchData) {
     sort: backup.filters.watchlistSort ?? 'recent',
     typeFilter: backup.filters.watchlistType ?? 'all',
   });
+}
+
+/** localStorage key for the alerts range (#330). Starts with the app's prefix, so Reset app data clears it. */
+export const ALERTS_RANGE_KEY = 'couch_alerts_range_v1';
+
+export function readAlertsRange(): AlertsRange {
+  try {
+    const raw = localStorage.getItem(ALERTS_RANGE_KEY);
+    return normalizeAlertsRange(raw == null ? null : JSON.parse(raw));
+  } catch {
+    return normalizeAlertsRange(null);
+  }
+}
+
+export function writeAlertsRange(range: AlertsRange): void {
+  try {
+    localStorage.setItem(ALERTS_RANGE_KEY, JSON.stringify(range));
+  } catch {
+    // ignore
+  }
 }

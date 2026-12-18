@@ -52,4 +52,6 @@ export interface NewEpisodeAlert {
   airdate: string | null;
   network: string | null;
   detectedAt: string;
+  /** Read in the Alerts sheet (#330). Missing (older saves) means unread. */
+  read?: boolean;
 }

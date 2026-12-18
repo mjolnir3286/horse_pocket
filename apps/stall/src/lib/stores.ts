@@ -10,8 +10,11 @@ import { EMPTY_DATA, sanitizeData, type AppData } from './data.ts';
 
 export const EVENTS_STORE = 'events';
 
-/** IndexedDB version of `stall_data`. 1: data. 2: plus alerts. 3: plus events. */
-export const DB_VERSION = 3;
+/** Alert rows shown in the Alerts sheet (#330), out of backups. */
+export const ALERT_ITEMS_STORE = 'alert_items';
+
+/** IndexedDB version of `stall_data`. 1: data. 2: plus alerts. 3: plus events. 4: plus alert_items (#330). */
+export const DB_VERSION = 4;
 
 /** The records the events store holds for this data. Must match what App.tsx saves. */
 export function splitData(data: AppData): Map<string, Map<string, unknown>> {

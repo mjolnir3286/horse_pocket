@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Disc3, Download, Menu, Vibrate } from 'lucide-react';
+import { Disc3, Menu, Vibrate } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -287,14 +287,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 </div>
               </div>
             </div>
-            {!installed && (
-              <div className="header-actions">
-                <button type="button" className="secondary-btn pill-btn" onClick={() => void handleInstall()} title={`Install ${SITE.fullName}`}>
-                  <Download size={13} aria-hidden="true" />
-                  Install
-                </button>
-              </div>
-            )}
           </div>
         </header>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />

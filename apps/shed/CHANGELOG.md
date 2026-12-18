@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The header **Install** button is removed; Install stays in the side menu (#330). Service worker shell cache `shed-shell-v33` to `shed-shell-v34`.
+
 ## [0.16.0] - 2026-12-16
 
 ### Changed

@@ -22,7 +22,7 @@ test('the one-document events split into one record each and load back the same,
   const data = sanitizeData(OLD_DOC)!;
   assert.equal(data.events.length, 3);
   assert.equal(recordSignature(joinData(stored(splitData(data)))), recordSignature(data));
-  assert.equal(DB_VERSION, 3);
+  assert.equal(DB_VERSION, 4);
 });
 
 test('an old backup imports the same way (data version unchanged)', () => {

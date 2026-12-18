@@ -627,17 +627,6 @@
   cursor: pointer;
 }
 
-.alert-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--success-soft);
-  border: 1px solid var(--success);
-  margin-top: 8px;
-}
 
 /* Modal / Detail Sheet */
 .modal-backdrop {

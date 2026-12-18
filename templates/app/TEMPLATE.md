@@ -12,7 +12,7 @@ It uses `@hp/shared` through a pinned snapshot
 ## What you get
 
 - Vite, React 19 and TypeScript (`^5.8.3`), with the ESLint config and `lint` script the apps use.
-- Header (with the Install button), side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
+- Header (no Install button; Install is in the side menu only, #330), side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
   The menu's Install entry uses `SITE.fullName`.
 - Help is written in `HELP.md` (an intro, `##` sections, and `- **Label**: text`
   items, with an optional `[Icon]`). The `helpMd` plugin turns it into data at

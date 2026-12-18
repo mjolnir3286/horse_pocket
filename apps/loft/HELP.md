@@ -13,7 +13,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 - [ScanBarcode] **Add a book**: The **+** at the top of your Readlist opens the add card. **Scan barcode** reads the barcode on the back of the book (tap the round button to take the photo), or type the ISBN, or enter the book yourself. After a scan, Loft shows the book it found, so check it, choose **To Read** or **Read**, and tap **Add**.
 - [UserPlus] **Follow an author**: In a book's details, the small person icon right after the author's name follows them.
 - [Lightbulb] **Read Next**: Above your Readlist. Ideas based on your **Finished** books.
-- [Download] **Install**: Use Install in the header or the menu to add Loft to your device.
+- [Download] **Install**: Use Install in the menu to add Loft to your device.
 - [Download] **Back up**: In the menu under Data, Export saves a file and Import restores it. To lock the file, tick **Protect with a password** first.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Loft's saved lists on this device. Export first to keep a copy.
 - [Trophy] **Achievements**: Just for fun. You earn a gold trophy the first time you try a feature, like searching Discover or finishing a book. Open **Achievements** in the menu to see the ones you've earned; the rest stay hidden. You can turn the small toast off there.

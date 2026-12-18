@@ -1,4 +1,5 @@
 import {
+  Bell,
   ArrowLeftRight,
   BellRing,
   Bookmark,
@@ -11,7 +12,6 @@ import {
   FileUp,
   Film,
   Layers,
-  RefreshCw,
   RotateCcw,
   Rss,
   Sparkles,
@@ -32,6 +32,7 @@ const HELP_ICONS = {
     </span>
   ),
   BellRing: <BellRing size={18} />,
+  Bell: <Bell size={18} />,
   Bookmark: <Bookmark size={18} />,
   BookmarkCheck: <BookmarkCheck size={18} />,
   Check: <Check size={18} />,
@@ -40,7 +41,6 @@ const HELP_ICONS = {
   Eye: <Eye size={18} />,
   Film: <Film size={18} />,
   Layers: <Layers size={18} />,
-  RefreshCw: <RefreshCw size={18} />,
   RotateCcw: <RotateCcw size={18} />,
   Rss: <Rss size={18} />,
   Season: <span className="help-season-mark">S1</span>,

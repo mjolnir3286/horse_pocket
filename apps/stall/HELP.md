@@ -21,7 +21,7 @@ Stall keeps a list of things coming up, like renewals, maintenance and bills, an
 
 ## Add to calendar
 
-- [CalendarPlus] **Add to calendar**: on Upcoming events, choose **Add to Google Calendar** to open a filled-in Google Calendar page, or **Add to Device Calendar (.ics)** to share the event to a calendar app or download a calendar file. Past events in History don't have this button.
+- [CalendarPlus] **Add to calendar**: choose **Add to Google Calendar** to open a filled-in Google Calendar page, or **Add to Device Calendar (.ics)** to share the event to a calendar app or download a calendar file.
 - **Calendar files and links**: both keep the dates, repeat and location.
 - **One way**: it goes one way: changing an event in Stall later doesn't change it in your calendar.
 

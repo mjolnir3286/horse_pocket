@@ -568,6 +568,9 @@ at the row's trailing edge (`margin-left: auto`).
 
 ## 0.21.0: shared alerts (#330)
 
+- **Deleted-alert merge** (`core/alertsMerge.ts`): `mergeAlerts` leaves out deleted IDs, keeps listed
+  alerts' read state, and adds new candidates unread. `addDeletedAlertIds`, `sanitizeDeletedAlertIds`.
+
 - **`HeaderAlertsButton`.** The header bell for apps with alerts, with an unread count badge. When the
   alerts range is `Off` it shows a grayed-out, crossed-out bell with no badge. The header has no Install
   button; Install stays in the side menu.

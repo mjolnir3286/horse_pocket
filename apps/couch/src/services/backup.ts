@@ -7,7 +7,8 @@
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
-import { normalizeAlertsRange, type AlertsRange } from '@hp/shared';
+import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.21.0/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.21.0/src/core/alertsMerge.ts';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { safeHttpUrl } from '../lib/safeUrl';
 import type { TvmazeEpisode } from './tvmaze';
@@ -130,6 +131,8 @@ export interface CouchData {
     welcomeDismissed: boolean;
     /** Alerts range (#330). Missing in older backups: the default. */
     alertsRange?: AlertsRange;
+    /** Deleted alert IDs (#330). Missing in older backups: none. */
+    deletedAlertIds?: string[];
     discoverTypeFilter: DiscoverTypeFilter;
     hideWatched: boolean;
     /** Platforms-tab "My services". */
@@ -153,6 +156,7 @@ export interface CouchExportInput {
   watched: WatchedStore;
   welcomeDismissed: boolean;
   alertsRange: AlertsRange;
+  deletedAlertIds: string[];
   discoverTypeFilter: DiscoverTypeFilter;
   hideWatched: boolean;
   myServices: PlatformId[];
@@ -172,6 +176,7 @@ export function buildCouchData(input: CouchExportInput): CouchData {
     settings: {
       welcomeDismissed: input.welcomeDismissed,
       alertsRange: input.alertsRange,
+      deletedAlertIds: input.deletedAlertIds,
       discoverTypeFilter: input.discoverTypeFilter,
       hideWatched: input.hideWatched,
       myServices: sanitizeMyServices(input.myServices),
@@ -365,6 +370,7 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
         welcomeDismissed: settings.welcomeDismissed,
         // Missing or unsupported values (older backups) fall back to the default.
         alertsRange: normalizeAlertsRange(settings.alertsRange),
+        deletedAlertIds: sanitizeIds(settings.deletedAlertIds),
         discoverTypeFilter,
         hideWatched: settings.hideWatched === true,
         myServices: sanitizeMyServices(settings.myServices),
@@ -424,6 +430,26 @@ export function readAlertsRange(): AlertsRange {
 export function writeAlertsRange(range: AlertsRange): void {
   try {
     localStorage.setItem(ALERTS_RANGE_KEY, JSON.stringify(range));
+  } catch {
+    // ignore
+  }
+}
+
+/** localStorage key for deleted alert IDs (#330). Included in backups, so deleted alerts stay gone after a restore. */
+export const DELETED_ALERTS_KEY = 'couch_deleted_alerts_v1';
+
+export function readDeletedAlertIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_ALERTS_KEY);
+    return raw == null ? [] : sanitizeIds(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeDeletedAlertIds(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(DELETED_ALERTS_KEY, JSON.stringify(ids));
   } catch {
     // ignore
   }

@@ -85,9 +85,12 @@ export function episodeAiredAt(ep: Pick<TvmazeEpisode, 'airstamp' | 'airdate'>):
 }
 
 /**
- * Check followed shows. On open, skip a show if it was checked in the last 6 hours. Manual refresh passes force=true.
- * `lookbackStart` (ms) is the start of the alerts range's lookback window: a new episode that aired before it
- * is still marked as notified, so it isn't resurrected later, but doesn't create an alert (#330).
+ * Check followed shows. On open, skip fetching a show if it was checked in the last 6 hours and use its
+ * stored status instead. Manual refresh passes force=true.
+ * Candidates (#330): each followed show's latest aired episode, when it aired within the lookback window
+ * that starts at `lookbackStart` (ms), or any time when `lookbackStart` is null. The shared mergeAlerts
+ * then leaves out deleted alerts and keeps listed alerts' read state, so widening the range and refreshing
+ * brings in older latest episodes that weren't deleted.
  */
 export async function checkFollowedShows(
   follows: FollowedTitle[],
@@ -98,6 +101,24 @@ export async function checkFollowedShows(
   const alerts: NewEpisodeAlert[] = [];
   let errors = 0;
   const updated: FollowedTitle[] = [];
+
+  const addCandidate = (f: FollowedTitle, prev: TvmazeEpisode | null, network: string | null) => {
+    if (!prev) return;
+    const airedAt = episodeAiredAt(prev);
+    if (lookbackStart != null && Number.isFinite(airedAt) && airedAt < lookbackStart) return;
+    if (alerts.some((a) => a.id === `ep-${prev.id}`)) return;
+    alerts.push({
+      id: `ep-${prev.id}`,
+      followKey: f.key,
+      showTitle: f.title,
+      season: prev.season,
+      episode: prev.number ?? 0,
+      episodeTitle: prev.name,
+      airdate: prev.airdate,
+      network,
+      detectedAt: now,
+    });
+  };
 
   for (const original of follows) {
     let f = { ...original };
@@ -114,35 +135,16 @@ export async function checkFollowedShows(
       continue;
     }
     if (!force && isFresh(f.lastStatus?.checkedAt)) {
+      addCandidate(f, f.lastStatus?.previous ?? null, f.lastStatus?.network ?? null);
       updated.push(f);
       continue;
     }
     try {
       const status = await getShowStatus(f.tvmazeId, force);
-      const prev = status.previous;
-      if (prev) {
-        if (f.lastNotifiedEpisodeId == null) {
-          f.lastNotifiedEpisodeId = prev.id;
-          f.lastNotifiedAirstamp = prev.airstamp;
-        } else if (
-          prev.id !== f.lastNotifiedEpisodeId &&
-          (prev.airstamp ?? '') > (f.lastNotifiedAirstamp ?? '')
-        ) {
-          const airedAt = episodeAiredAt(prev);
-          if (lookbackStart == null || !Number.isFinite(airedAt) || airedAt >= lookbackStart) alerts.push({
-            id: `ep-${prev.id}`,
-            followKey: f.key,
-            showTitle: f.title,
-            season: prev.season,
-            episode: prev.number ?? 0,
-            episodeTitle: prev.name,
-            airdate: prev.airdate,
-            network: status.network,
-            detectedAt: now,
-          });
-          f.lastNotifiedEpisodeId = prev.id;
-          f.lastNotifiedAirstamp = prev.airstamp;
-        }
+      addCandidate(f, status.previous, status.network);
+      if (status.previous) {
+        f.lastNotifiedEpisodeId = status.previous.id;
+        f.lastNotifiedAirstamp = status.previous.airstamp;
       }
       f.lastStatus = {
         checkedAt: now,

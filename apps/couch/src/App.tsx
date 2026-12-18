@@ -15,6 +15,8 @@ import {
   StartupScreen,
   acknowledgeLegalNotice,
   alertsWindowEdge,
+  addDeletedAlertIds,
+  mergeAlerts,
   dispatchLocalNotification,
   getNotificationPermission,
   requestNotificationPermission,
@@ -65,6 +67,8 @@ import {
   DATA_VERSION,
   readAlertsRange,
   writeAlertsRange,
+  readDeletedAlertIds,
+  writeDeletedAlertIds,
   readCouchData,
   type DiscoverTypeFilter,
 } from './services/backup';
@@ -183,6 +187,9 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [alertsRange, setAlertsRange] = useState<AlertsRange>(readAlertsRange);
   const alertsRangeRef = useRef(alertsRange);
   alertsRangeRef.current = alertsRange;
+  const alertsRef = useRef(alerts);
+  alertsRef.current = alerts;
+  const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
   const { install, installed } = useInstallPrompt(SITE.fullName);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
@@ -249,13 +256,20 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       // Merge so follows added or removed during the check aren't lost.
       setFollows((prev) => prev.map((f) => result.follows.find((u) => u.key === f.key) ?? f));
       setLastCheckedAt(new Date().toISOString());
-      if (result.alerts.length > 0) {
-        setAlerts((prev) => [...result.alerts, ...prev.filter((p) => !result.alerts.some((a) => a.id === p.id))]);
-        const first = result.alerts[0];
+      // Shared merge: deleted alerts stay out, listed alerts keep their read state, new ones are unread.
+      const merged = mergeAlerts<NewEpisodeAlert & { read: boolean }>(
+        alertsRef.current.map((a) => ({ ...a, read: a.read === true })),
+        result.alerts.map((a) => ({ ...a, read: false })),
+        deletedIdsRef.current,
+      );
+      alertsRef.current = merged.alerts;
+      setAlerts(merged.alerts);
+      if (merged.added.length > 0) {
+        const first = merged.added[0];
         const body =
-          result.alerts.length === 1
+          merged.added.length === 1
             ? `${first.showTitle} S${first.season}E${first.episode} “${first.episodeTitle}” is out${first.network ? ` on ${first.network}` : ''}.`
-            : `${first.showTitle} and ${result.alerts.length - 1} more have new episodes.`;
+            : `${first.showTitle} and ${merged.added.length - 1} more have new episodes.`;
         const delivery = await dispatchLocalNotification({
           title: `${SITE.name}: new episode`,
           body,
@@ -728,6 +742,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         hideWatched,
         myServices,
         alertsRange,
+        deletedAlertIds: deletedIdsRef.current,
       }),
     }),
     // Only the shared checks have run. Check the version, then rebuild from known fields.
@@ -757,6 +772,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             alertsRangeRef.current = data.settings.alertsRange ?? '1w';
             setAlertsRange(alertsRangeRef.current);
             writeAlertsRange(alertsRangeRef.current);
+            deletedIdsRef.current = data.settings.deletedAlertIds ?? [];
+            writeDeletedAlertIds(deletedIdsRef.current);
             setBackupGeneration((n) => n + 1);
             showToast('Lists replaced from backup.');
           },
@@ -776,6 +793,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     setAlertsRange(range);
     writeAlertsRange(range);
     if (changed && range !== 'off') void runEpisodeCheck(false);
+  };
+
+  /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
+  const rememberDeleted = (ids: readonly string[]) => {
+    deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
+    writeDeletedAlertIds(deletedIdsRef.current);
   };
 
   const setAlertsRead = (id: string | null, read: boolean) =>
@@ -1012,13 +1035,19 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onEnableNotifications={() => void handleRequestNotifications()}
         onMarkAllRead={() => setAlertsRead(null, true)}
         onMarkAllUnread={() => setAlertsRead(null, false)}
-        onClearRead={() => setAlerts((prev) => prev.filter((a) => a.read !== true))}
+        onClearRead={() => {
+          rememberDeleted(alerts.filter((a) => a.read === true).map((a) => a.id));
+          setAlerts((prev) => prev.filter((a) => a.read !== true));
+        }}
         onOpenItem={openAlertItem}
         onToggleRead={(id) => {
           const a = alerts.find((x) => x.id === id);
           if (a) setAlertsRead(id, a.read !== true);
         }}
-        onDelete={(id) => setAlerts((prev) => prev.filter((a) => a.id !== id))}
+        onDelete={(id) => {
+          rememberDeleted([id]);
+          setAlerts((prev) => prev.filter((a) => a.id !== id));
+        }}
         restoreFocusRef={menuButtonRef}
       />
 

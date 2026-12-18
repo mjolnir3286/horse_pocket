@@ -19,3 +19,24 @@ export function saveAlertsRange(range: AlertsRange): void {
     // ignore: the range just won't be remembered
   }
 }
+
+/** localStorage key for deleted alert IDs (#330). Included in backups, so deleted alerts stay gone after a restore. */
+export const DELETED_ALERTS_KEY = 'stall_deleted_alerts_v1';
+
+export function loadDeletedAlertIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_ALERTS_KEY);
+    const parsed: unknown = raw == null ? [] : JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDeletedAlertIds(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(DELETED_ALERTS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore: deleted alerts just won't be remembered
+  }
+}

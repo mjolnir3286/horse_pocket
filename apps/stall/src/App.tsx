@@ -13,6 +13,9 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  addDeletedAlertIds,
+  mergeAlerts,
+  sanitizeDeletedAlertIds,
   alertsWindowEdge,
   dispatchLocalNotification,
   getNotificationPermission,
@@ -34,12 +37,12 @@ import {
   type ValidBackup,
 } from '@hp/shared';
 import { loadAddButton, saveAddButton } from './lib/addButton';
-import { loadAlertsRange, saveAlertsRange } from './lib/alertsRange';
+import { loadAlertsRange, loadDeletedAlertIds, saveAlertsRange, saveDeletedAlertIds } from './lib/alertsRange';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { ALERTS_STORE, DATA_STORE, DATA_VERSION, newId, sanitizeAlerted, sanitizeData, type AlertedOccurrence, type AppData } from './lib/data';
+import { DATA_STORE, DATA_VERSION, newId, sanitizeData, type AppData } from './lib/data';
 import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
-import { addAlertItems, alertBody, newAlerts, pruneAlertItems, rememberAlerts, sanitizeAlertItems, type StallAlert } from './lib/alerts';
+import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StallAlert } from './lib/alerts';
 import { RANGES, autoColor, dateString, formatListed, historyList, timeString, upcomingList, type Parts, type Range, type StallEvent } from './lib/events';
 import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
@@ -56,12 +59,12 @@ const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 interface Loaded {
   database: AppDatabase;
   data: AppData;
-  alerted: AlertedOccurrence[];
   alertItems: StallAlert[];
 }
 
 /** Every store. The old `data` store stays listed for the one-time move (#266). */
-const ALL_STORES = [DATA_STORE, ALERTS_STORE, EVENTS_STORE, ALERT_ITEMS_STORE];
+// The old alerts store (already-alerted occurrences) stays listed so existing databases keep opening; it is no longer read.
+const ALL_STORES = ['alerts', DATA_STORE, EVENTS_STORE, ALERT_ITEMS_STORE];
 
 async function loadData(database: AppDatabase): Promise<AppData> {
   return joinData(await database.loadList<unknown>(EVENTS_STORE));
@@ -83,14 +86,13 @@ async function load(): Promise<Loaded> {
   });
   if (split === 'failed') throw new Error('Could not move saved data');
   const data = await loadData(database);
-  const alerted = sanitizeAlerted(await database.loadCollection(ALERTS_STORE));
   const alertItems = sanitizeAlertItems(await database.loadCollection(ALERT_ITEMS_STORE));
-  return { database, data, alerted, alertItems };
+  return { database, data, alertItems };
 }
 
 export default function App() {
   const startup = useStartupLoad(load);
-  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} initialAlerted={startup.value.alerted} initialAlertItems={startup.value.alertItems} />;
+  if (startup.status === 'ready') return <MainApp database={startup.value.database} initialData={startup.value.data} initialAlertItems={startup.value.alertItems} />;
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
@@ -99,7 +101,7 @@ interface FormState {
   initial: StallEvent;
 }
 
-function MainApp({ database, initialData, initialAlerted, initialAlertItems }: { database: AppDatabase; initialData: AppData; initialAlerted: AlertedOccurrence[]; initialAlertItems: StallAlert[] }) {
+function MainApp({ database, initialData, initialAlertItems }: { database: AppDatabase; initialData: AppData; initialAlertItems: StallAlert[] }) {
   const [tab, setTab] = useState<TabKey>('upcoming');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -168,7 +170,7 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
   const [alertItems, setAlertItems] = useState<StallAlert[]>(initialAlertItems);
   const alertsRangeRef = useRef(alertsRange);
   const alertItemsRef = useRef(alertItems);
-  const alertedRef = useRef<AlertedOccurrence[]>(initialAlerted);
+  const deletedIdsRef = useRef<string[]>(loadDeletedAlertIds());
   const checkingRef = useRef(false);
   const eventsRef = useRef(data.events);
   useEffect(() => {
@@ -197,18 +199,18 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
       setChecking(true);
       try {
         const windowEnd = alertsWindowEdge(range, now, 'forward');
-        // A manual Refresh includes every event in range, even ones already alerted.
-        const alerts = newAlerts(eventsRef.current, now, windowEnd, manual ? [] : alertedRef.current);
-        if (alerts.length > 0) {
-          const next = rememberAlerts(alertedRef.current, alerts, now);
-          alertedRef.current = next;
-          void database.saveCollection(ALERTS_STORE, next, (a) => a.key, { quiet: true });
+        const keptDeleted = pruneDeletedAlertIds(deletedIdsRef.current, eventsRef.current, now);
+        if (keptDeleted.length !== deletedIdsRef.current.length) {
+          deletedIdsRef.current = keptDeleted;
+          saveDeletedAlertIds(keptDeleted);
         }
-        const before = alertItemsRef.current;
-        const after = addAlertItems(before, alerts, now);
-        if (JSON.stringify(after) !== JSON.stringify(before)) saveAlertItems(after);
+        // Shared merge: deleted alerts stay out, listed alerts keep their read state, new ones are unread.
+        const candidates = alertCandidates(eventsRef.current, now, windowEnd);
+        const { alerts: merged, added } = mergeAlerts(alertItemsRef.current, candidates, deletedIdsRef.current);
+        if (JSON.stringify(merged) !== JSON.stringify(alertItemsRef.current)) saveAlertItems(merged);
+        const alerts = added;
         if (alerts.length > 0) {
-          const body = alertBody(alerts);
+          const body = alertBody(alerts.map((a) => ({ event: { title: eventsRef.current.find((e) => e.id === a.eventId)?.title ?? '' } })));
           const delivery = await dispatchLocalNotification({
             title: `${SITE.name}: coming up`,
             body,
@@ -225,7 +227,7 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
         setChecking(false);
       }
     },
-    [database, saveAlertItems, showToast]
+    [saveAlertItems, showToast]
   );
 
   const checkedOnOpen = useRef(false);
@@ -256,6 +258,12 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
     const result = await requestNotificationPermission();
     setPermissionState(result);
     if (result === 'granted') showToast('Phone notifications on.');
+  };
+
+  /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
+  const rememberDeleted = (ids: readonly string[]) => {
+    deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
+    saveDeletedAlertIds(deletedIdsRef.current);
   };
 
   const setAlertsRead = (ids: ReadonlySet<string> | null, read: boolean, onlyRead?: boolean) =>
@@ -290,7 +298,7 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
 
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { ...data, alertsRange } }),
+      exportData: () => ({ version: DATA_VERSION, data: { ...data, alertsRange, deletedAlertIds: deletedIdsRef.current } }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -300,12 +308,15 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
         if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
         // Older backups have no alerts range: they fall back to the default.
         const importedRange = normalizeAlertsRange((backup.data as Record<string, unknown> | null)?.alertsRange);
+        const importedDeleted = sanitizeDeletedAlertIds((backup.data as Record<string, unknown> | null)?.deletedAlertIds);
         return {
           ok: true as const,
           pending: {
             summary: `This replaces your ${SITE.name} events and setting on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
             apply: () => {
               updateData(() => next);
+              deletedIdsRef.current = importedDeleted;
+              saveDeletedAlertIds(importedDeleted);
               changeAlertsRange(importedRange);
             },
           },
@@ -496,13 +507,19 @@ function MainApp({ database, initialData, initialAlerted, initialAlertItems }: {
         onEnableNotifications={() => void handleRequestNotifications()}
         onMarkAllRead={() => setAlertsRead(null, true)}
         onMarkAllUnread={() => setAlertsRead(null, false)}
-        onClearRead={() => saveAlertItems(alertItemsRef.current.filter((a) => !a.read))}
+        onClearRead={() => {
+          rememberDeleted(alertItemsRef.current.filter((a) => a.read).map((a) => a.id));
+          saveAlertItems(alertItemsRef.current.filter((a) => !a.read));
+        }}
         onOpenItem={openAlertItem}
         onToggleRead={(id) => {
           const a = alertItemsRef.current.find((x) => x.id === id);
           if (a) setAlertsRead(new Set([id]), !a.read);
         }}
-        onDelete={(id) => saveAlertItems(alertItemsRef.current.filter((a) => a.id !== id))}
+        onDelete={(id) => {
+          rememberDeleted([id]);
+          saveAlertItems(alertItemsRef.current.filter((a) => a.id !== id));
+        }}
         restoreFocusRef={menuButtonRef}
       />
 

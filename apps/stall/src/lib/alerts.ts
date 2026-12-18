@@ -1,11 +1,11 @@
 /**
  * Stall's alerts (#330): when the app opens, or on Refresh in the Alerts sheet, find the events
- * whose next date is in the alerts range and add them to the Alerts sheet list.
+ * whose next date is in the alerts range and merge them into the Alerts sheet list with the shared
+ * `mergeAlerts` (deleted alerts stay out, listed alerts keep their read state, new ones are unread).
  * Pure TypeScript, so `node --test` can run it. The range window comes from `@hp/shared`
  * (`alertsWindowEdge`), passed in as `windowEnd`.
  */
 import { occurrenceEnd, isAllDay, toMs, upcomingList, type Listed, type Parts, type StallEvent } from './events.ts';
-import type { AlertedOccurrence } from './data.ts';
 
 export function occurrenceKey(item: Listed): string {
   return `${item.event.id}@${toMs(item.when)}`;
@@ -27,37 +27,16 @@ export function eventsInWindow(events: readonly StallEvent[], now: Date, windowE
   return upcomingList(events, now, 'all', '').filter((item) => toMs(item.when) <= windowEnd);
 }
 
-/**
- * Automatic check: events in the window whose occurrence hasn't been alerted yet.
- * A manual Refresh passes an empty `alerted` list, so every event in the window is included.
- */
-export function newAlerts(events: readonly StallEvent[], now: Date, windowEnd: number, alerted: readonly AlertedOccurrence[]): Listed[] {
-  const seen = new Set(alerted.map((a) => a.key));
-  return eventsInWindow(events, now, windowEnd).filter((item) => !seen.has(occurrenceKey(item)));
-}
-
-/**
- * Adds the alerted occurrences and drops ones whose start is far in the past, which can't come up again.
- * Kept for about a year, because a long multi-day event can still be under way well after its start.
- */
-export function rememberAlerts(alerted: readonly AlertedOccurrence[], items: readonly Listed[], now: Date): AlertedOccurrence[] {
-  const cutoff = now.getTime() - 366 * 86_400_000;
-  const kept = alerted.filter((a) => a.at >= cutoff);
-  const keys = new Set(kept.map((a) => a.key));
-  const added = items.filter((item) => !keys.has(occurrenceKey(item))).map((item) => ({ key: occurrenceKey(item), at: toMs(item.when) }));
-  return [...kept, ...added];
-}
-
-/** Adds new alerts as unread rows at the top. An occurrence already listed is marked unread again (manual Refresh). */
-export function addAlertItems(items: readonly StallAlert[], found: readonly Listed[], now: Date): StallAlert[] {
-  const foundKeys = new Set(found.map(occurrenceKey));
-  const existing = new Set(items.map((a) => a.id));
+/** Alert candidates for every event in the window, in date order. The shared merge drops deleted ones. */
+export function alertCandidates(events: readonly StallEvent[], now: Date, windowEnd: number): StallAlert[] {
   const createdAt = now.toISOString();
-  const added = found
-    .filter((item) => !existing.has(occurrenceKey(item)))
-    .map((item) => ({ id: occurrenceKey(item), eventId: item.event.id, at: toMs(item.when), read: false, createdAt }));
-  const updated = items.map((a) => (foundKeys.has(a.id) && a.read ? { ...a, read: false } : a));
-  return [...added.reverse(), ...updated];
+  return eventsInWindow(events, now, windowEnd).map((item) => ({
+    id: occurrenceKey(item),
+    eventId: item.event.id,
+    at: toMs(item.when),
+    read: false,
+    createdAt,
+  }));
 }
 
 function partsFromMs(ms: number): Parts {
@@ -84,8 +63,24 @@ export function pruneAlertItems(items: readonly StallAlert[], events: readonly S
   });
 }
 
+/**
+ * Drops deleted IDs that can no longer come back: occurrences whose event was deleted or that are over.
+ * Keeps the deleted set small.
+ */
+export function pruneDeletedAlertIds(deletedIds: readonly string[], events: readonly StallEvent[], now: Date): string[] {
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const nowMs = now.getTime();
+  return deletedIds.filter((id) => {
+    const split = id.lastIndexOf('@');
+    if (split < 0) return false;
+    const event = byId.get(id.slice(0, split));
+    const at = Number(id.slice(split + 1));
+    return event !== undefined && Number.isFinite(at) && alertOver(event, at) >= nowMs;
+  });
+}
+
 /** The notification or toast text for a set of alerts. */
-export function alertBody(items: readonly Listed[]): string {
+export function alertBody(items: readonly { event: Pick<StallEvent, 'title'> }[]): string {
   if (items.length === 0) return '';
   const first = items[0].event.title;
   return items.length === 1 ? `${first} is coming up.` : `${first} and ${items.length - 1} more ${items.length === 2 ? 'is' : 'are'} coming up.`;
@@ -111,4 +106,3 @@ export function sanitizeAlertItems(raw: unknown): StallAlert[] {
     }];
   });
 }
-

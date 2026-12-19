@@ -1,14 +1,12 @@
-import { Plus } from 'lucide-react';
+import { useEffect } from 'react';
 import { TrashDeleteButton } from '@hp/shared';
 import {
   HOURLY_INCOME_CATEGORIES,
   INCOME_CATEGORIES,
-  MAX_ROWS,
   NAME_MAX,
   PER_LABELS,
   TIMEFRAMES,
   TIMEFRAME_LABELS,
-  newIncomeRow,
   type DisplayTimeframe,
   type IncomeCategory,
   type IncomeRow,
@@ -27,9 +25,25 @@ interface Props {
   display: DisplayTimeframe;
   onDisplayChange: (value: DisplayTimeframe) => void;
   total: number;
+  /** Id of a row just added from the + button, so its name field gets focus. */
+  focusId?: string | null;
 }
 
-export default function IncomeView({ rows, onChange, display, onDisplayChange, total }: Props) {
+export default function IncomeView({ rows, onChange, display, onDisplayChange, total, focusId }: Props) {
+  // A row added from the + button: put the cursor in its name field so typing can start right away.
+  useEffect(() => {
+    if (!focusId) return;
+    const input = document.getElementById(`inc-name-${focusId}`);
+    if (!(input instanceof HTMLInputElement)) return;
+    input.scrollIntoView({ block: 'center' });
+    // Next frame, after the chooser sheet closes and hands focus back to the + button.
+    const frame = requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      input.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusId]);
+
   const update = (id: string, changes: Partial<IncomeRow>) =>
     onChange(
       rows.map((r) => {
@@ -115,14 +129,6 @@ export default function IncomeView({ rows, onChange, display, onDisplayChange, t
           );
         })}
         <div className="card-foot">
-          <button
-            type="button"
-            className="secondary-btn"
-            disabled={rows.length >= MAX_ROWS}
-            onClick={() => onChange([...rows, newIncomeRow()])}
-          >
-            <Plus size={16} aria-hidden="true" /> Add income
-          </button>
           <p className="total">
             Total <strong className="amount-positive">{formatCurrency(total)}</strong>{' '}
             <span className="muted small">/ {PER_LABELS[display]}</span>

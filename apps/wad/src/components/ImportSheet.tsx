@@ -23,6 +23,8 @@ interface Props {
   data: AppData;
   onClose: () => void;
   onImport: (changes: Partial<AppData>, message: string) => void;
+  /** Small label above the title: the tab the Import was opened from. */
+  kicker: string;
 }
 
 const MODES: readonly { value: ImportMode; label: string }[] = [
@@ -49,7 +51,7 @@ const items = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
  * returns or import a .json file, then review and choose rows. The pasted JSON is kept only in this component's state and
  * is gone when the sheet closes.
  */
-export default function ImportSheet({ data, onClose, onImport }: Props) {
+export default function ImportSheet({ data, onClose, onImport, kicker }: Props) {
   const [mode, setMode] = useState<ImportMode>('statement');
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   const [text, setText] = useState('');
@@ -129,7 +131,7 @@ export default function ImportSheet({ data, onClose, onImport }: Props) {
   const reviewing = parsed !== null;
 
   return (
-    <ModalSheet open onClose={onClose} kicker="Menu" title="Import" showDismissButton={false} className="import-sheet">
+    <ModalSheet open onClose={onClose} kicker={kicker} title="Import" showDismissButton={false} className="import-sheet">
       {!reviewing ? (
         <>
           <div className="seg import-modes" role="group" aria-label="What to import">

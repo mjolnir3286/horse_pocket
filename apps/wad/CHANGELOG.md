@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Upgraded `@hp/shared` to 0.25.1.
 
+### Changed
+
+- Add and import: the shared floating + button on the Income, Taxes and Expenses tabs opens a chooser with **Add income**, **Add tax** or **Add expense**, which adds a row and puts the cursor in its name field, and **Import**, which opens the Import sheet. The inline Add buttons under each list and the separate Import entry in the menu are gone, so the menu's backup Import is the only Import there. The + button can be dragged to either side, and its spot is saved on this device as `wad_add_button_v1` and cleared by Reset app data. The Import sheet's small label shows the tab it was opened from instead of "Menu". Service worker shell cache `wad-shell-v30` to `wad-shell-v31`.
+
 ## [0.7.0] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import. The Import sheet's file button now reads Import.

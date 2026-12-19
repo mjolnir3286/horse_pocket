@@ -167,9 +167,10 @@ test('nothing is earned on load or on a backup import, even when the data meets 
   assert.deepEqual(e.earned(), []);
   e.importBackup(everything());
   assert.deepEqual(e.earned(), []);
-  // Wad's App: startup load and the import's apply don't call achievementsForEdit; only the four tab edits do.
+  // Wad's App: startup load and the import's apply don't call achievementsForEdit; only tab edits and rows
+  // added from the + button do (the four views, plus one add per Income, Taxes and Expenses).
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  assert.equal(app.match(/editSection\('/g)?.length, 4);
+  assert.equal(app.match(/editSection\('/g)?.length, 7);
   assert.doesNotMatch(app, /importPending/);
   assert.match(app, /apply: \(\) => updateData\(next\)/);
   // The Per display selector only converts amounts, so it isn't a qualifying edit.

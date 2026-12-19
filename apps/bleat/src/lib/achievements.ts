@@ -9,14 +9,14 @@
 import type { AchievementDef } from '@hp/shared';
 
 export const BLEAT_ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'jotted-down', name: 'Jotted Down', hint: 'You saved a typed note.' },
-  { id: 'first-words', name: 'First Words', hint: 'You made a voice note with the mic.' },
-  { id: 'keep-talking', name: 'Keep Talking', hint: 'You dictated into an existing note.' },
-  { id: 'tape-deck', name: 'Tape Deck', hint: 'You imported and transcribed a recording.' },
-  { id: 'tagged', name: 'Tagged', hint: 'You added a tag to a note.' },
-  { id: 'tag-manager', name: 'Tag Manager', hint: 'You created or edited a tag in Edit tags.' },
-  { id: 'word-search', name: 'Word Search', hint: 'You searched your notes.' },
-  { id: 'narrowed-down', name: 'Narrowed Down', hint: 'You filtered notes by tag or date.' },
+  { id: 'jotted-down', name: 'Jotted Down', hint: 'Saved a typed note.' },
+  { id: 'first-words', name: 'First Words', hint: 'Recorded a voice note.' },
+  { id: 'keep-talking', name: 'Keep Talking', hint: 'Dictated into an existing note.' },
+  { id: 'tape-deck', name: 'Tape Deck', hint: 'Transcribed an imported recording.' },
+  { id: 'tagged', name: 'Tagged', hint: 'Tagged a note.' },
+  { id: 'tag-manager', name: 'Tag Manager', hint: 'Created or edited a tag.' },
+  { id: 'word-search', name: 'Word Search', hint: 'Searched notes.' },
+  { id: 'narrowed-down', name: 'Narrowed Down', hint: 'Filtered by tag or date.' },
 ];
 
 /** Where transcribed text came from: the mic, or an imported recording. */

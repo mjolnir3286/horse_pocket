@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - Barcode scanning is camera only, like Shed (#346): removed the photo picker and the camera-app fallback, and the Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available. The camera check is the shared `useCameraAccess` from `@hp/shared` 0.24.0. Help's Add a book tip names the scan icon.
 
 ### Changed

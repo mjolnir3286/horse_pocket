@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 
 ### Changed

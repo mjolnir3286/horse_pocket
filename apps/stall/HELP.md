@@ -28,5 +28,4 @@ Expand the sections below for help with how to use this app.
 
 ## Menu
 
-- [Trophy] **Achievements**: Just for fun. You earn a gold trophy the first time you try a feature. Open **Achievements** in the menu to see the ones you've earned; the rest stay hidden. You can turn the small toast off there.
 - **Your data**: saved on this device only. Export a backup from the menu now and then.

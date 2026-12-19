@@ -10,13 +10,13 @@ import type { AchievementDef } from '@hp/shared';
 import type { StallEvent } from './events.ts';
 
 export const STALL_ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'on-the-docket', name: 'On the Docket', hint: 'You added an event.' },
-  { id: 'like-clockwork', name: 'Like Clockwork', hint: 'You saved a repeating event.' },
-  { id: 'all-day-long', name: 'All Day Long', hint: 'You saved an all-day event.' },
-  { id: 'double-take', name: 'Double Take', hint: 'You copied an event.' },
-  { id: 'pencil-it-in', name: 'Pencil It In', hint: 'You added an event to a calendar.' },
-  { id: 'heads-up', name: 'Heads Up', hint: 'You turned on phone notifications.' },
-  { id: 'track-down', name: 'Track Down', hint: 'You searched your events.' },
+  { id: 'on-the-docket', name: 'On the Docket', hint: 'Added an event.' },
+  { id: 'like-clockwork', name: 'Like Clockwork', hint: 'Saved a repeating event.' },
+  { id: 'all-day-long', name: 'All Day Long', hint: 'Saved an all-day event.' },
+  { id: 'double-take', name: 'Double Take', hint: 'Copied an event.' },
+  { id: 'pencil-it-in', name: 'Pencil It In', hint: 'Added an event to a calendar.' },
+  { id: 'heads-up', name: 'Heads Up', hint: 'Turned on notifications.' },
+  { id: 'track-down', name: 'Track Down', hint: 'Searched events.' },
 ];
 
 export type StallAchievementEvent =

@@ -20,10 +20,6 @@ Expand the sections below for help with how to use this app.
 - **Up to 12 entries**: Short lists repeat around the wheel. Every entry still has the same chance.
 - **Install**: Use Install in the menu, or Add to Home screen.
 
-## Achievements
-
-- **Achievements**: Small trophies for trying things, like a first roll or a first spin. They stay secret until you earn them. Open **Achievements** in the menu to see them, and turn the small toast off there.
-
 ## Your data
 
 - [Database] **Back up**: In the menu under Data, Export saves your lists to a file and Import restores them.

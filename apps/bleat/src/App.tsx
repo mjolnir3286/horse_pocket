@@ -202,8 +202,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     return noteId;
   };
 
-  const handleSave = (draft: NoteDraft, newTags: Tag[]) => {
+  const handleSave = (draft: NoteDraft, newTags: Tag[], dictated: boolean) => {
     if (!form) return;
+    // Dictation in the form (#329) counts like dictation on the Voice tab, once the note is saved.
+    if (dictated && draft.text.trim() !== '') {
+      award({ type: 'voice-text', source: 'mic', intoExisting: form.note !== null });
+    }
     if (form.note || !isEmpty(draft)) {
       saveDraft(form.note, draft, newTags);
       if (!form.note) award({ type: 'note-saved' });
@@ -211,22 +215,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     setForm(null);
     // The note keeps its text; only the Voice tab's copy on screen is cleared.
     setVoiceTarget(null);
-  };
-
-  const handleDictate = (draft: NoteDraft, newTags: Tag[]) => {
-    if (!form) return;
-    let target: VoiceTarget;
-    if (form.note || !isEmpty(draft)) {
-      target = { id: saveDraft(form.note, draft, newTags), draft: null, gotText: false };
-      if (!form.note) award({ type: 'note-saved' });
-    }
-    else target = { id: newId(), draft, gotText: false };
-    target.existed = form.note !== null;
-    voiceRef.current = target;
-    setVoiceTarget(target);
-    setForm(null);
-    setTab('voice');
-    voiceControl.current?.start();
   };
 
   const closeForm = () => {
@@ -445,7 +433,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           tags={data.tags}
           micAvailable={support === 'ok'}
           onSave={handleSave}
-          onDictate={handleDictate}
           onDelete={handleDelete}
           onCancel={closeForm}
           restoreFocusRef={formTriggerRef}

@@ -1,24 +1,17 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { FileAudio, Mic, MicOff, Square, TriangleAlert } from 'lucide-react';
 import { ProgressMotion, ProgressRing, megabytes, progressOf } from '@hp/shared';
-import { MODEL_PACK, downloadPack, isPackReady, type DownloadProgress } from '../lib/modelPack';
+import { MODEL_PACK, isPackReady } from '../lib/modelPack';
 import type { VoiceSource } from '../lib/achievements';
-import { MicCapture, ScreenAwake, SpeechWorker, decodeRecording, micBlocked, type VoiceSupport } from '../speech/engine';
+import { type VoiceSupport } from '../speech/engine';
+import { useLiveListening } from '../speech/useLiveListening';
 import { MIC_BLOCKED_NOTE, VOICE_UNAVAILABLE } from '../config/text';
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'downloading'; progress: DownloadProgress }
-  | { kind: 'loading' }
-  | { kind: 'listening' }
-  | { kind: 'importing'; done: number; total: number; shape: number[] }
-  | { kind: 'finishing' };
 
 interface VoiceViewProps {
   support: VoiceSupport;
   /** The note being filled: its text so far. */
   noteText: string;
-  /** Lets the note form's mic start listening. */
+  /** Lets the app stop listening, such as when leaving the Voice tab. */
   controlRef: Ref<VoiceControl>;
   /** A chunk of text came through: add it to the note and save. */
   onText: (text: string) => void;
@@ -29,8 +22,6 @@ interface VoiceViewProps {
   onError: (message: string) => void;
 }
 
-const worker = new SpeechWorker();
-const BASE = import.meta.env.BASE_URL;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /**
@@ -38,8 +29,6 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
  * model downloads or a recording is read, and the note filling in below. Audio is never saved.
  */
 export interface VoiceControl {
-  /** Starts listening, downloading the model first if this is the first use. */
-  start: () => void;
   /**
    * Ends the current work the way the user would: listening stops and what's recorded is transcribed.
    * Other work (processing, an import) runs to its end. Resolves when nothing is running.
@@ -48,15 +37,15 @@ export interface VoiceControl {
 }
 
 export function VoiceView({ support, noteText, controlRef, onText, onFinished, onBegin, onError }: VoiceViewProps) {
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [modelReady, setModelReady] = useState<boolean | null>(null);
-  const [level, setLevel] = useState(0);
-  const [blockedNote, setBlockedNote] = useState(false);
-  const mic = useRef<MicCapture | null>(null);
-  const awake = useRef(new ScreenAwake());
+  const { phase, level, blockedNote, busy, startListening, stopListening, stopWork, importFile } = useLiveListening({
+    onText,
+    onFinished,
+    onBegin,
+    onError,
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const atBottom = useRef(true);
-  const busy = phase.kind !== 'idle';
 
   useEffect(() => {
     if (support !== 'ok') return;
@@ -79,138 +68,7 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
     if (busy && atBottom.current) window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [noteText, busy]);
 
-  // Stop everything if the tab is left mid-work (the app unmounts this view).
-  useEffect(
-    () => () => {
-      mic.current?.stop();
-      awake.current.stop();
-      worker.cancel();
-    },
-    []
-  );
-
-  const finish = () => {
-    mic.current?.stop();
-    mic.current = null;
-    awake.current.stop();
-    setLevel(0);
-    setPhase({ kind: 'idle' });
-    onFinished();
-  };
-
-  const fail = (message: string) => {
-    mic.current?.stop();
-    mic.current = null;
-    awake.current.stop();
-    worker.cancel();
-    setLevel(0);
-    setPhase({ kind: 'idle' });
-    onError(message);
-  };
-
-  /** Downloads the model the first time, then loads it into the worker. */
-  const prepare = async (): Promise<boolean> => {
-    try {
-      if (!(await isPackReady(MODEL_PACK))) {
-        setPhase({ kind: 'downloading', progress: { loaded: 0, total: 0 } });
-        await downloadPack(BASE, (progress) => setPhase({ kind: 'downloading', progress }));
-        setModelReady(true);
-      }
-      setPhase({ kind: 'loading' });
-      await worker.load(BASE);
-      return true;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '';
-      // A browser fetch error here has no useful text; say what the app was doing instead.
-      if (!message || /failed to fetch|load failed|networkerror/i.test(message)) fail('Couldn’t load the model.');
-      else fail(message);
-      return false;
-    }
-  };
-
-  const startListening = async () => {
-    if (busy) return;
-    if (await micBlocked()) {
-      setBlockedNote(true);
-      return;
-    }
-    setBlockedNote(false);
-    await awake.current.start();
-    if (!(await prepare())) return;
-    onBegin('mic');
-    worker.begin({ onText, onDone: finish, onError: fail });
-    const capture = new MicCapture();
-    mic.current = capture;
-    try {
-      await capture.start(BASE, (samples) => worker.send({ type: 'audio', samples }, [samples.buffer]), setLevel);
-      setPhase({ kind: 'listening' });
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        setBlockedNote(true);
-        worker.cancel();
-        mic.current = null;
-        awake.current.stop();
-        setPhase({ kind: 'idle' });
-        onFinished();
-      } else fail('The microphone couldn’t start.');
-    }
-  };
-
-  const stopListening = () => {
-    mic.current?.stop();
-    mic.current = null;
-    setLevel(0);
-    setPhase({ kind: 'finishing' });
-    worker.send({ type: 'stop' });
-  };
-
-  const importFile = async (file: File) => {
-    if (busy) return;
-    const decoded = await decodeRecording(file);
-    if (!decoded.ok) {
-      onError(decoded.error);
-      return;
-    }
-    await awake.current.start();
-    if (!(await prepare())) return;
-    onBegin('import');
-    const shape = decoded.shape;
-    setPhase({ kind: 'importing', done: 0, total: decoded.seconds, shape });
-    worker.begin({
-      onText,
-      onProgress: (done, total) => setPhase({ kind: 'importing', done, total, shape }),
-      onDone: finish,
-      onError: fail,
-    });
-    worker.send({ type: 'file', samples: decoded.samples }, [decoded.samples.buffer]);
-  };
-
-  const idleWaiters = useRef<(() => void)[]>([]);
-  useEffect(() => {
-    if (phase.kind !== 'idle') return;
-    const waiters = idleWaiters.current;
-    idleWaiters.current = [];
-    for (const resolve of waiters) resolve();
-  }, [phase.kind]);
-
-  const stopWhenListening = useRef(false);
-  const stopWork = (): Promise<void> => {
-    const kind = phase.kind;
-    if (kind === 'idle') return Promise.resolve();
-    const done = new Promise<void>((resolve) => idleWaiters.current.push(resolve));
-    if (kind === 'listening') stopListening();
-    // Still getting ready: stop as soon as listening starts.
-    else if (kind === 'downloading' || kind === 'loading') stopWhenListening.current = true;
-    return done;
-  };
-  useEffect(() => {
-    if (phase.kind === 'listening' && stopWhenListening.current) {
-      stopWhenListening.current = false;
-      stopListening();
-    } else if (phase.kind === 'idle') stopWhenListening.current = false;
-  }, [phase.kind]);
-
-  useImperativeHandle(controlRef, () => ({ start: () => void startListening(), stop: stopWork }));
+  useImperativeHandle(controlRef, () => ({ stop: stopWork }));
 
   if (support !== 'ok') {
     return (

@@ -12,7 +12,7 @@ Expand the sections below for help with how to use this app.
 - [Search] **Search**: The field at the top finds notes by their words and tags.
 - [Tags] **Tags**: Add tags in a note, then filter by them on Notes. Filter by date there too.
 - [Pencil] **Edit tags**: The pencil next to the tag filters adds tags ahead of time, renames tags, changes their colors, or deletes them.
-- [Mic] **Dictate into a note**: The microphone in a note switches to Voice, and the text goes into that note.
+- [Mic] **Dictate into a note**: The microphone in a note adds what you say to that note. Tap stop when you're done.
 - [FileAudio] **Import recording**: On Voice, pick a recording (up to 50 MB and 5 minutes) to turn into a note. The file itself isn't changed or copied.
 - **Unclear words**: When Bleat can't make out part of what was said, the note shows `<unclear>` there instead of a guess. Change or delete it like any text.
 - **First use**: The first time you use Voice, the speech model (about 60 MB) downloads to this device. After that, Voice works offline.

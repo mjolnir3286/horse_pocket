@@ -19,9 +19,10 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | Shell from the template: header, Notes and Voice tabs (both stay mounted), the floating add button (Notes only), side menu, Help, About, legal notice, backup and Reset. Saves voice text into its note as each chunk arrives, then opens the note form. |
 | `src/components/NotesView.tsx` | Note list: date chips (Any date, Today, 7 days, 30 days, Dates), sort, tag chips, the shared header search. |
-| `src/components/NoteForm.tsx` | Add/edit note in the shared `ModalSheet` with the shared `hp-field` form classes: title (placeholder is the first line), text with a dictate button, tags, Delete / Cancel / Save. |
+| `src/components/NoteForm.tsx` | Add/edit note in the shared `ModalSheet` with the shared `hp-field` form classes: title (placeholder is the first line), text with a dictate button, tags, Delete / Cancel / Save. The dictate button listens in place (#329) and adds the text to the note field; Save while listening stops and finishes transcribing first, and Cancel or Delete stops at once. |
+| `src/speech/useLiveListening.ts` | The live-listening hook (#329) used by the Voice tab and the note form: model download and load, mic capture, screen wake lock, phases, mic level, errors, and recording imports. It holds the one shared speech worker, and only one of the two can use it at a time. |
 | `src/components/TagsSheet.tsx` | Rename, color and delete tags. |
-| `src/components/VoiceView.tsx` | Listen button, model download (shared `ProgressRing`), Import recording (shared `ProgressMotion`), live text. |
+| `src/components/VoiceView.tsx` | Listen button, model download (shared `ProgressRing`), Import recording (shared `ProgressMotion`), live text. Uses `useLiveListening`. |
 | `src/speech/engine.ts` | Support check, mic capture (AudioWorklet `public/capture-worklet.js`), screen wake lock, recording decode, worker client. |
 | `src/speech/speech.worker.ts` | Silero VAD + Whisper on onnxruntime-web (wasm, one thread), confidence for `<unclear>`. |
 | `src/lib/chunker.ts` | VAD-driven chunks: cut at pauses, 3–15 s, 1 s overlap only when a cut falls mid-speech. |

@@ -115,6 +115,33 @@
   gap: 8px;
 }
 
+/* The note form's mic (#329): a compact version of the Voice tab's listen button, with the mic-level glow. */
+.note-mic {
+  position: relative;
+  border-radius: 50%;
+  --hp-progress-color: var(--bleat-violet);
+}
+
+.note-mic > svg {
+  position: relative;
+}
+
+.note-mic.is-listening,
+.note-mic.is-listening:hover {
+  background: var(--bleat-violet);
+  color: #fff;
+}
+
+.note-mic .level-glow {
+  opacity: 0.45;
+}
+
+.note-mic-warning {
+  justify-content: flex-start;
+  text-align: left;
+  margin: 2px 0 6px;
+}
+
 .note-text {
   min-height: 220px;
   flex: 1;

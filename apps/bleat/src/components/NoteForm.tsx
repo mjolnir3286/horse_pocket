@@ -1,7 +1,10 @@
-import { useId, useState, type FormEvent, type RefObject } from 'react';
-import { Mic, Plus } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton, newId } from '@hp/shared';
+import { useId, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from 'react';
+import { Mic, Plus, Square, TriangleAlert } from 'lucide-react';
+import { ModalSheet, ProgressRing, TrashDeleteButton, newId, progressOf } from '@hp/shared';
 import { TAG_NAME_MAX, TEXT_MAX, TITLE_MAX, findTagByName, firstLine, type Note, type Tag } from '../lib/data';
+import { appendDictation } from '../lib/dictation';
+import { useLiveListening } from '../speech/useLiveListening';
+import { MIC_BLOCKED_NOTE } from '../config/text';
 import { TagDot } from './TagDot';
 
 export interface NoteDraft {
@@ -18,9 +21,8 @@ interface NoteFormProps {
   tags: readonly Tag[];
   /** Disabled when the device can't do speech-to-text or has no mic. */
   micAvailable: boolean;
-  onSave: (draft: NoteDraft, newTags: Tag[]) => void;
-  /** Saves what's in the form, then dictates into this note on the Voice tab. */
-  onDictate: (draft: NoteDraft, newTags: Tag[]) => void;
+  /** `dictated` is true when dictation in the form added text to the note. */
+  onSave: (draft: NoteDraft, newTags: Tag[], dictated: boolean) => void;
   onDelete?: (note: Note) => void;
   onCancel: () => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -29,12 +31,31 @@ interface NoteFormProps {
 /**
  * Add or edit a note: full screen on phones, with Shed's form buttons. The title is optional: the first line
  * is the title until the user sets one. Tags can be picked or created here, but not renamed or deleted.
+ * The mic button dictates straight into the note field (#329).
  */
-export function NoteForm({ note, initial, tags, micAvailable, onSave, onDictate, onDelete, onCancel, restoreFocusRef }: NoteFormProps) {
+export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, onCancel, restoreFocusRef }: NoteFormProps) {
   const fieldId = useId();
-  const [draft, setDraft] = useState<NoteDraft>(() => initial ?? { title: note?.title ?? '', text: note?.text ?? '', tags: note?.tags ?? [] });
+  const [draft, setDraftState] = useState<NoteDraft>(() => initial ?? { title: note?.title ?? '', text: note?.text ?? '', tags: note?.tags ?? [] });
+  const draftRef = useRef(draft);
+  const setDraft = (update: (d: NoteDraft) => NoteDraft) => {
+    draftRef.current = update(draftRef.current);
+    setDraftState(draftRef.current);
+  };
   const [newTags, setNewTags] = useState<Tag[]>([]);
   const [tagName, setTagName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const dictated = useRef(false);
+  const closing = useRef(false);
+
+  const listeningState = useLiveListening({
+    onText: (text) => {
+      if (text.trim() !== '') dictated.current = true;
+      setDraft((d) => ({ ...d, text: appendDictation(d.text, text, TEXT_MAX) }));
+    },
+    onFinished: () => undefined,
+    onError: setError,
+  });
+  const { phase, level, blockedNote } = listeningState;
 
   const allTags = [...tags, ...newTags];
   const toggle = (id: string) =>
@@ -50,17 +71,39 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDictate,
     setTagName('');
   };
 
-  const usedNewTags = () => newTags.filter((t) => draft.tags.includes(t.id));
+  const usedNewTags = () => newTags.filter((t) => draftRef.current.tags.includes(t.id));
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    onSave(draft, usedNewTags());
+    if (closing.current) return;
+    closing.current = true;
+    // Listening stops and the last words are transcribed before saving, so none are lost.
+    await listeningState.stopForClose();
+    onSave(draftRef.current, usedNewTags(), dictated.current);
   };
+
+  const cancel = async () => {
+    if (closing.current) return;
+    closing.current = true;
+    listeningState.cancelWork();
+    onCancel();
+  };
+
+  const remove = (target: Note) => {
+    if (closing.current) return;
+    closing.current = true;
+    listeningState.cancelWork();
+    onDelete?.(target);
+  };
+
+  const listening = phase.kind === 'listening';
+  const preparing = phase.kind === 'downloading' || phase.kind === 'loading';
+  const micLabel = listening ? 'Stop dictating' : 'Dictate into this note';
 
   return (
     // The shared sheet; the form has its own Cancel, as in Shed. Full screen on phones (app.css).
-    <ModalSheet open onClose={onCancel} kicker={note ? 'Edit' : 'New'} title="Note" className="note-sheet" dismiss="cancel" showDismissButton={false} restoreFocusRef={restoreFocusRef}>
-        <form className="note-form" onSubmit={submit} noValidate>
+    <ModalSheet open onClose={() => void cancel()} kicker={note ? 'Edit' : 'New'} title="Note" className="note-sheet" dismiss="cancel" showDismissButton={false} restoreFocusRef={restoreFocusRef}>
+        <form className="note-form" onSubmit={(e) => void submit(e)} noValidate>
           <label className="hp-field">
             <span className="hp-field-label">Title</span>
             <input
@@ -80,15 +123,42 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDictate,
               </label>
               <button
                 type="button"
-                className="ghost-btn icon-btn"
-                aria-label="Dictate into this note"
-                title="Dictate into this note"
+                className={`ghost-btn icon-btn note-mic${listening ? ' is-listening' : ''}`}
+                style={{ '--level': String(level) } as CSSProperties}
+                aria-label={micLabel}
+                title={micLabel}
+                aria-pressed={listening}
                 disabled={!micAvailable}
-                onClick={() => onDictate(draft, usedNewTags())}
+                aria-disabled={preparing || phase.kind === 'finishing' || undefined}
+                onClick={() => {
+                  // Getting ready or finishing: ignore taps, but keep the progress ring at full strength.
+                  if (preparing || phase.kind === 'finishing') return;
+                  if (listening) listeningState.stopListening();
+                  else {
+                    setError(null);
+                    void listeningState.startListening();
+                  }
+                }}
               >
-                <Mic size={18} aria-hidden="true" />
+                {phase.kind === 'downloading' ? (
+                  <ProgressRing value={progressOf(phase.progress.loaded, phase.progress.total)} label="Downloading the speech model" size={34} icon={<Mic size={16} />} />
+                ) : preparing ? (
+                  <ProgressRing value={null} label="Getting speech-to-text ready" size={34} icon={<Mic size={16} />} />
+                ) : phase.kind === 'finishing' ? (
+                  <ProgressRing value={null} label="Finishing the last words" size={34} icon={<Square size={12} />} />
+                ) : (
+                  <>
+                    {listening && <span className="level-glow" aria-hidden="true" />}
+                    {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+                  </>
+                )}
               </button>
             </div>
+            {(error || blockedNote) && (
+              <p className="voice-warning note-mic-warning" role="alert">
+                <TriangleAlert size={16} aria-hidden="true" /> {blockedNote ? MIC_BLOCKED_NOTE : error}
+              </p>
+            )}
             <textarea
               id={`${fieldId}-text`}
               className="hp-input note-text"
@@ -136,9 +206,9 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDictate,
           </fieldset>
 
           <div className="hp-form-actions">
-            {note && onDelete && <TrashDeleteButton label="Delete note" onClick={() => onDelete(note)} />}
+            {note && onDelete && <TrashDeleteButton label="Delete note" onClick={() => remove(note)} />}
             <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={onCancel}>
+            <button type="button" className="secondary-btn" onClick={() => void cancel()}>
               Cancel
             </button>
             <button type="submit" className="primary-btn">

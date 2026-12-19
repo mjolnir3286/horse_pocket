@@ -329,3 +329,136 @@ input.has-prefix {
   color: var(--text-muted);
   white-space: nowrap;
 }
+
+/* Import sheet (#59) */
+.import-modes {
+  margin-bottom: 14px;
+}
+
+.import-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.import-copy .secondary-btn,
+.import-paste-actions .secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-copy p {
+  margin: 0;
+}
+
+.import-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.import-textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.import-paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.import-note {
+  margin: 6px 0;
+}
+
+.import-section {
+  margin-top: 12px;
+}
+
+.import-section-title {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.import-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.import-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.import-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.import-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.import-check input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.import-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.import-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.import-badges:empty {
+  display: none;
+}
+
+.import-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.import-choice {
+  flex-wrap: wrap;
+}
+
+.import-choice button {
+  font-size: 0.8rem;
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { FileInput, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -39,6 +39,7 @@ import IncomeView from './components/IncomeView';
 import TaxesView from './components/TaxesView';
 import ExpensesView from './components/ExpensesView';
 import PlanView from './components/PlanView';
+import ImportSheet from './components/ImportSheet';
 
 type TabKey = 'income' | 'taxes' | 'expenses' | 'plan';
 
@@ -137,6 +138,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -332,13 +334,26 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         portalName={SITE.portalName}
         portalUrl={SITE.portalUrl}
         extraItems={
-          <AchievementsMenuEntry
-            achievements={achievements}
-            onOpen={() => {
-              setMenuOpen(false);
-              setAchievementsOpen(true);
-            }}
-          />
+          <>
+            <button
+              type="button"
+              className="drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                setImportOpen(true);
+              }}
+            >
+              <FileInput size={17} aria-hidden="true" />
+              <span>Import</span>
+            </button>
+            <AchievementsMenuEntry
+              achievements={achievements}
+              onOpen={() => {
+                setMenuOpen(false);
+                setAchievementsOpen(true);
+              }}
+            />
+          </>
         }
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
@@ -348,6 +363,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         resetPlan={RESET_PLAN}
         {...menuProps}
       />
+      {importOpen && (
+        <ImportSheet
+          data={data}
+          onClose={() => setImportOpen(false)}
+          onImport={(changes, message) => {
+            if (Object.keys(changes).length) updateData(changes);
+            setImportOpen(false);
+            showToast(message);
+          }}
+        />
+      )}
+
       <HelpSheet
         open={helpOpen}
         onClose={() => setHelpOpen(false)}

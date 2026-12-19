@@ -57,7 +57,6 @@ const HELP_ICON_NAMES = [
   'SunMedium',
   'Target',
   'Trash2',
-  'Trophy',
   'TriangleAlert',
   'UserRound',
   'Utensils',

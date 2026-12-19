@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - The camera check (`useCameraAccess`) now comes from `@hp/shared` 0.24.0 instead of a local copy (#346).
 
 ### Fixed

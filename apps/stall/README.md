@@ -45,12 +45,16 @@ npm run dev
 
 ## Data
 
-The `stall_data` IndexedDB database is version 4 (#330 adds `alert_items`, the Alerts sheet rows `{ id, eventId, at, read, createdAt }`, outside backups); version 3 (#266): events one record each in `events` (each record holds its place, `saveList`; `src/lib/stores.ts`), and alerted occurrences in `alerts` (`{ key, at }` records, outside backups). Stall 0.2 saved the events as one document in the `data` store; the first start moves it once with `splitDocStore` (`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write only changed events, and another tab's save reloads them (`onChangedElsewhere`, #152). The app data and the backup (`DATA_VERSION` 1) keep this shape:
+The `stall_data` IndexedDB database is version 5 (#327 adds the shared `achievements` store); version 4 (#330 adds `alert_items`, the Alerts sheet rows `{ id, eventId, at, read, createdAt }`, outside backups); version 3 (#266): events one record each in `events` (each record holds its place, `saveList`; `src/lib/stores.ts`), and alerted occurrences in `alerts` (`{ key, at }` records, outside backups). Stall 0.2 saved the events as one document in the `data` store; the first start moves it once with `splitDocStore` (`@hp/shared` 0.19.0), which deletes the old document only after the new records load back the same. Saves write only changed events, and another tab's save reloads them (`onChangedElsewhere`, #152). The app data and the backup (`DATA_VERSION` 1) keep this shape:
 
 ```ts
 { events: { id, title, date, time, endDate, endTime, repeat: { freq, interval } | null, location, notes, color }[] }
 ```
 
 `sanitizeData` rebuilds it from known fields for storage and imports, dropping events with a bad id, date, time or empty title and duplicate ids. An empty or missing time means all-day. Missing `endDate` and `endTime` become `""`; unusable ends, and ends before the start, are dropped. Reminder fields and settings from earlier backups are ignored. Backups use the shared `horse-pocket-backup` format; Reset app data deletes the database and the `stall_` keys and `stall-` caches.
+
+## Achievements
+
+Achievements (#327): the shared achievements module from `@hp/shared` with Stall's seven approved achievements in `src/lib/achievements.ts` (list plus the pure `achievementsFor` rules, tested). `App.tsx` creates the engine once and loads it at start, and calls `earn` only from the person's actions: saving a new event (Add or Copy), saving a repeating or all-day event, saving a copy, adding an event to Google Calendar or sharing/downloading it as `.ics` (not when the share is cancelled), allowing phone notifications, and searching events. Nothing is awarded on load or on import. The menu has the shared Achievements entry, and the shared toast and list screen are rendered once; the list screen holds the toast on/off setting. Achievements are kept in the shared `achievements` store (database version 5) and are not in backups. Reset deletes the whole `stall_data` database, so it clears them.
 
 Bump `stall-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered from `public/favicon.svg`.

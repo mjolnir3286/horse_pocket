@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { FileAudio, Mic, MicOff, Square, TriangleAlert } from 'lucide-react';
 import { ProgressMotion, ProgressRing, megabytes, progressOf } from '@hp/shared';
 import { MODEL_PACK, downloadPack, isPackReady, type DownloadProgress } from '../lib/modelPack';
+import type { VoiceSource } from '../lib/achievements';
 import { MicCapture, ScreenAwake, SpeechWorker, decodeRecording, micBlocked, type VoiceSupport } from '../speech/engine';
 import { MIC_BLOCKED_NOTE, VOICE_UNAVAILABLE } from '../config/text';
 
@@ -24,7 +25,7 @@ interface VoiceViewProps {
   /** Listening or the import ended. */
   onFinished: () => void;
   /** Work started: the note to fill is fixed from now until onFinished. */
-  onBegin: () => void;
+  onBegin: (source: VoiceSource) => void;
   onError: (message: string) => void;
 }
 
@@ -136,7 +137,7 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
     setBlockedNote(false);
     await awake.current.start();
     if (!(await prepare())) return;
-    onBegin();
+    onBegin('mic');
     worker.begin({ onText, onDone: finish, onError: fail });
     const capture = new MicCapture();
     mic.current = capture;
@@ -172,7 +173,7 @@ export function VoiceView({ support, noteText, controlRef, onText, onFinished, o
     }
     await awake.current.start();
     if (!(await prepare())) return;
-    onBegin();
+    onBegin('import');
     const shape = decoded.shape;
     setPhase({ kind: 'importing', done: 0, total: decoded.seconds, shape });
     worker.begin({

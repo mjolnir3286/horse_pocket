@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 
 ### Changed
+- Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - Aligned Couch sheet layering (shared z-index 70), app shell/main padding, toast/achievement-toast positioning, button sizing, `.pill-btn`, and `.small` with `@hp/shared` 0.23.0 (#264, #231).
 - Updated shared and Couch in-app wording (About intro, Welcome Watchlist line with bookmark icon, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Lucide credit) and upgraded `@hp/shared` to 0.22.0 (#240, #242, #214).
 

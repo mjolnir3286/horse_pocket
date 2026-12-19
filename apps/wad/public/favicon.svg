@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .w-bg { fill: #f1f7f2; }
+    .w-frame { stroke: #123d23; }
+    .w-out { stroke: #123d23; }
+    .w-bill { fill: #358f55; }
+    .w-dollar { stroke: #f4fbf6; }
+    .w-side { fill: #23663b; }
+    .w-side-lines { stroke: #f4fbf6; }
+    .w-front { fill: #d6eedd; }
+    .w-lines { stroke: #123d23; }
+    @media (prefers-color-scheme: dark) {
+      .w-bg { fill: #112117; }
+      .w-frame { stroke: #d1fae5; }
+      .w-out { stroke: #d1fae5; }
+      .w-bill { fill: #2a7a47; }
+      .w-dollar { stroke: #f0fdf4; }
+      .w-side { fill: #1b4f2e; }
+      .w-side-lines { stroke: #f0fdf4; }
+      .w-front { fill: #1a3b26; }
+      .w-lines { stroke: #d1fae5; }
+    }
+  </style>
+  <defs>
+    <clipPath id="wad-clip">
+      <polygon points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
+    </clipPath>
+  </defs>
+  <polygon class="w-bg" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
+  <g clip-path="url(#wad-clip)">
+    <!-- Curled top bill -->
+    <path class="w-bill w-out" d="M21 35 C12 34.5 9.5 28 11.5 20 C13 14.5 16.5 10.8 19.5 9.5 L47.5 9.5 C44.5 14.5 42.5 21 43.2 28.5 C43.6 32.5 45.2 34.5 47 35 Z" stroke-width="2.9" stroke-linejoin="round"/>
+    <!-- Dollar sign -->
+    <g transform="translate(-2.2, 1.0) scale(0.95) translate(1.5, 0)">
+      <path class="w-dollar" d="M35.2 16.4 C34.2 14.3 31.8 13.7 29.4 14.2 C27.2 14.7 26.2 16.1 26.4 17.7 C26.6 19.6 28.4 20.3 31.2 21.0 C34.2 21.7 36.0 22.7 35.8 25.0 C35.6 27.2 33.4 28.4 30.4 28.3 C27.8 28.2 25.9 27.1 25.0 25.4" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <path class="w-dollar" d="M30.8 11.4 V30.8" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+    </g>
+    <!-- Stack left receding side -->
+    <polygon class="w-side w-out" points="4,42 23,35 23,51.5 4,49.5" stroke-width="2.9" stroke-linejoin="round"/>
+    <path class="w-side-lines" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round" d="M5.5 44.5 L21.5 39.2 M5.5 46.8 L21.5 43.4 M5.5 48.5 L21.5 47.4"/>
+    <!-- Stack front face -->
+    <rect class="w-front w-out" x="23" y="35" width="38" height="16.5" stroke-width="2.9" stroke-linejoin="round"/>
+    <path class="w-lines" stroke-width="1.5" d="M24.2 39.2 H60 M24.2 43.3 H60 M24.2 47.4 H60"/>
+  </g>
+  <polygon class="w-frame" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5" stroke-width="5" stroke-linejoin="miter"/>
+</svg>

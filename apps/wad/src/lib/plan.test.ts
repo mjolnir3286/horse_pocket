@@ -44,3 +44,45 @@ test('formatTimeToGoal reads in plain units', () => {
   assert.equal(formatTimeToGoal(10, 'weekly'), '10 weeks');
   assert.equal(formatTimeToGoal(60, 'monthly'), '5.0 years');
 });
+
+test('investmentReturn with 0% inflation is unchanged and adds the what-if range', () => {
+  const base = { initial: 1000, monthly: 100, rate: 7, years: 10 };
+  const a = investmentReturn(base);
+  const b = investmentReturn({ ...base, inflation: 0 });
+  assert.deepEqual(a, b);
+  assert.equal(a.real, false);
+  const r = 0.07 / 12;
+  assert.ok(Math.abs(a.final - (1000 * (1 + r) ** 120 + (100 * ((1 + r) ** 120 - 1)) / r)) < 1e-6);
+  assert.equal(a.baseline, 1000 + 100 * 120);
+  const last = a.points[a.points.length - 1];
+  assert.ok(last.low < last.value && last.value < last.high);
+  assert.equal(investmentReturn({ ...base, rate: 5 }).final, last.low);
+  assert.equal(investmentReturn({ ...base, rate: 9 }).final, last.high);
+  assert.deepEqual(a.points[0], { year: 0, value: 1000, baseline: 1000, low: 1000, high: 1000 });
+});
+
+test('investmentReturn shows today\'s dollars when inflation is set', () => {
+  const base = { initial: 1000, monthly: 100, rate: 7, years: 10 };
+  const nominal = investmentReturn(base);
+  const real = investmentReturn({ ...base, inflation: 3 });
+  assert.equal(real.real, true);
+  const d = 1.03 ** 10;
+  assert.ok(Math.abs(real.final - nominal.final / d) < 1e-6);
+  const last = real.points[real.points.length - 1];
+  assert.ok(Math.abs(last.low - nominal.points[10].low / d) < 1e-6);
+  assert.ok(Math.abs(last.high - nominal.points[10].high / d) < 1e-6);
+  // Each contribution is deflated for when it was made; a later contribution is worth less today.
+  let contributed = 1000;
+  for (let m = 1; m <= 120; m++) contributed += 100 / 1.03 ** (m / 12);
+  assert.ok(Math.abs(real.baseline - contributed) < 1e-6);
+  assert.ok(real.baseline < nominal.baseline && real.baseline > nominal.baseline / d);
+  assert.ok(Math.abs(real.gain - (real.final - real.baseline)) < 1e-9);
+});
+
+test('investmentReturn handles a 0% return, a negative what-if rate, and empty input', () => {
+  const zero = investmentReturn({ initial: 0, monthly: 50, rate: 0, years: 2, inflation: 2 });
+  assert.equal(zero.points.length, 3);
+  assert.ok(zero.points[2].low < zero.points[2].value && zero.points[2].value < zero.points[2].high);
+  assert.deepEqual(investmentReturn({ initial: 0, monthly: 0, rate: 5, years: 5, inflation: 2 }).points, []);
+  assert.equal(investmentReturn({ initial: 100, monthly: 0, rate: 5, years: 0, inflation: 2 }).real, false);
+});

@@ -28,7 +28,7 @@ const OLD_DOC = {
   plan: {
     savingsGoal: { goal: 15000, contribution: 250, freq: 'biweekly', rate: 4.1 },
     compoundInterest: { principal: 5000, rate: 5, compFreq: 'monthly', years: 10 },
-    investmentReturn: { initial: 1000, monthly: 200, rate: 7, years: 30 },
+    investmentReturn: { initial: 1000, monthly: 200, rate: 7, years: 30, inflation: 0 },
   },
 };
 

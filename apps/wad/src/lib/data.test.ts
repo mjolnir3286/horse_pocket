@@ -48,3 +48,14 @@ test('sanitizeData caps rows and plan years', () => {
   assert.equal(data?.plan.compoundInterest.years, MAX_YEARS);
   assert.equal(data?.plan.compoundInterest.compFreq, 'monthly');
 });
+
+test('sanitizePlan loads older plans without inflation as 0% and keeps a saved inflation', async () => {
+  const { sanitizePlan, emptyPlan } = await import('./data.ts');
+  assert.equal(emptyPlan().investmentReturn.inflation, 0);
+  const old = sanitizePlan({ investmentReturn: { initial: 500, monthly: 50, rate: 6, years: 20 } });
+  assert.equal(old.investmentReturn.inflation, 0);
+  assert.equal(old.investmentReturn.initial, 500);
+  assert.equal(sanitizePlan({ investmentReturn: { inflation: 2.5 } }).investmentReturn.inflation, 2.5);
+  assert.equal(sanitizePlan({ investmentReturn: { inflation: -1 } }).investmentReturn.inflation, 0);
+  assert.equal(sanitizePlan({ investmentReturn: { inflation: 'x' } }).investmentReturn.inflation, 0);
+});

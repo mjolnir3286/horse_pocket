@@ -99,7 +99,7 @@ export interface ExpenseRow {
 export interface PlanState {
   savingsGoal: { goal: number; contribution: number; freq: ContribFreq; rate: number };
   compoundInterest: { principal: number; rate: number; compFreq: CompoundFreq; years: number };
-  investmentReturn: { initial: number; monthly: number; rate: number; years: number };
+  investmentReturn: { initial: number; monthly: number; rate: number; years: number; inflation: number };
 }
 
 export interface AppData {
@@ -129,7 +129,7 @@ export function emptyPlan(): PlanState {
   return {
     savingsGoal: { goal: 0, contribution: 0, freq: 'monthly', rate: 0 },
     compoundInterest: { principal: 0, rate: 0, compFreq: 'monthly', years: 0 },
-    investmentReturn: { initial: 0, monthly: 0, rate: 0, years: 0 },
+    investmentReturn: { initial: 0, monthly: 0, rate: 0, years: 0, inflation: 0 },
   };
 }
 
@@ -228,6 +228,8 @@ export function sanitizePlan(raw: unknown): PlanState {
       monthly: nonNeg(ir.monthly),
       rate: nonNeg(ir.rate),
       years: nonNegInt(ir.years, MAX_YEARS),
+      // Older saves and backups have no inflation; they load as 0%.
+      inflation: nonNeg(ir.inflation),
     },
   };
 }

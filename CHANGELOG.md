@@ -9,6 +9,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+- **Wad Plan (#339):** Each Plan calculator has a trash icon at the top right of its title row that clears only that calculator. Investment Return gains an Annual inflation input; above 0%, its chart and figures are inflation-adjusted (each monthly contribution adjusted for when it was made) and the dollar axis reads "Inflation-adjusted". A quiet shaded band behind the value line shows the value at annual returns 2 percentage points below and above the entered rate. Older saves and backups load with inflation at 0%.
+
 ### Changed
 - **Turn d2 Heads/Tails (#338):** The single d2 roll screen has a Heads/Tails switch beside Stats that shows Heads for 1 and Tails for 2 on the coin, in the d2 stats line, and in the screen-reader result. It starts off each time the screen opens and isn't saved; group rolls and the Tabletop cards stay numeric.
 - **Loft camera-only barcode scan (#346):** Moved Shed's live camera-availability hook (`useCameraAccess`) into `@hp/shared` 0.24.0, which Shed and Loft both import. Loft dropped its photo picker and camera-app fallback, and its Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available, matching Shed.

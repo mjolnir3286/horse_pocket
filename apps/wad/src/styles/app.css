@@ -82,6 +82,13 @@
   background: var(--bg-card);
 }
 
+.calc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .calc-title {
   margin: 0;
   font-size: 1.02rem;

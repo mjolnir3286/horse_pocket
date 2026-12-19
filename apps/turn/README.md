@@ -43,6 +43,7 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
   Group dice tumble together, alternating direction.
 - **Groups:** + and − on each card, up to `MAX_GROUP_DICE` (10). The summary bar shows `formatGroup` ("2d6 + 1d8"),
   the last group total, Clear and Roll. Changing the group clears its last total. No bonus adder yet.
+- **d2 Heads/Tails (#338):** the single d2 roll card has a **Heads/Tails** switch beside **Stats**. Off each time the card opens and not saved, like Stats. When on, the coin shows `Heads` for 1 and `Tails` for 2 during the flicker and on landing (smaller text so it fits the coin), the d2 stats line reads `Heads`/`Tails` instead of `1s`/`2s`, and the screen-reader result says `Rolled Heads` or `Rolled Tails`. Only labels change; the roll is still picked by `randomIndex` first. Group rolls and the Tabletop cards stay numeric (`d2FaceLabel` and `d2StatsLabels` in `stats.ts`).
 - **Last results:** each die card shows its last single roll and the bar its last group total. Memory only.
 - **Shake to roll:** shown on touch devices with `DeviceMotionEvent`. Off on every open, and turned off when the
   page is hidden. A jolt is 15 m/s² without gravity (24 m/s² with it), with a 1.2 s cooldown. A shake rolls the
@@ -75,7 +76,7 @@ each other (#152). `sanitizeData` rebuilds the data from known fields for storag
 `horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
 `settings.vibrate` is `true` only when stored or imported as a real `true`. The d20 critical counters (#250) are the only saved results; they count single d20 rolls of 20 and 1,
 and data saved before #250 reads them as 0. Nothing else is stored: no other results, no d2 stats,
-no Shake setting. No network calls; the CSP allows only `'self'`.
+no Shake setting, no d2 Heads/Tails choice. No network calls; the CSP allows only `'self'`.
 
 Bump `turn-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered
 from `public/favicon.svg`.

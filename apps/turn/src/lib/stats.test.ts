@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EMPTY_D2_STATS, countD2, countD20Crit, d2Percents, d2Tone, sanitizeD20Crits } from './stats.ts';
+import { EMPTY_D2_STATS, countD2, countD20Crit, d2FaceLabel, d2Percents, d2StatsLabels, d2Tone, sanitizeD20Crits } from './stats.ts';
+import { rollDie, rollGroup } from './dice.ts';
+import { scripted } from './testRandom.ts';
+import { readFileSync } from 'node:fs';
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 import { EMPTY_DATA, sanitizeData, starterData } from './data.ts';
 
 test('d2 stats count 1s and 2s and color by the #250 thresholds', () => {
@@ -33,4 +38,36 @@ test('saved data from before #250 keeps everything and starts the counters at 0'
   assert.deepEqual(sanitizeData(JSON.parse(JSON.stringify(saved))), saved);
   assert.deepEqual(EMPTY_DATA.d20Crits, { successes: 0, failures: 0 });
   assert.deepEqual(starterData().d20Crits, { successes: 0, failures: 0 });
+});
+
+test('d2 Heads/Tails maps 1 to Heads and 2 to Tails, and keeps numbers when off (#338)', () => {
+  assert.equal(d2FaceLabel(1, true), 'Heads');
+  assert.equal(d2FaceLabel(2, true), 'Tails');
+  assert.equal(d2FaceLabel(1, false), '1');
+  assert.equal(d2FaceLabel(2, false), '2');
+  assert.equal(d2FaceLabel(3, true), '3');
+  assert.deepEqual(d2StatsLabels(true), { ones: 'Heads', twos: 'Tails' });
+  assert.deepEqual(d2StatsLabels(false), { ones: '1s', twos: '2s' });
+});
+
+test('d2 Heads/Tails is a label only: rolls, stats counts, and saved data are unchanged (#338)', () => {
+  assert.equal(rollDie('d2', scripted([0])).value, 1);
+  assert.equal(rollDie('d2', scripted([1])).value, 2);
+  const group = rollGroup({ d2: 3 }, scripted([0, 1, 1]));
+  assert.deepEqual(group.rolls.map((r) => r.value), [1, 2, 2]);
+  assert.equal(group.total, 5);
+  const stats = countD2(countD2(EMPTY_D2_STATS, 1), 2);
+  assert.deepEqual(stats, { ones: 1, twos: 1 });
+  assert.ok(!JSON.stringify(EMPTY_DATA).toLowerCase().includes('heads'));
+});
+
+test('the Heads/Tails switch is only on the single d2 roll card, starts off, and is not saved (#338)', () => {
+  const card = read('../components/RollCard.tsx');
+  assert.match(card, /const \[headsTails, setHeadsTails\] = useState\(false\);/);
+  assert.match(card, /\{isD2 && \(\s*<div className="roll-card-d2-switches">[\s\S]*<span>Heads\/Tails<\/span>[\s\S]*<span>Stats<\/span>/);
+  assert.match(card, /headsTails=\{isD2 && headsTails\}/);
+  assert.match(read('../components/RolledDie.tsx'), /roll\.die === 'd2' \? d2FaceLabel\(shown\.value, headsTails\)/);
+  for (const file of ['../components/TabletopView.tsx', '../App.tsx', './data.ts', './stores.ts']) {
+    assert.doesNotMatch(read(file), /headsTails|Heads\/Tails/, file);
+  }
 });

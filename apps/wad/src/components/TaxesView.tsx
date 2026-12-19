@@ -1,5 +1,5 @@
-import { Plus } from 'lucide-react';
-import { MAX_ROWS, PER_LABELS, TAX_NAME_MAX, newId, type DisplayTimeframe, type TaxRow } from '../lib/data';
+import { useEffect } from 'react';
+import { PER_LABELS, TAX_NAME_MAX, type DisplayTimeframe, type TaxRow } from '../lib/data';
 import { formatCurrency, taxAmount } from '../lib/money';
 import { NumberField, PeriodSelect, ViewHead } from './fields';
 import { TrashDeleteButton } from '@hp/shared';
@@ -11,9 +11,25 @@ interface Props {
   onDisplayChange: (value: DisplayTimeframe) => void;
   income: number;
   total: number;
+  /** Id of a row just added from the + button, so its name field gets focus. */
+  focusId?: string | null;
 }
 
-export default function TaxesView({ taxes, onChange, display, onDisplayChange, income, total }: Props) {
+export default function TaxesView({ taxes, onChange, display, onDisplayChange, income, total, focusId }: Props) {
+  // A row added from the + button: put the cursor in its name field so typing can start right away.
+  useEffect(() => {
+    if (!focusId) return;
+    const input = document.getElementById(`tax-name-${focusId}`);
+    if (!(input instanceof HTMLInputElement)) return;
+    input.scrollIntoView({ block: 'center' });
+    // Next frame, after the chooser sheet closes and hands focus back to the + button.
+    const frame = requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      input.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusId]);
+
   const update = (id: string, changes: Partial<TaxRow>) => onChange(taxes.map((t) => (t.id === id ? { ...t, ...changes } : t)));
 
   return (
@@ -69,14 +85,6 @@ export default function TaxesView({ taxes, onChange, display, onDisplayChange, i
           </div>
         ))}
         <div className="card-foot">
-          <button
-            type="button"
-            className="secondary-btn"
-            disabled={taxes.length >= MAX_ROWS}
-            onClick={() => onChange([...taxes, { id: newId(), name: 'New tax', mode: 'dollar', value: 0 }])}
-          >
-            <Plus size={16} aria-hidden="true" /> Add tax
-          </button>
           <p className="total">
             Total <strong className="amount-negative">{formatCurrency(total)}</strong>{' '}
             <span className="muted small">/ {PER_LABELS[display]}</span>

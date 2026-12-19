@@ -1,12 +1,11 @@
-import { Plus, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
 import {
   CUSTOM_TYPE_PATTERN,
   EXPENSE_TYPES,
-  MAX_ROWS,
   NAME_MAX,
   PER_LABELS,
   TYPE_MAX,
-  newId,
   type DisplayTimeframe,
   type ExpenseRow,
 } from '../lib/data';
@@ -23,9 +22,25 @@ interface Props {
   display: DisplayTimeframe;
   onDisplayChange: (value: DisplayTimeframe) => void;
   total: number;
+  /** Id of a row just added from the + button, so its name field gets focus. */
+  focusId?: string | null;
 }
 
-export default function ExpensesView({ expenses, onChange, display, onDisplayChange, total }: Props) {
+export default function ExpensesView({ expenses, onChange, display, onDisplayChange, total, focusId }: Props) {
+  // A row added from the + button: put the cursor in its name field so typing can start right away.
+  useEffect(() => {
+    if (!focusId) return;
+    const input = document.getElementById(`exp-name-${focusId}`);
+    if (!(input instanceof HTMLInputElement)) return;
+    input.scrollIntoView({ block: 'center' });
+    // Next frame, after the chooser sheet closes and hands focus back to the + button.
+    const frame = requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      input.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusId]);
+
   const update = (id: string, changes: Partial<ExpenseRow>) =>
     onChange(expenses.map((e) => (e.id === id ? { ...e, ...changes } : e)));
 
@@ -100,14 +115,6 @@ export default function ExpensesView({ expenses, onChange, display, onDisplayCha
           );
         })}
         <div className="card-foot">
-          <button
-            type="button"
-            className="secondary-btn"
-            disabled={expenses.length >= MAX_ROWS}
-            onClick={() => onChange([...expenses, { id: newId(), name: '', type: 'Bill', amount: 0 }])}
-          >
-            <Plus size={16} aria-hidden="true" /> Add expense
-          </button>
           <p className="total">
             Total <strong className="amount-negative">{formatCurrency(total)}</strong>{' '}
             <span className="muted small">/ {PER_LABELS[display]}</span>

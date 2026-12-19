@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FileInput, Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
+  FloatingAddButton,
   HelpSheet,
   discussionsCategoryUrl,
   LegalNotice,
@@ -25,12 +26,25 @@ import {
   SaveFailureBanner,
   StartupScreen,
   type AppDatabase,
+  type FloatingPosition,
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { DATA_STORE, DATA_VERSION, LEGACY_DATA_KEY, PER_LABELS, sanitizeData, type AppData, type DisplayTimeframe } from './lib/data';
+import { loadAddButton, saveAddButton } from './lib/addButton';
+import {
+  DATA_STORE,
+  DATA_VERSION,
+  LEGACY_DATA_KEY,
+  PER_LABELS,
+  sanitizeData,
+  MAX_ROWS,
+  newId,
+  newIncomeRow,
+  type AppData,
+  type DisplayTimeframe,
+} from './lib/data';
 import { DATABASE_VERSION, LIST_STORES, STORES, joinData, splitData } from './lib/stores';
 import { tabBadgeCounts } from './lib/tabs';
 import { WAD_ACHIEVEMENTS, achievementsForEdit, type WadEditSection } from './lib/achievements';
@@ -40,6 +54,9 @@ import TaxesView from './components/TaxesView';
 import ExpensesView from './components/ExpensesView';
 import PlanView from './components/PlanView';
 import ImportSheet from './components/ImportSheet';
+import AddChooserSheet, { type AddTab } from './components/AddChooserSheet';
+
+const CHOOSER_KICKERS: Record<AddTab, string> = { income: 'Income', taxes: 'Taxes', expenses: 'Expenses' };
 
 type TabKey = 'income' | 'taxes' | 'expenses' | 'plan';
 
@@ -139,6 +156,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [aboutOpen, setAboutOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
+  const [focusRow, setFocusRow] = useState<{ tab: AddTab; id: string } | null>(null);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -232,6 +252,40 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     [data, updateData]
   );
 
+  const addTab: AddTab | null = tab === 'plan' ? null : tab;
+  const canAdd =
+    addTab === 'income'
+      ? data.incomeRows.length < MAX_ROWS
+      : addTab === 'taxes'
+        ? data.taxes.length < MAX_ROWS
+        : data.expenses.length < MAX_ROWS;
+
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
+  };
+
+  // Adds a blank row to the active tab and focuses its name field.
+  const addEntry = () => {
+    if (!addTab || !canAdd) return;
+    setChooserOpen(false);
+    if (addTab === 'income') {
+      const row = newIncomeRow();
+      editSection('income', { incomeRows: [...data.incomeRows, row] });
+      setFocusRow({ tab: addTab, id: row.id });
+    } else if (addTab === 'taxes') {
+      const row = { id: newId(), name: 'New tax', mode: 'dollar' as const, value: 0 };
+      editSection('taxes', { taxes: [...data.taxes, row] });
+      setFocusRow({ tab: addTab, id: row.id });
+    } else {
+      const row = { id: newId(), name: '', type: 'Bill', amount: 0 };
+      editSection('expenses', { expenses: [...data.expenses, row] });
+      setFocusRow({ tab: addTab, id: row.id });
+    }
+  };
+
+  const focusIdFor = (t: AddTab) => (focusRow?.tab === t ? focusRow.id : null);
+
   const handleInstall = async () => {
     const result = await install();
     if (result.outcome !== 'accepted') showToast(result.message);
@@ -296,6 +350,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={income}
+            focusId={focusIdFor('income')}
           />
         )}
         {tab === 'taxes' && (
@@ -306,6 +361,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             onDisplayChange={changeDisplay}
             income={income}
             total={taxes}
+            focusId={focusIdFor('taxes')}
           />
         )}
         {tab === 'expenses' && (
@@ -315,10 +371,28 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             display={data.timeframe}
             onDisplayChange={changeDisplay}
             total={expenses}
+            focusId={focusIdFor('expenses')}
           />
         )}
         {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => editSection('plan', { plan })} />}
       </main>
+
+      {addTab && (
+        <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setChooserOpen(true)} />
+      )}
+
+      {chooserOpen && addTab && (
+        <AddChooserSheet
+          tab={addTab}
+          canAdd={canAdd}
+          onClose={() => setChooserOpen(false)}
+          onAdd={addEntry}
+          onImport={() => {
+            setChooserOpen(false);
+            setImportOpen(true);
+          }}
+        />
+      )}
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
@@ -335,17 +409,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         portalUrl={SITE.portalUrl}
         extraItems={
           <>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setMenuOpen(false);
-                setImportOpen(true);
-              }}
-            >
-              <FileInput size={17} aria-hidden="true" />
-              <span>Import</span>
-            </button>
             <AchievementsMenuEntry
               achievements={achievements}
               onOpen={() => {
@@ -366,6 +429,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       {importOpen && (
         <ImportSheet
           data={data}
+          kicker={addTab ? CHOOSER_KICKERS[addTab] : 'Wad'}
           onClose={() => setImportOpen(false)}
           onImport={(changes, message) => {
             if (Object.keys(changes).length) updateData(changes);

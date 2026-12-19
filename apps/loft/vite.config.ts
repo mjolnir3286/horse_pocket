@@ -5,10 +5,10 @@ import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
 
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
- * approval first. Loft calls Open Library's public JSON APIs directly (no relay, no key) for search,
+ * approval first. Loft calls Open Library's public JSON APIs through the Horse Pocket relay (no key, #259) for search,
  * authors, book details, and when the daily lists file is missing or stale. Covers come from the
  * Covers API. Most covers redirect to the Internet Archive, so img-src also allows archive.org and
- * *.us.archive.org (approved in #19). connect-src stays openlibrary.org only. The daily file is
+ * *.us.archive.org (approved in #19). connect-src is the relay only. The daily file is
  * same-origin.
  */
 const CSP = [
@@ -16,7 +16,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.us.archive.org",
-  "connect-src 'self' https://openlibrary.org",
+  "connect-src 'self' https://relay.horsepocket.com",
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",

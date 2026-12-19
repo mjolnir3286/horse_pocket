@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Open Library routes for Loft and TVmaze routes for Couch (#259). Keyless: no new secret. Additive: `/tmdb/...` and `/usda/...` are unchanged. Needs a deploy before the Loft and Couch changes that use them are published.
+  - `GET /openlibrary/search.json` (`q`, `title`, `author`, `subject` or `isbn`, plus `sort=new`, `limit` 1-100, `fields`), `/openlibrary/search/authors.json` (`q`, `limit`, `fields`), `/openlibrary/trending/weekly.json` (`limit`), and `/openlibrary/works/OL<digits>W.json`. Search and author search cached 1 hour, trending 4 hours, works 24 hours.
+  - `GET /tvmaze/lookup/shows?imdb=tt<digits>` or `?thetvdb=<digits>`, `/tvmaze/shows/<id>` (optional `embed[]=nextepisode` and `embed[]=previousepisode`), `/tvmaze/shows/<id>/episodes`, and `/tvmaze/shows/<id>/cast`. Lookup and cast cached 24 hours, show and episodes 6 hours.
+  - Responses pass through unchanged. Unknown parameters are dropped; a bad value is refused with 400. Upstream errors become the same generic 404, 429 or 502 as other routes. Errors are never cached. Requests to Open Library and TVmaze carry `User-Agent: HorsePocket/1.0 (+https://github.com/mjolnir3286/horse_pocket)`. Same Origin allowlist, CORS, and rate limit as the other routes. Images are not proxied.
+
 ### Changed
 
 - `append_to_response` also accepts `credits` (#50, Couch Top cast). Additive: same routes, origins and rate limits; other append values are still dropped.

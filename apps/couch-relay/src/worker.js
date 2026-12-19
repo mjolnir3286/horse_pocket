@@ -499,6 +499,166 @@ async function handleUsda(url, env, ctx, origin) {
   });
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Open Library (Loft's JSON lookups, #259) and TVmaze (Couch's JSON lookups, #259). Both are free, keyless,
+// public APIs, so these routes need no secret. They share the Origin check, CORS, and rate limit above.
+// Only an allowlist of read paths and query parameters is passed on. Responses pass through unchanged
+// (Loft and Couch parse the upstream shapes), and images are never proxied.
+// ---------------------------------------------------------------------------------------------------------
+const OL_BASE = 'https://openlibrary.org';
+const TVMAZE_BASE = 'https://api.tvmaze.com';
+// Browsers cannot set User-Agent, so the relay identifies itself, as Loft's and Couch's daily collectors do.
+const RELAY_USER_AGENT = 'HorsePocket/1.0 (+https://github.com/mjolnir3286/horse_pocket)';
+
+const LIMIT_100 = (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 100;
+const SHORT_TEXT = (v) => v.trim().length > 0 && v.length <= 1000 && !/[\u0000-\u001f\u007f]/.test(v);
+// The fields list is one of the fixed lists Loft sends; anything else is refused.
+const OL_SEARCH_FIELDS_OK = (v) => v.length <= 400 && /^[a-z_,]+$/.test(v);
+
+// [path, edge TTL, allowed query parameters with checks, required-any-of]
+const OL_ROUTES = [
+  {
+    match: (p) => p === '/search.json',
+    ttl: 1 * HOUR,
+    params: {
+      q: SHORT_TEXT,
+      title: SHORT_TEXT,
+      author: SHORT_TEXT,
+      subject: SHORT_TEXT,
+      isbn: (v) => /^(?:\d{9}[\dXx]|\d{13})$/.test(v),
+      sort: (v) => v === 'new',
+      limit: LIMIT_100,
+      fields: OL_SEARCH_FIELDS_OK,
+    },
+    anyOf: ['q', 'title', 'author', 'subject', 'isbn'],
+  },
+  {
+    match: (p) => p === '/search/authors.json',
+    ttl: 1 * HOUR,
+    params: { q: SHORT_TEXT, limit: LIMIT_100, fields: OL_SEARCH_FIELDS_OK },
+    anyOf: ['q'],
+  },
+  {
+    match: (p) => p === '/trending/weekly.json',
+    ttl: 4 * HOUR,
+    params: { limit: LIMIT_100 },
+    anyOf: [],
+  },
+  {
+    match: (p) => /^\/works\/OL\d{1,12}W\.json$/.test(p),
+    ttl: DAY,
+    params: {},
+    anyOf: [],
+  },
+];
+
+const TVMAZE_ID = /^\/shows\/(\d{1,9})(\/episodes|\/cast)?$/;
+
+/**
+ * Validates query parameters against rules. Unknown keys are dropped; a known key with a bad value,
+ * or a repeated key, is refused. Returns the sanitized params, or null when refused.
+ */
+function checkParams(searchParams, rules, multi = new Set()) {
+  const out = new URLSearchParams();
+  for (const [key, value] of searchParams) {
+    const check = rules[key];
+    if (!check) continue;
+    if (!check(value)) return null;
+    if (out.has(key) && !multi.has(key)) return null;
+    out.append(key, value);
+  }
+  out.sort();
+  return out;
+}
+
+/**
+ * Fetches JSON from an upstream and returns it unchanged, with edge caching like the other routes.
+ * Errors are never cached. upstreamPath is the path plus sanitized query.
+ */
+async function relayJson(base, cachePrefix, upstreamPath, ttl, ctx, origin, userAgent) {
+  const cacheKey = new Request(`https://couch-relay.cache/${cachePrefix}${upstreamPath}`, { method: 'GET' });
+  const cache = caches.default;
+  const cached = await cacheMatch(cache, cacheKey);
+  let body;
+  let cacheState = 'MISS';
+  if (cached) {
+    body = await cached.text();
+    cacheState = 'HIT';
+  } else {
+    let upstream;
+    try {
+      upstream = await fetch(`${base}${upstreamPath}`, {
+        headers: { Accept: 'application/json', 'User-Agent': userAgent },
+        redirect: 'follow',
+      });
+    } catch {
+      return jsonError(502, 'Upstream unavailable', origin);
+    }
+    if (upstream.status !== 200) {
+      await upstream.body?.cancel().catch(() => undefined);
+      return upstreamError(upstream.status, origin);
+    }
+    body = await upstream.text();
+    if (!(upstream.headers.get('Content-Type') || '').includes('json')) {
+      return jsonError(502, 'Unexpected upstream response', origin);
+    }
+    const toCache = new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}` },
+    });
+    ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined));
+  }
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${ttl}`,
+      'X-Relay-Cache': cacheState,
+      ...corsHeaders(origin),
+    },
+  });
+}
+
+/** /openlibrary/<path>?<query> */
+async function handleOpenLibrary(url, ctx, origin) {
+  const path = url.pathname.slice('/openlibrary'.length);
+  const route = OL_ROUTES.find((r) => r.match(path));
+  if (!route) return jsonError(404, 'Endpoint not allowed', origin);
+  const params = checkParams(url.searchParams, route.params);
+  if (!params) return jsonError(400, 'Invalid request', origin);
+  if (route.anyOf.length && !route.anyOf.some((k) => params.has(k))) {
+    return jsonError(400, 'Invalid request', origin);
+  }
+  const qs = params.toString();
+  return relayJson(OL_BASE, 'openlibrary', `${path}${qs ? `?${qs}` : ''}`, route.ttl, ctx, origin, RELAY_USER_AGENT);
+}
+
+/** /tvmaze/lookup/shows?imdb=tt... or ?thetvdb=<digits>; /tvmaze/shows/<id>[?embed[]=...]; .../episodes; .../cast */
+async function handleTvmaze(url, ctx, origin) {
+  const path = url.pathname.slice('/tvmaze'.length);
+  let ttl;
+  let params;
+  if (path === '/lookup/shows') {
+    ttl = DAY;
+    params = checkParams(url.searchParams, {
+      imdb: (v) => /^tt\d{5,10}$/.test(v),
+      thetvdb: (v) => /^\d{1,9}$/.test(v),
+    });
+    if (!params || params.has('imdb') === params.has('thetvdb')) return jsonError(400, 'Invalid request', origin);
+  } else {
+    const m = TVMAZE_ID.exec(path);
+    if (!m) return jsonError(404, 'Endpoint not allowed', origin);
+    if (m[2] === '/episodes') ttl = 6 * HOUR;
+    else if (m[2] === '/cast') ttl = DAY;
+    else ttl = 6 * HOUR;
+    const rules = m[2] ? {} : { 'embed[]': (v) => v === 'nextepisode' || v === 'previousepisode' };
+    params = checkParams(url.searchParams, rules, new Set(['embed[]']));
+    if (!params) return jsonError(400, 'Invalid request', origin);
+  }
+  const qs = params.toString();
+  return relayJson(TVMAZE_BASE, 'tvmaze', `${path}${qs ? `?${qs}` : ''}`, ttl, ctx, origin, RELAY_USER_AGENT);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
@@ -523,6 +683,8 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname.startsWith('/usda/')) return handleUsda(url, env, ctx, origin);
+    if (url.pathname.startsWith('/openlibrary/')) return handleOpenLibrary(url, ctx, origin);
+    if (url.pathname.startsWith('/tvmaze/')) return handleTvmaze(url, ctx, origin);
     if (!url.pathname.startsWith('/tmdb/')) return jsonError(404, 'Not found', origin);
     const tmdbPath = url.pathname.slice('/tmdb'.length);
     const route = ROUTES.find(([re]) => re.test(tmdbPath));

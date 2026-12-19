@@ -220,7 +220,7 @@ async function openSeeded(browser, width, height, opts = {}) {
   if (!payload.episodes) {
     await page.setRequestInterception(true);
     page.on('request', (req) => {
-      if (req.url().includes('api.tvmaze.com')) return req.abort();
+      if (req.url().includes('/tvmaze/')) return req.abort();
       return req.continue();
     });
   }

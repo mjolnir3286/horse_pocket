@@ -5,7 +5,14 @@
  */
 import { AUTHOR_KEY_RE, EDITION_KEY_RE, LIMITS, WORK_KEY_RE, cleanAuthors, cleanIsbn, cleanText, cleanYear, type Book, type BookFormat } from './books.ts';
 
-export const OL_ORIGIN = 'https://openlibrary.org';
+/**
+ * Open Library JSON lookups go through the Horse Pocket relay (#259), so Open Library sees the relay
+ * instead of each user's address. Covers stay direct from COVERS_ORIGIN.
+ */
+export const RELAY_ORIGIN = 'https://relay.horsepocket.com';
+export const OL_ORIGIN = `${RELAY_ORIGIN}/openlibrary`;
+/** Open Library itself. Only the daily collector (not a user's device) reads it directly. */
+export const OL_DIRECT_ORIGIN = 'https://openlibrary.org';
 export const COVERS_ORIGIN = 'https://covers.openlibrary.org';
 
 /** Only the fields Loft shows, to keep responses small. */

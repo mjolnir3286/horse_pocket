@@ -5,14 +5,14 @@ import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
 
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
- * approval first. Couch talks only to its relay (TMDB), TVmaze, and TMDB images.
+ * approval first. Couch talks only to its relay (TMDB and TVmaze JSON, #259), TMDB images, and TVmaze images.
  */
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://image.tmdb.org https://static.tvmaze.com",
-  "connect-src 'self' https://relay.horsepocket.com https://api.tvmaze.com",
+  "connect-src 'self' https://relay.horsepocket.com",
   "font-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",

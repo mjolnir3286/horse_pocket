@@ -112,7 +112,7 @@ test('TVmaze-only shows cache /shows/{id}/cast on the device', async () => {
   const a = await getTopCast({ mediaType: 'tv', id: 701, tmdbless: true, tvmazeId: 77 });
   const b = await getTopCast({ mediaType: 'tv', id: 701, tmdbless: true, tvmazeId: 77 });
   assert.equal(urls.length, 1);
-  assert.match(urls[0], /api\.tvmaze\.com\/shows\/77\/cast/);
+  assert.match(urls[0], /relay\.horsepocket\.com\/tvmaze\/shows\/77\/cast/);
   assert.deepEqual(a, b);
   assert.equal(a[0].name, 'TV Actor');
 });

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Open Library JSON lookups (search, author search, weekly Popular, recent and followed-author works, book details, ISBN lookups) go through the Horse Pocket relay at `relay.horsepocket.com/openlibrary/...`, so Open Library sees the relay instead of each user's address (#259). Covers stay direct. The CSP `connect-src` allows the relay instead of `openlibrary.org`. The daily collector still reads Open Library directly. Service worker shell `loft-shell-v23`.
 - Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - Barcode scanning is camera only, like Shed (#346): removed the photo picker and the camera-app fallback, and the Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available. The camera check is the shared `useCameraAccess` from `@hp/shared` 0.24.0. Help's Add a book tip names the scan icon.
 

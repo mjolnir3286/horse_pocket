@@ -59,8 +59,8 @@ Individual leads also keep their source URLs.
 ### Open Library — Loft
 
 Loft uses Open Library's public JSON APIs (search, author search, works, and
-trending when the daily file is missing or stale) and its Covers API, called
-directly from the browser with no key or account. Open Library is a project of the Internet Archive; its catalog is
+trending when the daily file is missing or stale), called through the Horse Pocket relay,
+and its Covers API, loaded directly, with no key or account. Open Library is a project of the Internet Archive; its catalog is
 volunteer-edited. Loft's About credits Open Library and the Internet Archive
 with a link. Covers are requested by cover id, as the Covers API asks, and
 requests are paced and cached. Most covers redirect to archive.org and

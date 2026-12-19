@@ -5,7 +5,11 @@
  * (the same idea as Couch keeping a source's last good leads when that fetch fails).
  */
 import type { Book } from '../src/lib/books.ts';
-import { parseSearchResponse, parseTrendingResponse, recentBooksUrl, trendingUrl } from '../src/lib/openLibrary.ts';
+import { OL_DIRECT_ORIGIN, OL_ORIGIN, parseSearchResponse, parseTrendingResponse, recentBooksUrl, trendingUrl } from '../src/lib/openLibrary.ts';
+
+// The collector runs on GitHub's servers, not on a user's device, so it reads Open Library directly
+// instead of through the relay that the app uses (#259).
+const direct = (url: string) => OL_DIRECT_ORIGIN + url.slice(OL_ORIGIN.length);
 import { LOFT_LISTS_ATTRIBUTION, type CollectedList, type LoftListsFile } from '../src/lib/prebuilt.ts';
 
 /** Same public contact as Couch's collector. No personal email. */
@@ -45,8 +49,8 @@ export interface CollectResult {
 /** The only Open Library reads one daily run makes. Search, authors, and works are not included. */
 export function listRequestPlan(year: number): ListRequest[] {
   return [
-    { kind: 'upcoming', url: recentBooksUrl(year, UPCOMING_LIMIT) },
-    { kind: 'weekly', url: trendingUrl(POPULAR_LIMIT) },
+    { kind: 'upcoming', url: direct(recentBooksUrl(year, UPCOMING_LIMIT)) },
+    { kind: 'weekly', url: direct(trendingUrl(POPULAR_LIMIT)) },
   ];
 }
 

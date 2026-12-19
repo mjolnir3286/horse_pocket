@@ -5,7 +5,7 @@ and Watched), follow authors, and see recent and newly listed books. Built from 
 `@hp/shared` 0.4.0 and now on 0.21.0, using its header search, sort menu, filter chips, and local achievements. Served at
 `/horse_pocket/loft/` and linked from the portal. Scope: issues #19 and #108.
 
-- Data: Open Library's public JSON APIs, called directly (no relay, no key, no account), about one
+- Data: Open Library's public JSON APIs, called through the Horse Pocket relay at `https://relay.horsepocket.com/openlibrary/...` (no key, no account, #259; covers stay direct from `covers.openlibrary.org`), about one
   request per second, cached, and abortable. Pacing is per tab: each open Loft tab keeps its own queue, so two tabs can send about two requests per second together. The cache is capped at about 500 KB, oldest entries first. Covers by numeric cover id from `covers.openlibrary.org` (many redirect to archive.org / `*.us.archive.org`; those hosts are in `img-src` only).
 - Daily lists: `npm run collect` writes `public/data/open-library-lists.json` (recent books and the weekly Popular list) with two paced Open Library requests. The app reads that file first. Search, author pages, followed-author works, and book details stay live. If the file is missing or a list is older than seven days, that list falls back to Open Library.
 - ISBN lookups: the add card checks the ISBN-10 or ISBN-13 check digit first. A valid ISBN is looked up once (after a pause in typing, or on blur) with `search.json?isbn=`, through the same paced queue, abortable, remembered for the session, and cached for seven days (`src/lib/isbn.ts`, `src/lib/isbnLookup.ts`).

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-19b] - 2026-12-19
+
+Couch 0.10.1, Wad 0.7.1, Shed 0.16.3, Loft 0.10.1, Turn 0.6.1, Stall 0.5.1, Bleat 0.2.1, Leaf 0.1.1. Adds Leaf flashcard, question editor and auto-quiz polish and the Banks tab + chooser, Loft's Readlist-only Add button, followed-only author search and author books sheet, Turn's d2 horse coin faces and vertical flip, Wad's shared + button with add or import, and the pinned Alerts sheet header and Close button in @hp/shared 0.25.1.
+
 ### Changed
 - **Alerts sheet pinned layout:** `@hp/shared` 0.25.1 keeps the Alerts sheet's title and toolbar pinned at the top and **Close** pinned at the bottom, so only the alerts list scrolls. Every app on `@hp/shared` and `templates/app` now pins 0.25.1.
 

@@ -31,7 +31,7 @@ export const BUDGET_BOSS_ENTRIES = 10;
 /** Any number typed into one of the three Plan calculators. The frequency choices don't count. */
 export function planFilledIn(plan: PlanState): boolean {
   const { savingsGoal: sg, compoundInterest: ci, investmentReturn: ir } = plan;
-  return [sg.goal, sg.contribution, sg.rate, ci.principal, ci.rate, ci.years, ir.initial, ir.monthly, ir.rate, ir.years].some((v) => v > 0);
+  return [sg.goal, sg.contribution, sg.rate, ci.principal, ci.rate, ci.years, ir.initial, ir.monthly, ir.rate, ir.years, ir.inflation].some((v) => v > 0);
 }
 
 /** What is left: income minus taxes minus expenses, in the display period. */

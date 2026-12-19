@@ -79,18 +79,57 @@ export function compoundInterest(state: PlanState['compoundInterest']): GrowthRe
   );
 }
 
-/** Growth of a starting amount plus monthly contributions, compounding monthly. */
-export function investmentReturn(state: PlanState['investmentReturn']): GrowthResult {
+export interface InvestmentPoint extends YearPoint {
+  /** What-if range: the value at 2 percentage points below and above the entered annual return. */
+  low: number;
+  high: number;
+}
+
+export interface InvestmentResult extends Omit<GrowthResult, 'points'> {
+  points: InvestmentPoint[];
+  /** True when an inflation rate above 0% is set, so figures are in today's dollars. */
+  real: boolean;
+}
+
+/** Annual-return offset, in percentage points, for the what-if range. */
+export const WHAT_IF_SPREAD = 2;
+
+/** Balance after `n` monthly periods of `monthlyRate` growth, from `initial` plus `monthly` at each period end. */
+function balanceAfter(initial: number, monthly: number, monthlyRate: number, n: number): number {
+  if (monthlyRate === 0) return initial + monthly * n;
+  const grown = (1 + monthlyRate) ** n;
+  return initial * grown + (monthly * (grown - 1)) / monthlyRate;
+}
+
+/**
+ * Growth of a starting amount plus monthly contributions, compounding monthly.
+ * With annual inflation above 0%, every figure is in today's dollars: balances are divided by
+ * inflation over the years elapsed, and each monthly contribution is deflated for when it was made.
+ */
+export function investmentReturn(state: PlanState['investmentReturn']): InvestmentResult {
   const { initial, monthly, rate, years } = state;
-  if (years <= 0 || (initial <= 0 && monthly <= 0)) return growth([]);
-  const r = rate / 100 / 12;
-  return growth(
-    Array.from({ length: years + 1 }, (_, year) => {
-      const n = year * 12;
-      const value = r === 0 ? initial + monthly * n : initial * (1 + r) ** n + (monthly * ((1 + r) ** n - 1)) / r;
-      return { year, value, baseline: initial + monthly * n };
-    })
-  );
+  const inflation = state.inflation ?? 0;
+  const empty = { ...growth([]), points: [], real: false };
+  if (years <= 0 || (initial <= 0 && monthly <= 0)) return empty;
+  const real = inflation > 0;
+  const inf = inflation / 100;
+  // Today's-dollar value of one unit paid at the end of month m.
+  const deflator = (m: number) => (real ? (1 + inf) ** (-m / 12) : 1);
+  const rates = [rate, rate - WHAT_IF_SPREAD, rate + WHAT_IF_SPREAD].map((pct) => pct / 100 / 12);
+  const points: InvestmentPoint[] = [];
+  for (let year = 0; year <= years; year++) {
+    const n = year * 12;
+    const [value, low, high] = rates.map((r) => balanceAfter(initial, monthly, r, n) * deflator(n));
+    let contributed = initial + monthly * n;
+    if (real && monthly > 0) {
+      // Sum of monthly / (1 + inf)^(m/12) for m = 1..n, a geometric series.
+      const q = (1 + inf) ** (-1 / 12);
+      contributed = initial + (monthly * q * (1 - q ** n)) / (1 - q);
+    }
+    points.push({ year, value, baseline: contributed, low, high });
+  }
+  const last = points[points.length - 1];
+  return { points, final: last.value, baseline: last.baseline, gain: last.value - last.baseline, real };
 }
 
 export function formatShort(value: number): string {

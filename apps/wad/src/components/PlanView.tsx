@@ -1,6 +1,7 @@
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { TrashDeleteButton } from '@hp/shared';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { MAX_YEARS, type CompoundFreq, type ContribFreq, type PlanState } from '../lib/data';
+import { MAX_YEARS, emptyPlan, type CompoundFreq, type ContribFreq, type PlanState } from '../lib/data';
 import { formatCurrency } from '../lib/money';
 import {
   compoundInterest,
@@ -8,6 +9,7 @@ import {
   formatShort,
   formatTimeToGoal,
   investmentReturn,
+  type InvestmentPoint,
   savingsGoal,
   type YearPoint,
 } from '../lib/plan';
@@ -40,10 +42,13 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'po
   );
 }
 
-function Calculator({ title, children }: { title: string; children: ReactNode }) {
+function Calculator({ title, clearLabel, onClear, children }: { title: string; clearLabel: string; onClear: () => void; children: ReactNode }) {
   return (
     <div className="card">
-      <h3 className="calc-title">{title}</h3>
+      <div className="calc-head">
+        <h3 className="calc-title">{title}</h3>
+        <TrashDeleteButton label={clearLabel} onClick={onClear} />
+      </div>
       {children}
     </div>
   );
@@ -65,7 +70,7 @@ function SavingsGoal({ state, onChange }: { state: PlanState['savingsGoal']; onC
   const result = savingsGoal(state);
   const data = result.points.map((p) => ({ label: formatPeriodLabel(p.period, state.freq), balance: p.balance }));
   return (
-    <Calculator title="Savings goal">
+    <Calculator title="Savings goal" clearLabel="Clear Savings goal" onClear={() => onChange(emptyPlan().savingsGoal)}>
       <div className="form-grid">
         <NumberField id="sg-goal" label="Goal amount" prefix="$" step="1" value={state.goal} onChange={(goal) => onChange({ ...state, goal })} />
         <NumberField id="sg-contribution" label="Contribution" prefix="$" step="1" value={state.contribution} onChange={(contribution) => onChange({ ...state, contribution })} />
@@ -127,7 +132,7 @@ function GrowthChart({ points, label, valueName, baseName }: { points: YearPoint
 function CompoundInterest({ state, onChange }: { state: PlanState['compoundInterest']; onChange: (next: PlanState['compoundInterest']) => void }) {
   const result = compoundInterest(state);
   return (
-    <Calculator title="Compound interest">
+    <Calculator title="Compound interest" clearLabel="Clear Compound interest" onClear={() => onChange(emptyPlan().compoundInterest)}>
       <div className="form-grid">
         <NumberField id="ci-principal" label="Starting amount" prefix="$" step="1" value={state.principal} onChange={(principal) => onChange({ ...state, principal })} />
         <NumberField id="ci-rate" label="Annual rate" prefix="%" step="0.1" max={100} value={state.rate} onChange={(rate) => onChange({ ...state, rate })} />
@@ -148,19 +153,75 @@ function CompoundInterest({ state, onChange }: { state: PlanState['compoundInter
   );
 }
 
+const TOOLTIP_BOX: CSSProperties = { ...TOOLTIP.contentStyle, padding: '6px 10px' };
+
+interface TipRow {
+  year: string;
+  value: number;
+  baseline: number;
+  range: [number, number];
+}
+
+/** Tooltip for the Investment Return chart: main value, what-if low/high, and contributed. */
+function InvestmentTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: TipRow }[] }) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  return (
+    <div style={TOOLTIP_BOX}>
+      <div style={TOOLTIP.labelStyle}>{row.year}</div>
+      <div>Value: {formatCurrency(row.value)}</div>
+      <div className="muted">
+        Low–High: {formatCurrency(row.range[0])} – {formatCurrency(row.range[1])}
+      </div>
+      <div>Contributed: {formatCurrency(row.baseline)}</div>
+    </div>
+  );
+}
+
+function InvestmentChart({ points, real }: { points: InvestmentPoint[]; real: boolean }) {
+  const data: TipRow[] = points.map((p) => ({
+    year: p.year === 0 ? 'Now' : `${p.year}y`,
+    value: p.value,
+    baseline: p.baseline,
+    range: [p.low, p.high],
+  }));
+  const label = `Investment value${real ? " in today's dollars" : ''} compared with the amount contributed, with a shaded range for annual returns 2 percentage points lower and higher`;
+  return (
+    <Chart label={label}>
+      <AreaChart data={data} margin={{ top: real ? 18 : 4, right: 12, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis dataKey="year" tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+        <YAxis
+          tickFormatter={formatShort}
+          tick={AXIS}
+          tickLine={false}
+          axisLine={false}
+          width={48}
+          label={real ? { value: "Today's dollars", position: 'top', offset: 8, fill: 'var(--text-muted)', fontSize: 10 } : undefined}
+        />
+        <Tooltip content={<InvestmentTooltip />} />
+        <Area type="monotone" dataKey="range" stroke="none" fill="var(--success)" fillOpacity={0.14} activeDot={false} isAnimationActive={false} />
+        <Area type="monotone" dataKey="baseline" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
+        <Area type="monotone" dataKey="value" stroke="var(--success)" strokeWidth={2} fill="none" />
+      </AreaChart>
+    </Chart>
+  );
+}
+
 function InvestmentReturn({ state, onChange }: { state: PlanState['investmentReturn']; onChange: (next: PlanState['investmentReturn']) => void }) {
   const result = investmentReturn(state);
   return (
-    <Calculator title="Investment return">
+    <Calculator title="Investment return" clearLabel="Clear Investment return" onClear={() => onChange(emptyPlan().investmentReturn)}>
       <div className="form-grid">
         <NumberField id="ir-initial" label="Initial investment" prefix="$" step="1" value={state.initial} onChange={(initial) => onChange({ ...state, initial })} />
         <NumberField id="ir-monthly" label="Monthly contribution" prefix="$" step="1" value={state.monthly} onChange={(monthly) => onChange({ ...state, monthly })} />
         <NumberField id="ir-rate" label="Annual return" prefix="%" step="0.1" max={100} value={state.rate} onChange={(rate) => onChange({ ...state, rate })} />
         <NumberField id="ir-years" label="Years" step="1" max={MAX_YEARS} value={state.years} onChange={(years) => onChange({ ...state, years: Math.floor(years) })} />
+        <NumberField id="ir-inflation" label="Annual inflation" prefix="%" step="0.1" max={100} value={state.inflation} onChange={(inflation) => onChange({ ...state, inflation })} />
       </div>
       {result.points.length > 1 && (
         <>
-          <GrowthChart points={result.points} label="Investment value compared with the amount contributed" valueName="Value" baseName="Contributed" />
+          <InvestmentChart points={result.points} real={result.real} />
           <div className="stats">
             <Stat label="Future value" value={formatCurrency(result.final)} tone="positive" />
             <Stat label="Total contributed" value={formatCurrency(result.baseline)} />

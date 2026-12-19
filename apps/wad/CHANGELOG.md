@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Plan: each calculator (Savings Goal, Compound Interest, Investment Return) has a trash icon at the top right of its title row that clears only that calculator (#339).
+- Investment Return: an Annual inflation input. Above 0%, the chart and summary figures are in today's dollars, with each monthly contribution adjusted for when it was made, and the chart's dollar axis is labeled "Today's dollars". Older saves and backups load with inflation at 0% (#339).
+- Investment Return: a quiet shaded band behind the value line shows the value at annual returns 2 percentage points below and above the entered rate, replacing the area fill. The tooltip lists the value, the low–high range, and the amount contributed (#339). Service worker shell cache `wad-shell-v22` to `wad-shell-v23`.
+
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 
 ### Changed

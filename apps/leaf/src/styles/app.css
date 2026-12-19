@@ -659,3 +659,104 @@
     pointer-events: auto;
   }
 }
+
+/* Flashcards with answer options (multiple choice / select many) */
+.flashcard-stage:has(.has-choices),
+.flashcard-inner:has(.has-choices) {
+  min-height: 400px;
+}
+
+.flashcard-face.has-choices {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 18px 14px 12px;
+}
+
+.flashcard-face.has-choices .flashcard-text {
+  margin: 4px 0 0;
+}
+
+.flashcard-face.has-choices .flashcard-hint {
+  margin-top: auto;
+}
+
+.flashcard-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.flashcard-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.flashcard-choice-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.flashcard-back.has-choices .flashcard-answers {
+  margin: 4px 0;
+}
+
+/* Bank question list flag toggle */
+.question-flag-btn {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.question-flag-btn.is-flagged {
+  opacity: 1;
+}
+
+/* Results: keep the date line apart from the quiz name */
+.result-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.result-info .card-title {
+  overflow-wrap: anywhere;
+}
+
+/* Quiz add chooser */
+.chooser-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chooser-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chooser-option:active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

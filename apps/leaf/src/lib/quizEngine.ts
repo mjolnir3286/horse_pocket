@@ -2,7 +2,7 @@
  * Quiz shuffling, order-dependent answer detection, and scoring.
  * Pure TypeScript with no React or @hp/shared imports so node --test can run it.
  */
-import type { Question, SelectManyScoring } from './data.ts';
+import type { Question, QuestionStat, SelectManyScoring } from './data.ts';
 
 export type AnswerOrderMode = 'shuffle' | 'pin-end' | 'keep-all';
 export type ScoreBand = 'good' | 'mid' | 'low';
@@ -144,4 +144,25 @@ export function scoreBand(percent: number): ScoreBand {
   if (percent >= 80) return 'good';
   if (percent >= 60) return 'mid';
   return 'low';
+}
+
+/**
+ * Ranks questions by how often they were missed: misses desc, then miss rate (misses / attempts) desc,
+ * then most recently missed first. Questions never missed are left out. Returns at most count ids.
+ */
+export function drawMostMissedQuestionIds(
+  questionIds: readonly string[],
+  stats: Readonly<Record<string, QuestionStat>>,
+  count: number
+): string[] {
+  const rate = (s: QuestionStat) => (s.attempts > 0 ? s.misses / s.attempts : 0);
+  const time = (s: QuestionStat) => (s.lastMissedAt ? Date.parse(s.lastMissedAt) || 0 : 0);
+  const missed = [...new Set(questionIds)].filter((id) => (stats[id]?.misses ?? 0) > 0);
+  missed.sort((a, b) => {
+    const sa = stats[a];
+    const sb = stats[b];
+    return sb.misses - sa.misses || rate(sb) - rate(sa) || time(sb) - time(sa);
+  });
+  const clamped = Math.max(0, Math.min(missed.length, Math.floor(count) || 0));
+  return missed.slice(0, clamped);
 }

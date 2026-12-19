@@ -36,8 +36,15 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
   const isEditing = initial !== null;
   const [type, setType] = useState<QuestionType>(initial?.type ?? 'multiple-choice');
   const [prompt, setPrompt] = useState(initial?.prompt ?? '');
-  const [choices, setChoices] = useState<string[]>(initial ? [...initial.choices] : emptyChoices('multiple-choice'));
-  const [correctIndices, setCorrectIndices] = useState<number[]>(initial ? [...initial.correctIndices] : [0]);
+  // Separate drafts per answer layout so switching question type never wipes entered answers.
+  const initialIsTf = initial?.type === 'true-false';
+  const [listChoices, setListChoices] = useState<string[]>(
+    initial && !initialIsTf ? [...initial.choices] : emptyChoices('multiple-choice')
+  );
+  const [listCorrect, setListCorrect] = useState<number[]>(initial && !initialIsTf ? [...initial.correctIndices] : [0]);
+  const [tfCorrect, setTfCorrect] = useState<number>(initialIsTf && initial.correctIndices[0] === 1 ? 1 : 0);
+  // Which checked list answer shows as correct while the type is Multiple choice.
+  const [singleCorrect, setSingleCorrect] = useState<number>(initial && !initialIsTf ? initial.correctIndices[0] ?? 0 : 0);
   const [explanation, setExplanation] = useState(initial?.explanation ?? '');
   const [keepAnswerOrder, setKeepAnswerOrder] = useState(initial?.keepAnswerOrder ?? false);
   const [clearFlag, setClearFlag] = useState(Boolean(initial?.flagged));
@@ -46,10 +53,23 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
   const promptId = useId();
   const explanationId = useId();
 
+  const isTf = type === 'true-false';
+  const choices = isTf ? ['True', 'False'] : listChoices;
+  const setChoices = setListChoices;
+  // Answers shown as marked for the current type.
+  const correctIndices = isTf
+    ? [tfCorrect]
+    : type === 'multiple-choice'
+      ? listCorrect.length > 0
+        ? [listCorrect.includes(singleCorrect) ? singleCorrect : listCorrect[0]]
+        : []
+      : listCorrect;
   const resetForAnother = () => {
     setPrompt('');
-    setChoices(emptyChoices(type));
-    setCorrectIndices([0]);
+    setListChoices(emptyChoices('multiple-choice'));
+    setListCorrect([0]);
+    setSingleCorrect(0);
+    setTfCorrect(0);
     setExplanation('');
     setKeepAnswerOrder(false);
     setClearFlag(false);
@@ -59,27 +79,23 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
   const handleTypeChange = (nextType: QuestionType) => {
     setType(nextType);
     setError(null);
-    if (nextType === 'true-false') {
-      setChoices(['True', 'False']);
-      setCorrectIndices([correctIndices[0] === 1 ? 1 : 0]);
-    } else {
-      if (type === 'true-false') {
-        setChoices(['', '', '', '']);
-        setCorrectIndices([0]);
-      } else if (nextType === 'multiple-choice' && correctIndices.length > 1) {
-        setCorrectIndices([correctIndices[0]]);
-      }
+    if (type === 'select-many' && nextType === 'multiple-choice' && !listCorrect.includes(singleCorrect)) {
+      setSingleCorrect(listCorrect[0] ?? 0);
     }
   };
 
   const toggleCorrect = (idx: number) => {
     setError(null);
     if (type === 'select-many') {
-      setCorrectIndices((prev) =>
+      setListCorrect((prev) =>
         prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx].sort((a, b) => a - b)
       );
+    } else if (type === 'multiple-choice') {
+      // Keep the other Select many checks so switching back restores them.
+      setListCorrect((prev) => (prev.includes(idx) ? prev : [...prev, idx].sort((a, b) => a - b)));
+      setSingleCorrect(idx);
     } else {
-      setCorrectIndices([idx]);
+      setTfCorrect(idx === 1 ? 1 : 0);
     }
   };
 
@@ -96,11 +112,12 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
   const removeChoiceRow = (idx: number) => {
     if (choices.length <= MIN_CHOICES) return;
     setChoices((prev) => prev.filter((_, i) => i !== idx));
-    setCorrectIndices((prev) =>
+    setListCorrect((prev) =>
       prev
         .filter((i) => i !== idx)
         .map((i) => (i > idx ? i - 1 : i))
     );
+    setSingleCorrect((prev) => (prev === idx ? 0 : prev > idx ? prev - 1 : prev));
   };
 
   const buildQuestion = (): Question | null => {

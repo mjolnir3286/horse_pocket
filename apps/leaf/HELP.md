@@ -5,7 +5,8 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 - [BookOpenCheck] **Study**: See right or wrong answers and explanations right away, and switch answers as you go.
 - **Exam**: Pick an answer and submit to lock it in. Scores and explanations appear at the end.
 - **Flashcards**: Flip through questions and answers with an optional 5s or 10s auto-advance timer. Flashcards aren't graded or saved to Results.
-- **Reshuffle**: Draw a fresh random set of questions for a quiz from its banks.
+- **New quiz**: Tap + to make a quiz with Auto: Most Missed (questions you miss most often), Auto: Random, or Custom. Auto quizzes can use all banks or just the ones you pick.
+- **Reshuffle**: Draw a fresh set of questions for a random or Most Missed quiz from its banks.
 
 ## Banks
 
@@ -20,7 +21,7 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 
 ## Flagging questions
 
-- [Flag] **Flag for review**: Tap the flag icon during any mode to mark a question. Open its bank and filter by Flagged to edit it—saving an edit offers to clear the flag.
+- [Flag] **Flag for review**: Tap the flag icon during any mode or on a question in its bank to flag or unflag it. Filter a bank by Flagged to find flagged questions.
 
 ## Results
 

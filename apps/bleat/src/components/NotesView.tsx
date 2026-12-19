@@ -10,8 +10,9 @@ import {
   type ChipOption,
   type SortOption,
 } from '@hp/shared';
-import { compareNotes, matchesDate, noteTitle, type DateFilter, type Note, type NoteSort, type Tag } from '../lib/data';
+import { compareNotes, matchesDate, type DateFilter, type Note, type NoteSort, type Tag } from '../lib/data';
 import { TagDot } from './TagDot';
+import { displayTitle, plainText } from '../lib/markdown';
 import type { NotesQuery } from '../lib/notesQuery';
 
 const DATE_OPTIONS: ChipOption<DateFilter>[] = [
@@ -97,7 +98,7 @@ export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelet
           {visible.map((note) => (
             <li key={note.id} className="note-row">
               <button type="button" className="note-open" onClick={(e) => onOpen(note, e.currentTarget)}>
-                <span className="note-title">{noteTitle(note)}</span>
+                <span className="note-title">{displayTitle(note)}</span>
                 <span className="note-preview muted small">{preview(note)}</span>
                 <span className="note-meta small">
                   <span className="muted">{dateFormat.format(new Date(note.createdAt))}</span>
@@ -112,7 +113,7 @@ export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelet
                   })}
                 </span>
               </button>
-              <TrashDeleteButton className="row-delete" label={`Delete note ${noteTitle(note)}`} onClick={() => onDelete(note)} />
+              <TrashDeleteButton className="row-delete" label={`Delete note ${displayTitle(note)}`} onClick={() => onDelete(note)} />
             </li>
           ))}
         </ul>
@@ -125,5 +126,5 @@ export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelet
 function preview(note: Note): string {
   const lines = note.text.split('\n').map((l) => l.trim()).filter(Boolean);
   const rest = note.title.trim() ? lines : lines.slice(1);
-  return rest.join(' ').slice(0, 160);
+  return plainText(rest.join('\n')).replace(/\s+/g, ' ').trim().slice(0, 160);
 }

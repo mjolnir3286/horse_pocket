@@ -1,4 +1,4 @@
-import { Download, FileAudio, FileDown, Mic, MicOff, NotebookPen, Pencil, Plus, RotateCcw, Search, Tags, Trash2, TriangleAlert } from 'lucide-react';
+import { Download, FileAudio, FileDown, Mic, MicOff, NotebookPen, Pencil, Plus, RotateCcw, Search, Tags, ListChecks, Trash2, TriangleAlert } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
@@ -15,6 +15,7 @@ const HELP_ICONS = {
   FileDown: <FileDown size={18} />,
   RotateCcw: <RotateCcw size={18} />,
   Download: <Download size={18} />,
+  ListChecks: <ListChecks size={18} />,
   MicOff: <MicOff size={18} />,
   TriangleAlert: <TriangleAlert size={18} />,
 };

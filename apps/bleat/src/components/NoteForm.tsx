@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from 'react';
-import { Mic, Plus, Square, TriangleAlert } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useSyncExternalStore } from 'react';
+import { Bold, Code, IndentDecrease, IndentIncrease, List, ListChecks, ListOrdered, Mic, Plus, Square, TriangleAlert } from 'lucide-react';
 import { ModalSheet, ProgressRing, TrashDeleteButton, newId, progressOf } from '@hp/shared';
 import { TAG_NAME_MAX, TEXT_MAX, TITLE_MAX, findTagByName, firstLine, type Note, type Tag } from '../lib/data';
 import { appendDictation } from '../lib/dictation';
+import { continueListOnEnter, indentLines, outdentLines, toggleBold, toggleCode, toggleLineFormat, type Edit } from '../lib/format';
 import { useLiveListening } from '../speech/useLiveListening';
 import { MIC_BLOCKED_NOTE } from '../config/text';
 import { TagDot } from './TagDot';
@@ -32,6 +34,8 @@ interface NoteFormProps {
  * Add or edit a note: full screen on phones, with Shed's form buttons. The title is optional: the first line
  * is the title until the user sets one. Tags can be picked or created here, but not renamed or deleted.
  * The mic button dictates straight into the note field (#329).
+ * A slim formatting bar sits under the note field (#336): checklists, lists, bold, indent and code.
+ * While the on-screen keyboard is open, the bar moves to sit just above it.
  */
 export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, onCancel, restoreFocusRef }: NoteFormProps) {
   const fieldId = useId();
@@ -95,6 +99,55 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, 
     listeningState.cancelWork();
     onDelete?.(target);
   };
+
+  // ---- Formatting bar and smart Enter (#336) ----
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const pendingSelection = useRef<{ start: number; end: number } | null>(null);
+  const [bodyFocused, setBodyFocused] = useState(false);
+  const keyboardInset = useKeyboardInset(bodyFocused);
+
+  const applyEdit = (edit: Edit | null) => {
+    if (!edit) return;
+    if (edit.text.length > TEXT_MAX) return;
+    setDraft((d) => ({ ...d, text: edit.text }));
+    pendingSelection.current = { start: edit.start, end: edit.end };
+  };
+
+  useLayoutEffect(() => {
+    const sel = pendingSelection.current;
+    const el = textRef.current;
+    if (!sel || !el) return;
+    pendingSelection.current = null;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(sel.start, sel.end);
+  });
+
+  const withSelection = (fn: (text: string, start: number, end: number) => Edit | null) => {
+    const el = textRef.current;
+    const text = draftRef.current.text;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    applyEdit(fn(text, start, end));
+  };
+
+  const onBodyKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+    const el = e.currentTarget;
+    const next = continueListOnEnter(draftRef.current.text, el.selectionStart, el.selectionEnd);
+    if (!next) return;
+    e.preventDefault();
+    applyEdit(next);
+  };
+
+  const tools: { label: string; icon: ReactNode; run: (text: string, start: number, end: number) => Edit }[] = [
+    { label: 'Checklist', icon: <ListChecks size={18} aria-hidden="true" />, run: (t, s, e) => toggleLineFormat(t, s, e, 'check') },
+    { label: 'Bullet list', icon: <List size={18} aria-hidden="true" />, run: (t, s, e) => toggleLineFormat(t, s, e, 'bullet') },
+    { label: 'Numbered list', icon: <ListOrdered size={18} aria-hidden="true" />, run: (t, s, e) => toggleLineFormat(t, s, e, 'number') },
+    { label: 'Bold', icon: <Bold size={18} aria-hidden="true" />, run: toggleBold },
+    { label: 'Indent', icon: <IndentIncrease size={18} aria-hidden="true" />, run: indentLines },
+    { label: 'Outdent', icon: <IndentDecrease size={18} aria-hidden="true" />, run: outdentLines },
+    { label: 'Code', icon: <Code size={18} aria-hidden="true" />, run: toggleCode },
+  ];
 
   const listening = phase.kind === 'listening';
   const preparing = phase.kind === 'downloading' || phase.kind === 'loading';
@@ -164,8 +217,35 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, 
               className="hp-input note-text"
               value={draft.text}
               maxLength={TEXT_MAX}
+              ref={textRef}
               onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
+              onKeyDown={onBodyKeyDown}
+              onFocus={() => setBodyFocused(true)}
+              onBlur={() => setBodyFocused(false)}
             />
+            <div
+              className={`note-toolbar${keyboardInset > 0 ? ' is-floating' : ''}`}
+              style={keyboardInset > 0 ? { bottom: keyboardInset } : undefined}
+              role="toolbar"
+              aria-label="Formatting"
+              aria-controls={`${fieldId}-text`}
+            >
+              {tools.map((tool) => (
+                <button
+                  key={tool.label}
+                  type="button"
+                  className="ghost-btn icon-btn note-tool"
+                  aria-label={tool.label}
+                  title={tool.label}
+                  // Keeps focus and the selection in the note field, and the on-screen keyboard open.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => withSelection(tool.run)}
+                >
+                  {tool.icon}
+                </button>
+              ))}
+            </div>
           </div>
 
           <fieldset className="hp-field tag-picker">
@@ -218,4 +298,36 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, 
         </form>
     </ModalSheet>
   );
+}
+
+/**
+ * How many pixels of the layout bottom are covered by the on-screen keyboard, from the visual viewport.
+ * 0 when no keyboard is open (or the browser has no visual viewport).
+ */
+function subscribeViewport(onChange: () => void): () => void {
+  const vv = window.visualViewport;
+  if (!vv) return () => undefined;
+  vv.addEventListener('resize', onChange);
+  vv.addEventListener('scroll', onChange);
+  return () => {
+    vv.removeEventListener('resize', onChange);
+    vv.removeEventListener('scroll', onChange);
+  };
+}
+
+function readKeyboardInset(): number {
+  const vv = window.visualViewport;
+  if (!vv) return 0;
+  const covered = window.innerHeight - vv.height - vv.offsetTop;
+  // Small differences come from browser bars, not a keyboard.
+  return covered > 120 ? Math.round(covered) : 0;
+}
+
+/**
+ * How many pixels of the layout bottom are covered by the on-screen keyboard, from the visual viewport.
+ * 0 when the note field isn't focused, no keyboard is open, or the browser has no visual viewport.
+ */
+function useKeyboardInset(active: boolean): number {
+  const inset = useSyncExternalStore(subscribeViewport, readKeyboardInset, () => 0);
+  return active ? inset : 0;
 }

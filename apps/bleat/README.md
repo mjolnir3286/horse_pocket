@@ -18,13 +18,17 @@ npm run dev
 | Path | What |
 | --- | --- |
 | `src/App.tsx` | Shell from the template: header, Notes and Voice tabs (both stay mounted), the floating add button (Notes only), side menu, Help, About, legal notice, backup and Reset. Saves voice text into its note as each chunk arrives, then opens the note form. |
-| `src/components/NotesView.tsx` | Note list: date chips (Any date, Today, 7 days, 30 days, Dates), sort, tag chips, the shared header search. |
-| `src/components/NoteForm.tsx` | Add/edit note in the shared `ModalSheet` with the shared `hp-field` form classes: title (placeholder is the first line), text with a dictate button, tags, Delete / Cancel / Save. The dictate button listens in place (#329) and adds the text to the note field; Save while listening stops and finishes transcribing first, and Cancel or Delete stops at once. |
+| `src/components/NotesView.tsx` | Note list (tapping a note opens it for reading): date chips (Any date, Today, 7 days, 30 days, Dates), sort, tag chips, the shared header search. |
+| `src/components/NoteForm.tsx` | Add/edit note in the shared `ModalSheet` with the shared `hp-field` form classes: title (placeholder is the first line), text with a dictate button and a formatting bar (checklists, lists, bold, indent, code, with smart Enter for lists), tags, Delete / Cancel / Save. The dictate button listens in place (#329) and adds the text to the note field; Save while listening stops and finishes transcribing first, and Cancel or Delete stops at once. |
 | `src/speech/useLiveListening.ts` | The live-listening hook (#329) used by the Voice tab and the note form: model download and load, mic capture, screen wake lock, phases, mic level, errors, and recording imports. It holds the one shared speech worker, and only one of the two can use it at a time. |
+| `src/components/NoteView.tsx` | Read a note with its Markdown rendered (#336). Checklist boxes save in place when tapped; Edit opens the note form, Delete uses the shared trash icon. |
+| `src/components/Markdown.tsx` | Renders the block tree from `src/lib/markdown.ts` as React elements. Note text is never treated as HTML. |
 | `src/components/TagsSheet.tsx` | Rename, color and delete tags. |
 | `src/components/VoiceView.tsx` | Listen button, model download (shared `ProgressRing`), Import recording (shared `ProgressMotion`), live text. Uses `useLiveListening`. |
 | `src/speech/engine.ts` | Support check, mic capture (AudioWorklet `public/capture-worklet.js`), screen wake lock, recording decode, worker client. |
 | `src/speech/speech.worker.ts` | Silero VAD + Whisper on onnxruntime-web (wasm, one thread), confidence for `<unclear>`. |
+| `src/lib/markdown.ts` | Bleat's small Markdown parser for notes (#336): headings, paragraphs, fenced code, nested lists and checklists, and inline bold, italic, strikethrough and code. Also the checkbox toggle and marker-free preview/title text. |
+| `src/lib/format.ts` | Note form editing helpers (#336): list/checklist/number toggles, bold, code, indent/outdent, and smart Enter continuation. |
 | `src/lib/chunker.ts` | VAD-driven chunks: cut at pauses, 3–15 s, 1 s overlap only when a cut falls mid-speech. |
 | `src/lib/transcript.ts` | Words from tokens, `<unclear>` marking, overlap trimming, appending. |
 | `src/lib/modelPack.ts` | Download, check (sha256) and store the model pack in IndexedDB `bleat_model`. |

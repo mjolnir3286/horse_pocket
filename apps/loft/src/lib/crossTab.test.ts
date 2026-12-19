@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browserSkip, sleep, startBrowser } from '../../../../packages/shared/test/helpers/chrome.ts';
+import { browserSkip, sleep, startBrowser } from '../../test-browser/helpers/chrome.ts';
 import { DB_VERSION, STORE_NAMES, VIEW_SPLIT_MARK } from './persist.ts';
 import { DEFAULT_VIEW } from './views.ts';
 

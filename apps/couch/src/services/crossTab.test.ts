@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browserSkip, sleep, startBrowser } from '../../../../packages/shared/test/helpers/chrome.ts';
+import { browserSkip, sleep, startBrowser } from '../../test-browser/helpers/chrome.ts';
 import { DB_VERSION, LEADS_SPLIT_MARK, STORE_NAMES, STORES } from './persist.ts';
 
 // Real IndexedDB in Chrome, two pages (#152): the old `leads` document moves into field records,

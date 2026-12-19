@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The camera check (`useCameraAccess`) now comes from `@hp/shared` 0.24.0 instead of a local copy (#346).
+
+### Fixed
+- Restored the Add sheet styles (food search row and icon-only buttons, saved-food and medication suggestions, food facts, add choices, brand line) that were dropped by mistake in #344.
+
+### Changed
 - Aligned Shed UI with shared Horse Pocket patterns: updated `.view-title` to shared 1.3rem/750, switched edit/details/journal form Delete buttons to the shared red trash icon (`TrashDeleteButton`), pinned Cancel/Save buttons at the bottom of form sheets via `.hp-form-actions`, and upgraded `@hp/shared` to 0.23.0 (#264, #231).
 - Updated shared and Shed in-app wording (About intro and disclaimer, first-visit notice, Help intro + GitHub Discussions link + on-device photos line, menu data/storage lines, trimmed food-search note, removed Tesseract.js and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #244, #214).
 

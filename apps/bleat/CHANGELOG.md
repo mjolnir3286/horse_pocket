@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
+
 ### Changed
 - Aligned Bleat UI with shared Horse Pocket patterns: switched NoteForm Delete to the shared red trash icon (`TrashDeleteButton`), inherited pinned bottom Cancel/Save actions and shared layout styles, and upgraded `@hp/shared` to 0.23.0 (#264, #231).
 - Updated shared in-app wording (About dev notice, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Lucide credit) and upgraded `@hp/shared` to 0.22.0 (#240, #214).

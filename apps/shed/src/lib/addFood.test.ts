@@ -1,18 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { cameraAvailable } from './cameraAccess.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-
-test('camera buttons need getUserMedia, a secure context and a video input (#260)', () => {
-  const api = { getUserMedia: true, secure: true };
-  assert.equal(cameraAvailable(api, [{ kind: 'audioinput' }, { kind: 'videoinput' }]), true);
-  assert.equal(cameraAvailable(api, [{ kind: 'audioinput' }]), false);
-  assert.equal(cameraAvailable(api, null), false, 'not known yet');
-  assert.equal(cameraAvailable({ getUserMedia: true, secure: false }, [{ kind: 'videoinput' }]), false);
-  assert.equal(cameraAvailable({ getUserMedia: false, secure: true }, [{ kind: 'videoinput' }]), false);
-});
 
 test('Add food is camera only: no photo picker or camera-app fallback (#260)', () => {
   for (const file of ['../components/AddView.tsx', '../components/FoodNameField.tsx', '../components/CameraScanner.tsx']) {

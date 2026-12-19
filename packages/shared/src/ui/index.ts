@@ -33,3 +33,4 @@ export * from './progress.ts';
 export * from './components/ProgressRing.tsx';
 export * from './components/HeaderAlertsButton.tsx';
 export * from './components/AlertsSheet.tsx';
+export * from './hooks/useCameraAccess.ts';

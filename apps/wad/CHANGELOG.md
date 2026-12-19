@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
+
 ### Changed
 - Upgraded `@hp/shared` to 0.23.0 for aligned shared chrome, reduced-motion coverage, and shared sheet/layout styles (#264, #231).
 - Updated shared and Wad in-app wording (About disclaimer, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Recharts and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #245, #214).

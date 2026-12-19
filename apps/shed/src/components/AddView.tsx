@@ -20,7 +20,7 @@ import { TagFields } from './TagFields';
 import { CameraScanner, type CameraProblem } from './CameraScanner';
 import { isPoorRead, type ScanIssue } from '../lib/frameAnalysis';
 import { FoodNameField } from './FoodNameField';
-import { useCameraAccess } from '../lib/cameraAccess';
+import { useCameraAccess } from '@hp/shared';
 import type { FoodFields } from '../lib/foodSearch';
 import { barcodeFromField, fieldAfterMiss, scannedAfterLookup, startingBarcode } from '../lib/foodBarcode';
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Camera, Loader2, ScanBarcode, Search, TriangleAlert } from 'lucide-react';
-import { BarcodeCameraScanner, type CameraProblem } from '@hp/shared';
+import { BarcodeCameraScanner, type CameraAccess, type CameraProblem } from '@hp/shared';
 import { ACH } from '../lib/achievements';
 import { foodLookup, FOOD_SEARCH_MOCK } from '../config/foodSearch';
 import { canReadProductBarcodes, readProductBarcode } from '../lib/barcode';
@@ -9,7 +9,7 @@ import { lookUpBarcode } from '../lib/foodBarcode';
 import type { FoodItem } from '../lib/storage';
 import { SCAN_THRESHOLDS } from '../config/scanThresholds';
 import { createRequestLane } from '../lib/requestLane';
-import { CAMERA_BLOCKED_NOTE, type CameraAccess } from '../lib/cameraAccess';
+import { CAMERA_BLOCKED_NOTE } from '../lib/cameraAccess';
 
 /** Wait this long after Search is pressed before asking the relay, so repeated taps send one request. */
 export const SEARCH_DEBOUNCE_MS = 350;

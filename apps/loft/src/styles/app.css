@@ -196,7 +196,11 @@
 .add-marker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; }
 /* Scan barcode (#104) */
 .scan-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-.scan-or { margin: 0 0 2px; text-align: center; }
+/* Icon-only Scan barcode button beside the ISBN, like Shed's (#346). */
+.isbn-row { display: flex; gap: 8px; align-items: stretch; }
+.isbn-row .text-field { flex: 1; min-width: 0; }
+.isbn-row > button { flex-shrink: 0; }
+.isbn-row .icon-only { padding-inline: 10px; }
 .scan-status:empty { display: none; }
 .scan-match { display: flex; flex-direction: column; gap: 10px; }
 .scan-match-book { display: flex; gap: 12px; align-items: flex-start; }

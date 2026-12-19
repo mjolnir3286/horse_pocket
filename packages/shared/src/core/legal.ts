@@ -7,22 +7,20 @@
  * `createResetPlan`) and the notice shows again. The acknowledgment is never part of a backup.
  */
 
-/** Bump when the Terms, Privacy Policy, or Data Collection text changes, so every app asks again. */
+/** Bump when the Terms or Privacy Policy text changes, so every app asks again. */
 export const LEGAL_TERMS_VERSION = '2026-11-28';
 
-export const LEGAL_PAGES = ['terms', 'privacy', 'data'] as const;
+export const LEGAL_PAGES = ['terms', 'privacy'] as const;
 export type LegalPage = (typeof LEGAL_PAGES)[number];
 
 export const LEGAL_PAGE_LABELS: Record<LegalPage, string> = {
   terms: 'Terms of Use',
   privacy: 'Privacy Policy',
-  data: 'Data Collection',
 };
 
 const LEGAL_PAGE_SEGMENTS: Record<LegalPage, string> = {
   terms: 'terms/',
   privacy: 'privacy/',
-  data: 'data/',
 };
 
 const DEFAULT_PORTAL_BASE = '/horse_pocket/';

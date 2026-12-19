@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Barcode scanning is camera only, like Shed (#346): removed the photo picker and the camera-app fallback, and the Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available. The camera check is the shared `useCameraAccess` from `@hp/shared` 0.24.0. Help's Add a book tip names the scan icon.
+
+### Changed
 - Aligned Loft UI with shared Horse Pocket patterns: updated Readlist/Upcoming search placeholders ("Search Readlist", "Search upcoming"), changed Upcoming status line to "Updated <date>", switched Readlist Add to the shared floating Add button, pinned Cancel/Add at the bottom of the Add book sheet, aligned copy icon buttons and spacing/typography, and upgraded `@hp/shared` to 0.23.0 (#263, #264, #231).
 - Updated shared and Loft in-app wording (About intro, first-visit notice, Help intro + GitHub Discussions link + on-device photos line, menu data/storage lines, trimmed Discover/scan/Read Next source mentions, removed Open Library and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #243, #214).
 

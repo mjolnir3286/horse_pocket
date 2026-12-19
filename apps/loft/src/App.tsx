@@ -10,6 +10,7 @@ import {
   AchievementsScreen,
   HeaderSearch,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   ModalSheet,
   SaveFailureBanner,
@@ -709,12 +710,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         onInstall={() => void handleInstall()}
         installName={SITE.fullName}
         installed={installed}
-        dataNote="Your Readlist, ratings, notes, and followed authors are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} Readlist, followed authors, sort choices, and saved Open Library results on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />
-      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} appName={SITE.name} intro={HELP.intro} sections={HELP.sections} restoreFocusRef={menuButtonRef} />
+      <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} appName={SITE.name} intro={HELP.intro} discussionsUrl={discussionsCategoryUrl(APP_ID)} sections={HELP.sections} restoreFocusRef={menuButtonRef} />
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
@@ -725,8 +725,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
         builtWith={SITE.builtWith}
-        devNotice={SITE.devNotice}
-        credits={[...SITE.credits]}
         restoreFocusRef={menuButtonRef}
       />
 

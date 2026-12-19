@@ -2,6 +2,15 @@ import { useEffect, useId, useState, type ReactNode, type RefObject } from 'reac
 import { ChevronDown } from 'lucide-react';
 import { ModalSheet } from './ModalSheet.tsx';
 
+export const DEFAULT_HELP_INTRO = 'Expand the sections below for help with how to use this app.';
+
+const DISCUSSIONS_CATEGORY_BASE = 'https://github.com/mjolnir3286/horse_pocket/discussions/categories/';
+
+/** URL of an app's GitHub Discussions category. */
+export function discussionsCategoryUrl(appId: string): string {
+  return `${DISCUSSIONS_CATEGORY_BASE}${appId}`;
+}
+
 export interface HelpItem {
   label: string;
   text: ReactNode;
@@ -17,19 +26,41 @@ export interface HelpSheetProps {
   open: boolean;
   onClose: () => void;
   appName: string;
-  intro: ReactNode;
+  intro?: ReactNode;
+  /** Optional link to this app's GitHub Discussions category, shown under the intro. */
+  discussionsUrl?: string;
   sections: HelpSection[];
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /** Help dialog: an accordion where one section is open at a time. */
-export function HelpSheet({ open, onClose, appName, intro, sections, restoreFocusRef }: HelpSheetProps) {
+export function HelpSheet({
+  open,
+  onClose,
+  appName,
+  intro = DEFAULT_HELP_INTRO,
+  discussionsUrl,
+  sections,
+  restoreFocusRef,
+}: HelpSheetProps) {
   const baseId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) setOpenIndex(null);
   }, [open]);
+
+  const introContent = discussionsUrl ? (
+    <>
+      {intro}
+      <br />
+      <a href={discussionsUrl} target="_blank" rel="noopener noreferrer">
+        GitHub Discussions
+      </a>
+    </>
+  ) : (
+    intro
+  );
 
   return (
     <ModalSheet
@@ -38,7 +69,7 @@ export function HelpSheet({ open, onClose, appName, intro, sections, restoreFocu
       kicker="Help"
       title={appName}
       closeLabel="Close help"
-      intro={intro}
+      intro={introContent}
       className="help-sheet"
       restoreFocusRef={restoreFocusRef}
       closeButtonText="Got it"

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated shared and Wad in-app wording (About disclaimer, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Recharts and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #245, #214).
+
 ## [0.6.2] - 2026-12-18
 
 ### Changed

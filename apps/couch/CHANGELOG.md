@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated shared and Couch in-app wording (About intro, Welcome Watchlist line with bookmark icon, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Lucide credit) and upgraded `@hp/shared` to 0.22.0 (#240, #242, #214).
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

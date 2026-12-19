@@ -78,7 +78,6 @@ export function renderFooter(): string {
         <span>${PORTAL_META.builtWith}</span>
       </div>
       ${renderLegalNav()}
-      <span>No accounts · Data stays on your device</span>
       <div class="portal-footer-note">
         <p>${PORTAL_META.devNotice}</p>
         <p>

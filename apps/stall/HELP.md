@@ -1,4 +1,4 @@
-Stall keeps a list of things coming up, like renewals, maintenance and bills, and helps you add them to your calendar. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Lists
 

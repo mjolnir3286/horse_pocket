@@ -5,6 +5,7 @@ import {
   AlertsSheet,
   HeaderAlertsButton,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -36,7 +37,7 @@ import {
 } from '@hp/shared';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { loadAlertsRange, loadDeletedAlertIds, saveAlertsRange, saveDeletedAlertIds } from './lib/alertsRange';
-import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, newId, sanitizeData, type AppData } from './lib/data';
 import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
@@ -531,7 +532,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your events are saved on this device only. Clearing app data erases them, so export a backup now and then. Events you add to a calendar app are kept by that app, under its own privacy terms."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
@@ -541,6 +541,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
         intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
@@ -553,9 +554,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         portalUrl={SITE.portalUrl}
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
-        devNotice={SITE.devNotice}
-        credits={[...SITE.credits]}
-        disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />
 
@@ -569,7 +567,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         <LegalNotice
           appName={SITE.name}
           portalUrl={SITE.portalUrl}
-          details={LEGAL_DETAILS}
           onAccept={() => {
             acknowledgeLegalNotice(APP_ID);
             setAcknowledged(true);

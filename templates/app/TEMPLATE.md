@@ -7,17 +7,19 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.19.0`). The portal is not involved.
+(`packages/shared/published/0.22.0`). The portal is not involved.
 
 ## What you get
 
 - Vite, React 19 and TypeScript (`^5.8.3`), with the ESLint config and `lint` script the apps use.
 - Header (no Install button; Install is in the side menu only, #330), side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
   The menu's Install entry uses `SITE.fullName`.
-- Help is written in `HELP.md` (an intro, `##` sections, and `- **Label**: text`
-  items, with an optional `[Icon]`). The `helpMd` plugin turns it into data at
-  build time, and a bad file fails the build. Icon names live in
-  `vite.config.ts` and `src/config/help.tsx`. See the shared README.
+- Help is written in `HELP.md` (the shared intro, `##` sections, and `- **Label**: text`
+  items, with an optional `[Icon]`). `HelpSheet` links to the app's GitHub Discussions
+  category via `discussionsCategoryUrl(APP_ID)`. An app that uses the camera and processes
+  photos on the device adds `Photos are processed on your device.` to its `HELP.md`.
+  The `helpMd` plugin turns `HELP.md` into data at build time, and a bad file fails the
+  build. Icon names live in `vite.config.ts` and `src/config/help.tsx`. See the shared README.
 - A per-app legal notice (`<app>_legal_ack_v1`). **Reset app data** clears it.
   It is left out of backups.
 - Saved data in the app's own IndexedDB database (`<app>_data`), with a loading

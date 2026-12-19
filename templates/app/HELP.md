@@ -1,4 +1,4 @@
-Replace this with a short summary of what the app does. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Getting started
 

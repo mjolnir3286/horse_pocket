@@ -40,12 +40,12 @@ test('the TVmaze license shows once in About, as a link', () => {
 
 test('user-facing text names no browser or platform (#172)', () => {
   assert.ok(!/browser/i.test(LEGAL_DETAILS));
-  assert.match(LEGAL_DETAILS, /Searches go to TMDB through the Horse Pocket relay, a small service that passes requests along\. Nothing about you is stored or sent with them\./);
+  assert.equal(LEGAL_DETAILS, "Searches and lookups go to outside data services. Horse Pocket doesn't use them to identify or track you.");
   for (const file of ['../App.tsx', '../components/WatchlistView.tsx']) {
     const text = read(file);
     const strings = text.match(/'[^'\n]*browser[^'\n]*'|"[^"\n]*browser[^"\n]*"|`[^`\n]*browser[^`\n]*`/gi) ?? [];
     assert.deepEqual(strings, [], file);
   }
-  assert.match(app, /Clearing app data erases them\./);
+  assert.doesNotMatch(app, /dataNote=/);
   assert.ok(!/browser/i.test(read('../../HELP.md')));
 });

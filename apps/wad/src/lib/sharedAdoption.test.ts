@@ -37,12 +37,10 @@ test('the database adds the achievements store, then the per-record stores, keep
   assert.match(app, /exportData: \(\) => \(\{ version: DATA_VERSION, data \}\)/);
 });
 
-test('the menu Install text uses the full name, and the data note is platform neutral (#160, #172)', () => {
+test('the menu Install text uses the full name and uses shared data wording (#160, #240)', () => {
   const app = read('../../src/App.tsx');
   assert.match(app, /installName=\{SITE\.fullName\}/);
-  const note = /dataNote="([^"]+)"/.exec(app)?.[1] ?? '';
-  assert.match(note, /Clearing app data erases them/);
-  assert.doesNotMatch(note, /browser/i);
+  assert.doesNotMatch(app, /dataNote=/);
 });
 
 test('Help says nothing about the browser and explains the badge numbers (#172, #175)', () => {

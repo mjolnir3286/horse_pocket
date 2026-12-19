@@ -11,6 +11,15 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-19
+
+### Changed
+- Shared in-app wording (#240, #214):
+  - `AboutSheet`: adds `DEFAULT_DEV_NOTICE` ("These apps are in active development and may contain bugs or be changed or removed without warning. Back up your data regularly.") as the default `devNotice`.
+  - `LegalNotice`: replaces the shared first-visit paragraphs with "This app is in active development. By using this app, you agree to the Horse Pocket Terms of Use and Privacy Policy." (dropping Data Collection), and makes `details` optional for app-specific lines under it.
+  - `HelpSheet`: adds `DEFAULT_HELP_INTRO` ("Expand the sections below for help with how to use this app."), optional `discussionsUrl` prop (renders a "GitHub Discussions" link under the intro), and `discussionsCategoryUrl(appId)`.
+  - `SideMenu`: adds `DEFAULT_DATA_NOTE` as the default `dataNote`, and shortens the storage line to "This app uses approximately {size}." (keeping the nearly-full warning), the same on web and Android (#214).
+
 ## [0.21.0] - 2026-12-17
 
 ### Added

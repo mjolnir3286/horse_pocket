@@ -3,6 +3,7 @@ import { Disc3, Menu, Vibrate } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -27,7 +28,7 @@ import {
   type TabDef,
   type ValidBackup,
 } from '@hp/shared';
-import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
+import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import {
   DATA_STORE,
@@ -386,7 +387,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </label>
           </>
         }
-        dataNote="Your spinner lists are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
@@ -396,6 +396,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
         intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
@@ -408,8 +409,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         portalUrl={SITE.portalUrl}
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
-        devNotice={SITE.devNotice}
-        credits={[...SITE.credits]}
         disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />
@@ -424,7 +423,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         <LegalNotice
           appName={SITE.name}
           portalUrl={SITE.portalUrl}
-          details={LEGAL_DETAILS}
           onAccept={() => {
             acknowledgeLegalNotice(APP_ID);
             setAcknowledged(true);

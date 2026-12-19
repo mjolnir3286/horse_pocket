@@ -27,6 +27,8 @@ export interface AboutSheetProps {
 }
 
 export const DEFAULT_BUILT_WITH = 'Built with help from AI tools.';
+export const DEFAULT_DEV_NOTICE =
+  'These apps are in active development and may contain bugs or be changed or removed without warning. Back up your data regularly.';
 
 /** About dialog, including the legal links (relative to `portalUrl`) and the shared library version. */
 export function AboutSheet({
@@ -39,7 +41,7 @@ export function AboutSheet({
   makerName,
   makerUrl,
   builtWith = DEFAULT_BUILT_WITH,
-  devNotice,
+  devNotice = DEFAULT_DEV_NOTICE,
   credits = [],
   creditsNote,
   disclaimer,

@@ -43,10 +43,8 @@ test('results never use Math.random', () => {
   for (const file of sourceFiles('../')) assert.doesNotMatch(read(file), /Math\.random/, file);
 });
 
-test('the menu uses the full install name and neutral data wording', () => {
+test('the menu uses the full install name and shared data wording (#160, #240)', () => {
   const app = read('../App.tsx');
   assert.match(app, /installName=\{SITE\.fullName\}/);
-  const note = /dataNote="([^"]+)"/.exec(app)?.[1] ?? '';
-  assert.ok(note.length > 0);
-  assert.doesNotMatch(note, /browser/i);
+  assert.doesNotMatch(app, /dataNote=/);
 });

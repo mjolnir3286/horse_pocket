@@ -1,4 +1,4 @@
-Loft helps you find books, keep a Readlist, and follow authors. Book details come from Open Library. Your lists are saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 
@@ -10,7 +10,7 @@ Loft helps you find books, keep a Readlist, and follow authors. Book details com
 ## Tips
 
 - [Search] **Search**: The bar at the top searches the tab you're on. On Discover it searches Open Library when you press Enter or the magnifier button; choose **All**, **Title**, or **Author**. On the other tabs it filters that list as you type.
-- [ScanBarcode] **Add a book**: The **+** at the top of your Readlist opens the add card. **Scan barcode** reads the barcode on the back of the book (tap the round button to take the photo), or type the ISBN, or enter the book yourself. After a scan, Loft shows the book it found, so check it, choose **To Read** or **Read**, and tap **Add**.
+- [ScanBarcode] **Add a book**: The **+** at the top of your Readlist opens the add card. **Scan barcode** reads the barcode on the back of the book (tap the round button to take the photo), or type the ISBN, or enter the book yourself. After a scan, Loft shows the book it found, so check it, choose **To Read** or **Read**, and tap **Add**. Photos are processed on your device.
 - [UserPlus] **Follow an author**: In a book's details, the small person icon right after the author's name follows them.
 - [Lightbulb] **Read Next**: Above your Readlist. Ideas based on your **Finished** books.
 - [Download] **Install**: Use Install in the menu to add Loft to your device.

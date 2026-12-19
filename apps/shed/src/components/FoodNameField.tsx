@@ -301,7 +301,7 @@ export const FoodNameField: React.FC<Props> = ({
         )}
       </div>
       <p className="muted small lookup-note">
-        {FOOD_SEARCH_MOCK ? 'Sample foods for testing. Nothing is sent.' : 'From USDA FoodData Central. Only what you type or the barcode number is sent.'}
+        {FOOD_SEARCH_MOCK ? 'Sample foods for testing. Nothing is sent.' : 'Only what you type or the barcode number is sent.'}
       </p>
 
       {camera.blocked && (

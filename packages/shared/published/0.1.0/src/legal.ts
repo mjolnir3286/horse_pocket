@@ -171,7 +171,7 @@ export function mountLegalNotice(options: MountLegalNoticeOptions = {}): void {
   title.textContent = 'Welcome to Horse Pocket';
 
   const body = document.createElement('p');
-  body.append('By using Horse Pocket you agree to the ');
+  body.append('Horse Pocket is in active development. By using Horse Pocket, you agree to the Horse Pocket ');
   const terms = document.createElement('a');
   terms.href = termsUrl;
   terms.textContent = 'Terms of Use';

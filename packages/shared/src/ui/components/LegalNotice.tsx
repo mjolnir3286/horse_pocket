@@ -1,12 +1,12 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { LEGAL_PAGES, LEGAL_PAGE_LABELS, legalPageUrl } from '../../core/legal.ts';
+import { LEGAL_PAGE_LABELS, legalPageUrl } from '../../core/legal.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 
 export interface LegalNoticeProps {
   appName: string;
   portalUrl: string;
-  /** What this app does with health or personal information, in plain words. */
-  details: ReactNode;
+  /** Optional app-specific line(s) shown under the shared notice, such as a disclaimer or lookup note. */
+  details?: ReactNode;
   onAccept: () => void;
 }
 
@@ -38,23 +38,21 @@ export function LegalNotice({ appName, portalUrl, details, onAccept }: LegalNoti
         </h2>
         <div id={descId} className="legal-body">
           <p>
-            {appName} is a personal tool. It is not medical, legal, or financial advice. Everything you enter stays on this device. Nothing is
-            sent to us, and there are no accounts or ads.
-          </p>
-          <p>{details}</p>
-          <p>Clearing app data erases it, so export a backup now and then.</p>
-          <p className="legal-links">
-            Please read the{' '}
-            {LEGAL_PAGES.map((page, i) => (
-              <span key={page}>
-                {i > 0 && (i === LEGAL_PAGES.length - 1 ? ', and ' : ', ')}
-                <a href={legalPageUrl(page, portalUrl)} target="_blank" rel="noopener noreferrer">
-                  {LEGAL_PAGE_LABELS[page]}
-                </a>
-              </span>
-            ))}
+            This app is in active development. By using this app, you agree to the Horse Pocket{' '}
+            <a href={legalPageUrl('terms', portalUrl)} target="_blank" rel="noopener noreferrer">
+              {LEGAL_PAGE_LABELS.terms}
+            </a>{' '}
+            and{' '}
+            <a href={legalPageUrl('privacy', portalUrl)} target="_blank" rel="noopener noreferrer">
+              {LEGAL_PAGE_LABELS.privacy}
+            </a>
             .
           </p>
+          {Array.isArray(details)
+            ? details.map((line, i) => <p key={i}>{line}</p>)
+            : details
+              ? <p>{details}</p>
+              : null}
         </div>
         <div className="sheet-actions">
           <button ref={acceptRef} type="button" className="primary-btn" onClick={onAccept}>

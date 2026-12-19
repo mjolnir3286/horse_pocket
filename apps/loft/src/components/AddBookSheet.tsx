@@ -22,9 +22,9 @@ const SCAN_HINTS = { glare: 'Glare on the barcode. Tilt the book a little.' };
 const SCAN_TEXT = {
   problems: {
     denied: 'Camera access is off. You can type the ISBN instead.',
-    none: 'No camera was found. You can choose a photo of the barcode or type the ISBN.',
+    none: 'No camera was found. You can type the ISBN instead.',
     busy: 'The camera is in use by another app. Close it and try again, or type the ISBN.',
-    other: 'The camera couldn’t start. You can use your camera app or type the ISBN.',
+    other: 'The camera couldn’t start. You can type the ISBN instead.',
   },
 } as const;
 
@@ -285,7 +285,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
               </p>
             </div>
           </div>
-          <p className="field-hint">Open Library may show a different edition of the book. Check it, then choose where it goes.</p>
+          <p className="field-hint">This may be a different edition of the book. Check it, then choose where it goes.</p>
           {onReadlistAlready && (
             <p className="field-hint" role="status">
               Already on your Readlist{onReadlistAlready.finished ? ', marked Read' : ''}.

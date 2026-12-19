@@ -16,6 +16,9 @@ import { estimateStorage, type AppDatabase, type StorageEstimate } from '../../c
 import { downloadTextFile, readBackupFile } from '../../web/download.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 
+export const DEFAULT_DATA_NOTE =
+  'Data you enter while using this app is saved on your device only. Clearing browser data erases it. Export a backup to keep or share your data between devices.';
+
 type ExportPasswordProblem = { message: string; invalid: PasswordField[] };
 
 /** Backups bigger than this show their size, because an older copy of an app may refuse to import them. */
@@ -55,7 +58,7 @@ export interface SideMenuProps {
   /** Extra entries after About, for example `<AchievementsMenuEntry>`. */
   extraItems?: ReactNode;
   /** Short note under the "Data" heading: what is saved here. */
-  dataNote: ReactNode;
+  dataNote?: ReactNode;
   /** Sentence in the reset box listing what will be erased. */
   resetDescription: ReactNode;
   resetPlan: ResetPlan;
@@ -85,7 +88,7 @@ export function SideMenu({
   installed,
   installName,
   extraItems,
-  dataNote,
+  dataNote = DEFAULT_DATA_NOTE,
   resetDescription,
   resetPlan,
   exportData,
@@ -321,14 +324,9 @@ export function SideMenu({
             </h3>
             <p className="drawer-data-note">{dataNote}</p>
             <p className="drawer-data-note">
-              {appName} uses about {formatStorageSize(appBytes)}.
-              {estimate && (
-                <>
-                  {' '}
-                  All Horse Pocket apps together use {formatStorageSize(estimate.usage)} of the {formatStorageSize(estimate.quota)} your
-                  browser allows.
-                  {isStorageNearlyFull(estimate) && <span className="text-danger"> Storage is nearly full. Export a backup soon.</span>}
-                </>
+              This app uses approximately {formatStorageSize(appBytes)}.
+              {estimate && isStorageNearlyFull(estimate) && (
+                <span className="text-danger"> Storage is nearly full. Export a backup soon.</span>
               )}
             </p>
             <label className="drawer-protect" htmlFor={protectId}>

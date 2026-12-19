@@ -20,6 +20,8 @@ const TEXT_Y: Partial<Record<DieKind, number>> = { d4: 63, d10: 47, d12: 53, d20
 const SMALL_FACE: Partial<Record<DieKind, boolean>> = { d4: true, d10: true, d20: true };
 
 function fontSize(die: DieKind, text: string): number {
+  // Heads/Tails on the d2 coin (#338): five letters, sized to fit inside the inner ring.
+  if (/[a-z]/i.test(text)) return 20;
   const base = text.length >= 3 ? 26 : text.length === 2 ? 34 : 42;
   return SMALL_FACE[die] ? Math.round(base * 0.78) : base;
 }

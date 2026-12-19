@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The single d2 roll screen has a **Heads/Tails** switch beside **Stats**. When on, the coin, the d2 stats line, and the screen-reader result read Heads (1) or Tails (2). It starts off each time the screen opens and isn't saved, like Stats. Group rolls and the Tabletop cards stay numeric (#338). Service worker shell cache `turn-shell-v14` to `turn-shell-v15`.
+
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 
 ### Changed

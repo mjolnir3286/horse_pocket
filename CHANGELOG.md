@@ -10,6 +10,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ## [Unreleased]
 
 ### Changed
+- **Turn d2 Heads/Tails (#338):** The single d2 roll screen has a Heads/Tails switch beside Stats that shows Heads for 1 and Tails for 2 on the coin, in the d2 stats line, and in the screen-reader result. It starts off each time the screen opens and isn't saved; group rolls and the Tabletop cards stay numeric.
 - **Loft camera-only barcode scan (#346):** Moved Shed's live camera-availability hook (`useCameraAccess`) into `@hp/shared` 0.24.0, which Shed and Loft both import. Loft dropped its photo picker and camera-app fallback, and its Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available, matching Shed.
 - **Shared legal links (#261):** `@hp/shared` 0.24.0 removes the retired Data Collection page from the About legal links. Every app on `@hp/shared` and `templates/app` now pins 0.24.0.
 - **Portal legal docs & customization (#261, #333):** Replaced Terms of Use and Privacy Policy with consolidated app- and platform-agnostic wording (dated 19 December 2026) and retired `/data/` from the Portal, FAQ, and README. Switched Portal's default tile order to alphabetical by app name (removing manual `order` numbers from all `portal.json` files and `templates/app`) and added a pencil Edit button above the grid with edit-mode Normal/Compact (icon-only) tile sizes, drag and keyboard reordering, Reset, and a pinned bottom Cancel/Save bar saved locally by app `id`.

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { criticalOf, tensLabel, type DieRoll } from '../lib/dice';
+import { d2FaceLabel } from '../lib/stats';
 import { DieShape } from './DieShape';
 
 export type RollPhase = 'idle' | 'rolling' | 'settling' | 'landed';
@@ -16,6 +17,7 @@ export function RolledDie({
   size,
   index,
   animate,
+  headsTails = false,
 }: {
   roll: Pick<DieRoll, 'die'>;
   shown: DieRoll | null;
@@ -23,6 +25,8 @@ export function RolledDie({
   size: number;
   index: number;
   animate: boolean;
+  /** Single d2 only (#338): show Heads for 1 and Tails for 2 instead of the number. */
+  headsTails?: boolean;
 }) {
   const critical = phase === 'landed' && shown ? criticalOf(shown) : null;
   const moving = animate && (phase === 'rolling' || phase === 'settling');
@@ -37,7 +41,7 @@ export function RolledDie({
         <DieShape die="d10" size={size * 0.62} text={shown?.d100 ? String(shown.d100.ones) : '?'} textClassName={pop} />
       </span>
     ) : (
-      <DieShape die={roll.die} size={size} text={shown ? String(shown.value) : '?'} textClassName={pop} />
+      <DieShape die={roll.die} size={size} text={shown ? (roll.die === 'd2' ? d2FaceLabel(shown.value, headsTails) : String(shown.value)) : '?'} textClassName={pop} />
     );
 
   return (

@@ -74,3 +74,19 @@ export function countD20Crit(crits: D20Crits, value: number): D20Crits {
   if (value === 1) return { ...crits, failures: Math.min(crits.failures + 1, MAX_CRIT_COUNT) };
   return crits;
 }
+
+/**
+ * d2 Heads/Tails (#338): a label-only choice on the single d2 roll card, off each time the card
+ * opens and never saved. 1 reads Heads and 2 reads Tails; the rolled value is unchanged.
+ */
+export function d2FaceLabel(value: number, headsTails: boolean): string {
+  if (!headsTails) return String(value);
+  if (value === 1) return 'Heads';
+  if (value === 2) return 'Tails';
+  return String(value);
+}
+
+/** Labels for the two counts on the d2 stats line (#338). */
+export function d2StatsLabels(headsTails: boolean): { ones: string; twos: string } {
+  return headsTails ? { ones: 'Heads', twos: 'Tails' } : { ones: '1s', twos: '2s' };
+}

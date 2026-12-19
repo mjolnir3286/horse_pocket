@@ -786,7 +786,12 @@
 
 /* ---------- Dice stats (#250) ---------- */
 
-.roll-card-stats-switch {
+.roll-card-d2-switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 14px;
   margin-left: auto;
 }
 

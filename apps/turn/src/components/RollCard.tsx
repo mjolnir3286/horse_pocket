@@ -7,7 +7,9 @@ import { buzz } from '../lib/buzz';
 import {
   EMPTY_D2_STATS,
   countD2,
+  d2FaceLabel,
   d2Percents,
+  d2StatsLabels,
   d2Tone,
   formatPercent,
   type D20Crits,
@@ -62,6 +64,8 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   const isD20 = target.kind === 'single' && target.die === 'd20';
   const [statsOn, setStatsOn] = useState(false);
   const [d2Stats, setD2Stats] = useState(EMPTY_D2_STATS);
+  // d2 Heads/Tails (#338): off when the card opens, and gone with it when the card closes, like Stats.
+  const [headsTails, setHeadsTails] = useState(false);
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
   const diceRef = useRef<HTMLButtonElement>(null);
@@ -144,26 +148,38 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
         </button>
         <h2 className="roll-card-title">{title}</h2>
         {isD2 && (
-          <label className="switch-row roll-card-stats-switch">
-            <span>Stats</span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="switch"
-              checked={statsOn}
-              onChange={(e) => {
-                // Switching on starts from zero; switching off clears the counts.
-                setStatsOn(e.target.checked);
-                setD2Stats(EMPTY_D2_STATS);
-              }}
-            />
-          </label>
+          <div className="roll-card-d2-switches">
+            <label className="switch-row">
+              <span>Heads/Tails</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={headsTails}
+                onChange={(e) => setHeadsTails(e.target.checked)}
+              />
+            </label>
+            <label className="switch-row">
+              <span>Stats</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={statsOn}
+                onChange={(e) => {
+                  // Switching on starts from zero; switching off clears the counts.
+                  setStatsOn(e.target.checked);
+                  setD2Stats(EMPTY_D2_STATS);
+                }}
+              />
+            </label>
+          </div>
         )}
       </div>
       <button ref={diceRef} type="button" className="roll-card-dice" onClick={roll} aria-label={`Roll ${title}`} aria-disabled={busy}>
         {dice.map((die, i) => (
           <span key={`${rollId}-${i}`} className="roll-card-slot">
-            <RolledDie roll={{ die }} shown={shown?.[i] ?? null} phase={phase} size={size} index={i} animate={animate} />
+            <RolledDie roll={{ die }} headsTails={isD2 && headsTails} shown={shown?.[i] ?? null} phase={phase} size={size} index={i} animate={animate} />
             {target.kind === 'group' && phase === 'landed' && shown?.[i] && criticalOf(shown[i]) && (
               <CriticalText critical={criticalOf(shown[i])!} small animate={animate} />
             )}
@@ -173,9 +189,9 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       <div className="roll-card-result" aria-live="polite">
         {critical && <CriticalText critical={critical} animate={animate} />}
         {result && target.kind === 'group' && <p className="roll-card-sum">{formatGroupResult(result)}</p>}
-        {result && target.kind === 'single' && <span className="visually-hidden">Rolled {result.total}</span>}
+        {result && target.kind === 'single' && <span className="visually-hidden">Rolled {isD2 ? d2FaceLabel(result.total, headsTails) : result.total}</span>}
         {!result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
-        {isD2 && statsOn && <D2StatsLine stats={d2Stats} />}
+        {isD2 && statsOn && <D2StatsLine stats={d2Stats} headsTails={headsTails} />}
         {isD20 && (
           <p className="crit-counts">
             <span className="crit-count is-success">Critical success: {d20Crits.successes}</span>
@@ -196,14 +212,15 @@ function CriticalText({ critical, small, animate }: { critical: 'success' | 'fai
 }
 
 /** d2 stats (#250): how many 1s and 2s, with their shares, colored by how even they are. */
-function D2StatsLine({ stats }: { stats: ReturnType<typeof countD2> }) {
+function D2StatsLine({ stats, headsTails }: { stats: ReturnType<typeof countD2>; headsTails: boolean }) {
+  const labels = d2StatsLabels(headsTails);
   const percents = d2Percents(stats);
   const tone = d2Tone(stats);
   const share = (value: number) => (percents ? ` (${formatPercent(value)})` : '');
   return (
     <p className={`d2-stats${tone ? ` is-${tone}` : ''}`}>
-      <span>1s: {stats.ones}{share(percents?.ones ?? 0)}</span>
-      <span>2s: {stats.twos}{share(percents?.twos ?? 0)}</span>
+      <span>{labels.ones}: {stats.ones}{share(percents?.ones ?? 0)}</span>
+      <span>{labels.twos}: {stats.twos}{share(percents?.twos ?? 0)}</span>
     </p>
   );
 }

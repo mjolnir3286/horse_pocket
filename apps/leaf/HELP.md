@@ -18,7 +18,7 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 
 - [FileUp] **JSON format**: Banks and quizzes import and export as JSON files.
 - **Import**: In Banks, tap + then Import, or tap Import inside a bank, to paste JSON or pick a `.json` file. Use Copy AI instructions to get a prompt that turns notes into Leaf's JSON format. Valid questions are saved even if a few items are skipped.
-- **Export**: Export on a bank or quiz saves its questions as JSON without scores or flags. Use Backup in the menu to save everything as a JSON file, including Results.
+- **Export**: Export on a bank or quiz saves its questions as JSON without scores or flags. Use Backup in the menu to save everything as a JSON file, including Results. To move a backup to another device, share or save the exported file, then use Import on the other device.
 
 ## Flagging questions
 

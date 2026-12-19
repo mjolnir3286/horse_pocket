@@ -27,6 +27,6 @@ Expand the sections below for help with how to use this app.
 
 ## Your data
 
-- [FileDown] **Back up**: In the menu under Data, Export saves your notes and tags to a JSON file and Import restores them. The speech model isn't in backups.
+- [FileDown] **Back up**: In the menu under Data, Export saves your notes and tags to a JSON file and Import restores them. The speech model isn't in backups. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Bleat's notes, tags and speech model on this device.
 - [Download] **Install**: Use Install in the menu to add Bleat to your home screen.

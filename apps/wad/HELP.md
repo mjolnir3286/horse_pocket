@@ -14,7 +14,7 @@ Expand the sections below for help with how to use this app.
 - **Display period**: Switch Weekly, Bi-Weekly, Monthly, or Yearly with the Per selector. Dollar taxes and expenses convert; percent taxes stay as they are.
 - **Net income**: The header shows what is left: income minus taxes minus expenses.
 - **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
-- **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
+- **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what is saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - **Add and import**: Tap + on Income, Taxes, or Expenses to add an entry or import. Import copies instructions for an AI to turn an account statement or pay stub into JSON. Paste the JSON or import a .json file, check the list, and save the items you choose. Nothing already in Wad is removed.
 - **Reset**: Reset app data in the menu erases Wad's saved numbers on this device and starts fresh. Export first to keep a copy.
 - **Install**: Use Install in the menu, or Add to Home screen.

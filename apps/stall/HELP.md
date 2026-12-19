@@ -28,4 +28,4 @@ Expand the sections below for help with how to use this app.
 
 ## Menu
 
-- **Your data**: saved on this device only. Export a JSON backup from the menu now and then.
+- **Your data**: saved on this device only. Export a JSON backup from the menu now and then. To move a backup to another device, share or save the exported file, then use Import on the other device.

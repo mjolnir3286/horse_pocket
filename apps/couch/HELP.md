@@ -19,7 +19,7 @@ Expand the sections below for help with how to use this app.
 - [Sparkles] **More like this**: Open any title and tap More like this for similar shows or movies.
 - [ArrowLeftRight] **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
 - [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.
-- [Backup] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered.
+- [Backup] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the menu, or Add to Home screen.
 

@@ -14,7 +14,7 @@ Expand the sections below for help with how to use this app.
 - [UserPlus] **Follow an author**: In a book's details, the small person icon right after the author's name follows them.
 - [Lightbulb] **Read Next**: Above your Readlist. Ideas based on your **Finished** books. The die button picks one at random.
 - [Download] **Install**: Use Install in the menu to add Loft to your device.
-- [Download] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first.
+- [Download] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Loft's saved lists on this device. Export first to keep a copy.
 
 ## Symbols and terms

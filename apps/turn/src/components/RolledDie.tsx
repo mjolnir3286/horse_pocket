@@ -31,7 +31,7 @@ export function RolledDie({
   const critical = phase === 'landed' && shown ? criticalOf(shown) : null;
   const moving = animate && (phase === 'rolling' || phase === 'settling');
   const style = { '--turn-dir': index % 2 === 0 ? -1 : 1, '--turn-size': `${size}px` } as CSSProperties;
-  const className = ['rolled-die', moving ? 'is-tumbling' : '', critical ? `is-critical-${critical}` : ''].filter(Boolean).join(' ');
+  const className = ['rolled-die', roll.die === 'd2' ? 'is-coin' : '', moving ? 'is-tumbling' : '', critical ? `is-critical-${critical}` : ''].filter(Boolean).join(' ');
   const pop = animate && phase === 'landed' ? 'is-popped' : phase === 'landed' ? 'is-landed' : undefined;
 
   const faces =

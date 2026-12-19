@@ -451,6 +451,46 @@
   }
 }
 
+/* The d2 is a coin: it flips end over end (rotateX) with a toss and a small bounce, instead of tumbling. */
+.rolled-die.is-coin {
+  perspective: calc(var(--turn-size) * 3.2);
+}
+
+.rolled-die.is-coin.is-tumbling .rolled-die-body {
+  animation-name: turn-coin-flip;
+}
+
+@keyframes turn-coin-flip {
+  0% {
+    transform: translateY(0) rotateX(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  22% {
+    transform: translateY(calc(var(--turn-size) * -0.36)) rotateX(630deg) scale(1.06);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  46% {
+    transform: translateY(0) rotateX(1080deg) scale(0.98);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  58% {
+    transform: translateY(calc(var(--turn-size) * -0.1)) rotateX(1350deg) scale(1.02);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  70% {
+    transform: translateY(0) rotateX(1440deg);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: translateY(calc(var(--turn-size) * -0.025)) rotateX(1440deg);
+    animation-timing-function: ease-in;
+  }
+  88%,
+  100% {
+    transform: translateY(0) rotateX(1440deg);
+  }
+}
+
 @keyframes turn-shadow {
   0%,
   30%,
@@ -473,13 +513,47 @@
     opacity: 0.95;
   }
 }
+/* d2 coin faces in Heads/Tails mode: horse head for Heads, horse tail for Tails. */
+.coin-face {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.coin-art-fill {
+  fill: var(--accent);
+}
+
+.coin-art-ear {
+  fill: var(--bg-card);
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.coin-art-hair {
+  fill: none;
+  stroke: var(--bg-card);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.coin-art-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 
 /* The number grows a little when the die lands. */
-.die-number.is-popped {
+.die-number.is-popped,
+.coin-face.is-popped {
   animation: turn-pop 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
-.die-number.is-landed {
+.die-number.is-landed,
+.coin-face.is-landed {
   transform: scale(1.12);
 }
 
@@ -761,6 +835,7 @@
   .rolled-die.is-tumbling .rolled-die-body,
   .rolled-die.is-tumbling .rolled-die-shadow,
   .die-number.is-popped,
+  .coin-face.is-popped,
   .critical-text.is-shining {
     animation: none;
   }

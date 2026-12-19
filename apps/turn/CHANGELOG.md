@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- With Heads/Tails on, the single d2 coin shows the Horse Pocket horse head for Heads and a horse tail for Tails instead of the words. The screen-reader result still says `Rolled Heads` or `Rolled Tails`.
+- The d2 rolls with a vertical end-over-end coin flip and a small toss, instead of the tumble the other dice use. Reduced motion still shows the result at once. Service worker shell cache `turn-shell-v19` to `turn-shell-v20`.
+
 - Upgraded `@hp/shared` to 0.25.1.
 
 ## [0.6.0] - 2026-12-19

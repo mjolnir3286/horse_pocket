@@ -1,9 +1,12 @@
 import type { DieKind } from '../lib/dice';
+import { HorseHeadFace, HorseTailFace } from './CoinFaces';
 
 /**
  * A flat die drawn in SVG (#158): a coin for d2, a triangle for d4, a square for d6, a diamond for
  * d8, a kite for d10, a pentagon for d12, and a hexagon with facet lines for d20. A d100 is drawn
  * as two d10s by the caller. The text is sized so up to three digits fit inside the face.
+ * In Heads/Tails mode the d2 coin shows the horse head (Heads) or horse tail (Tails) instead of the word.
+ * The coin art's placement transform sits on an inner group, so the landing pop (a CSS transform) doesn't override it.
  */
 const OUTLINES: Record<Exclude<DieKind, 'd100'>, string> = {
   d2: '',
@@ -20,8 +23,6 @@ const TEXT_Y: Partial<Record<DieKind, number>> = { d4: 63, d10: 47, d12: 53, d20
 const SMALL_FACE: Partial<Record<DieKind, boolean>> = { d4: true, d10: true, d20: true };
 
 function fontSize(die: DieKind, text: string): number {
-  // Heads/Tails on the d2 coin (#338): five letters, sized to fit inside the inner ring.
-  if (/[a-z]/i.test(text)) return 20;
   const base = text.length >= 3 ? 26 : text.length === 2 ? 34 : 42;
   return SMALL_FACE[die] ? Math.round(base * 0.78) : base;
 }
@@ -36,6 +37,8 @@ export interface DieShapeProps {
 }
 
 export function DieShape({ die, text, size, className, textClassName }: DieShapeProps) {
+  const coinFace = die === 'd2' && (text === 'Heads' || text === 'Tails') ? text : null;
+  const popClass = textClassName ? ` ${textClassName}` : '';
   return (
     <svg className={`die-shape${className ? ` ${className}` : ''}`} viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
       {die === 'd2' ? (
@@ -47,16 +50,24 @@ export function DieShape({ die, text, size, className, textClassName }: DieShape
         <path className="die-face" d={OUTLINES[die]} />
       )}
       {die === 'd20' && <path className="die-facet" d="M50 22 L74 64 L26 64 Z M50 22 L8 27 M50 22 L92 27 M74 64 L92 73 M74 64 L50 97 M26 64 L8 73 M26 64 L50 97" />}
-      <text
-        className={`die-number${textClassName ? ` ${textClassName}` : ''}`}
-        x="50"
-        y={TEXT_Y[die] ?? 50}
-        fontSize={fontSize(die, text)}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {text}
-      </text>
+      {coinFace ? (
+        <g className={`coin-face${popClass}`}>
+          <g transform={coinFace === 'Heads' ? 'translate(50 51) scale(0.86) translate(-33 -34)' : 'translate(50 50) translate(-33 -33)'}>
+            {coinFace === 'Heads' ? <HorseHeadFace /> : <HorseTailFace />}
+          </g>
+        </g>
+      ) : (
+        <text
+          className={`die-number${popClass}`}
+          x="50"
+          y={TEXT_Y[die] ?? 50}
+          fontSize={fontSize(die, text)}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {text}
+        </text>
+      )}
     </svg>
   );
 }

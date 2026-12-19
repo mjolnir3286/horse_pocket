@@ -1,0 +1,10 @@
+{
+  "id": "app",
+  "name": "App",
+  "path": "app/",
+  "blurb": "Short line under the name",
+  "category": "Category",
+  "description": "A sentence or two about what the app does.",
+  "cta": "Open App",
+  "order": 8
+}

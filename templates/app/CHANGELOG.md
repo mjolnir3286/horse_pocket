@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Added a starter `portal.json` for the app's Portal tile, described in `TEMPLATE.md` (#341).
 - The header **Install** button is removed; Install stays in the side menu (#330).
 
 ### Changed

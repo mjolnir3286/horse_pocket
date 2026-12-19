@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { affectedApps, assembleSite, cacheKey, filesCacheKey, loadManifest, matrixEntry, pinnedPaths } from './apps.mjs';
+import { affectedApps, assembleSite, cacheKey, filesCacheKey, inputPaths, loadManifest, matrixEntry, pinnedPaths, portalAppInputs } from './apps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = loadManifest(path.join(root, '.github/ci-apps.json'));
@@ -260,4 +260,62 @@ test('an app can keep files in the Actions cache, keyed on its pin files (Bleat 
   const couch = matrixEntry(manifest, manifest.apps.find((a) => a.name === 'couch'), '', read);
   assert.equal(couch.filesCachePath, '');
   assert.equal(couch.filesCacheKey, '');
+});
+
+// ---- Portal tiles come from each app's portal.json and favicon.svg (#341) ----
+
+test('portal tile inputs are each published app portal.json and favicon.svg', () => {
+  assert.deepEqual(portalAppInputs(manifest).sort(), ['bleat', 'couch', 'loft', 'shed', 'stall', 'turn', 'wad']
+    .flatMap((n) => [`apps/${n}/portal.json`, `apps/${n}/public/favicon.svg`]).sort());
+  const portal = manifest.apps.find((a) => a.name === 'portal');
+  const inputs = inputPaths(manifest, portal, read);
+  for (const p of portalAppInputs(manifest)) assert.ok(inputs.includes(p), p);
+  const couch = manifest.apps.find((a) => a.name === 'couch');
+  assert.ok(!inputPaths(manifest, couch, read).some((p) => p.endsWith('/portal.json')));
+});
+
+test("changing another app's portal.json or favicon.svg affects the portal and that app", () => {
+  for (const f of ['apps/couch/portal.json', 'apps/bleat/public/favicon.svg', 'apps/turn/portal.json', 'apps/wad/public/favicon.svg']) {
+    const got = names([f]).sort();
+    assert.ok(got.includes('portal'), f);
+    assert.deepEqual(got, ['portal', f.split('/')[1]].sort(), f);
+  }
+});
+
+test('changing an unrelated file inside another app does not affect the portal', () => {
+  for (const f of ['apps/couch/src/App.tsx', 'apps/shed/public/icons/icon-192.png', 'apps/loft/public/manifest.webmanifest', 'apps/bleat/src/favicon.ts']) {
+    assert.ok(!names([f]).includes('portal'), f);
+  }
+});
+
+test('adding or removing an app in .github/ci-apps.json affects the portal', () => {
+  assert.ok(names(['.github/ci-apps.json']).includes('portal'));
+  // A newly listed published app adds its tile files to the portal inputs.
+  const grown = { ...manifest, apps: [...manifest.apps, { name: 'newapp', path: 'apps/newapp', site: 'newapp', extraInputs: [] }] };
+  assert.ok(portalAppInputs(grown).includes('apps/newapp/portal.json'));
+  assert.ok(portalAppInputs(grown).includes('apps/newapp/public/favicon.svg'));
+  const shrunk = { ...manifest, apps: manifest.apps.filter((a) => a.name !== 'bleat') };
+  assert.ok(!portalAppInputs(shrunk).some((p) => p.startsWith('apps/bleat/')));
+  // Unpublished apps (couch-relay) have no tile.
+  assert.ok(!portalAppInputs(manifest).some((p) => p.startsWith('apps/couch-relay/')));
+});
+
+test("the portal cache key follows another app's portal.json and favicon.svg, not its other files", () => {
+  const portal = manifest.apps.find((a) => a.name === 'portal');
+  const k = (h) => cacheKey(manifest, portal, read, (p) => h[p] ?? 'g');
+  const base = k({});
+  assert.notEqual(base, k({ 'apps/couch/portal.json': 'p2' }));
+  assert.notEqual(base, k({ 'apps/stall/public/favicon.svg': 'i2' }));
+  assert.notEqual(base, k({ '.github/ci-apps.json': 'm2' }));
+  // Other files in an app change that app's folder hash, which is not a portal input.
+  assert.equal(base, k({ 'apps/couch': 'c2', 'apps/couch/src/App.tsx': 'x2' }));
+});
+
+test('every published app except the portal has a portal.json and favicon.svg (real repo)', () => {
+  for (const app of manifest.apps.filter((a) => a.site !== null && a.site !== '')) {
+    assert.ok(existsSync(path.join(root, app.path, 'portal.json')), `${app.path}/portal.json`);
+    assert.ok(existsSync(path.join(root, app.path, 'public/favicon.svg')), `${app.path}/public/favicon.svg`);
+    const meta = JSON.parse(readFileSync(path.join(root, app.path, 'portal.json'), 'utf8'));
+    assert.equal(meta.id, app.name);
+  }
 });

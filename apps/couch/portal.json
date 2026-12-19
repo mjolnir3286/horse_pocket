@@ -1,0 +1,10 @@
+{
+  "id": "couch",
+  "name": "Couch",
+  "path": "couch/",
+  "blurb": "What to watch",
+  "category": "Streaming & Alerts",
+  "description": "Find where shows and movies stream, compare example platform plans, and track upcoming episodes.",
+  "cta": "Open Couch",
+  "order": 1
+}

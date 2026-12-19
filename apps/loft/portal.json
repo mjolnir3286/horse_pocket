@@ -1,0 +1,10 @@
+{
+  "id": "loft",
+  "name": "Loft",
+  "path": "loft/",
+  "blurb": "What to read",
+  "category": "Books & Reading",
+  "description": "Find books, keep a Readlist, follow authors, and see new releases. Catalog data comes from Open Library.",
+  "cta": "Open Loft",
+  "order": 4
+}

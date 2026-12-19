@@ -6,7 +6,13 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  icon: 'couch' | 'wad' | 'shed' | 'loft' | 'turn' | 'stall' | 'bleat';
+  /** Default tile order on the Portal. */
+  order: number;
+}
+
+/** A Portal tile: the app's own portal.json plus its favicon.svg, bundled as a hashed asset URL. */
+export interface PortalTile extends PortalApp {
+  iconUrl: string;
 }
 
 export const PORTAL_META = {
@@ -25,79 +31,51 @@ export const PORTAL_META = {
     'Posting an issue to a GitHub repository requires a GitHub account. Posts are public. Do not post personal information.',
 } as const;
 
-export const PORTAL_APPS: readonly PortalApp[] = [
-  {
-    id: 'couch',
-    name: 'Couch',
-    path: 'couch/',
-    blurb: 'What to watch',
-    category: 'Streaming & Alerts',
-    description:
-      'Find where shows and movies stream, compare example platform plans, and track upcoming episodes.',
-    cta: 'Open Couch',
-    icon: 'couch',
-  },
-  {
-    id: 'wad',
-    name: 'Wad',
-    path: 'wad/',
-    blurb: 'Budgeting made simple',
-    category: 'Budget & Planning',
-    description:
-      'Estimate take-home pay, taxes, expenses, and savings goals with local backup export and import.',
-    cta: 'Open Wad',
-    icon: 'wad',
-  },
-  {
-    id: 'shed',
-    name: 'Shed',
-    path: 'shed/',
-    blurb: 'Track calories, plan meals, journal.',
-    category: 'Nutrition & Calories',
-    description:
-      'Scan nutrition labels on your device, work out what you ate, and log calories against a daily target.',
-    cta: 'Open Shed',
-    icon: 'shed',
-  },
-  {
-    id: 'loft',
-    name: 'Loft',
-    path: 'loft/',
-    blurb: 'What to read',
-    category: 'Books & Reading',
-    description:
-      'Find books, keep a Readlist, follow authors, and see new releases. Catalog data comes from Open Library.',
-    cta: 'Open Loft',
-    icon: 'loft',
-  },
-  {
-    id: 'turn',
-    name: 'Turn',
-    path: 'turn/',
-    blurb: "It's your Turn!",
-    category: 'Games & Choices',
-    description: 'Roll tabletop dice or spin a wheel of your own choices. Every result is fair, and your lists stay on your device.',
-    cta: 'Open Turn',
-    icon: 'turn',
-  },
-  {
-    id: 'stall',
-    name: 'Stall',
-    path: 'stall/',
-    blurb: "What's next at a glance.",
-    category: 'Schedule & Reminders',
-    description: 'Keep a list of things coming up, one-off or repeating, and add them to your calendar. Your events stay on your device.',
-    cta: 'Open Stall',
-    icon: 'stall',
-  },
-  {
-    id: 'bleat',
-    name: 'Bleat',
-    path: 'bleat/',
-    blurb: 'Notes from text or voice',
-    category: 'Notes',
-    description: 'Write notes, or talk and see your words turn into text on your device.',
-    cta: 'Open Bleat',
-    icon: 'bleat',
-  },
-];
+// Each app under apps/ is the source of truth for its own tile (#341): apps/<app>/portal.json
+// holds the text and order, and apps/<app>/public/favicon.svg is the icon. Vite finds them at
+// build time, so a new app folder with both files gets a tile without editing the Portal.
+const metadataModules = import.meta.glob<Partial<PortalApp>>('../../../apps/*/portal.json', {
+  eager: true,
+  import: 'default',
+});
+const iconModules = import.meta.glob<string>('../../../apps/*/public/favicon.svg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+const folderOf = (file: string) => file.split('/').at(-2) ?? '';
+
+const REQUIRED_TEXT = ['id', 'name', 'path', 'blurb', 'category', 'description', 'cta'] as const;
+
+function readApp(file: string, meta: Partial<PortalApp>): PortalTile {
+  const folder = folderOf(file);
+  for (const key of REQUIRED_TEXT) {
+    if (typeof meta[key] !== 'string' || meta[key] === '') {
+      throw new Error(`${file}: "${key}" must be a non-empty string.`);
+    }
+  }
+  if (meta.order !== undefined && (typeof meta.order !== 'number' || !Number.isFinite(meta.order))) {
+    throw new Error(`${file}: "order" must be a number.`);
+  }
+  const iconEntry = Object.entries(iconModules).find(([iconFile]) => iconFile.split('/').at(-3) === folder);
+  if (!iconEntry) throw new Error(`${file}: apps/${folder}/public/favicon.svg is missing.`);
+  return {
+    id: meta.id!,
+    name: meta.name!,
+    path: meta.path!,
+    category: meta.category!,
+    description: meta.description!,
+    blurb: meta.blurb!,
+    cta: meta.cta!,
+    // Apps without an order go after the ordered ones, sorted by id.
+    order: meta.order ?? Number.POSITIVE_INFINITY,
+    iconUrl: iconEntry[1],
+  };
+}
+
+/** Portal tiles in default order: by `order`, then by `id`. */
+export const PORTAL_APPS: readonly PortalTile[] = Object.entries(metadataModules)
+  .filter(([file]) => folderOf(file) !== 'portal')
+  .map(([file, meta]) => readApp(file, meta))
+  .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-18
+
 ### Changed
 
 - The Wad tile uses Wad's new icon, a stack of bills with a curled top bill in money green.

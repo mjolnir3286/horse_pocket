@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
 ### Changed
 
 - New app icon: Kale's stack of bills with a curled top bill and a `$`, in money green, inside the shared clipped-corner frame. `favicon.svg` follows the device's light or dark mode, and the PNG icons (`wad-icon.png`, 192/512, maskable, and apple-touch) are rendered from it. Service worker shell cache `wad-shell-v19` to `wad-shell-v20`.

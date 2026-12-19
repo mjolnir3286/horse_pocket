@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-18] - 2026-12-18
+
+Portal 0.8.1, Wad 0.6.2. Wad's new stack-of-bills icon, on Wad and the portal.
+
 ## [batch-2026-12-17d] - 2026-12-17
 
 Couch 0.9.0, Wad 0.6.1, Shed 0.16.1, Loft 0.9.0, Turn 0.5.1, Stall 0.4.0, Bleat 0.1.3. Shared header bell and Alerts sheet for Stall and Couch, new-book alerts for followed authors in Loft, Install moves out of the header in every app, and Stall's repeat Every field and History fixes.

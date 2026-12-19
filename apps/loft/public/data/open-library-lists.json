@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-18T12:07:52.639Z",
+  "generatedAt": "2026-12-19T12:06:54.144Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-18T12:07:52.639Z",
+    "fetchedAt": "2026-12-19T12:06:54.144Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-18T12:07:52.639Z",
+    "fetchedAt": "2026-12-19T12:06:54.144Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -756,6 +756,25 @@
         "year": 2016,
         "coverId": 12539702,
         "editionKey": "OL36647151M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2010879W",
+        "title": "Rich Dad, Poor Dad",
+        "authors": [
+          {
+            "key": "OL242220A",
+            "name": "Robert T. Kiyosaki"
+          }
+        ],
+        "year": 1997,
+        "coverId": 8315603,
+        "editionKey": "OL26632040M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -783,23 +802,21 @@
         "series": null
       },
       {
-        "key": "/works/OL2010879W",
-        "title": "Rich Dad, Poor Dad",
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
         "authors": [
           {
-            "key": "OL242220A",
-            "name": "Robert T. Kiyosaki"
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
           }
         ],
-        "year": 1997,
-        "coverId": 8315603,
-        "editionKey": "OL26632040M",
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
-        "series": null
+        "series": "Cat and Mouse Duet"
       },
       {
         "key": "/works/OL1063267W",
@@ -859,23 +876,6 @@
         "series": "Harry Potter"
       },
       {
-        "key": "/works/OL27310398W",
-        "title": "Haunting Adeline",
-        "authors": [
-          {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12992962,
-        "editionKey": "OL37077814M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Cat and Mouse Duet"
-      },
-      {
         "key": "/works/OL21640039W",
         "title": "The Psychology of Money",
         "authors": [
@@ -887,44 +887,6 @@
         "year": 2020,
         "coverId": 10389354,
         "editionKey": "OL29412746M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
-        "authors": [
-          {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
-          }
-        ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -952,17 +914,17 @@
         "series": null
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
         "authors": [
           {
-            "key": "OL236414A",
-            "name": "Robert Greene"
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
           }
         ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -988,6 +950,61 @@
         "series": "Twisted"
       },
       {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
+        "authors": [
+          {
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
+          }
+        ],
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -999,82 +1016,6 @@
         "year": 1988,
         "coverId": 7414780,
         "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL492640W",
-        "title": "The Battle of the Labyrinth",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 6274739,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
-        "authors": [
-          {
-            "key": "OL3085520A",
-            "name": "Esquire"
-          }
-        ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1102,17 +1043,17 @@
         "series": null
       },
       {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
+        "key": "/works/OL22367098W",
+        "title": "The art of persuasion",
         "authors": [
           {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
+            "key": "OL232355A",
+            "name": "Bob Burg"
           }
         ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
+        "year": 2011,
+        "coverId": 12719675,
+        "editionKey": "OL30451398M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1121,23 +1062,84 @@
         "series": null
       },
       {
-        "key": "/works/OL8483260W",
-        "title": "Diary of a Wimpy Kid",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL2832500A",
-            "name": "Jeff Kinney"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 2007,
-        "coverId": 14376136,
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 6274739,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Diary of a Wimpy Kid"
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL1037811W",
+        "title": "Wings of Fire",
+        "authors": [
+          {
+            "key": "OL101656A",
+            "name": "A. P. J. Abdul Kalam"
+          },
+          {
+            "key": "OL3189755A",
+            "name": "Arun Tiwari"
+          }
+        ],
+        "year": 1999,
+        "coverId": 9153819,
+        "editionKey": "OL155884M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
       },
       {
         "key": "/works/OL27482W",
@@ -1159,25 +1161,6 @@
         "series": null
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2025,
-        "coverId": 14847911,
-        "editionKey": "OL57471385M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL2780331W",
         "title": "The psychology of money",
         "authors": [
@@ -1189,6 +1172,25 @@
         "year": 1991,
         "coverId": 6694177,
         "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"

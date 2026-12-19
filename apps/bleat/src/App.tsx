@@ -52,6 +52,8 @@ import { checkVoiceSupport, type VoiceSupport } from './speech/engine';
 import { NotesView } from './components/NotesView';
 import { DEFAULT_QUERY, type NotesQuery } from './lib/notesQuery';
 import { NoteForm, type NoteDraft } from './components/NoteForm';
+import { NoteView } from './components/NoteView';
+import { toggleChecklistLine } from './lib/markdown';
 import { TagsSheet } from './components/TagsSheet';
 import { VoiceView, type VoiceControl } from './components/VoiceView';
 import { BLEAT_ACHIEVEMENTS, achievementsFor, addedTagCount, type BleatAchievementEvent, type VoiceSource } from './lib/achievements';
@@ -126,6 +128,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState<NotesQuery>(DEFAULT_QUERY);
   const [form, setForm] = useState<FormState | null>(null);
+  /** The note open for reading (#336). Tapping a note reads it; Edit opens the form. */
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [support, setSupport] = useState<VoiceSupport>('checking');
   const [voiceTarget, setVoiceTarget] = useState<VoiceTarget | null>(null);
@@ -222,7 +226,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     setVoiceTarget(null);
   };
 
+  const viewing = viewingId ? (data.notes.find((n) => n.id === viewingId) ?? null) : null;
+
+  /** A checklist box tapped while reading a note (#336): flips that line and saves the note. */
+  const handleToggleCheck = (note: Note, line: number) => {
+    const text = toggleChecklistLine(note.text, line);
+    if (text === note.text) return;
+    const now = new Date().toISOString();
+    updateData((d) => ({ ...d, notes: d.notes.map((n) => (n.id === note.id ? { ...n, text, updatedAt: now } : n)) }));
+  };
+
   const handleDelete = (note: Note) => {
+    setViewingId(null);
     updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== note.id) }));
     closeForm();
     showToast(`Deleted “${noteTitle(note).slice(0, 40)}”.`);
@@ -389,7 +404,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             }}
             onOpen={(note, trigger) => {
               formTriggerRef.current = trigger;
-              setForm({ note });
+              setViewingId(note.id);
             }}
             onDelete={handleDelete}
             onEditTags={() => setTagsOpen(true)}
@@ -422,6 +437,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             formTriggerRef.current = null;
             setForm({ note: null });
           }}
+        />
+      )}
+
+      {viewing && !form && (
+        <NoteView
+          note={viewing}
+          tags={data.tags}
+          onToggleCheck={handleToggleCheck}
+          onEdit={(note) => setForm({ note })}
+          onDelete={handleDelete}
+          onClose={() => setViewingId(null)}
+          restoreFocusRef={formTriggerRef}
         />
       )}
 

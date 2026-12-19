@@ -33,12 +33,16 @@ const securityMeta = (): Plugin => ({
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
+// The Portal reads each app's portal.json and favicon.svg from apps/* (#341).
+const appsRoot = fileURLToPath(new URL('..', import.meta.url));
 
 export default defineConfig({
   base: '/',
   plugins: [securityMeta()],
   build: {
     outDir: 'dist',
+    // Keep each app's favicon.svg a separate hashed file instead of an inlined data URL (#341).
+    assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined),
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
@@ -53,7 +57,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 4173,
     fs: {
-      allow: [appRoot, sharedRoot],
+      allow: [appRoot, sharedRoot, appsRoot],
     },
   },
   preview: {

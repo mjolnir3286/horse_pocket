@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Updated home intro, Shed/Turn/Stall tile blurbs, footer wording, first-visit notice, home meta description, and camera FAQ wording (#241).
+- App tiles are built from each app's own `portal.json` and `public/favicon.svg`, found at build time, so a new app folder with both files gets a tile without editing the Portal. The hardcoded app list, the copied `couch-icon.png`, `loft-icon.png`, and `wad-icon.png`, and the pasted inline SVG icons are removed. Every tile now shows the app's `favicon.svg` as a hashed file, so Shed, Turn, Stall, and Bleat match their favicons (#341).
+- CI rebuilds the Portal, and its deploy cache key changes, when any app's `portal.json` or `public/favicon.svg` changes or an app is added or removed in `.github/ci-apps.json` (#341).
 
 ## [0.8.1] - 2026-12-18
 

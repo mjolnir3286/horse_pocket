@@ -51,6 +51,18 @@ It uses `@hp/shared` through a pinned snapshot
 5. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
 6. Replace the placeholder data model, tabs, `HELP.md`, and legal details.
 
+## Portal tile
+
+`portal.json` describes the app's tile on the Portal. The Portal finds every `apps/*/portal.json` together with that app's `public/favicon.svg` at build time, so filling it in is normally enough to get a tile; the Portal itself doesn't need edits.
+
+- `id`: the app's stable id, usually its folder name.
+- `name`, `blurb`: the tile's title and the short line under it.
+- `path`: the app's site folder with a trailing slash, such as `stall/`.
+- `category`, `description`, `cta`: kept with the tile for future Portal features.
+- `order`: the default tile position. Apps without one go after the ordered apps, sorted by id.
+
+Keep the wording as settled for the app, and change the tile's text here rather than in the Portal.
+
 ## Before the PR
 
 Follow the checklist in [AGENTS.md](../../AGENTS.md) and
@@ -62,7 +74,8 @@ Follow the checklist in [AGENTS.md](../../AGENTS.md) and
 - Flag any new host. Do not add it to the CSP silently.
 - Bump `<app>-shell-vN` in `public/sw.js` when shipped files change.
 - Legal wording is reviewed for what the app actually stores (for example PHI).
-- Register the app in `.github/ci-apps.json` and add it to the portal (see "To add an app" in the bot guide).
+- Register the app in `.github/ci-apps.json`.
+- Fill in `portal.json` so the app gets a Portal tile (see "Portal tile" below).
 
 See [packages/shared/README.md](../../packages/shared/README.md) for the
 shared API and the `resolve.dedupe` / `paths` setup, and

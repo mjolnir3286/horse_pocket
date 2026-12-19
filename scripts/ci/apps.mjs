@@ -58,10 +58,22 @@ export function pinnedPaths(app, readText) {
   return [...out].sort();
 }
 
+/**
+ * The Portal builds its tiles from each published app's portal.json and favicon.svg (#341), so those
+ * files are Portal inputs too. Which apps are published comes from .github/ci-apps.json, already a
+ * global input, so adding or removing an app rebuilds the Portal as well.
+ */
+export function portalAppInputs(manifest) {
+  return manifest.apps
+    .filter((app) => app.site !== null && app.site !== '' && app.name !== 'portal')
+    .flatMap((app) => [`${app.path}/portal.json`, `${app.path}/public/favicon.svg`]);
+}
+
 /** Everything whose change must rebuild this app. */
 export function inputPaths(manifest, app, readText) {
   // extraInputs: optional per-app list, e.g. live shared source that an app's tests import.
-  return [app.path, ...pinnedPaths(app, readText), ...(app.extraInputs ?? []), ...manifest.globalInputs];
+  const portalInputs = app.name === 'portal' ? portalAppInputs(manifest) : [];
+  return [app.path, ...pinnedPaths(app, readText), ...(app.extraInputs ?? []), ...portalInputs, ...manifest.globalInputs];
 }
 
 const touches = (file, input) => file === input || file.startsWith(`${input.replace(/\/$/, '')}/`);

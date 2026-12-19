@@ -21,6 +21,18 @@ class FakeDatabase implements CouchDatabase {
     this.docs.set(store, structuredClone(value));
     return true;
   }
+  /** Field records by store, as `saveFields` writes them. */
+  fields = new Map<string, Map<string, unknown>>();
+  async loadFields(store: string) {
+    const out = Object.fromEntries(this.fields.get(store) ?? []);
+    if (this.docs.has(store)) out.doc = this.docs.get(store);
+    return structuredClone(out);
+  }
+  async saveFields(store: string, fields: Readonly<Record<string, unknown>>) {
+    if ('failSaves' in this && (this as { failSaves: boolean }).failSaves) return false;
+    this.fields.set(store, new Map(Object.entries(structuredClone(fields))));
+    return true;
+  }
   async saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string) {
     if (this.failSaves) return false;
     this.collections.set(store, new Map(items.map((i) => [getId(i), structuredClone(i)])));

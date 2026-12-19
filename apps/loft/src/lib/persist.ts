@@ -4,7 +4,8 @@
  * imports, so `node --test` can run it. The database comes in as a small interface.
  *
  * Stores: `library` and `follows` hold one record per book or author (keyed by Open Library key), and
- * `view` holds the sort and filter choices as one document. A collection comes back in key order, so both
+ * `view` holds the sort and filter choices as field records, one record per tab's choices and one for
+ * the Finished eye (#152), so two tabs changing different choices keep both. A collection comes back in key order, so both
  * lists are sorted again on load.
  */
 import {
@@ -35,6 +36,8 @@ export interface LoftDatabase {
   loadDoc<T>(store: string): Promise<T | undefined>;
   loadCollection<T>(store: string): Promise<T[]>;
   saveDoc(store: string, value: unknown): Promise<boolean>;
+  loadFields(store: string): Promise<Record<string, unknown>>;
+  saveFields(store: string, fields: Readonly<Record<string, unknown>>): Promise<boolean>;
   saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean>;
 }
 
@@ -55,12 +58,12 @@ export async function loadLoftData(db: LoftDatabase): Promise<LoftData> {
   const [library, follows, view] = await Promise.all([
     db.loadCollection<unknown>(STORES.library),
     db.loadCollection<unknown>(STORES.follows),
-    db.loadDoc<unknown>(STORES.view),
+    db.loadFields(STORES.view),
   ]);
   return {
     library: cleanLibrary(library).sort(newestFirst),
     follows: cleanFollows(follows).sort(oldestFirst),
-    view: sanitizeView(view),
+    view: sanitizeView(Object.hasOwn(view, OLD_DOC_KEY) ? view[OLD_DOC_KEY] : view),
   };
 }
 
@@ -68,7 +71,19 @@ const key = (item: { key: string }) => item.key;
 
 export const saveLibrary = (db: LoftDatabase, library: readonly LibraryItem[]) => db.saveCollection(STORES.library, library, key);
 export const saveFollows = (db: LoftDatabase, follows: readonly FollowedAuthor[]) => db.saveCollection(STORES.follows, follows, key);
-export const saveView = (db: LoftDatabase, view: LoftView) => db.saveDoc(STORES.view, view);
+/**
+ * The key a document store keeps its one record under (`DOC_KEY` in `@hp/shared`). Before the one-time
+ * move (#152), `view` was one document; that layout is still read.
+ */
+export const OLD_DOC_KEY = 'doc';
+
+/** Meta key marking the one-time move of the `view` document into field records (#152). */
+export const VIEW_SPLIT_MARK = 'split_view_v1';
+
+/** The view choices as field records, one record per value. */
+export const viewFields = (view: LoftView): Record<string, unknown> => ({ ...view });
+
+export const saveView = (db: LoftDatabase, view: LoftView) => db.saveFields(STORES.view, viewFields(view));
 
 function parse(raw: string | undefined): unknown {
   if (raw === undefined) return undefined;
@@ -103,7 +118,7 @@ export async function copyLegacyData(db: LoftDatabase, old: Readonly<Record<stri
   }
   const view = parse(old[LEGACY_VIEW_KEY]);
   if (view !== undefined) {
-    check(await saveView(db, sanitizeView(view)));
+    check(await db.saveDoc(STORES.view, sanitizeView(view)));
     expected[STORES.view] = 1;
   }
   return expected;

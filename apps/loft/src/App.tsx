@@ -29,6 +29,7 @@ import {
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
+  splitDocStore,
   assetUrl,
   registerServiceWorker,
   useInstallPrompt,
@@ -60,7 +61,7 @@ import {
 import { TTL, getCachedJson, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
-import { DB_VERSION, LEGACY_KEY_LIST, STORE_NAMES, copyLegacyData, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
+import { DB_VERSION, LEGACY_KEY_LIST, STORE_NAMES, STORES, VIEW_SPLIT_MARK, copyLegacyData, viewFields, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
 import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { loftBadges } from './lib/tabBadges';
@@ -134,6 +135,17 @@ async function load(): Promise<{ database: AppDatabase; data: LoftData }> {
   });
   // Starting on an empty database after a failed move would let a later retry overwrite new edits.
   if (moved === 'failed') throw new Error('Could not move saved data');
+  // Earlier versions saved the view choices as one document. Move it into field records,
+  // checking it loads back the same before the old document is deleted (#152).
+  const split = await splitDocStore({
+    appId: APP_ID,
+    database,
+    from: STORES.view,
+    mark: VIEW_SPLIT_MARK,
+    split: (old) => new Map([[STORES.view, new Map(Object.entries(viewFields(sanitizeView(old))))]]),
+    check: async (old) => JSON.stringify((await loadLoftData(database)).view) === JSON.stringify(sanitizeView(old)),
+  });
+  if (split === 'failed') throw new Error('Could not move saved data');
   return { database, data: await loadLoftData(database) };
 }
 
@@ -232,6 +244,21 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   useAutoSave(library, (v) => saveLibraryTo(database, v));
   useAutoSave(follows, (v) => saveFollowsTo(database, v));
   useAutoSave(view, (v) => saveViewTo(database, v));
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them with an older copy (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (!STORE_NAMES.some((store) => stores.has(store))) return;
+        void loadLoftData(database).then((data) => {
+          setLibrary(data.library);
+          setFollows(data.follows);
+          viewRef.current = data.view;
+          setViewState(data.view);
+        });
+      }),
+    [database]
+  );
   useEffect(() => writeAlerts(alerts), [alerts]);
   const viewRef = useRef(view);
   const saveView = useCallback(

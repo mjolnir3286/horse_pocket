@@ -3,7 +3,8 @@
  * `localStorage` keys older versions used. Pure TypeScript with no React or `@hp/shared` runtime
  * imports, so `node --test` can run it. The database comes in as a small interface.
  *
- * Stores: `profile`, `water_settings` and `journal_filter` hold one document each. `foods`, `log`,
+ * Stores: `profile`, `water_settings` and `journal_filter` hold field records, one record per value
+ * (#152), so two tabs changing different values keep both. `foods`, `log`,
  * `plan`, `water_days` (keyed by date) and `journal` hold one record per item. A collection comes
  * back in id order, so every list is sorted again on load.
  */
@@ -50,6 +51,8 @@ export interface ShedDatabase {
   loadDoc<T>(store: string): Promise<T | undefined>;
   loadCollection<T>(store: string): Promise<T[]>;
   saveDoc(store: string, value: unknown): Promise<boolean>;
+  loadFields(store: string): Promise<Record<string, unknown>>;
+  saveFields(store: string, fields: Readonly<Record<string, unknown>>): Promise<boolean>;
   saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean>;
 }
 
@@ -66,26 +69,57 @@ const dateKey = (day: WaterDay) => day.date;
 
 export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
   const [profile, foods, log, plan, waterDays, waterSettings, journalEntries, journalFilter] = await Promise.all([
-    db.loadDoc<unknown>(STORES.profile),
+    db.loadFields(STORES.profile),
     db.loadCollection<unknown>(STORES.foods),
     db.loadCollection<unknown>(STORES.log),
     db.loadCollection<unknown>(STORES.plan),
     db.loadCollection<unknown>(STORES.waterDays),
-    db.loadDoc<unknown>(STORES.waterSettings),
+    db.loadFields(STORES.waterSettings),
     db.loadCollection<unknown>(STORES.journal),
-    db.loadDoc<{ filter?: unknown }>(STORES.journalFilter),
+    db.loadFields(STORES.journalFilter),
   ]);
   return {
-    profile: cleanProfile(profile),
+    profile: cleanProfile(oldDocOrFields(profile)),
     foods: sortFoods(cleanList(foods, cleanFood)),
     log: sortOldestFirst(cleanList(log, cleanEntry)),
     plan: sortOldestFirst(cleanList(plan, cleanPlanEntry)),
-    water: cleanWater({ settings: waterSettings, days: waterDays }),
-    journal: cleanJournal({ filter: journalFilter?.filter, entries: journalEntries }),
+    water: cleanWater({ settings: oldDocOrFields(waterSettings), days: waterDays }),
+    journal: cleanJournal({ filter: journalFilterOf(journalFilter), entries: journalEntries }),
   };
 }
 
-export const saveProfile = (db: ShedDatabase, profile: Profile) => db.saveDoc(STORES.profile, profile);
+/**
+ * The key a document store keeps its one record under (`DOC_KEY` in `@hp/shared`). Before the one-time
+ * move (#152), `profile`, `water_settings` and `journal_filter` were documents; that layout is still read.
+ */
+export const OLD_DOC_KEY = 'doc';
+
+/** Meta key marking the one-time move of the three documents into field records (#152). */
+export const FIELDS_SPLIT_MARK = 'split_fields_v1';
+
+/** The stores that held one document each and now hold field records. */
+export const FIELD_STORES = [STORES.profile, STORES.waterSettings, STORES.journalFilter] as const;
+
+const isOldDoc = (fields: Record<string, unknown>) => Object.hasOwn(fields, OLD_DOC_KEY);
+
+/** A settings object read as field records, or from the old document if the move hasn't run. */
+function oldDocOrFields(fields: Record<string, unknown>): unknown {
+  return isOldDoc(fields) ? fields[OLD_DOC_KEY] : fields;
+}
+
+function journalFilterOf(fields: Record<string, unknown>): unknown {
+  if (Object.hasOwn(fields, 'filter')) return fields.filter;
+  return (fields[OLD_DOC_KEY] as { filter?: unknown } | undefined)?.filter;
+}
+
+/** Profile values as field records, one record per value. */
+export const profileFields = (profile: Profile): Record<string, unknown> => ({ ...profile });
+/** Water settings as field records, one record per value. */
+export const waterSettingsFields = (settings: WaterData['settings']): Record<string, unknown> => ({ ...settings });
+/** The journal filter as one field record. */
+export const journalFilterFields = (filter: JournalData['filter']): Record<string, unknown> => ({ filter: [...filter] });
+
+export const saveProfile = (db: ShedDatabase, profile: Profile) => db.saveFields(STORES.profile, profileFields(profile));
 export const saveFoods = (db: ShedDatabase, foods: readonly FoodItem[]) => db.saveCollection(STORES.foods, foods, id);
 export const saveLog = (db: ShedDatabase, log: readonly LogEntry[]) => db.saveCollection(STORES.log, log, id);
 export const savePlan = (db: ShedDatabase, plan: readonly PlanEntry[]) => db.saveCollection(STORES.plan, plan, id);
@@ -93,7 +127,7 @@ export const savePlan = (db: ShedDatabase, plan: readonly PlanEntry[]) => db.sav
 export async function saveWater(db: ShedDatabase, water: WaterData): Promise<boolean> {
   const results = await Promise.all([
     db.saveCollection<WaterDay>(STORES.waterDays, water.days, dateKey),
-    db.saveDoc(STORES.waterSettings, water.settings),
+    db.saveFields(STORES.waterSettings, waterSettingsFields(water.settings)),
   ]);
   return results.every(Boolean);
 }
@@ -101,7 +135,7 @@ export async function saveWater(db: ShedDatabase, water: WaterData): Promise<boo
 export async function saveJournal(db: ShedDatabase, journal: JournalData): Promise<boolean> {
   const results = await Promise.all([
     db.saveCollection<JournalEntry>(STORES.journal, journal.entries, id),
-    db.saveDoc(STORES.journalFilter, { filter: journal.filter }),
+    db.saveFields(STORES.journalFilter, journalFilterFields(journal.filter)),
   ]);
   return results.every(Boolean);
 }
@@ -133,7 +167,8 @@ export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<stri
   };
   const profile = parse(old[LEGACY_KEYS.profile]);
   if (profile !== undefined) {
-    check(await saveProfile(db, cleanProfile(profile)));
+    // The three settings are written as the old documents; the one-time move that follows turns them into field records.
+    check(await db.saveDoc(STORES.profile, cleanProfile(profile)));
     expected[STORES.profile] = 1;
   }
   const collections = [
@@ -151,14 +186,16 @@ export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<stri
   const water = parse(old[LEGACY_KEYS.water]);
   if (water !== undefined) {
     const clean = cleanWater(water);
-    check(await saveWater(db, clean));
+    check(await db.saveCollection<WaterDay>(STORES.waterDays, clean.days, dateKey));
+    check(await db.saveDoc(STORES.waterSettings, clean.settings));
     expected[STORES.waterDays] = clean.days.length;
     expected[STORES.waterSettings] = 1;
   }
   const journal = parse(old[LEGACY_KEYS.journal]);
   if (journal !== undefined) {
     const clean = cleanJournal(journal);
-    check(await saveJournal(db, clean));
+    check(await db.saveCollection<JournalEntry>(STORES.journal, clean.entries, id));
+    check(await db.saveDoc(STORES.journalFilter, { filter: clean.filter }));
     expected[STORES.journal] = clean.entries.length;
     expected[STORES.journalFilter] = 1;
   }

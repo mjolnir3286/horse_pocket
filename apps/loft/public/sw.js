@@ -9,7 +9,7 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'loft';
-const SHELL_CACHE = `${PREFIX}-shell-v21`;
+const SHELL_CACHE = `${PREFIX}-shell-v22`;
 const ASSET_CACHE = `${PREFIX}-assets-v2`;
 const LISTS_CACHE = `${PREFIX}-lists-v1`;
 const ASSET_MAX = 60;

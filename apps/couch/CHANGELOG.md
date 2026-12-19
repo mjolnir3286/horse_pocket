@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Aligned Couch sheet layering (shared z-index 70), app shell/main padding, toast/achievement-toast positioning, button sizing, `.pill-btn`, and `.small` with `@hp/shared` 0.23.0 (#264, #231).
 - Updated shared and Couch in-app wording (About intro, Welcome Watchlist line with bookmark icon, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, removed Lucide credit) and upgraded `@hp/shared` to 0.22.0 (#240, #242, #214).
 
+### Fixed
+- Two open tabs no longer lose each other's followed lead names (#152). The `leads` store keeps the names as field records instead of one document (the old document is moved once, checked first), and a tab reloads its lists when another tab saves.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

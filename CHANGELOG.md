@@ -28,6 +28,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - **Turn, Wad, `templates/app`, Docs:** Upgraded Turn, Wad, and `templates/app` to `@hp/shared` `0.23.0`, wired a starter form sheet in `templates/app`, and added `docs/ux-patterns.md` (linked from `AGENTS.md` and `templates/app/TEMPLATE.md`).
 
 ### Fixed
+- **Couch, Shed and Loft: two open tabs (#152):** Couch's followed leads, Shed's profile, water settings and journal filter, and Loft's view choices are kept as field records instead of one document each (old documents are moved once, checked first). Two tabs changing different values keep both, and a tab reloads when another tab saves.
 - **Shed:** Restored Add sheet styles dropped by mistake in #344 (food search row and icon-only buttons, suggestions, food facts, add choices, brand line).
 
 ## [batch-2026-12-18] - 2026-12-18

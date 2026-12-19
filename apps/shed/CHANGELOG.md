@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The camera check (`useCameraAccess`) now comes from `@hp/shared` 0.24.0 instead of a local copy (#346).
 
 ### Fixed
+- Two open tabs no longer lose each other's profile, water settings or journal filter changes (#152). Those three stores keep one record per value instead of one document (the old documents are moved once, checked first), so two tabs changing different values keep both, and a tab reloads when another tab saves.
 - Restored the Add sheet styles (food search row and icon-only buttons, saved-food and medication suggestions, food facts, add choices, brand line) that were dropped by mistake in #344.
 
 ### Changed

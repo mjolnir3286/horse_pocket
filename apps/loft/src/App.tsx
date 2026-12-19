@@ -79,7 +79,7 @@ import {
 } from './lib/alerts';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { AddBookSheet } from './components/AddBookSheet';
-import { AuthorsView } from './components/AuthorsView';
+import { AuthorsView, type AuthorSearch } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
 import { DiscoverView } from './components/DiscoverView';
 import { ReadlistView } from './components/ReadlistView';
@@ -186,6 +186,10 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [query, setQuery] = useState('');
   const [discoverSubmitted, setDiscoverSubmitted] = useState<{ q: string; nonce: number } | null>(null);
   const [discoverBusy, setDiscoverBusy] = useState(false);
+  // Authors tab: Followed only on filters followed authors; off searches all authors online. Not saved.
+  const [followedOnly, setFollowedOnly] = useState(true);
+  const [authorSearch, setAuthorSearch] = useState<AuthorSearch | null>(null);
+  const [authorBusy, setAuthorBusy] = useState(false);
   const [recent, setRecent] = useState<Load>(IDLE);
   const [followedWorks, setFollowedWorks] = useState<Load>(IDLE);
   // Followed-author alerts (#331). Device-local, not in backups; Reset app data clears them.
@@ -363,9 +367,21 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       setQuery(value);
       // Clearing the field on Discover goes back to the Popular row, like Couch.
       if (!value.trim()) setDiscoverSubmitted(null);
+      if (!value.trim()) setAuthorSearch(null);
     },
     []
   );
+  const authorSearchOnline = tab === 'authors' && !followedOnly;
+  const changeFollowedOnly = useCallback((on: boolean) => {
+    setFollowedOnly(on);
+    setQuery('');
+    setAuthorSearch(null);
+  }, []);
+  const changeTab = useCallback((next: TabKey) => {
+    setTab(next);
+    setFollowedOnly(true);
+    setAuthorSearch(null);
+  }, []);
   const toggleFollow = useCallback(
     (a: { key: string; name: string }) => {
       if (follows.some((f) => f.key === a.key)) {
@@ -532,18 +548,32 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         <div className="header-below">
           <HeaderSearch
             tabKey={tab}
-            mode={tab === 'discover' ? 'online' : 'local'}
+            mode={tab === 'discover' || authorSearchOnline ? 'online' : 'local'}
             value={query}
             onValueChange={onQueryChange}
             onSubmit={(q) => {
+              if (authorSearchOnline) {
+                setAuthorSearch({ q: q.slice(0, 200), nonce: Date.now() });
+                return;
+              }
               setDiscoverSubmitted({ q: q.slice(0, 200), nonce: Date.now() });
               award({ type: 'discover-search' });
             }}
-            placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : tab === 'readlist' ? 'Search Readlist' : 'Search upcoming'}
-            busy={discoverBusy}
+            placeholder={
+              tab === 'discover'
+                ? 'Search books, authors, or ISBN'
+                : tab === 'authors'
+                  ? followedOnly
+                    ? 'Search your authors'
+                    : 'Search all authors'
+                  : tab === 'readlist'
+                    ? 'Search Readlist'
+                    : 'Search upcoming'
+            }
+            busy={authorSearchOnline ? authorBusy : discoverBusy}
           />
         </div>
-        <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
+        <TabBar tabs={tabs} active={tab} onChange={changeTab} swipe={isPhone} />
       </div>
 
       <main className="app-main">
@@ -601,23 +631,31 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             view={view.authors}
             setView={(v) => setView('authors', v)}
             query={query}
+            followedOnly={followedOnly}
+            onFollowedOnlyChange={changeFollowedOnly}
+            authorSearch={authorSearch}
+            onSearchingChange={setAuthorBusy}
             follows={follows}
             library={library}
             latest={{ status: followedWorks.status, map: latest, error: followedWorks.error }}
+            followedWorks={followedWorks.data}
             onLoad={loadFollowed}
             onOpen={openBook}
             onMarkSeen={(authorKey, workKey) => saveFollows(follows.map((f) => (f.key === authorKey ? { ...f, seenLatestKey: workKey } : f)))}
+            onToggleFollow={toggleFollow}
             onUnfollow={(key) => saveFollows(follows.filter((f) => f.key !== key))}
           />
         )}
       </main>
 
-      <FloatingAddButton
-        label="Add a book"
-        position={fabPosition}
-        onPositionChange={handleFabMove}
-        onPress={() => setAddOpen(true)}
-      />
+      {tab === 'readlist' && (
+        <FloatingAddButton
+          label="Add a book"
+          position={fabPosition}
+          onPositionChange={handleFabMove}
+          onPress={() => setAddOpen(true)}
+        />
+      )}
 
       <AlertsSheet
         open={alertsOpen}

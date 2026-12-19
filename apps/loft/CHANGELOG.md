@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The floating Add button shows on the Readlist tab only, not on Upcoming, Discover, or Authors.
+- Authors: a **Followed only** person-check toggle in the filter row (on by default) switches the header search between filtering followed authors as you type and searching all authors online. With it off, search results show each author's details with a **Follow** / **Following** button.
+- Tapping a followed author opens a sheet with that author's upcoming books (this year or later), or their latest books if none are upcoming, instead of jumping straight to one book's card. The sheet uses the followed authors' works already loaded, and asks for that one author's works only when they aren't loaded. Opening the sheet still clears the author's **New** badge.
+- A book's details show the star rating and notes only once the book is marked **Finished**. Unmarking Finished hides them without deleting the saved rating or notes.
+- Service worker shell `loft-shell-v27`.
+
 ## [0.10.0] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.

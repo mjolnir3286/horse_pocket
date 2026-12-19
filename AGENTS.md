@@ -31,6 +31,8 @@ See also:
 | Loft | `apps/loft/` | `/horse_pocket/loft/` |
 | Turn | `apps/turn/` | `/turn/` |
 | Stall | `apps/stall/` | `/stall/` |
+| Bleat | `apps/bleat/` | `/bleat/` |
+| Leaf | `apps/leaf/` | `/leaf/` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in

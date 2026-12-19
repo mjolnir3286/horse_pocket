@@ -1,0 +1,36 @@
+{
+  "name": "Leaf from Horse Pocket",
+  "short_name": "Leaf",
+  "description": "Local, private quizzes and flashcards for studying.",
+  "start_url": "/leaf/",
+  "scope": "/leaf/",
+  "display": "standalone",
+  "background_color": "#2f1a0f",
+  "theme_color": "#2f1a0f",
+  "icons": [
+    {
+      "src": "/leaf/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/leaf/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/leaf/icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/leaf/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

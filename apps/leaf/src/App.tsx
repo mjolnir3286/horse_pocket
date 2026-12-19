@@ -1,0 +1,1148 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpenCheck,
+  ClipboardList,
+  FileDown,
+  FileUp,
+  Flag,
+  Library,
+  Menu,
+  Pencil,
+  RotateCcw,
+  Shuffle,
+} from 'lucide-react';
+import {
+  ACHIEVEMENTS_STORE,
+  AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
+  FloatingAddButton,
+  HeaderSearch,
+  HelpSheet,
+  LegalNotice,
+  ModalSheet,
+  SaveFailureBanner,
+  SideMenu,
+  StartupScreen,
+  TabBar,
+  TrashDeleteButton,
+  acknowledgeLegalNotice,
+  createAchievements,
+  createResetPlan,
+  discussionsCategoryUrl,
+  downloadTextFile,
+  hasAcknowledgedLegalNotice,
+  openAppDatabase,
+  registerServiceWorker,
+  useInstallPrompt,
+  useMediaQuery,
+  useStartupLoad,
+  type AppDatabase,
+  type FloatingPosition,
+  type TabDef,
+  type ValidBackup,
+} from '@hp/shared';
+import { APP_ID, BASE_PATH, SITE } from './config/site';
+import { HELP } from './config/help';
+import { loadAddButton, saveAddButton } from './lib/addButton';
+import { LEAF_ACHIEVEMENTS } from './lib/achievements';
+import { serializeBankJson, slugifyFilename, type SkippedQuestion } from './lib/bankJson';
+import {
+  DATA_STORE,
+  DATA_VERSION,
+  MAX_RESULTS,
+  NAME_MAX,
+  buildQuestionLookup,
+  newId,
+  questionsInBanks,
+  resolveQuizQuestions,
+  sanitizeData,
+  type AppData,
+  type Bank,
+  type GradedMode,
+  type Question,
+  type Quiz,
+  type QuizResult,
+  type SelectManyScoring,
+} from './lib/data';
+import { drawRandomQuestionIds, scoreBand } from './lib/quizEngine';
+import { createStarterData } from './lib/starter';
+import FlashcardsView, { type AutoAdvanceSeconds } from './components/FlashcardsView';
+import ImportBankSheet from './components/ImportBankSheet';
+import QuestionFormSheet from './components/QuestionFormSheet';
+import QuizFormSheet from './components/QuizFormSheet';
+import QuizSessionView from './components/QuizSessionView';
+import StartQuizSheet from './components/StartQuizSheet';
+
+type TabKey = 'quiz' | 'banks' | 'results';
+
+const TABS: readonly TabDef<TabKey>[] = [
+  { key: 'quiz', label: 'Quiz', icon: BookOpenCheck },
+  { key: 'banks', label: 'Banks', icon: Library },
+  { key: 'results', label: 'Results', icon: ClipboardList },
+];
+
+const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
+const ALL_STORES = [DATA_STORE, ACHIEVEMENTS_STORE] as const;
+
+type ActiveSession =
+  | {
+      kind: 'graded';
+      quizId: string;
+      quizName: string;
+      mode: GradedMode;
+      questions: Question[];
+      selectManyScoring: SelectManyScoring;
+    }
+  | {
+      kind: 'flashcards';
+      quizName: string;
+      questions: Question[];
+      shuffle: boolean;
+      autoAdvance: AutoAdvanceSeconds;
+    };
+
+interface Loaded {
+  database: AppDatabase;
+  data: AppData;
+}
+
+async function loadData(database: AppDatabase): Promise<AppData> {
+  const raw = await database.loadFields(DATA_STORE);
+  const sanitized = sanitizeData(raw);
+  if (sanitized) return sanitized;
+  // True first run: seed the starter bank and starter quiz once.
+  const starter = createStarterData();
+  await database.saveFields(DATA_STORE, { ...starter });
+  return starter;
+}
+
+async function load(): Promise<Loaded> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: [...ALL_STORES] });
+  const data = await loadData(database);
+  return { database, data };
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function typeLabel(type: Question['type']): string {
+  if (type === 'true-false') return 'True / False';
+  if (type === 'select-many') return 'Select many';
+  return 'Multiple choice';
+}
+
+export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') {
+    return <MainApp database={startup.value.database} initialData={startup.value.data} />;
+  }
+  return (
+    <StartupScreen
+      appName={SITE.name}
+      failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined}
+    />
+  );
+}
+
+function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
+  const [tab, setTab] = useState<TabKey>('quiz');
+  const [data, setData] = useState<AppData>(initialData);
+  const [selectedBankId, setSelectedBankId] = useState<string | null>(null);
+  const [bankSearch, setBankSearch] = useState('');
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+
+  const [session, setSession] = useState<ActiveSession | null>(null);
+  const [startQuizTarget, setStartQuizTarget] = useState<Quiz | null>(null);
+
+  // Forms / modals
+  const [quizFormOpen, setQuizFormOpen] = useState(false);
+  const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
+  const [bankFormOpen, setBankFormOpen] = useState(false);
+  const [editingBank, setEditingBank] = useState<Bank | null>(null);
+  const [bankNameDraft, setBankNameDraft] = useState('');
+  const [questionFormOpen, setQuestionFormOpen] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+
+  // Chrome & shared sheets
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
+  const [toast, setToast] = useState<string | null>(null);
+
+  const toastTimer = useRef<number | undefined>(undefined);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const isPhone = useMediaQuery('(max-width: 767px)');
+  const { install, installed } = useInstallPrompt(SITE.fullName);
+
+  const achievements = useMemo(
+    () => createAchievements({ database, list: LEAF_ACHIEVEMENTS }),
+    [database]
+  );
+
+  useEffect(() => {
+    void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const updateData = useCallback(
+    (next: AppData) => {
+      setData(next);
+      void database.saveFields(DATA_STORE, { ...next });
+    },
+    [database]
+  );
+
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (stores.has(DATA_STORE)) {
+          void database.loadFields(DATA_STORE).then((raw) => {
+            const clean = sanitizeData(raw);
+            if (clean) setData(clean);
+          });
+        }
+      }),
+    [database]
+  );
+
+  const flaggedIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const bank of data.banks) {
+      for (const q of bank.questions) {
+        if (q.flagged) set.add(q.id);
+      }
+    }
+    return set;
+  }, [data.banks]);
+
+  const selectedBank = useMemo(
+    () => (selectedBankId ? data.banks.find((b) => b.id === selectedBankId) ?? null : null),
+    [data.banks, selectedBankId]
+  );
+
+  const handleToggleFlag = useCallback(
+    (questionId: string) => {
+      const now = new Date().toISOString();
+      const nextBanks = data.banks.map((bank) => {
+        const idx = bank.questions.findIndex((q) => q.id === questionId);
+        if (idx === -1) return bank;
+        const nextQuestions = bank.questions.map((q) =>
+          q.id === questionId ? { ...q, flagged: !q.flagged } : q
+        );
+        return { ...bank, questions: nextQuestions, updatedAt: now };
+      });
+      updateData({ ...data, banks: nextBanks });
+    },
+    [data, updateData]
+  );
+
+  // ---------- Bank CRUD ----------
+  const openNewBank = () => {
+    setEditingBank(null);
+    setBankNameDraft('');
+    setBankFormOpen(true);
+  };
+
+  const openEditBank = (bank: Bank) => {
+    setEditingBank(bank);
+    setBankNameDraft(bank.name);
+    setBankFormOpen(true);
+  };
+
+  const saveBankName = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = bankNameDraft.trim().slice(0, NAME_MAX);
+    if (!trimmed) return;
+    const now = new Date().toISOString();
+    if (editingBank) {
+      updateData({
+        ...data,
+        banks: data.banks.map((b) => (b.id === editingBank.id ? { ...b, name: trimmed, updatedAt: now } : b)),
+      });
+    } else {
+      const created: Bank = {
+        id: newId('bank'),
+        name: trimmed,
+        questions: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      updateData({ ...data, banks: [created, ...data.banks] });
+      achievements.earn('bank-builder');
+      setSelectedBankId(created.id);
+    }
+    setBankFormOpen(false);
+  };
+
+  const deleteBank = (bankId: string) => {
+    const bank = data.banks.find((b) => b.id === bankId);
+    const removedQIds = new Set(bank?.questions.map((q) => q.id) ?? []);
+    const nextBanks = data.banks.filter((b) => b.id !== bankId);
+    const nextQuizzes = data.quizzes.map((qz) => ({
+      ...qz,
+      bankIds: qz.bankIds.filter((id) => id !== bankId),
+      questionIds: qz.questionIds.filter((id) => !removedQIds.has(id)),
+    }));
+    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes });
+    if (selectedBankId === bankId) setSelectedBankId(null);
+    showToast('Bank deleted.');
+  };
+
+  // ---------- Question CRUD ----------
+  const saveQuestion = (question: Question, addAnother: boolean) => {
+    if (!selectedBank) return;
+    const now = new Date().toISOString();
+    const exists = selectedBank.questions.some((q) => q.id === question.id);
+    const nextBanks = data.banks.map((b) => {
+      if (b.id !== selectedBank.id) return b;
+      const questions = exists
+        ? b.questions.map((q) => (q.id === question.id ? question : q))
+        : [...b.questions, question];
+      return { ...b, questions, updatedAt: now };
+    });
+    updateData({ ...data, banks: nextBanks });
+    if (addAnother) showToast('Question saved.');
+  };
+
+  const deleteQuestion = (questionId: string) => {
+    if (!selectedBank) return;
+    const now = new Date().toISOString();
+    const nextBanks = data.banks.map((b) =>
+      b.id === selectedBank.id
+        ? { ...b, questions: b.questions.filter((q) => q.id !== questionId), updatedAt: now }
+        : b
+    );
+    const nextQuizzes = data.quizzes.map((qz) => ({
+      ...qz,
+      questionIds: qz.questionIds.filter((id) => id !== questionId),
+    }));
+    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes });
+    showToast('Question deleted.');
+  };
+
+  // ---------- Import / Export ----------
+  const handleImportBank = (payload: {
+    bankId: string | null;
+    newBankName: string;
+    questions: Question[];
+    skipped: SkippedQuestion[];
+  }) => {
+    const now = new Date().toISOString();
+    if (payload.bankId) {
+      const nextBanks = data.banks.map((b) =>
+        b.id === payload.bankId
+          ? { ...b, questions: [...b.questions, ...payload.questions], updatedAt: now }
+          : b
+      );
+      updateData({ ...data, banks: nextBanks });
+      setSelectedBankId(payload.bankId);
+    } else {
+      const created: Bank = {
+        id: newId('bank'),
+        name: payload.newBankName,
+        questions: payload.questions,
+        createdAt: now,
+        updatedAt: now,
+      };
+      updateData({ ...data, banks: [created, ...data.banks] });
+      achievements.earn('bank-builder');
+      setSelectedBankId(created.id);
+    }
+    const count = payload.questions.length;
+    const skipNote = payload.skipped.length > 0 ? ` (${payload.skipped.length} skipped)` : '';
+    showToast(`Imported ${count} ${count === 1 ? 'question' : 'questions'}${skipNote}.`);
+  };
+
+  const exportBank = (bank: Bank) => {
+    downloadTextFile(slugifyFilename(bank.name), serializeBankJson(bank.name, bank.questions));
+  };
+
+  const exportQuiz = (quiz: Quiz) => {
+    const qs = resolveQuizQuestions(quiz, data.banks);
+    downloadTextFile(slugifyFilename(quiz.name), serializeBankJson(quiz.name, qs));
+  };
+
+  // ---------- Quiz CRUD ----------
+  const saveQuiz = (quiz: Quiz) => {
+    const exists = data.quizzes.some((q) => q.id === quiz.id);
+    const nextQuizzes = exists
+      ? data.quizzes.map((q) => (q.id === quiz.id ? quiz : q))
+      : [quiz, ...data.quizzes];
+    updateData({ ...data, quizzes: nextQuizzes });
+  };
+
+  const deleteQuiz = (quizId: string) => {
+    updateData({ ...data, quizzes: data.quizzes.filter((q) => q.id !== quizId) });
+    showToast('Quiz deleted.');
+  };
+
+  const reshuffleQuiz = (quiz: Quiz) => {
+    const available = questionsInBanks(quiz.bankIds, data.banks);
+    if (available.length === 0) {
+      showToast('No questions in the selected banks.');
+      return;
+    }
+    const count = Math.max(1, Math.min(available.length, quiz.questionCount));
+    const nextIds = drawRandomQuestionIds(
+      available.map((q) => q.id),
+      count
+    );
+    const now = new Date().toISOString();
+    updateData({
+      ...data,
+      quizzes: data.quizzes.map((q) =>
+        q.id === quiz.id ? { ...q, questionIds: nextIds, updatedAt: now } : q
+      ),
+    });
+    showToast('Quiz questions reshuffled.');
+  };
+
+  // ---------- Sessions & Results ----------
+  const startQuiz = (
+    quiz: Quiz,
+    options: { mode: 'study' | 'exam' | 'flashcards'; flashcardTimer: AutoAdvanceSeconds; flashcardShuffle: boolean }
+  ) => {
+    const qs = resolveQuizQuestions(quiz, data.banks);
+    if (qs.length === 0) {
+      showToast('This quiz has no available questions.');
+      return;
+    }
+    if (options.mode === 'flashcards') {
+      setSession({
+        kind: 'flashcards',
+        quizName: quiz.name,
+        questions: qs,
+        shuffle: options.flashcardShuffle,
+        autoAdvance: options.flashcardTimer,
+      });
+    } else {
+      setSession({
+        kind: 'graded',
+        quizId: quiz.id,
+        quizName: quiz.name,
+        mode: options.mode,
+        questions: qs,
+        selectManyScoring: quiz.selectManyScoring,
+      });
+    }
+  };
+
+  const handleSessionComplete = (summary: {
+    scorePercent: number;
+    earnedPoints: number;
+    totalQuestions: number;
+    missedQuestionIds: string[];
+  }) => {
+    if (!session || session.kind !== 'graded') return;
+    const entry: QuizResult = {
+      id: newId('res'),
+      quizId: session.quizId,
+      quizName: session.quizName,
+      mode: session.mode,
+      date: new Date().toISOString(),
+      scorePercent: summary.scorePercent,
+      earnedPoints: summary.earnedPoints,
+      totalQuestions: summary.totalQuestions,
+      missedQuestionIds: summary.missedQuestionIds,
+    };
+    const nextResults = [entry, ...data.results].slice(0, MAX_RESULTS);
+    updateData({ ...data, results: nextResults });
+
+    if (session.mode === 'study') achievements.earn('first-study');
+    if (session.mode === 'exam') achievements.earn('exam-ready');
+    if (summary.scorePercent === 100) achievements.earn('ace');
+  };
+
+  const retryMissed = (
+    missedIds: readonly string[],
+    quizName: string,
+    mode: GradedMode,
+    quizId: string,
+    scoring: SelectManyScoring
+  ) => {
+    const lookup = buildQuestionLookup(data.banks);
+    const qs: Question[] = [];
+    for (const id of missedIds) {
+      const found = lookup.get(id);
+      if (found) qs.push(found.question);
+    }
+    if (qs.length === 0) {
+      showToast('Those missed questions are no longer in your banks.');
+      return;
+    }
+    setSession({
+      kind: 'graded',
+      quizId,
+      quizName: `${quizName} (Missed)`,
+      mode,
+      questions: qs,
+      selectManyScoring: scoring,
+    });
+  };
+
+  const deleteResult = (resultId: string) => {
+    updateData({ ...data, results: data.results.filter((r) => r.id !== resultId) });
+  };
+
+  // ---------- Backup / Menu ----------
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
+  };
+
+  const menuProps = useMemo(
+    () => ({
+      exportData: () => ({ version: DATA_VERSION, data }),
+      prepareImport: (backup: ValidBackup) => {
+        if (backup.dataVersion > DATA_VERSION) {
+          return {
+            ok: false as const,
+            error: `This backup is from a newer ${SITE.name}. Update the app and try again.`,
+          };
+        }
+        const next = sanitizeData(backup.data);
+        if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
+        return {
+          ok: true as const,
+          pending: {
+            summary: `This replaces your ${SITE.name} data on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
+            apply: () => {
+              setSession(null);
+              setSelectedBankId(null);
+              updateData(next);
+            },
+          },
+        };
+      },
+    }),
+    [data, updateData]
+  );
+
+  const handleInstall = async () => {
+    const result = await install();
+    if (result.outcome !== 'accepted') showToast(result.message);
+  };
+
+  // Filtered questions inside selected bank
+  const visibleBankQuestions = useMemo(() => {
+    if (!selectedBank) return [];
+    const term = bankSearch.trim().toLowerCase();
+    return selectedBank.questions.filter((q) => {
+      if (flaggedOnly && !q.flagged) return false;
+      if (!term) return true;
+      return (
+        q.prompt.toLowerCase().includes(term) ||
+        q.choices.some((c) => c.toLowerCase().includes(term)) ||
+        q.explanation.toLowerCase().includes(term)
+      );
+    });
+  }, [selectedBank, bankSearch, flaggedOnly]);
+
+  const showFab = !session && (tab === 'quiz' || tab === 'banks');
+  const fabLabel =
+    tab === 'quiz' ? 'New quiz' : selectedBank ? 'Add question' : 'New bank';
+
+  const handleFabPress = () => {
+    if (tab === 'quiz') {
+      if (data.banks.length === 0) {
+        setTab('banks');
+        openNewBank();
+        return;
+      }
+      setEditingQuiz(null);
+      setQuizFormOpen(true);
+    } else if (tab === 'banks') {
+      if (selectedBank) {
+        setEditingQuestion(null);
+        setQuestionFormOpen(true);
+      } else {
+        openNewBank();
+      }
+    }
+  };
+
+  return (
+    <div className="app-shell">
+      <div className="top-chrome">
+        <header className="app-header">
+          <div className="header-row">
+            <div className="header-left">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="menu-btn"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                aria-controls="app-menu"
+                onClick={() => setMenuOpen(true)}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+              <div className="brand-identity">
+                <img className="app-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {!session && (
+          <TabBar
+            tabs={TABS}
+            active={tab}
+            onChange={(next) => {
+              setTab(next);
+              if (next !== 'banks') {
+                setSelectedBankId(null);
+                setBankSearch('');
+                setFlaggedOnly(false);
+              }
+            }}
+            swipe={isPhone}
+          />
+        )}
+
+        {!session && tab === 'banks' && selectedBank && (
+          <div className="header-below">
+            <HeaderSearch
+              tabKey={`bank-${selectedBank.id}`}
+              mode="local"
+              value={bankSearch}
+              onValueChange={setBankSearch}
+              placeholder={`Search ${selectedBank.name}`}
+            />
+          </div>
+        )}
+      </div>
+
+      <main className="app-main">
+        {session ? (
+          session.kind === 'graded' ? (
+            <QuizSessionView
+              key={`${session.quizId}-${session.mode}-${session.questions.map((q) => q.id).join(',')}`}
+              quizName={session.quizName}
+              mode={session.mode}
+              questions={session.questions}
+              selectManyScoring={session.selectManyScoring}
+              flaggedIds={flaggedIds}
+              onToggleFlag={handleToggleFlag}
+              onComplete={handleSessionComplete}
+              onRetryMissed={(missedIds) =>
+                retryMissed(missedIds, session.quizName, session.mode, session.quizId, session.selectManyScoring)
+              }
+              onExit={() => setSession(null)}
+            />
+          ) : (
+            <FlashcardsView
+              key={`fc-${session.quizName}-${session.questions.length}`}
+              quizName={session.quizName}
+              questions={session.questions}
+              shuffle={session.shuffle}
+              initialAutoAdvance={session.autoAdvance}
+              flaggedIds={flaggedIds}
+              onToggleFlag={handleToggleFlag}
+              onFinishDeck={() => achievements.earn('card-flipper')}
+              onExit={() => setSession(null)}
+            />
+          )
+        ) : tab === 'quiz' ? (
+          <section className="view" aria-labelledby="quiz-title">
+            <h2 id="quiz-title" className="view-title">
+              Quiz
+            </h2>
+
+            {data.banks.length === 0 ? (
+              <div className="card empty-card">
+                <p>No question banks yet. Create or import a bank first to build a quiz.</p>
+                <div className="row-actions">
+                  <button type="button" className="primary-btn" onClick={() => setTab('banks')}>
+                    Go to Banks
+                  </button>
+                </div>
+              </div>
+            ) : data.quizzes.length === 0 ? (
+              <div className="card empty-card">
+                <p>No saved quizzes yet. Tap + to build a quiz from your banks.</p>
+              </div>
+            ) : (
+              <div className="item-list">
+                {data.quizzes.map((quiz) => {
+                  const qs = resolveQuizQuestions(quiz, data.banks);
+                  const bankNames = quiz.bankIds
+                    .map((id) => data.banks.find((b) => b.id === id)?.name)
+                    .filter((n): n is string => Boolean(n));
+                  return (
+                    <article key={quiz.id} className="card item-card">
+                      <button
+                        type="button"
+                        className="card-main-btn"
+                        onClick={() => setStartQuizTarget(quiz)}
+                      >
+                        <strong className="card-title">{quiz.name}</strong>
+                        <span className="small muted">
+                          {qs.length} {qs.length === 1 ? 'question' : 'questions'}
+                          {bankNames.length > 0 ? ` · ${bankNames.join(', ')}` : ''}
+                        </span>
+                        <span className="small muted">
+                          {quiz.selectManyScoring === 'partial' ? 'Partial credit' : 'All or nothing'}
+                        </span>
+                      </button>
+
+                      <div className="card-actions">
+                        {quiz.selectionMode === 'random' && (
+                          <button
+                            type="button"
+                            className="ghost-btn small-btn"
+                            onClick={() => reshuffleQuiz(quiz)}
+                          >
+                            <Shuffle size={15} aria-hidden="true" /> Reshuffle
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="ghost-btn small-btn"
+                          onClick={() => exportQuiz(quiz)}
+                        >
+                          <FileDown size={15} aria-hidden="true" /> Export
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost-btn icon-btn"
+                          aria-label={`Edit ${quiz.name}`}
+                          onClick={() => {
+                            setEditingQuiz(quiz);
+                            setQuizFormOpen(true);
+                          }}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <TrashDeleteButton
+                          className="row-delete"
+                          label={`Delete ${quiz.name}`}
+                          onClick={() => deleteQuiz(quiz.id)}
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : tab === 'banks' ? (
+          selectedBank ? (
+            <section className="view" aria-labelledby="bank-detail-title">
+              <div className="bank-detail-head">
+                <button
+                  type="button"
+                  className="ghost-btn back-btn"
+                  onClick={() => {
+                    setSelectedBankId(null);
+                    setBankSearch('');
+                    setFlaggedOnly(false);
+                  }}
+                >
+                  <ArrowLeft size={18} aria-hidden="true" /> Banks
+                </button>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="secondary-btn small-btn"
+                    onClick={() => setImportOpen(true)}
+                  >
+                    <FileUp size={15} aria-hidden="true" /> Import
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-btn small-btn"
+                    onClick={() => exportBank(selectedBank)}
+                  >
+                    <FileDown size={15} aria-hidden="true" /> Export
+                  </button>
+                </div>
+              </div>
+
+              <h2 id="bank-detail-title" className="view-title">
+                {selectedBank.name}
+              </h2>
+
+              <div className="filter-row">
+                <button
+                  type="button"
+                  className={`chip-btn ${!flaggedOnly ? 'is-active' : ''}`}
+                  aria-pressed={!flaggedOnly}
+                  onClick={() => setFlaggedOnly(false)}
+                >
+                  All ({selectedBank.questions.length})
+                </button>
+                <button
+                  type="button"
+                  className={`chip-btn ${flaggedOnly ? 'is-active' : ''}`}
+                  aria-pressed={flaggedOnly}
+                  onClick={() => setFlaggedOnly(true)}
+                >
+                  <Flag size={14} aria-hidden="true" /> Flagged (
+                  {selectedBank.questions.filter((q) => q.flagged).length})
+                </button>
+              </div>
+
+              {visibleBankQuestions.length === 0 ? (
+                <div className="card empty-card">
+                  <p className="muted">
+                    {selectedBank.questions.length === 0
+                      ? 'No questions yet. Tap + to add one, or use Import.'
+                      : 'No questions match that filter.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="item-list">
+                  {visibleBankQuestions.map((q) => (
+                    <article key={q.id} className="card question-row-card">
+                      <button
+                        type="button"
+                        className="card-main-btn"
+                        onClick={() => {
+                          setEditingQuestion(q);
+                          setQuestionFormOpen(true);
+                        }}
+                      >
+                        <span className="question-row-prompt">{q.prompt}</span>
+                        <span className="small muted">
+                          {typeLabel(q.type)} · {q.choices.length} choices
+                        </span>
+                      </button>
+                      <div className="question-row-trail">
+                        {q.flagged && (
+                          <span className="flag-badge" aria-label="Flagged for review">
+                            <Flag size={14} aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="view" aria-labelledby="banks-title">
+              <div className="view-head">
+                <h2 id="banks-title" className="view-title">
+                  Banks
+                </h2>
+                <button
+                  type="button"
+                  className="secondary-btn small-btn"
+                  onClick={() => setImportOpen(true)}
+                >
+                  <FileUp size={15} aria-hidden="true" /> Import
+                </button>
+              </div>
+
+              {data.banks.length === 0 ? (
+                <div className="card empty-card">
+                  <p className="muted">No banks yet. Tap + to create one or tap Import.</p>
+                </div>
+              ) : (
+                <div className="item-list">
+                  {data.banks.map((bank) => {
+                    const flaggedCount = bank.questions.filter((q) => q.flagged).length;
+                    return (
+                      <article key={bank.id} className="card item-card">
+                        <button
+                          type="button"
+                          className="card-main-btn"
+                          onClick={() => setSelectedBankId(bank.id)}
+                        >
+                          <strong className="card-title">{bank.name}</strong>
+                          <span className="small muted">
+                            {bank.questions.length}{' '}
+                            {bank.questions.length === 1 ? 'question' : 'questions'}
+                            {flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ''}
+                          </span>
+                        </button>
+                        <div className="card-actions">
+                          <button
+                            type="button"
+                            className="ghost-btn small-btn"
+                            onClick={() => exportBank(bank)}
+                          >
+                            <FileDown size={15} aria-hidden="true" /> Export
+                          </button>
+                          <button
+                            type="button"
+                            className="ghost-btn icon-btn"
+                            aria-label={`Rename ${bank.name}`}
+                            onClick={() => openEditBank(bank)}
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+                          <TrashDeleteButton
+                            className="row-delete"
+                            label={`Delete ${bank.name}`}
+                            onClick={() => deleteBank(bank.id)}
+                          />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )
+        ) : (
+          <section className="view" aria-labelledby="results-title">
+            <h2 id="results-title" className="view-title">
+              Results
+            </h2>
+            {data.results.length === 0 ? (
+              <div className="card empty-card">
+                <p className="muted">
+                  Past Study and Exam attempts appear here. Flashcard sessions aren’t tracked.
+                </p>
+              </div>
+            ) : (
+              <div className="item-list">
+                {data.results.map((res) => {
+                  const band = scoreBand(res.scorePercent);
+                  const quiz = data.quizzes.find((q) => q.id === res.quizId);
+                  return (
+                    <article key={res.id} className="card result-card">
+                      <div className="result-top">
+                        <div className="result-info">
+                          <strong className="card-title">{res.quizName}</strong>
+                          <span className="small muted">
+                            {formatDate(res.date)} · {res.mode === 'exam' ? 'Exam' : 'Study'} ·{' '}
+                            {res.earnedPoints}/{res.totalQuestions}
+                          </span>
+                        </div>
+                        <span className={`score-pill score-${band}`}>{res.scorePercent}%</span>
+                      </div>
+                      <div className="card-actions">
+                        {res.missedQuestionIds.length > 0 && (
+                          <button
+                            type="button"
+                            className="secondary-btn small-btn"
+                            onClick={() =>
+                              retryMissed(
+                                res.missedQuestionIds,
+                                res.quizName,
+                                res.mode,
+                                res.quizId,
+                                quiz?.selectManyScoring ?? 'all-or-nothing'
+                              )
+                            }
+                          >
+                            <RotateCcw size={14} aria-hidden="true" /> Retry missed (
+                            {res.missedQuestionIds.length})
+                          </button>
+                        )}
+                        <span className="hp-form-spacer" />
+                        <TrashDeleteButton
+                          className="row-delete"
+                          label={`Delete result for ${res.quizName}`}
+                          onClick={() => deleteResult(res.id)}
+                        />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      {showFab && (
+        <FloatingAddButton
+          label={fabLabel}
+          position={fabPosition}
+          onPositionChange={handleFabMove}
+          onPress={handleFabPress}
+        />
+      )}
+
+      {startQuizTarget && (
+        <StartQuizSheet
+          open={Boolean(startQuizTarget)}
+          quiz={startQuizTarget}
+          questionCount={resolveQuizQuestions(startQuizTarget, data.banks).length}
+          onClose={() => setStartQuizTarget(null)}
+          onStart={(opts) => startQuiz(startQuizTarget, opts)}
+        />
+      )}
+
+      {quizFormOpen && (
+        <QuizFormSheet
+          open={quizFormOpen}
+          banks={data.banks}
+          initial={editingQuiz}
+          onClose={() => setQuizFormOpen(false)}
+          onSave={saveQuiz}
+          onDelete={deleteQuiz}
+        />
+      )}
+
+      <ModalSheet
+        open={bankFormOpen}
+        onClose={() => setBankFormOpen(false)}
+        kicker="Banks"
+        title={editingBank ? 'Rename bank' : 'New bank'}
+        dismiss="cancel"
+        showDismissButton={false}
+      >
+        <form className="leaf-form" onSubmit={saveBankName}>
+          <label className="field-label" htmlFor="bank-name-input">
+            Bank name
+          </label>
+          <input
+            id="bank-name-input"
+            type="text"
+            className="field"
+            maxLength={NAME_MAX}
+            placeholder="e.g. Biology Chapter 4"
+            value={bankNameDraft}
+            onChange={(e) => setBankNameDraft(e.target.value)}
+          />
+          <div className="hp-form-actions">
+            {editingBank && (
+              <TrashDeleteButton
+                label={`Delete ${editingBank.name}`}
+                onClick={() => {
+                  deleteBank(editingBank.id);
+                  setBankFormOpen(false);
+                }}
+              />
+            )}
+            <span className="hp-form-spacer" />
+            <button type="button" className="secondary-btn" onClick={() => setBankFormOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn" disabled={!bankNameDraft.trim()}>
+              Save
+            </button>
+          </div>
+        </form>
+      </ModalSheet>
+
+      {questionFormOpen && selectedBank && (
+        <QuestionFormSheet
+          key={editingQuestion?.id ?? 'new-q'}
+          open={questionFormOpen}
+          bankName={selectedBank.name}
+          initial={editingQuestion}
+          onClose={() => setQuestionFormOpen(false)}
+          onSave={saveQuestion}
+          onDelete={deleteQuestion}
+        />
+      )}
+
+      {importOpen && (
+        <ImportBankSheet
+          open={importOpen}
+          banks={data.banks}
+          defaultBankId={selectedBankId}
+          onClose={() => setImportOpen(false)}
+          onImport={handleImportBank}
+        />
+      )}
+
+      <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
+
+      <SideMenu
+        id="app-menu"
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        installName={SITE.fullName}
+        database={database}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onInstall={() => void handleInstall()}
+        installed={installed}
+        resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
+        resetPlan={RESET_PLAN}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
+        {...menuProps}
+      />
+
+      <AchievementsScreen
+        open={achievementsOpen}
+        achievements={achievements}
+        onClose={() => setAchievementsOpen(false)}
+        restoreFocusRef={menuButtonRef}
+      />
+
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
+        sections={HELP.sections}
+        restoreFocusRef={menuButtonRef}
+      />
+
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.fullName}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
+
+      <AchievementToast achievements={achievements} />
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}

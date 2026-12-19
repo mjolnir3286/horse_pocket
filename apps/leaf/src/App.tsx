@@ -57,6 +57,7 @@ import {
   buildQuestionLookup,
   newId,
   questionsInBanks,
+  recordSessionStats,
   resolveQuizQuestions,
   sanitizeData,
   type AppData,
@@ -67,8 +68,9 @@ import {
   type QuizResult,
   type SelectManyScoring,
 } from './lib/data';
-import { drawRandomQuestionIds, scoreBand } from './lib/quizEngine';
+import { drawMostMissedQuestionIds, drawRandomQuestionIds, scoreBand } from './lib/quizEngine';
 import { createStarterData } from './lib/starter';
+import AutoQuizSheet from './components/AutoQuizSheet';
 import FlashcardsView, { type AutoAdvanceSeconds } from './components/FlashcardsView';
 import ImportBankSheet from './components/ImportBankSheet';
 import QuestionFormSheet from './components/QuestionFormSheet';
@@ -162,6 +164,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   // Forms / modals
   const [quizFormOpen, setQuizFormOpen] = useState(false);
+  const [autoQuizOpen, setAutoQuizOpen] = useState(false);
   const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
   const [bankFormOpen, setBankFormOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<Bank | null>(null);
@@ -298,7 +301,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       bankIds: qz.bankIds.filter((id) => id !== bankId),
       questionIds: qz.questionIds.filter((id) => !removedQIds.has(id)),
     }));
-    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes });
+    const nextStats = Object.fromEntries(
+      Object.entries(data.questionStats).filter(([id]) => !removedQIds.has(id))
+    );
+    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes, questionStats: nextStats });
     if (selectedBankId === bankId) setSelectedBankId(null);
     showToast('Bank deleted.');
   };
@@ -331,7 +337,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       ...qz,
       questionIds: qz.questionIds.filter((id) => id !== questionId),
     }));
-    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes });
+    const nextStats = { ...data.questionStats };
+    delete nextStats[questionId];
+    updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes, questionStats: nextStats });
     showToast('Question deleted.');
   };
 
@@ -391,6 +399,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     showToast('Quiz deleted.');
   };
 
+  /** Latest top missed questions for a Most Missed quiz, from its current banks and stats. */
+  const mostMissedIdsFor = (quiz: Quiz) => {
+    const available = questionsInBanks(quiz.bankIds, data.banks);
+    const count = Math.max(1, Math.min(available.length, quiz.questionCount));
+    return drawMostMissedQuestionIds(
+      available.map((q) => q.id),
+      data.questionStats,
+      count
+    );
+  };
+
   const reshuffleQuiz = (quiz: Quiz) => {
     const available = questionsInBanks(quiz.bankIds, data.banks);
     if (available.length === 0) {
@@ -398,10 +417,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       return;
     }
     const count = Math.max(1, Math.min(available.length, quiz.questionCount));
-    const nextIds = drawRandomQuestionIds(
-      available.map((q) => q.id),
-      count
-    );
+    const nextIds =
+      quiz.selectionMode === 'most-missed'
+        ? mostMissedIdsFor(quiz)
+        : drawRandomQuestionIds(
+            available.map((q) => q.id),
+            count
+          );
+    if (nextIds.length === 0) {
+      showToast('No missed questions yet.');
+      return;
+    }
     const now = new Date().toISOString();
     updateData({
       ...data,
@@ -417,7 +443,25 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     quiz: Quiz,
     options: { mode: 'study' | 'exam' | 'flashcards'; flashcardTimer: AutoAdvanceSeconds; flashcardShuffle: boolean }
   ) => {
-    const qs = resolveQuizQuestions(quiz, data.banks);
+    let qs = resolveQuizQuestions(quiz, data.banks);
+    if (quiz.selectionMode === 'most-missed') {
+      const lookup = buildQuestionLookup(data.banks);
+      const latest = mostMissedIdsFor(quiz);
+      if (latest.length === 0) {
+        showToast('No missed questions yet.');
+        return;
+      }
+      qs = latest
+        .map((id) => lookup.get(id)?.question)
+        .filter((q): q is Question => Boolean(q));
+      if (latest.join(',') !== quiz.questionIds.join(',')) {
+        const now = new Date().toISOString();
+        updateData({
+          ...data,
+          quizzes: data.quizzes.map((q) => (q.id === quiz.id ? { ...q, questionIds: latest, updatedAt: now } : q)),
+        });
+      }
+    }
     if (qs.length === 0) {
       showToast('This quiz has no available questions.');
       return;
@@ -461,7 +505,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       missedQuestionIds: summary.missedQuestionIds,
     };
     const nextResults = [entry, ...data.results].slice(0, MAX_RESULTS);
-    updateData({ ...data, results: nextResults });
+    const validIds = new Set(buildQuestionLookup(data.banks).keys());
+    const questionStats = recordSessionStats(
+      data.questionStats,
+      session.questions.map((q) => q.id),
+      summary.missedQuestionIds,
+      entry.date,
+      validIds
+    );
+    updateData({ ...data, results: nextResults, questionStats });
 
     if (session.mode === 'study') achievements.earn('first-study');
     if (session.mode === 'exam') achievements.earn('exam-ready');
@@ -564,8 +616,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         openNewBank();
         return;
       }
-      setEditingQuiz(null);
-      setQuizFormOpen(true);
+      setAutoQuizOpen(true);
     } else if (tab === 'banks') {
       if (selectedBank) {
         setEditingQuestion(null);
@@ -695,7 +746,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                       <button
                         type="button"
                         className="card-main-btn"
-                        onClick={() => setStartQuizTarget(quiz)}
+                        onClick={() => {
+                          if (quiz.selectionMode === 'most-missed' && mostMissedIdsFor(quiz).length === 0) {
+                            showToast('No missed questions yet.');
+                            return;
+                          }
+                          setStartQuizTarget(quiz);
+                        }}
                       >
                         <strong className="card-title">{quiz.name}</strong>
                         <span className="small muted">
@@ -708,7 +765,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                       </button>
 
                       <div className="card-actions">
-                        {quiz.selectionMode === 'random' && (
+                        {(quiz.selectionMode === 'random' || quiz.selectionMode === 'most-missed') && (
                           <button
                             type="button"
                             className="ghost-btn small-btn"
@@ -830,11 +887,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                         </span>
                       </button>
                       <div className="question-row-trail">
-                        {q.flagged && (
-                          <span className="flag-badge" aria-label="Flagged for review">
-                            <Flag size={14} aria-hidden="true" />
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          className={'ghost-btn icon-btn flag-btn question-flag-btn' + (q.flagged ? ' is-flagged' : '')}
+                          aria-label={q.flagged ? 'Unflag question' : 'Flag question for review'}
+                          aria-pressed={Boolean(q.flagged)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFlag(q.id);
+                          }}
+                        >
+                          <Flag size={16} aria-hidden="true" />
+                        </button>
                       </div>
                     </article>
                   ))}
@@ -983,9 +1047,28 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         <StartQuizSheet
           open={Boolean(startQuizTarget)}
           quiz={startQuizTarget}
-          questionCount={resolveQuizQuestions(startQuizTarget, data.banks).length}
+          questionCount={
+            startQuizTarget.selectionMode === 'most-missed'
+              ? mostMissedIdsFor(startQuizTarget).length
+              : resolveQuizQuestions(startQuizTarget, data.banks).length
+          }
           onClose={() => setStartQuizTarget(null)}
           onStart={(opts) => startQuiz(startQuizTarget, opts)}
+        />
+      )}
+
+      {autoQuizOpen && (
+        <AutoQuizSheet
+          open={autoQuizOpen}
+          banks={data.banks}
+          questionStats={data.questionStats}
+          onClose={() => setAutoQuizOpen(false)}
+          onCustom={() => {
+            setAutoQuizOpen(false);
+            setEditingQuiz(null);
+            setQuizFormOpen(true);
+          }}
+          onCreate={saveQuiz}
         />
       )}
 
@@ -994,6 +1077,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           open={quizFormOpen}
           banks={data.banks}
           initial={editingQuiz}
+          questionStats={data.questionStats}
           onClose={() => setQuizFormOpen(false)}
           onSave={saveQuiz}
           onDelete={deleteQuiz}

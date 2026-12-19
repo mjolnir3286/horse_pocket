@@ -5,22 +5,24 @@ import {
   newId,
   questionsInBanks,
   type Bank,
+  type QuestionStats,
   type Quiz,
   type QuizSelectionMode,
   type SelectManyScoring,
 } from '../lib/data';
-import { drawRandomQuestionIds } from '../lib/quizEngine';
+import { drawMostMissedQuestionIds, drawRandomQuestionIds } from '../lib/quizEngine';
 
 interface Props {
   open: boolean;
   banks: readonly Bank[];
   initial: Quiz | null;
+  questionStats: QuestionStats;
   onClose: () => void;
   onSave: (quiz: Quiz) => void;
   onDelete?: (quizId: string) => void;
 }
 
-export default function QuizFormSheet({ open, banks, initial, onClose, onSave, onDelete }: Props) {
+export default function QuizFormSheet({ open, banks, initial, questionStats, onClose, onSave, onDelete }: Props) {
   const isEditing = initial !== null;
   const [name, setName] = useState(initial?.name ?? '');
   const [bankIds, setBankIds] = useState<string[]>(
@@ -79,6 +81,17 @@ export default function QuizFormSheet({ open, banks, initial, onClose, onSave, o
         return;
       }
       finalCount = finalIds.length;
+    } else if (selectionMode === 'most-missed') {
+      finalCount = Math.max(1, Math.min(maxAvailable, Math.floor(questionCount) || 1));
+      finalIds = drawMostMissedQuestionIds(
+        availableQuestions.map((q) => q.id),
+        questionStats,
+        finalCount
+      );
+      if (finalIds.length === 0) {
+        setError('No missed questions yet.');
+        return;
+      }
     } else {
       finalCount = Math.max(1, Math.min(maxAvailable, Math.floor(questionCount) || 1));
       const keepExisting =
@@ -168,6 +181,14 @@ export default function QuizFormSheet({ open, banks, initial, onClose, onSave, o
           </button>
           <button
             type="button"
+            className={`segmented-btn ${selectionMode === 'most-missed' ? 'is-active' : ''}`}
+            aria-pressed={selectionMode === 'most-missed'}
+            onClick={() => setSelectionMode('most-missed')}
+          >
+            Most missed
+          </button>
+          <button
+            type="button"
             className={`segmented-btn ${selectionMode === 'manual' ? 'is-active' : ''}`}
             aria-pressed={selectionMode === 'manual'}
             onClick={() => setSelectionMode('manual')}
@@ -176,7 +197,7 @@ export default function QuizFormSheet({ open, banks, initial, onClose, onSave, o
           </button>
         </div>
 
-        {selectionMode === 'random' ? (
+        {selectionMode !== 'manual' ? (
           <div className="inline-field">
             <label htmlFor={countId} className="small muted">
               Question count (max {maxAvailable})

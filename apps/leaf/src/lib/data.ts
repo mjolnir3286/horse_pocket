@@ -19,7 +19,7 @@ export const MAX_CHOICES = 8;
 
 export type QuestionType = 'multiple-choice' | 'select-many' | 'true-false';
 export type SelectManyScoring = 'all-or-nothing' | 'partial';
-export type QuizSelectionMode = 'random' | 'manual';
+export type QuizSelectionMode = 'random' | 'most-missed' | 'manual';
 export type SessionMode = 'study' | 'exam' | 'flashcards';
 export type GradedMode = 'study' | 'exam';
 
@@ -66,11 +66,21 @@ export interface QuizResult {
   missedQuestionIds: string[];
 }
 
+/** Lightweight per-question history from graded Study and Exam sessions, keyed by question id. */
+export interface QuestionStat {
+  attempts: number;
+  misses: number;
+  lastMissedAt?: string;
+}
+
+export type QuestionStats = Record<string, QuestionStat>;
+
 export interface AppData {
   banks: Bank[];
   quizzes: Quiz[];
   results: QuizResult[];
   starterSeeded: boolean;
+  questionStats: QuestionStats;
 }
 
 export const EMPTY_DATA: AppData = {
@@ -78,7 +88,59 @@ export const EMPTY_DATA: AppData = {
   quizzes: [],
   results: [],
   starterSeeded: false,
+  questionStats: {},
 };
+
+const MAX_STAT_COUNT = 1_000_000;
+
+function cleanCount(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(MAX_STAT_COUNT, Math.floor(value)));
+}
+
+/** Keeps stats only for questions that still exist, rebuilt from known fields. Missing stats become {}. */
+export function sanitizeQuestionStats(raw: unknown, validQuestionIds: ReadonlySet<string>): QuestionStats {
+  const out: QuestionStats = {};
+  if (!isPlainRecord(raw)) return out;
+  for (const [id, value] of Object.entries(raw)) {
+    if (!validQuestionIds.has(id) || !isPlainRecord(value)) continue;
+    const attempts = cleanCount(value.attempts);
+    const misses = Math.min(attempts, cleanCount(value.misses));
+    if (attempts === 0) continue;
+    const stat: QuestionStat = { attempts, misses };
+    if (misses > 0 && typeof value.lastMissedAt === 'string' && !Number.isNaN(Date.parse(value.lastMissedAt))) {
+      stat.lastMissedAt = value.lastMissedAt.slice(0, 40);
+    }
+    out[id] = stat;
+  }
+  return out;
+}
+
+/**
+ * Records one graded session: every question in it counts as an attempt, and each missed
+ * question adds a miss with the session time. Unknown question ids are ignored.
+ */
+export function recordSessionStats(
+  stats: QuestionStats,
+  questionIds: readonly string[],
+  missedQuestionIds: readonly string[],
+  at: string,
+  validQuestionIds?: ReadonlySet<string>
+): QuestionStats {
+  const next: QuestionStats = { ...stats };
+  const missed = new Set(missedQuestionIds);
+  for (const id of new Set(questionIds)) {
+    if (validQuestionIds && !validQuestionIds.has(id)) continue;
+    const prev = next[id] ?? { attempts: 0, misses: 0 };
+    const stat: QuestionStat = { ...prev, attempts: prev.attempts + 1 };
+    if (missed.has(id)) {
+      stat.misses = prev.misses + 1;
+      stat.lastMissedAt = at;
+    }
+    next[id] = stat;
+  }
+  return next;
+}
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -197,7 +259,8 @@ function sanitizeQuiz(raw: unknown, validBankIds: Set<string>, validQuestionIds:
   const questionIds = Array.isArray(raw.questionIds)
     ? [...new Set(raw.questionIds.filter((id): id is string => typeof id === 'string' && validQuestionIds.has(id)))]
     : [];
-  const selectionMode: QuizSelectionMode = raw.selectionMode === 'manual' ? 'manual' : 'random';
+  const selectionMode: QuizSelectionMode =
+    raw.selectionMode === 'manual' ? 'manual' : raw.selectionMode === 'most-missed' ? 'most-missed' : 'random';
   const selectManyScoring: SelectManyScoring = raw.selectManyScoring === 'partial' ? 'partial' : 'all-or-nothing';
   const rawCount = typeof raw.questionCount === 'number' && Number.isFinite(raw.questionCount) ? Math.floor(raw.questionCount) : questionIds.length;
   const questionCount = Math.max(1, Math.min(MAX_QUESTIONS_PER_BANK, rawCount || 1));
@@ -306,6 +369,7 @@ export function sanitizeData(raw: unknown): AppData | null {
     quizzes,
     results,
     starterSeeded: Boolean(raw.starterSeeded),
+    questionStats: sanitizeQuestionStats(raw.questionStats, validQuestionIds),
   };
 }
 

@@ -96,5 +96,6 @@ export function createStarterData(now = new Date().toISOString()): AppData {
     ],
     results: [],
     starterSeeded: true,
+    questionStats: {},
   };
 }

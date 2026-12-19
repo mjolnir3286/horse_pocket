@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Flashcards: multiple choice and select many cards show the answer options on the question side; the answer side shows the correct answer(s) and explanation.
+- Question editor: switching between Multiple choice, Select many, and True / False keeps entered choices, marked answers, and the explanation.
+- Banks: the flag on each question in a bank's list is a one-tap flag/unflag button.
+- Results: added spacing between the quiz name and the date line.
+- Added per-question stats (attempts, misses, last missed) from graded Study and Exam sessions, included in backups; older data and backups without stats still load.
+- Quiz tab + now offers Auto: Most Missed, Auto: Random (optional bank selection and question count), and Custom. Most Missed quizzes redraw from current stats when started. The quiz form supports Most missed selection.
+- Service worker shell cache `leaf-shell-v4` to `leaf-shell-v5`.
+
 ## 0.1.0
 
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.

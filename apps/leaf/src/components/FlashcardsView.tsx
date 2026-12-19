@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw } from 'lucide-react';
 import type { Question } from '../lib/data';
-import { prepareSessionQuestions, type SessionQuestion } from '../lib/quizEngine';
+import { choiceLetter, prepareSessionQuestions, type SessionQuestion } from '../lib/quizEngine';
 
 export type AutoAdvanceSeconds = 0 | 5 | 10;
 
@@ -174,6 +174,7 @@ export default function FlashcardsView({
   const correctAnswers = q.correctIndices
     .map((idx) => q.choices[idx])
     .filter((text): text is string => Boolean(text));
+  const showChoices = q.type === 'multiple-choice' || q.type === 'select-many';
 
   return (
     <section className="view" aria-labelledby="flashcards-title">
@@ -246,12 +247,22 @@ export default function FlashcardsView({
         )}
 
         <div className={`flashcard-inner ${flipped ? 'is-flipped' : ''}`}>
-          <div className="flashcard-face flashcard-front">
+          <div className={showChoices ? 'flashcard-face flashcard-front has-choices' : 'flashcard-face flashcard-front'}>
             <span className="card-kicker small muted">Question</span>
             <p className="flashcard-text">{q.prompt}</p>
+            {showChoices && (
+              <ul className="flashcard-choices" aria-label="Answer options">
+                {current.choices.map((choice, ci) => (
+                  <li key={choice.originalIndex} className="flashcard-choice">
+                    <span className="choice-letter">{choiceLetter(ci)}</span>
+                    <span className="flashcard-choice-text">{choice.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <span className="small muted flashcard-hint">Tap to flip</span>
           </div>
-          <div className="flashcard-face flashcard-back">
+          <div className={showChoices ? 'flashcard-face flashcard-back has-choices' : 'flashcard-face flashcard-back'}>
             <span className="card-kicker small muted">Answer</span>
             <ul className="flashcard-answers">
               {correctAnswers.map((ans, i) => (

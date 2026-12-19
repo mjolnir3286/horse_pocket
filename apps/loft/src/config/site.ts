@@ -12,19 +12,14 @@ export const SITE = {
   brandLine: 'from Horse Pocket',
   /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
   fullName: 'Loft from Horse Pocket',
-  description: 'Find books, keep a Readlist, follow authors, and see new releases. No account; your lists stay on your device.',
+  description: 'Loft helps you find books, keep a Readlist, and follow authors to keep up with their new releases.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
   makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',
-  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
-  credits: [
-    { text: 'Book data and covers: Open Library (Internet Archive)', url: 'https://openlibrary.org' },
-    { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
-  ],
 } as const;
 
 /** Shown on the first-visit notice. */
 export const LEGAL_DETAILS =
-  'Loft saves your Readlist, ratings, notes, and followed authors on this device only. Searches, book details, and cover images are requested from Open Library, which sees those requests. The shared Upcoming list and the weekly Popular list are loaded with the app.';
+  "Searches and lookups go to outside data services. Horse Pocket doesn't use them to identify or track you.";

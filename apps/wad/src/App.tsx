@@ -7,6 +7,7 @@ import {
   AchievementsMenuEntry,
   AchievementsScreen,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   SideMenu,
   TabBar,
@@ -343,7 +344,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        dataNote="Your budget and plan are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
@@ -353,6 +353,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
         intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
@@ -365,8 +366,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         portalUrl={SITE.portalUrl}
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
-        devNotice={SITE.devNotice}
-        credits={[...SITE.credits]}
         disclaimer={SITE.disclaimer}
         restoreFocusRef={menuButtonRef}
       />

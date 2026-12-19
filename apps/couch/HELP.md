@@ -1,4 +1,4 @@
-Couch helps you find where to watch and keep up with new episodes. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 

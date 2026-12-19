@@ -9,6 +9,7 @@ import {
   AchievementsScreen,
   HeaderSearch,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -1062,7 +1063,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstallClick()}
         installed={installed}
-        dataNote="Your lists are saved on this device only. Clearing app data erases them."
         resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
         resetPlan={COUCH_RESET_PLAN}
         database={database}
@@ -1091,6 +1091,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
         intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
@@ -1103,7 +1104,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         portalUrl={SITE.portalUrl}
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
-        devNotice={SITE.devNotice}
         credits={[...SITE.credits]}
         creditsNote={
           <>

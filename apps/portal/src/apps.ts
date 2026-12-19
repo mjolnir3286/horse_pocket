@@ -12,17 +12,17 @@ export interface PortalApp {
 export const PORTAL_META = {
   title: 'Horse Pocket',
   intro:
-    'Open a tool below. No accounts, and your data stays on your device.',
+    "Try an app! They're free, don't require an account, and don't collect or send your data.",
   makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',
   devNotice:
-    'These apps are in active development, so expect occasional bugs and changes.',
+    'These apps are in active development and may contain bugs or be changed or removed without warning. Back up your data regularly.',
   reportIssueUrl:
     'https://github.com/mjolnir3286/horse_pocket/issues/new?title=Feedback%3A%20',
   reportIssueLabel: 'Report an issue',
   reportIssueNote:
-    "Needs a GitHub account. Posts are public, so don't include personal details.",
+    'Posting an issue to a GitHub repository requires a GitHub account. Posts are public. Do not post personal information.',
 } as const;
 
 export const PORTAL_APPS: readonly PortalApp[] = [
@@ -52,7 +52,7 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     id: 'shed',
     name: 'Shed',
     path: 'shed/',
-    blurb: 'Scan and track calories',
+    blurb: 'Track calories, plan meals, journal.',
     category: 'Nutrition & Calories',
     description:
       'Scan nutrition labels on your device, work out what you ate, and log calories against a daily target.',
@@ -74,7 +74,7 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     id: 'turn',
     name: 'Turn',
     path: 'turn/',
-    blurb: 'Roll dice, spin a wheel',
+    blurb: "It's your Turn!",
     category: 'Games & Choices',
     description: 'Roll tabletop dice or spin a wheel of your own choices. Every result is fair, and your lists stay on your device.',
     cta: 'Open Turn',
@@ -84,7 +84,7 @@ export const PORTAL_APPS: readonly PortalApp[] = [
     id: 'stall',
     name: 'Stall',
     path: 'stall/',
-    blurb: 'Keep track of what is coming up',
+    blurb: "What's next at a glance.",
     category: 'Schedule & Reminders',
     description: 'Keep a list of things coming up, one-off or repeating, and add them to your calendar. Your events stay on your device.',
     cta: 'Open Stall',

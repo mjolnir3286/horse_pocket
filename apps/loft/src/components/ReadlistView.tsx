@@ -78,7 +78,7 @@ function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, '
         ) : state.status === 'error' ? (
           <p className="muted small">{state.error}</p>
         ) : state.items.length === 0 ? (
-          <p className="muted small">No ideas yet. Open Library's subject tags are sparse for some books.</p>
+          <p className="muted small">No ideas yet.</p>
         ) : (
           <div className="book-row-scroll" role="list" aria-label="Read Next ideas">
             {state.items.map((s) => (

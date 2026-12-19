@@ -17,11 +17,5 @@ export const SITE = {
   portalUrl: '../',
   makerName: 'Your Name',
   makerUrl: 'https://github.com/your-github-name',
-  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
-  credits: [{ text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' }],
   disclaimer: 'My App is for general information only. Replace this with the disclaimer that fits what the app does.',
 } as const;
-
-/** Shown on the first-visit notice. Say plainly what personal or health information this app handles. */
-export const LEGAL_DETAILS =
-  'This app saves what you enter on this device only. Replace this with a plain description of the information it handles.';

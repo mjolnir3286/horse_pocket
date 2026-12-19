@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Bell, BellRing, Clapperboard, Layers, Search } from 'lucide-react';
+import { Bell, Bookmark, Clapperboard, Layers, Search } from 'lucide-react';
 import { SITE } from '../config/site';
 import type { NotificationSupportState } from '@hp/shared';
 
@@ -175,11 +175,11 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           </li>
           <li>
             <span className="welcome-icon" aria-hidden="true">
-              <BellRing size={16} />
+              <Bookmark size={16} />
             </span>
             <div>
               <strong>Watchlist</strong>
-              <p>Add a show to your Watchlist and Couch lets you know about new episodes when you open it.</p>
+              <p>Save movies and shows you want to watch and mark them watched as you go.</p>
             </div>
           </li>
           <li>

@@ -2,7 +2,7 @@
  * Generic Horse Pocket service worker. Change PREFIX (must match APP_ID) and SHELL_ASSETS.
  *   - app shell precached; HTML network-first with a cached fallback (works offline)
  *   - hashed /assets/ files cache-first
- * Bump the version suffixes (shell-v1, assets-v1) whenever shipped files change.
+ * Bump the version suffixes (shell-v2, assets-v1) whenever shipped files change.
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'stall';

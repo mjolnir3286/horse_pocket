@@ -41,10 +41,8 @@ test('the CSP allows no outside hosts unless the app adds them', () => {
   assert.doesNotMatch(csp, /https?:|\*/);
 });
 
-test('the menu uses the full install name and neutral data wording (#160, #172)', () => {
+test('the menu uses the full install name and shared data wording (#160, #240)', () => {
   const app = read('../App.tsx');
   assert.match(app, /installName=\{SITE\.fullName\}/);
-  const note = /dataNote="([^"]+)"/.exec(app)?.[1] ?? '';
-  assert.ok(note.length > 0);
-  assert.doesNotMatch(note, /browser/i);
+  assert.doesNotMatch(app, /dataNote=/);
 });

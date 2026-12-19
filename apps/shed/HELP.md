@@ -1,4 +1,4 @@
-Shed keeps a simple daily food log against a calorie target. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 
@@ -13,7 +13,7 @@ Shed keeps a simple daily food log against a calorie target. Everything is saved
 - [Camera] **Add food**: Type the food name and search, or scan its barcode or label. Change anything in the form, then say how much you ate and pick the meal. Check the numbers before you add.
 - [Search] **Find a food**: Tap a result to fill in the form. Names are shortened, and a result shows its package size when USDA lists it. If a barcode isn’t found, enter the food yourself or search by name.
 - [Search] **Search**: The field at the top finds foods and entries on the tab you’re on.
-- [Camera] **Label scanning**: Lay the package flat, fill the frame with the label, and use bright, even light without glare. Reading happens on your device; the first scan downloads the reader (about 7 MB) to your device.
+- [Camera] **Label scanning**: Lay the package flat, fill the frame with the label, and use bright, even light without glare. Reading happens on your device; the first scan downloads the reader (about 7 MB) to your device. Photos are processed on your device.
 - [Check] **Planned meals**: On Plan, **I ate this** copies a planned meal into your log. After a planned day passes, History asks about it.
 - [Pill] **Journal**: When you add a medication, start typing its name to reuse one you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
 - [FileDown] **Back up**: In the menu under Data, Export saves a file and Import restores it. To lock the file, tick **Protect with a password** first.

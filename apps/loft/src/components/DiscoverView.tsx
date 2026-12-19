@@ -152,7 +152,7 @@ export function DiscoverView({
           )}
           <p className="discover-hint">
             <Search size={14} aria-hidden="true" />
-            <span>Search Open Library from the field above by title, author, or ISBN.</span>
+            <span>Search from the field above by title, author, or ISBN.</span>
           </p>
         </>
       ) : (
@@ -215,7 +215,6 @@ export function DiscoverView({
           )}
         </>
       )}
-      <p className="fineprint center">Book data and covers by Open Library.</p>
     </section>
   );
 }

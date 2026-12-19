@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated shared and Stall in-app wording (About intro, removed About disclaimer and Lucide credit, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines) and upgraded `@hp/shared` to 0.22.0 (#240, #247, #214).
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

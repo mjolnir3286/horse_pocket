@@ -12,17 +12,10 @@ export const SITE = {
   brandLine: 'from Horse Pocket',
   /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
   fullName: 'Turn from Horse Pocket',
-  description:
-    'Turn rolls dice for tabletop games and spins a wheel to pick from your own list. Every result is fair. No account; everything stays on your device.',
+  description: "It's your Turn! Roll some dice or spin the wheel.",
   portalName: 'Horse Pocket',
   portalUrl: '../',
   makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
-  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
-  credits: [{ text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' }],
-  disclaimer: 'Results are random. Turn is for games and everyday choices, not for anything with real stakes.',
+  disclaimer: 'Results are random. Do not use for gambling.',
 } as const;
-
-/** Shown on the first-visit notice. */
-export const LEGAL_DETAILS =
-  'Turn saves your spinner lists on this device only. It does not send them anywhere, and dice results are not saved.';

@@ -18,15 +18,8 @@ export const SITE = {
   portalUrl: '../',
   makerName: 'Horse Pocket',
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
-  devNotice: 'These apps are in active development, so expect occasional bugs and changes.',
-  credits: [
-    { text: 'Charts: Recharts (MIT)', url: 'https://recharts.org' },
-    { text: 'Icons: Lucide (ISC)', url: 'https://lucide.dev' },
-  ],
-  disclaimer:
-    'Wad is for general budgeting, not tax, investment, or financial advice. Its figures are estimates based on what you enter.',
+  disclaimer: 'Estimates for general budgeting, not tax or financial advice.',
 } as const;
 
 /** Shown on the first-visit notice. */
-export const LEGAL_DETAILS =
-  'Wad saves your income, taxes, expenses, and plan figures on this device only. It does not send them anywhere, and it is not tax or financial advice.';
+export const LEGAL_DETAILS = 'Not tax or financial advice.';

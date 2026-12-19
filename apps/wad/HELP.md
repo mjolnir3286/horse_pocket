@@ -1,4 +1,4 @@
-Wad works out your take-home pay and what is left after taxes and expenses, then lets you try savings and growth calculators. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 

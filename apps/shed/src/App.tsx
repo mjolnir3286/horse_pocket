@@ -8,6 +8,7 @@ import {
   FloatingAddButton,
   HeaderSearch,
   HelpSheet,
+  discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -603,7 +604,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             }}
           />
         }
-        dataNote="Your profile, saved foods, meal plans, log, water, and journal are saved on this device only. Clearing app data erases them, so export a backup now and then."
         resetDescription={`This erases your profile, saved foods, meal plans, log, water, journal, and add button position in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
@@ -674,6 +674,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         onClose={() => setHelpOpen(false)}
         appName={SITE.name}
         intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
         sections={HELP.sections}
         restoreFocusRef={menuButtonRef}
       />
@@ -687,7 +688,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         portalUrl={SITE.portalUrl}
         makerName={SITE.makerName}
         makerUrl={SITE.makerUrl}
-        devNotice={SITE.devNotice}
         credits={[...SITE.credits]}
         creditsNote={SITE.formulaNote}
         disclaimer={SITE.disclaimer}

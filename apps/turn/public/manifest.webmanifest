@@ -1,7 +1,7 @@
 {
   "name": "Turn from Horse Pocket",
   "short_name": "Turn",
-  "description": "Roll dice and spin a wheel. Fair results, on your device.",
+  "description": "Turn: roll dice and spin a wheel. Free, on-device, no account.",
   "start_url": "/turn/",
   "scope": "/turn/",
   "display": "standalone",

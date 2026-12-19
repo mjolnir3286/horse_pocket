@@ -24,8 +24,8 @@ export const TURN_ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'first-shake', name: 'Shake It Up', hint: 'Rolled by shaking for the first time.' },
   { id: 'first-swipe', name: 'Flick', hint: 'Spun the wheel with a swipe for the first time.' },
   { id: 'first-saved-list', name: 'Listed', hint: 'Saved a wheel list for the first time.' },
-  { id: 'critical-success', name: 'Critical Success', hint: 'Rolled a natural 20 on a single d20, rolled by itself.' },
-  { id: 'critical-failure', name: 'Critical Failure', hint: 'Rolled a natural 1 on a single d20, rolled by itself.' },
+  { id: 'critical-success', name: 'Critical Success', hint: 'Rolled a natural 20 on a single d20.' },
+  { id: 'critical-failure', name: 'Critical Failure', hint: 'Rolled a natural 1 on a single d20.' },
   { id: 'fully-loaded', name: 'Fully Loaded', hint: 'Filled a wheel to the 12-entry max.' },
 ];
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated shared and Shed in-app wording (About intro and disclaimer, first-visit notice, Help intro + GitHub Discussions link + on-device photos line, menu data/storage lines, trimmed food-search note, removed Tesseract.js and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #244, #214).
+
 ## [0.16.1] - 2026-12-17
 
 ### Changed

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated home intro, Shed/Turn/Stall tile blurbs, footer wording, first-visit notice, home meta description, and camera FAQ wording (#241).
+
 ## [0.8.1] - 2026-12-18
 
 ### Changed

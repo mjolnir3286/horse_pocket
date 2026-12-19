@@ -35,3 +35,21 @@ test('shared user-facing storage and camera messages do not say "browser" or "th
 test('the About sheet does not show the shared library version (#175 item 7)', () => {
   assert.doesNotMatch(read('ui/components/AboutSheet.tsx'), /SHARED_VERSION/);
 });
+
+test('shared About, LegalNotice, HelpSheet, and SideMenu carry the settled wording (#240, #214)', () => {
+  assert.match(
+    read('ui/components/AboutSheet.tsx'),
+    /These apps are in active development and may contain bugs or be changed or removed without warning. Back up your data regularly./,
+  );
+  const legal = read('ui/components/LegalNotice.tsx');
+  assert.match(legal, /This app is in active development. By using this app, you agree to the Horse Pocket/);
+  assert.doesNotMatch(legal, /LEGAL_PAGES/);
+  assert.match(read('ui/components/HelpSheet.tsx'), /Expand the sections below for help with how to use this app./);
+  const menu = read('ui/components/SideMenu.tsx');
+  assert.match(
+    menu,
+    /Data you enter while using this app is saved on your device only. Clearing browser data erases it. Export a backup to keep or share your data between devices./,
+  );
+  assert.match(menu, /This app uses approximately \{formatStorageSize\(appBytes\)\}\./);
+  assert.doesNotMatch(menu, /All Horse Pocket apps together/);
+});

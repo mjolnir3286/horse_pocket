@@ -1,4 +1,4 @@
-Bleat keeps your notes, typed or spoken. Speech is turned into text on this device, and the audio is never saved. Everything is saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 

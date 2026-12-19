@@ -1,4 +1,4 @@
-Turn rolls dice and spins a wheel. Every result is fair, and your lists are saved on this device only.
+Expand the sections below for help with how to use this app.
 
 ## Tabs
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Updated shared and Loft in-app wording (About intro, first-visit notice, Help intro + GitHub Discussions link + on-device photos line, menu data/storage lines, trimmed Discover/scan/Read Next source mentions, removed Open Library and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #243, #214).
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

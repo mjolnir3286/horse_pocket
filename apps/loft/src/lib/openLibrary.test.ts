@@ -22,7 +22,7 @@ import {
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 
-test('every request URL is on openlibrary.org over https', () => {
+test('every request URL goes through the relay over https (#259)', () => {
   const urls = [
     searchUrl('all', 'dune'),
     searchUrl('title', 'dune'),
@@ -37,9 +37,10 @@ test('every request URL is on openlibrary.org over https', () => {
   for (const u of urls) {
     assert.ok(u);
     const parsed = new URL(u);
-    assert.equal(parsed.origin, 'https://openlibrary.org', u);
+    assert.equal(parsed.origin, 'https://relay.horsepocket.com', u);
+    assert.ok(parsed.pathname.startsWith('/openlibrary/'), u);
   }
-  assert.equal(new URL(trendingUrl()).pathname, '/trending/weekly.json');
+  assert.equal(new URL(trendingUrl()).pathname, '/openlibrary/trending/weekly.json');
 });
 
 test('search modes map to q, title, and author; an ISBN goes through q', () => {

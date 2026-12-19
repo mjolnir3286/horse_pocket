@@ -1,7 +1,8 @@
 # couch-relay
 
 A tiny Cloudflare Worker (free Workers plan) that lets Couch use TMDB, and Shed use USDA FoodData
-Central, without putting the TMDB token or the USDA key in the public site.
+Central, without putting the TMDB token or the USDA key in the public site. It also passes Loft's Open
+Library and Couch's TVmaze JSON lookups along (#259), so those services see the relay instead of each user.
 
 ```
 Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-relay (Cloudflare)
@@ -19,6 +20,8 @@ later deploys.
 | --- | --- | --- | --- |
 | Couch | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/tmdb/...` | `TMDB_TOKEN` |
 | Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
+| Loft | same | `/openlibrary/...` (#259) | none |
+| Couch | same | `/tvmaze/...` (#259) | none |
 
 The origin allowlist is one list shared by all routes today, so both rows are the same. CORS and the rate
 limit are shared too. If an app ever needs its own origins, split them per route (see "Changing the relay").

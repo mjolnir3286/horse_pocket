@@ -1,5 +1,6 @@
 import { cacheGet, cacheSet, dedupe } from '../lib/cache';
 import { DETAILS_TTL_MS, cacheTvSeasons, getTvDetailsWithCredits, posterUrl, relayGet } from './tmdb';
+import { RELAY_URL } from '../config/relay';
 import type { TmdbMediaType } from './tmdb';
 
 /** One billed actor for the Top cast row (#50). */
@@ -10,7 +11,8 @@ export interface CastMember {
   photo: string | null;
 }
 
-const TVMAZE = 'https://api.tvmaze.com';
+// TVmaze JSON lookups go through the Horse Pocket relay (#259); cast photos stay direct.
+const TVMAZE = `${RELAY_URL}/tvmaze`;
 /** On-device cast cache, same store kind and 24-hour TTL as providers, external IDs and seasons. */
 const CAST_STORE = 'couch_cast_v1';
 

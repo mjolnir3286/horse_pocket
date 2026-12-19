@@ -9,8 +9,8 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/isbn-dune.json', imp
 
 test('isbnLookupUrl asks the search API for one checked ISBN, with the usual fields', () => {
   const url = new URL(isbnLookupUrl('978-0-441-17271-9')!);
-  assert.equal(url.origin, 'https://openlibrary.org');
-  assert.equal(url.pathname, '/search.json');
+  assert.equal(url.origin, 'https://relay.horsepocket.com');
+  assert.equal(url.pathname, '/openlibrary/search.json');
   assert.equal(url.searchParams.get('isbn'), '9780441172719');
   assert.equal(url.searchParams.get('limit'), '1');
   assert.ok(url.searchParams.get('fields')?.includes('author_name'));

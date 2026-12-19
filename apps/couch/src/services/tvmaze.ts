@@ -1,7 +1,9 @@
 import { cacheGet, cacheSet, dedupe } from '../lib/cache';
+import { RELAY_URL } from '../config/relay';
 
 /** Browser-side TVmaze calls (free, no key, CC BY-SA). Used for episode tracking. */
-const TVMAZE = 'https://api.tvmaze.com';
+// TVmaze JSON lookups go through the Horse Pocket relay (#259); poster images stay direct.
+const TVMAZE = `${RELAY_URL}/tvmaze`;
 const STATUS_TTL_MS = 6 * 60 * 60 * 1000;
 const LOOKUP_TTL_MS = 24 * 60 * 60 * 1000;
 const STATUS_STORE = 'couch_tvmaze_status_v1';

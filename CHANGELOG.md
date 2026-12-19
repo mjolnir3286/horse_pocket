@@ -9,6 +9,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+- **Import/Export button labels:** `@hp/shared` 0.25.0 renames the menu backup buttons to **Export** (`FileDown`) and **Import** (`FileUp`). Every app on `@hp/shared` and `templates/app` now pins 0.25.0. Wad's Import sheet file button now reads **Import**. JSON is still named as the format in Help and the AI instructions. `docs/ux-patterns.md` notes the guideline.
+
 ### Added
 - **Wad AI-JSON import (#59):** Wad's menu gets an **Import** entry for account statements and pay stubs. **Copy AI instructions** copies a prompt that asks an AI to turn the document into Wad's versioned JSON format (`wad-import`, version 1) and to strip personal details such as names and account numbers. The returned JSON can be pasted or imported as a `.json` file; Wad checks it (2 MB cap, unsafe keys refused, rows rebuilt from known fields) and shows a review list grouped by Income, Taxes and Expenses. Rows matching an existing entry by name offer Skip, Update existing, or Add as new, starting on Skip. Importing is additive and happens only when confirmed.
 - **Bleat Markdown and checklists (#336):** Bleat notes can use Markdown (bold, italic, strikethrough, inline code, code blocks, headings, bulleted and numbered lists, checklists), stored as plain text and shown formatted when reading a note. Tapping a note now opens it for reading, with Edit to change it. Checklist boxes can be tapped while reading and save in place; checked items are dimmed and struck through. The note form has a slim formatting bar under the note (Checklist, Bullet list, Numbered list, Bold, Indent, Outdent, Code) that sits just above the on-screen keyboard while it's open. Enter on a list or checklist line starts the next item, and Enter on an empty item ends the list.

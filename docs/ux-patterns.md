@@ -49,3 +49,10 @@ purpose are welcome when noted in the PR.
   toasts automatically stack beneath regular toasts.
 - Keep animations respectful of `prefers-reduced-motion: reduce` (shared chrome covers
   sheets, drawer, toasts, FAB, alerts refresh, and progress).
+
+## Local file import and export
+
+- Buttons that pick or save a local file use **Import** (`FileUp`) and **Export** (`FileDown`),
+  including the backup buttons in the shared menu.
+- Avoid the word "upload" for these, and leave the format off the button when only one format
+  is accepted. Mention JSON in Help or the AI instructions instead.

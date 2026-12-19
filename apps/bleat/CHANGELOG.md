@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Added
 
 - Notes can use Markdown: bold, italic, strikethrough, inline code, code blocks, headings, bulleted and numbered lists, and checklists, shown formatted when reading a note. Tapping a note now opens it for reading, with Edit to change it. Checklist boxes can be tapped while reading and save in place; checked items are dimmed and struck through. The note form has a slim formatting bar under the note (Checklist, Bullet list, Numbered list, Bold, Indent, Outdent, Code) that sits just above the on-screen keyboard while it's open. Enter on a list or checklist line starts the next item, and Enter on an empty item ends the list. The note list preview and first-line titles leave out the Markdown markers. Service worker shell cache `bleat-shell-v9` to `bleat-shell-v10` (#336).

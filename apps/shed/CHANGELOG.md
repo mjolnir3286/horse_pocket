@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Changed
 - Help no longer mentions Achievements, so they stay a surprise behind the locked menu entry (#327).
 - The camera check (`useCameraAccess`) now comes from `@hp/shared` 0.24.0 instead of a local copy (#346).

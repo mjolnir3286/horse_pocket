@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   ISBN_BARCODE_FORMATS,
   classifyRead,
   fillEmptyFields,
   finishedFor,
   isbnFromBarcode,
-  liveCameraLost,
   readFailureText,
-  scanMode,
   scanStep,
 } from './isbnScan.ts';
 
@@ -73,22 +72,8 @@ test('failure sentences differ and both offer typing the ISBN', () => {
   assert.match(nothing, /type the ISBN/);
 });
 
-test('scan mode: no BarcodeDetector means typing only, whatever the camera', () => {
-  assert.equal(scanMode({ canReadBarcodes: false, liveCamera: true }), 'typed');
-  assert.equal(scanMode({ canReadBarcodes: false, liveCamera: false }), 'typed');
-});
 
-test('scan mode: live camera when there is one, otherwise the camera app or a photo', () => {
-  assert.equal(scanMode({ canReadBarcodes: true, liveCamera: true }), 'camera');
-  assert.equal(scanMode({ canReadBarcodes: true, liveCamera: false }), 'photo');
-});
 
-test('a refused or missing camera is given up on; a busy or failed one is not', () => {
-  assert.equal(liveCameraLost('denied'), true);
-  assert.equal(liveCameraLost('none'), true);
-  assert.equal(liveCameraLost('busy'), false);
-  assert.equal(liveCameraLost('other'), false);
-});
 
 test('after a scanned lookup: a match is confirmed, anything else falls back to the form', () => {
   assert.equal(scanStep({ status: 'match' }), 'confirm');
@@ -110,4 +95,14 @@ test('fillEmptyFields fills only empty fields', () => {
 
 test('fillEmptyFields leaves fields alone when the lookup has nothing for them', () => {
   assert.deepEqual(fillEmptyFields({ title: '', author: '', year: '' }, { title: 'X', author: '', year: '' }), { title: 'X', author: '', year: '' });
+});
+
+test('the add card scans with the live camera only, from an icon-only button beside the ISBN (#346)', () => {
+  const src = readFileSync(new URL('../components/AddBookSheet.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /type="file"/);
+  assert.doesNotMatch(src, /capture=/);
+  assert.doesNotMatch(src, /onChoosePhoto|onUseCameraApp/);
+  assert.match(src, /useCameraAccess\(\)/);
+  assert.match(src, /\{showScan && \(/);
+  assert.match(src, /className="secondary-btn icon-only"[\s\S]*?aria-label="Scan barcode"/);
 });

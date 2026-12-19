@@ -55,24 +55,6 @@ export function readFailureText(outcome: Exclude<ReadOutcome, { kind: 'isbn' }>)
     : 'Couldn’t read a barcode. Fill the frame with the one on the back cover, or type the ISBN.';
 }
 
-/**
- * How the card offers a scan:
- * - `camera`: the live camera (the shared scanner).
- * - `photo`: no live camera API (or it was refused), so the phone's camera app or a chosen photo is read instead.
- * - `typed`: the browser can't read barcodes at all (no `BarcodeDetector`), so no scan button is shown and the ISBN is typed.
- */
-export type ScanMode = 'camera' | 'photo' | 'typed';
-
-export function scanMode(input: { canReadBarcodes: boolean; liveCamera: boolean }): ScanMode {
-  if (!input.canReadBarcodes) return 'typed';
-  return input.liveCamera ? 'camera' : 'photo';
-}
-
-/** After the live camera reports a problem, only a missing or refused camera switches to the camera app for good. */
-export function liveCameraLost(problem: 'denied' | 'none' | 'busy' | 'other'): boolean {
-  return problem === 'denied' || problem === 'none';
-}
-
 /** What the card shows after an ISBN taken from a scan has been looked up. */
 export type ScanStep = 'confirm' | 'no-match' | 'lookup-failed';
 

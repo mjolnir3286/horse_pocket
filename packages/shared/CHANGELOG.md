@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+### Added
+- `useCameraAccess` (with `cameraAvailable` and the `CameraAccess` type): the live camera-availability check moved from Shed, so apps that scan with the camera only can hide their camera buttons when no usable camera is available (#346).
+
+### Removed
+- The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
+
 ## [0.22.0] - 2026-12-19
 
 ### Changed

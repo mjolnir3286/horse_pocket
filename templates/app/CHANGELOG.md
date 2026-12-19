@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
+
 - Added a starter `portal.json` for the app's Portal tile, described in `TEMPLATE.md` (#341).
 - The header **Install** button is removed; Install stays in the side menu (#330).
 

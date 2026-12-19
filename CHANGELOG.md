@@ -10,6 +10,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ## [Unreleased]
 
 ### Changed
+- **Loft camera-only barcode scan (#346):** Moved Shed's live camera-availability hook (`useCameraAccess`) into `@hp/shared` 0.24.0, which Shed and Loft both import. Loft dropped its photo picker and camera-app fallback, and its Scan barcode button is now an icon-only button beside the ISBN, hidden when no live camera is available, matching Shed.
+- **Shared legal links (#261):** `@hp/shared` 0.24.0 removes the retired Data Collection page from the About legal links. Every app on `@hp/shared` and `templates/app` now pins 0.24.0.
 - **Portal legal docs & customization (#261, #333):** Replaced Terms of Use and Privacy Policy with consolidated app- and platform-agnostic wording (dated 19 December 2026) and retired `/data/` from the Portal, FAQ, and README. Switched Portal's default tile order to alphabetical by app name (removing manual `order` numbers from all `portal.json` files and `templates/app`) and added a pencil Edit button above the grid with edit-mode Normal/Compact (icon-only) tile sizes, drag and keyboard reordering, Reset, and a pinned bottom Cancel/Save bar saved locally by app `id`.
 - **Portal dynamic tiles (#341):** Each app (Couch, Wad, Shed, Loft, Turn, Stall, Bleat) has a `portal.json` with its tile text and order. The Portal finds every `apps/*/portal.json` and `public/favicon.svg` at build time and bundles the icons as hashed files, replacing the hardcoded app list, copied PNG icons, and pasted inline SVGs. `templates/app` includes a starter `portal.json`. CI treats each app's `portal.json` and `favicon.svg` as Portal inputs, so changing them rebuilds the Portal and updates its deploy cache key.
 - **Shared UI & UX alignment (#263, #264, #231):** Upgraded `@hp/shared` to `0.23.0` (with snapshot) adding shared layout/text helpers (`.view`, `.view-title`, `.card`, `.pill-btn`, `.muted`, `.small`, `.visually-hidden`), shared `.sheet-title-row`/`.copy-icon-btn`, pinned bottom form actions (`.hp-form-actions` inside `.modal-sheet`), stacked `.achievement-toast`, and reduced-motion coverage for sheets, drawer, and toasts.
@@ -17,6 +19,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - **Couch:** Removed local CSS overrides for sheet z-index, shell/main padding, toast/achievement-toast, button sizing, `.pill-btn`, and `.small` to align with `@hp/shared`.
 - **Shed, Stall, Bleat:** Switched form sheet Delete buttons to the shared red trash icon (`TrashDeleteButton`), pinned `Cancel`/`Save` at the bottom of form sheets via `.hp-form-actions`, aligned Shed's `.view-title` to `1.3rem`/`750`, and aligned Stall's row Copy icon button.
 - **Turn, Wad, `templates/app`, Docs:** Upgraded Turn, Wad, and `templates/app` to `@hp/shared` `0.23.0`, wired a starter form sheet in `templates/app`, and added `docs/ux-patterns.md` (linked from `AGENTS.md` and `templates/app/TEMPLATE.md`).
+
+### Fixed
+- **Shed:** Restored Add sheet styles dropped by mistake in #344 (food search row and icon-only buttons, suggestions, food facts, add choices, brand line).
 
 ## [batch-2026-12-18] - 2026-12-18
 

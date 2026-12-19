@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { ScanBarcode } from 'lucide-react';
-import { BarcodeCameraScanner, ModalSheet, type CameraProblem } from '@hp/shared';
+import { BarcodeCameraScanner, ModalSheet, useCameraAccess, type CameraProblem } from '@hp/shared';
 import { manualBook, type Book, type LibraryItem } from '../lib/books';
 import { canReadIsbnBarcodes, readIsbnBarcode } from '../lib/barcode';
 import { TTL, errorMessage, getJson } from '../lib/client';
 import { checkIsbn } from '../lib/isbn';
 import { createIsbnLookup, type IsbnLookupResult } from '../lib/isbnLookup';
-import { fillEmptyFields, finishedFor, liveCameraLost, readFailureText, scanMode, scanStep, type ShelfChoice } from '../lib/isbnScan';
+import { fillEmptyFields, finishedFor, readFailureText, scanStep, type ShelfChoice } from '../lib/isbnScan';
 import { SCAN_THRESHOLDS } from '../config/scanThresholds';
 import { Cover } from './Cover';
 import { FinishedButton, ReadlistButton } from './Markers';
@@ -27,8 +27,6 @@ const SCAN_TEXT = {
     other: 'The camera couldn’t start. You can type the ISBN instead.',
   },
 } as const;
-
-const liveCameraApiAvailable = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
 
 interface Props {
   onClose: () => void;
@@ -52,7 +50,8 @@ type Lookup = { isbn: string; state: 'loading' } | { isbn: string; state: 'done'
  * Scan barcode (#104) reads the ISBN from the book's barcode with the shared reader, looks it up the same way,
  * and shows the match with a To Read / Read picker before anything is saved, because a lookup can return the
  * wrong edition. With no match, the form keeps the scanned ISBN so it can be fixed, searched by title, or
- * entered by hand. Without BarcodeDetector there is no Scan button, and the ISBN is typed.
+ * entered by hand. Camera only (#346): the icon-only Scan barcode button beside the ISBN shows only when the
+ * browser can read barcodes and a live camera is available, matching Shed; otherwise the ISBN is typed.
  */
 export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, restoreFocusRef }: Props) {
   const [isbnText, setIsbnText] = useState('');
@@ -66,15 +65,14 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
   const [askIsbn, setAskIsbn] = useState<string | null>(null);
   // Scan (#104). `scanned` is the ISBN taken from a barcode; it stays set until the ISBN field is edited.
   const [canScan, setCanScan] = useState<boolean | null>(null);
-  const [liveCameraOff, setLiveCameraOff] = useState(() => !liveCameraApiAvailable());
   const [cameraOpen, setCameraOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [shelf, setShelf] = useState<ShelfChoice>('to-read');
   const scanRef = useRef<HTMLButtonElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
-  const pickerInput = useRef<HTMLInputElement>(null);
+  /** Camera only (#346): without a usable live camera the scan button isn't shown. */
+  const camera = useCameraAccess();
   const readToken = useRef(0);
   const scannedRef = useRef<string | null>(null);
   scannedRef.current = scanned;
@@ -186,20 +184,9 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
     }
   };
 
-  const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (file) void readPhoto(file);
-  };
-
-  const mode = scanMode({ canReadBarcodes: canScan === true, liveCamera: !liveCameraOff });
-  const openScanner = () => {
-    if (mode === 'camera') setCameraOpen(true);
-    else cameraInput.current?.click();
-  };
-  const fallbackTo = (input: RefObject<HTMLInputElement | null>) => {
-    setCameraOpen(false);
-    input.current?.click();
+  const showScan = canScan === true && camera.available;
+  const openScanner = async () => {
+    if (await camera.beforeOpen()) setCameraOpen(true);
   };
 
   const isbnHint =
@@ -321,15 +308,6 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
         </section>
       ) : (
       <form className="manual-form" onSubmit={submit} noValidate>
-        {canScan && (
-          <>
-            <button ref={scanRef} type="button" className="secondary-btn scan-btn" disabled={reading || scanLooking} onClick={openScanner}>
-              <ScanBarcode size={18} aria-hidden="true" />
-              Scan barcode
-            </button>
-            <p className="field-hint scan-or">Or type the ISBN below.</p>
-          </>
-        )}
         <div className="scan-status" role="status" aria-live="polite">
           {reading && <p className="field-hint">Reading the barcode…</p>}
           {!reading && scanNote && <p className="field-hint danger-text">{scanNote}</p>}
@@ -344,6 +322,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
           </button>
         )}
         <label htmlFor={ids.isbn}>ISBN</label>
+        <div className="isbn-row">
         <input
           id={ids.isbn}
           className={`text-field ${check.status === 'invalid' ? 'is-invalid' : ''}`}
@@ -364,6 +343,25 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
             if (validIsbn) setAskIsbn(validIsbn);
           }}
         />
+        {showScan && (
+          <button
+            ref={scanRef}
+            type="button"
+            className="secondary-btn icon-only"
+            aria-label="Scan barcode"
+            title="Scan barcode"
+            disabled={reading || scanLooking}
+            onClick={() => void openScanner()}
+          >
+            <ScanBarcode size={18} aria-hidden="true" />
+          </button>
+        )}
+        </div>
+        {camera.blocked && (
+          <p className="field-hint danger-text" role="status">
+            Camera access is off. Allow it for Loft in your settings, then try again.
+          </p>
+        )}
         <p id={ids.isbnHelp} className={`field-hint ${check.status === 'invalid' ? 'danger-text' : ''}`} aria-live="polite">
           {isbnHint}
         </p>
@@ -417,9 +415,6 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
       </form>
       )}
     </ModalSheet>
-    {/* Outside the sheet, which is out of the page while the camera is open, so the camera's fallback buttons can still open them. */}
-    <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={onPhoto} />
-    <input ref={pickerInput} type="file" accept="image/*" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={onPhoto} />
     {cameraOpen && (
       <BarcodeCameraScanner
         thresholds={SCAN_THRESHOLDS}
@@ -431,10 +426,9 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
           void readPhoto(photo);
         }}
         onUnavailable={(problem: CameraProblem) => {
-          if (liveCameraLost(problem)) setLiveCameraOff(true);
+          camera.report(problem);
+          if (problem === 'denied' || problem === 'none') setCameraOpen(false);
         }}
-        onUseCameraApp={() => fallbackTo(cameraInput)}
-        onChoosePhoto={() => fallbackTo(pickerInput)}
         restoreFocusRef={scanRef}
       />
     )}

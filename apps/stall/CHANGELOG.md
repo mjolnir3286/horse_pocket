@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
+
 ### Changed
 - Aligned Stall UI with shared Horse Pocket patterns: switched EventForm Delete to the shared red trash icon (`TrashDeleteButton`), moved pinned bottom form actions to shared `.hp-form-actions`, aligned event row Copy icon button styling, and upgraded `@hp/shared` to 0.23.0 (#264, #231).
 - Updated shared and Stall in-app wording (About intro, removed About disclaimer and Lucide credit, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines) and upgraded `@hp/shared` to 0.22.0 (#240, #247, #214).

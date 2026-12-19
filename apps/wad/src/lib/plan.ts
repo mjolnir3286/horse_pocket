@@ -87,7 +87,7 @@ export interface InvestmentPoint extends YearPoint {
 
 export interface InvestmentResult extends Omit<GrowthResult, 'points'> {
   points: InvestmentPoint[];
-  /** True when an inflation rate above 0% is set, so figures are in today's dollars. */
+  /** True when an inflation rate above 0% is set, so figures are inflation-adjusted. */
   real: boolean;
 }
 
@@ -103,7 +103,7 @@ function balanceAfter(initial: number, monthly: number, monthlyRate: number, n: 
 
 /**
  * Growth of a starting amount plus monthly contributions, compounding monthly.
- * With annual inflation above 0%, every figure is in today's dollars: balances are divided by
+ * With annual inflation above 0%, every figure is inflation-adjusted: balances are divided by
  * inflation over the years elapsed, and each monthly contribution is deflated for when it was made.
  */
 export function investmentReturn(state: PlanState['investmentReturn']): InvestmentResult {

@@ -7,7 +7,7 @@ Expand the sections below for help with how to use this app.
 - [Receipt] **Expenses**: Log bills, subscriptions, and regular costs, or choose Other to type your own category.
 - [TrendingUp] **Plan**: Try the Savings Goal, Compound Interest, and Investment Return calculators. They don't change your budget.
 - **Plan calculators**: The trash icon at the top right of a calculator clears that calculator only.
-- **Investment Return**: Enter Annual inflation to show the chart and figures in today's dollars. The shaded band shows the value at annual returns 2 percentage points below and above the rate you entered.
+- **Investment Return**: Enter Annual inflation to show inflation-adjusted chart and figures. The shaded band shows the value at annual returns 2 percentage points below and above the rate you entered.
 
 ## Tips
 

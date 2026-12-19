@@ -185,7 +185,7 @@ function InvestmentChart({ points, real }: { points: InvestmentPoint[]; real: bo
     baseline: p.baseline,
     range: [p.low, p.high],
   }));
-  const label = `Investment value${real ? " in today's dollars" : ''} compared with the amount contributed, with a shaded range for annual returns 2 percentage points lower and higher`;
+  const label = `Investment value${real ? " (inflation-adjusted)" : ''} compared with the amount contributed, with a shaded range for annual returns 2 percentage points lower and higher`;
   return (
     <Chart label={label}>
       <AreaChart data={data} margin={{ top: real ? 18 : 4, right: 12, left: 0, bottom: 0 }}>
@@ -197,7 +197,23 @@ function InvestmentChart({ points, real }: { points: InvestmentPoint[]; real: bo
           tickLine={false}
           axisLine={false}
           width={48}
-          label={real ? { value: "Today's dollars", position: 'top', offset: 8, fill: 'var(--text-muted)', fontSize: 10 } : undefined}
+          label={
+            real
+              ? {
+                  value: 'Inflation-adjusted',
+                  position: 'top',
+                  // Left-aligned with the axis edge so the longer text isn't clipped at the chart's left.
+                  content: ({ viewBox }) => {
+                    const box = viewBox as { x?: number; y?: number } | undefined;
+                    return (
+                      <text x={box?.x ?? 0} y={(box?.y ?? 0) - 8} textAnchor="start" fill="var(--text-muted)" fontSize={10}>
+                        Inflation-adjusted
+                      </text>
+                    );
+                  },
+                }
+              : undefined
+          }
         />
         <Tooltip content={<InvestmentTooltip />} />
         <Area type="monotone" dataKey="range" stroke="none" fill="var(--success)" fillOpacity={0.14} activeDot={false} isAnimationActive={false} />

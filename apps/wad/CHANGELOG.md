@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import. The Import sheet's file button now reads Import.
+
 ### Added
 
 - Import: an **Import** entry in the menu opens an Import sheet with **Account statement** and **Pay stub** choices. **Copy AI instructions** copies a prompt that asks any AI to turn the document into Wad's JSON format (`wad-import`, version 1) and to leave out personal details. Paste the JSON or import a `.json` file, then review it by section (Income, Taxes, Expenses). Rows that match an existing entry by name offer Skip, Update existing, or Add as new and start on Skip; new rows start checked, and flagged transfers or card payments start unchecked. Importing only adds or updates the chosen rows and never removes anything. The pasted JSON isn't saved (#59). Service worker shell cache `wad-shell-v24` to `wad-shell-v27`.

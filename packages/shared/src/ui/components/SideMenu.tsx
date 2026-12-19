@@ -391,7 +391,7 @@ export function SideMenu({
             <div className="drawer-data-actions">
               <button type="button" className="secondary-btn drawer-data-btn" disabled={busy} onClick={() => void exportNow()}>
                 <FileDown size={15} aria-hidden="true" />
-                Export JSON
+                Export
               </button>
               <button
                 ref={importRef}
@@ -401,7 +401,7 @@ export function SideMenu({
                 onClick={() => fileRef.current?.click()}
               >
                 <FileUp size={15} aria-hidden="true" />
-                Import JSON
+                Import
               </button>
               <input
                 ref={fileRef}

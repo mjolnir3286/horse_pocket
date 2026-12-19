@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Added
 
 - Stall gets seven local, one-time achievements from the shared achievements module (On the Docket, Like Clockwork, All Day Long, Double Take, Pencil It In, Heads Up, Track Down), with the locked menu entry, quiet toast and toast setting. The `stall_data` database moves to version 5 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.

@@ -95,7 +95,7 @@ Each mini app should have a left SideMenu with:
 - Help
 - About
 - Install, only if the app is a PWA (Couch, Wad, Shed, Loft, Turn, Stall, and Bleat all are)
-- a Data section with Export and Import JSON, plus the note that data is saved on this device only and that clearing browser data erases it
+- a Data section with Export and Import, plus the note that data is saved on this device only and that clearing browser data erases it
 
 Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Horse Pocket", the shared "built with" line, links to the portal Terms of Use and Privacy Policy pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. The header shows a small muted `SITE.brandLine` ("from Horse Pocket") under the app name, and the About title and the install texts use `SITE.fullName` ("<App> from Horse Pocket") (#160). Dialogs use a focus trap.
 

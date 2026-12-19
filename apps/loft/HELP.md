@@ -14,7 +14,7 @@ Expand the sections below for help with how to use this app.
 - [UserPlus] **Follow an author**: In a book's details, the small person icon right after the author's name follows them.
 - [Lightbulb] **Read Next**: Above your Readlist. Ideas based on your **Finished** books. The die button picks one at random.
 - [Download] **Install**: Use Install in the menu to add Loft to your device.
-- [Download] **Back up**: In the menu under Data, Export saves a file and Import restores it. To lock the file, tick **Protect with a password** first.
+- [Download] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Loft's saved lists on this device. Export first to keep a copy.
 
 ## Symbols and terms
@@ -28,4 +28,4 @@ Expand the sections below for help with how to use this app.
 - **Badge numbers**: The number on Upcoming counts releases by authors you follow, from last year onward. On Readlist it counts the books on your list. On Authors it counts the authors you follow. A number above 99 shows as 99+.
 - **Catalog**: Open Library is edited by volunteers, so details can be missing or wrong, and new editions can look like new books.
 - [Star] **Privacy**: Your lists stay on this device. Searches, ISBN lookups, author pages, book details, and covers are loaded from Open Library.
-- **Your data**: Clearing app data erases your lists. Export a backup now and then.
+- **Your data**: Clearing app data erases your lists. Export a JSON backup now and then.

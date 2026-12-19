@@ -181,7 +181,7 @@ export default function ImportSheet({ data, onClose, onImport }: Props) {
             <div className="import-paste-actions">
               <button type="button" className="secondary-btn" onClick={() => fileRef.current?.click()}>
                 <FileUp size={15} aria-hidden="true" />
-                Import .json file
+                Import
               </button>
               <button type="button" className="secondary-btn" disabled={!text && !error} onClick={clear}>
                 Clear

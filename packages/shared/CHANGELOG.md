@@ -11,6 +11,9 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+### Changed
+- The Your Data menu (`SideMenu`) backup buttons now read **Export** (`FileDown`) and **Import** (`FileUp`) instead of Export JSON and Import JSON. Backups are still JSON files.
+
 ### Added
 - `useCameraAccess` (with `cameraAvailable` and the `CameraAccess` type): the live camera-availability check moved from Shed, so apps that scan with the camera only can hide their camera buttons when no usable camera is available (#346).
 

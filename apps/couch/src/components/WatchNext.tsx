@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Sparkles } from 'lucide-react';
+import { DieIcon, randomIndex } from '@hp/shared';
 import { getRecommendations, peekRecommendations, type TmdbTitle } from '../services/tmdb';
 import { PosterCard } from './PosterCard';
 import type { WatchedEntry } from '../services/watched';
@@ -81,22 +82,49 @@ export const WatchNext: React.FC<WatchNextProps> = ({ sources, isWatched, isFoll
 
   const canCollapse = usable.length > 0;
   const showBody = !canCollapse || open;
+  // The die shows only while the panel is open and at least one suggestion is loaded (#157).
+  const canPick = showBody && lists !== null && !error && suggestions.length > 0;
+
+  const pickRandom = () => {
+    if (suggestions.length === 0) return;
+    onSelect(suggestions[randomIndex(suggestions.length)].title);
+  };
+
+  const heading = (
+    <h2 id="watch-next-heading">
+      <Sparkles size={15} aria-hidden="true" /> Watch Next
+    </h2>
+  );
+  const chevron = <ChevronDown size={16} className={`episodes-chevron ${open ? 'open' : ''}`} aria-hidden="true" />;
 
   return (
     <section className="watch-next" aria-labelledby="watch-next-heading">
       {canCollapse ? (
-        <button type="button" className="watch-next-toggle" aria-expanded={open} onClick={() => (open ? setOpen(false) : expand())}>
-          <h2 id="watch-next-heading">
-            <Sparkles size={15} aria-hidden="true" /> Watch Next
-          </h2>
-          <ChevronDown size={16} className={`episodes-chevron ${open ? 'open' : ''}`} aria-hidden="true" />
-        </button>
-      ) : (
-        <div className="section-heading">
-          <h2 id="watch-next-heading">
-            <Sparkles size={15} aria-hidden="true" /> Watch Next
-          </h2>
+        <div className="watch-next-head">
+          <button type="button" className="watch-next-toggle" aria-expanded={open} onClick={() => (open ? setOpen(false) : expand())}>
+            {heading}
+            {!canPick && chevron}
+          </button>
+          {canPick && (
+            <>
+              <button type="button" className="next-pick-btn" aria-label="Pick one at random" onClick={pickRandom}>
+                <DieIcon size={18} />
+              </button>
+              {/* Fills the rest of the header row so tapping it still collapses the panel. Hidden from assistive tech: the toggle button already does this. */}
+              <button
+                type="button"
+                className="watch-next-toggle watch-next-rest"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => setOpen(false)}
+              >
+                {chevron}
+              </button>
+            </>
+          )}
         </div>
+      ) : (
+        <div className="section-heading">{heading}</div>
       )}
 
       {sources.length === 0 ? (

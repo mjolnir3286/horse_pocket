@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } from '@hp/shared';
+import { DieIcon, EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery, randomIndex } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorsWorksUrl, parseSearchResponse, subjectSearchUrl } from '../lib/openLibrary';
@@ -52,23 +52,39 @@ function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, '
     setState(items.length === 0 && failed ? { status: 'error', items: [], error: errorMessage(failed) } : { status: 'done', items });
   };
 
+  // The die shows only while the panel is open and at least one idea is loaded (#157).
+  const canPick = open && state.status === 'done' && state.items.length > 0;
+  const pickRandom = () => {
+    if (state.items.length === 0) return;
+    onOpen(state.items[randomIndex(state.items.length)].book);
+  };
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    if (next) onReadNextOpen?.();
+    if (next && state.status === 'idle') void load();
+  };
+
   return (
     <div className="panel compact-panel read-next">
-      <button
-        type="button"
-        className="read-next-toggle"
-        aria-expanded={open}
-        onClick={() => {
-          const next = !open;
-          setOpen(next);
-          if (next) onReadNextOpen?.();
-          if (next && state.status === 'idle') void load();
-        }}
-      >
-        {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-        <span className="panel-title">Read Next</span>
-        <span className="section-meta">From your finished books</span>
-      </button>
+      <div className="read-next-head">
+        <button type="button" className="read-next-toggle" aria-expanded={open} onClick={toggle}>
+          {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+          <span className="panel-title">Read Next</span>
+          {!canPick && <span className="section-meta">From your finished books</span>}
+        </button>
+        {canPick && (
+          <>
+            <button type="button" className="next-pick-btn" aria-label="Pick one at random" onClick={pickRandom}>
+              <DieIcon size={18} />
+            </button>
+            {/* Fills the rest of the header row so tapping it still collapses the panel. Hidden from assistive tech: the toggle button already does this. */}
+            <button type="button" className="read-next-toggle read-next-rest" tabIndex={-1} aria-hidden="true" onClick={() => setOpen(false)}>
+              <span className="section-meta">From your finished books</span>
+            </button>
+          </>
+        )}
+      </div>
       {open &&
         (readCount === 0 ? (
           <p className="muted small">Mark a few books Finished to get ideas here.</p>

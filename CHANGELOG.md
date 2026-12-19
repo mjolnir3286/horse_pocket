@@ -10,6 +10,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ## [Unreleased]
 
 ### Added
+- **Couch and Loft random pick (#157):** Couch's Watch Next and Loft's Read Next panels each get a small die button beside the heading, shown only while the panel is open and its suggestions have loaded. It opens one loaded suggestion at random in that app's existing title or book card, can be tapped again, and makes no relay calls. Uses `DieIcon` and `randomIndex` from `@hp/shared`.
 - **Stall achievements (#327):** Stall gets seven local, one-time achievements from the shared achievements module (On the Docket, Like Clockwork, All Day Long, Double Take, Pencil It In, Heads Up, Track Down), with the locked menu entry, quiet toast and toast setting. The `stall_data` database moves to version 5 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.
 - **Bleat achievements (#327):** Bleat gets eight local, one-time achievements from the shared achievements module (Jotted Down, First Words, Keep Talking, Tape Deck, Tagged, Tag Manager, Word Search, Narrowed Down), with the locked menu entry, quiet toast and toast setting. The `bleat_data` database moves to version 2 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.
 - **Wad Plan (#339):** Each Plan calculator has a trash icon at the top right of its title row that clears only that calculator. Investment Return gains an Annual inflation input; above 0%, its chart and figures are inflation-adjusted (each monthly contribution adjusted for when it was made) and the dollar axis reads "Inflation-adjusted". A quiet shaded band behind the value line shows the value at annual returns 2 percentage points below and above the entered rate. Older saves and backups load with inflation at 0%.
@@ -31,6 +32,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ### Fixed
 - **Couch, Shed and Loft: two open tabs (#152):** Couch's followed leads, Shed's profile, water settings and journal filter, and Loft's view choices are kept as field records instead of one document each (old documents are moved once, checked first). Two tabs changing different values keep both, and a tab reloads when another tab saves.
 - **Shed:** Restored Add sheet styles dropped by mistake in #344 (food search row and icon-only buttons, suggestions, food facts, add choices, brand line).
+- **Couch:** Restored the styles dropped by mistake in #344 (detail sheet actions, episodes and seasons, Watch Next, Discover rows, More like this, Platforms, and the rest of the file), the same kind of truncation fixed for Shed in #348.
 
 ## [batch-2026-12-18] - 2026-12-18
 

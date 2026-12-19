@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Watch Next random pick (#157): while the Watch Next panel on the Watchlist tab is open and its suggestions have loaded, a small die button beside the heading opens one of the loaded suggestions at random in its usual title card. Tap it again for another pick. It doesn't reload or change the suggestions and makes no relay calls.
+
+### Fixed
+- Restored the styles (detail sheet actions, episodes and seasons, Watch Next, Discover rows, More like this, Platforms, and the rest of the file) that were dropped by mistake in #344, the same kind of truncation fixed for Shed in #348. Service worker shell `couch-shell-v49`.
+
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 
 ### Changed

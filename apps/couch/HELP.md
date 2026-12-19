@@ -15,7 +15,7 @@ Expand the sections below for help with how to use this app.
 - [BellRing] **New episodes**: A watched mark means you’re caught up as of then. New episodes show as unwatched, and Hide watched leaves them visible.
 - [Eye] **Hide watched**: The eye hides titles you’re caught up on in Upcoming, Discover, and Watchlist. A show with new unwatched episodes stays visible.
 - [Bookmark] **Filters**: Upcoming marks rough or missing dates as Unconfirmed. The bookmark next to the eye shows only titles on your Watchlist.
-- [Sparkles] **Watch Next**: Tap the heading on the Watchlist tab for suggestions based on what you’ve watched. It never lists a title you’re already caught up on. They refresh about once a day.
+- [Sparkles] **Watch Next**: Tap the heading on the Watchlist tab for suggestions based on what you’ve watched. It never lists a title you’re already caught up on. They refresh about once a day. The die button picks one at random.
 - [Sparkles] **More like this**: Open any title and tap More like this for similar shows or movies.
 - [ArrowLeftRight] **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
 - [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.

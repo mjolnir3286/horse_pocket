@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Portal customization: a pencil **Edit** button above the app grid opens edit mode to switch between **Normal** and **Compact** (icon-only) tiles, drag tiles to reorder (mouse/touch pointer drag and keyboard Arrow keys, locked to edit mode so normal browsing and mobile long-press menus are unaffected), **Reset** both order and size, and **Save** or **Cancel** from a pinned bottom action bar. Custom order (keyed by app `id`) and tile size save locally in `localStorage`, and newly added apps append at the end in alphabetical order (#333).
+
 ### Changed
+- Consolidated Terms of Use and Privacy Policy into app- and platform-agnostic documents (dated 19 December 2026) with GitHub Issues and Discussions links, and retired the standalone Data Collection page (`/data/`) and its Portal/FAQ links (#261).
+- Default Portal tile order is now alphabetical by app name (`Bleat`, `Couch`, `Loft`, `Shed`, `Stall`, `Turn`, `Wad`); removed manual `order` numbers from `portal.json` (#333).
 - Updated home intro, Shed/Turn/Stall tile blurbs, footer wording, first-visit notice, home meta description, and camera FAQ wording (#241).
 - App tiles are built from each app's own `portal.json` and `public/favicon.svg`, found at build time, so a new app folder with both files gets a tile without editing the Portal. The hardcoded app list, the copied `couch-icon.png`, `loft-icon.png`, and `wad-icon.png`, and the pasted inline SVG icons are removed. Every tile now shows the app's `favicon.svg` as a hashed file, so Shed, Turn, Stall, and Bleat match their favicons (#341).
 - CI rebuilds the Portal, and its deploy cache key changes, when any app's `portal.json` or `public/favicon.svg` changes or an app is added or removed in `.github/ci-apps.json` (#341).

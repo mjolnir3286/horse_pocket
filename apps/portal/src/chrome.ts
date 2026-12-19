@@ -1,5 +1,6 @@
 import { PORTAL_META } from './apps';
-import { LEGAL_PAGES, LEGAL_PAGE_LABELS, legalPageUrl } from '@hp/shared';
+import { LEGAL_PAGE_LABELS, legalPageUrl } from '@hp/shared';
+import { PORTAL_LEGAL_PAGES } from './legal-content';
 
 const BASE_URL = import.meta.env.BASE_URL || '/';
 
@@ -60,7 +61,7 @@ export function renderHeader(options: { title?: string; isHome?: boolean } = {})
 }
 
 export function renderLegalNav(): string {
-  const links = LEGAL_PAGES.map((page) => {
+  const links = PORTAL_LEGAL_PAGES.map((page) => {
     const href = legalPageUrl(page, BASE_URL);
     return `<a href="${href}">${LEGAL_PAGE_LABELS[page]}</a>`;
   }).join('<span aria-hidden="true">·</span>');

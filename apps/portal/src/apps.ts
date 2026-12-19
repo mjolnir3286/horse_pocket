@@ -6,8 +6,6 @@ export interface PortalApp {
   description: string;
   blurb: string;
   cta: string;
-  /** Default tile order on the Portal. */
-  order: number;
 }
 
 /** A Portal tile: the app's own portal.json plus its favicon.svg, bundled as a hashed asset URL. */
@@ -32,8 +30,8 @@ export const PORTAL_META = {
 } as const;
 
 // Each app under apps/ is the source of truth for its own tile (#341): apps/<app>/portal.json
-// holds the text and order, and apps/<app>/public/favicon.svg is the icon. Vite finds them at
-// build time, so a new app folder with both files gets a tile without editing the Portal.
+// holds the text, and apps/<app>/public/favicon.svg is the icon. Vite finds them at build time,
+// so a new app folder with both files gets a tile without editing the Portal.
 const metadataModules = import.meta.glob<Partial<PortalApp>>('../../../apps/*/portal.json', {
   eager: true,
   import: 'default',
@@ -55,9 +53,6 @@ function readApp(file: string, meta: Partial<PortalApp>): PortalTile {
       throw new Error(`${file}: "${key}" must be a non-empty string.`);
     }
   }
-  if (meta.order !== undefined && (typeof meta.order !== 'number' || !Number.isFinite(meta.order))) {
-    throw new Error(`${file}: "order" must be a number.`);
-  }
   const iconEntry = Object.entries(iconModules).find(([iconFile]) => iconFile.split('/').at(-3) === folder);
   if (!iconEntry) throw new Error(`${file}: apps/${folder}/public/favicon.svg is missing.`);
   return {
@@ -68,14 +63,12 @@ function readApp(file: string, meta: Partial<PortalApp>): PortalTile {
     description: meta.description!,
     blurb: meta.blurb!,
     cta: meta.cta!,
-    // Apps without an order go after the ordered ones, sorted by id.
-    order: meta.order ?? Number.POSITIVE_INFINITY,
     iconUrl: iconEntry[1],
   };
 }
 
-/** Portal tiles in default order: by `order`, then by `id`. */
+/** Portal tiles in default alphabetical order by app name (#333). */
 export const PORTAL_APPS: readonly PortalTile[] = Object.entries(metadataModules)
   .filter(([file]) => folderOf(file) !== 'portal')
   .map(([file, meta]) => readApp(file, meta))
-  .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id));

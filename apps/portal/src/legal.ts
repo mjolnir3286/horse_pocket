@@ -1,15 +1,15 @@
 import './style.css';
-import { mountLegalNotice, type LegalPage } from '@hp/shared';
+import { mountLegalNotice } from '@hp/shared';
 import { renderFooter, renderHeader } from './chrome';
-import { LEGAL_DOCUMENTS } from './legal-content';
+import { LEGAL_DOCUMENTS, type PortalLegalPage } from './legal-content';
 
-function pageFromDocument(): LegalPage {
+function pageFromDocument(): PortalLegalPage {
   const raw = document.getElementById('app')?.dataset.legalPage;
-  if (raw === 'terms' || raw === 'privacy' || raw === 'data') return raw;
+  if (raw === 'terms' || raw === 'privacy') return raw;
   return 'privacy';
 }
 
-function renderLegalPage(page: LegalPage): string {
+function renderLegalPage(page: PortalLegalPage): string {
   const doc = LEGAL_DOCUMENTS[page];
   const sections = doc.sections
     .map((section) => {

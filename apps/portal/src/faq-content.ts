@@ -5,7 +5,6 @@
 
 const base = import.meta.env.BASE_URL || '/';
 const privacy = `${base}privacy/`;
-const data = `${base}data/`;
 const repo = 'https://github.com/mjolnir3286/horse_pocket';
 const issues = `${repo}/issues`;
 const report = `${repo}/issues/new?title=Feedback%3A%20`;
@@ -28,7 +27,7 @@ export const FAQ_PAGE = {
     {
       id: 'where-is-my-data',
       question: 'Where is my data saved?',
-      html: `<p>On your device, in the app you used. It isn’t synced anywhere, so it doesn’t show up on another device unless you move it with a backup. Some features look up public information, such as a movie or book search. Those lookups can include what you searched for, but not your saved lists. The <a href="${data}">Data Collection</a> page lists what each app saves and sends, and the <a href="${privacy}">Privacy Policy</a> explains more.</p>`,
+      html: `<p>On your device, in the app you used. It isn’t synced anywhere, so it doesn’t show up on another device unless you move it with a backup. Some features look up public information, such as a movie or book search. Those lookups can include what you searched for, but not your saved lists. The <a href="${privacy}">Privacy Policy</a> explains more.</p>`,
     },
     {
       id: 'data-not-saved',

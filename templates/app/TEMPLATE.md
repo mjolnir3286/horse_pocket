@@ -53,13 +53,12 @@ It uses `@hp/shared` through a pinned snapshot
 
 ## Portal tile
 
-`portal.json` describes the app's tile on the Portal. The Portal finds every `apps/*/portal.json` together with that app's `public/favicon.svg` at build time, so filling it in is normally enough to get a tile; the Portal itself doesn't need edits.
+`portal.json` describes the app's tile on the Portal. The Portal finds every `apps/*/portal.json` together with that app's `public/favicon.svg` at build time and sorts tiles alphabetically by `name` by default, so filling it in is normally enough to get a tile; the Portal itself doesn't need edits.
 
 - `id`: the app's stable id, usually its folder name.
 - `name`, `blurb`: the tile's title and the short line under it.
 - `path`: the app's site folder with a trailing slash, such as `stall/`.
 - `category`, `description`, `cta`: kept with the tile for future Portal features.
-- `order`: the default tile position. Apps without one go after the ordered apps, sorted by id.
 
 Keep the wording as settled for the app, and change the tile's text here rather than in the Portal.
 

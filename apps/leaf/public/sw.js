@@ -5,7 +5,7 @@
  * Only Leaf's caches (prefix 'leaf-') are ever deleted.
  */
 const PREFIX = 'leaf';
-const SHELL_CACHE = `${PREFIX}-shell-v5`;
+const SHELL_CACHE = `${PREFIX}-shell-v6`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const ASSET_MAX = 60;
 const BASE = self.registration.scope;

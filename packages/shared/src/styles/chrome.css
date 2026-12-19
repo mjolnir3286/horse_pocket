@@ -1502,6 +1502,28 @@ summary:focus-visible {
   place-items: center;
 }
 
+/* Alerts sheet: the title and toolbar stay pinned at the top and Close at the bottom; only the list
+   (or the empty/off message) scrolls in between, so Close is always reachable. */
+.modal-sheet.alerts-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.alerts-sheet > .sheet-header,
+.alerts-sheet > .alerts-toolbar,
+.alerts-sheet > .sheet-actions {
+  flex-shrink: 0;
+}
+
+.alerts-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .alerts-toolbar {
   display: flex;
   align-items: center;

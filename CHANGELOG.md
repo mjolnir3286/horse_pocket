@@ -9,6 +9,9 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+- **Alerts sheet pinned layout:** `@hp/shared` 0.25.1 keeps the Alerts sheet's title and toolbar pinned at the top and **Close** pinned at the bottom, so only the alerts list scrolls. Every app on `@hp/shared` and `templates/app` now pins 0.25.1.
+
 ## [batch-2026-12-19] - 2026-12-19
 
 Portal 0.9.0, Couch 0.10.0, Wad 0.7.0, Shed 0.16.2, Loft 0.10.0, Turn 0.6.0, Stall 0.5.0, Bleat 0.2.0, Leaf 0.1.0. Adds the Leaf study and flashcard app, Bleat in-form dictation and Markdown checklists, Wad AI-JSON statement and pay-stub import, Couch and Loft random picks and relay routing, Portal layout editing and legal pages, Turn d2 Heads/Tails, Stall and Bleat achievements, cross-tab storage safety improvements, and standardized Import/Export button labels.

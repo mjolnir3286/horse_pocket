@@ -20,6 +20,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.25.1] - 2026-12-19
+
+### Fixed
+- `AlertsSheet`: the title and toolbar (range, Refresh, Mark all read, Mark all unread, Clear read) stay pinned at the top, and **Close** stays pinned at the bottom. Only the alerts list (or the empty/off message) scrolls between them, so Close no longer needs scrolling to reach when there are many alerts.
+
 ## [0.22.0] - 2026-12-19
 
 ### Changed

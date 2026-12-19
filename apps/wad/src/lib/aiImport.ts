@@ -29,7 +29,7 @@ import { convertValue } from './money.ts';
 export const IMPORT_FORMAT = 'wad-import';
 export const IMPORT_VERSION = 1;
 
-/** Largest pasted or uploaded JSON the import reads (2 MB, far above any statement JSON). */
+/** Largest pasted or imported JSON the import reads (2 MB, far above any statement JSON). */
 export const MAX_IMPORT_JSON_BYTES = 2 * 1024 * 1024;
 
 /** Longest note kept from a flagged row. */
@@ -312,7 +312,7 @@ function buildExpense(raw: unknown, index: number, display: DisplayTimeframe): I
 }
 
 /**
- * Parses pasted or uploaded AI JSON into review rows, converted to `display` (Wad's current period).
+ * Parses pasted or imported AI JSON into review rows, converted to `display` (Wad's current period).
  * Expenses are ordered: likely recurring first, then one-time, with flagged transfers and card payments last.
  */
 export function parseImportJson(text: string, display: DisplayTimeframe): ParseResult {

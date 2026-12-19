@@ -45,8 +45,8 @@ const MATCH_CHOICES: readonly { value: MatchChoice; label: string }[] = [
 const items = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
 
 /**
- * Import sheet (#59): copy AI instructions for a statement or pay stub, paste or upload the JSON it
- * returns, then review and choose rows. The pasted JSON is kept only in this component's state and
+ * Import sheet (#59): copy AI instructions for a statement or pay stub, paste the JSON it
+ * returns or import a .json file, then review and choose rows. The pasted JSON is kept only in this component's state and
  * is gone when the sheet closes.
  */
 export default function ImportSheet({ data, onClose, onImport }: Props) {
@@ -181,7 +181,7 @@ export default function ImportSheet({ data, onClose, onImport }: Props) {
             <div className="import-paste-actions">
               <button type="button" className="secondary-btn" onClick={() => fileRef.current?.click()}>
                 <FileUp size={15} aria-hidden="true" />
-                Upload .json file
+                Import .json file
               </button>
               <button type="button" className="secondary-btn" disabled={!text && !error} onClick={clear}>
                 Clear

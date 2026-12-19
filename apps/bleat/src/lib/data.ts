@@ -12,6 +12,9 @@ import { isPlainRecord } from '@hp/shared/safety';
 export const NOTES_STORE = 'notes';
 export const TAGS_STORE = 'tags';
 
+/** IndexedDB version of `bleat_data`. 1: notes and tags. 2: plus the shared achievements store (#327). */
+export const DB_VERSION = 2;
+
 /** The app's own data version, written into backups. Bump it when the shape changes. */
 export const DATA_VERSION = 1;
 

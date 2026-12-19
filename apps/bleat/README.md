@@ -70,13 +70,17 @@ and harmless.
 
 ## Data
 
-The `bleat_data` IndexedDB database: `notes` and `tags` stores, one record each (`saveCollection`),
+The `bleat_data` IndexedDB database (version 2, #327 adds the shared `achievements` store): `notes` and `tags` stores, one record each (`saveCollection`),
 `DATA_VERSION` 1, reloaded in `onChangedElsewhere`. `sanitizeData` rebuilds both from known fields for storage and
 imports. Backups use the shared `horse-pocket-backup` format. Reset deletes the database, the model store, the
 `bleat_` keys and the `bleat-` caches.
 
 CSP: `'self'` plus `'wasm-unsafe-eval'` (ORT wasm), `worker-src 'self' blob:` and `media-src 'self' blob:
 mediastream:` (mic and imported files). No network calls besides the app's own files.
+
+## Achievements
+
+Achievements (#327): the shared achievements module from `@hp/shared` with Bleat's eight approved achievements in `src/lib/achievements.ts` (list plus the pure `achievementsFor` rules, tested). `App.tsx` creates the engine once and loads it at start, and calls `earn` only from the person's actions: saving a new typed note, mic transcription (VoiceView reports whether text came from the mic or an import), mic dictation into a note that existed before, an imported recording transcribed, adding a tag to a note, creating or editing a tag in Edit tags, searching notes, and filtering notes by tag or date. Nothing is awarded on load or on import of a backup. The menu has the shared Achievements entry, and the shared toast and list screen are rendered once; the list screen holds the toast on/off setting. Achievements are kept in the shared `achievements` store (database version 2) and are not in backups. Reset deletes the whole `bleat_data` database, so it clears them.
 
 Bump `bleat-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered
 from `public/favicon.svg`.

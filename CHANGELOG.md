@@ -10,6 +10,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ## [Unreleased]
 
 ### Added
+- **Stall achievements (#327):** Stall gets seven local, one-time achievements from the shared achievements module (On the Docket, Like Clockwork, All Day Long, Double Take, Pencil It In, Heads Up, Track Down), with the locked menu entry, quiet toast and toast setting. The `stall_data` database moves to version 5 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.
+- **Bleat achievements (#327):** Bleat gets eight local, one-time achievements from the shared achievements module (Jotted Down, First Words, Keep Talking, Tape Deck, Tagged, Tag Manager, Word Search, Narrowed Down), with the locked menu entry, quiet toast and toast setting. The `bleat_data` database moves to version 2 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.
 - **Wad Plan (#339):** Each Plan calculator has a trash icon at the top right of its title row that clears only that calculator. Investment Return gains an Annual inflation input; above 0%, its chart and figures are inflation-adjusted (each monthly contribution adjusted for when it was made) and the dollar axis reads "Inflation-adjusted". A quiet shaded band behind the value line shows the value at annual returns 2 percentage points below and above the entered rate. Older saves and backups load with inflation at 0%.
 
 ### Changed

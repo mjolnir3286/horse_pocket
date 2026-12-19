@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { History, ListTodo, Menu, Search } from 'lucide-react';
 import {
+  ACHIEVEMENTS_STORE,
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   AlertsSheet,
   HeaderAlertsButton,
   HelpSheet,
@@ -20,6 +24,7 @@ import {
   dispatchLocalNotification,
   getNotificationPermission,
   requestNotificationPermission,
+  createAchievements,
   createResetPlan,
   hasAcknowledgedLegalNotice,
   openAppDatabase,
@@ -41,6 +46,7 @@ import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { DATA_STORE, DATA_VERSION, newId, sanitizeData, type AppData } from './lib/data';
 import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
+import { STALL_ACHIEVEMENTS, achievementsFor, type StallAchievementEvent } from './lib/achievements';
 import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StallAlert } from './lib/alerts';
 import { RANGES, autoColor, dateString, formatListed, historyList, timeString, upcomingList, type Parts, type Range, type StallEvent } from './lib/events';
 import { EventForm, type FormMode } from './components/EventForm';
@@ -63,7 +69,7 @@ interface Loaded {
 
 /** Every store. The old `data` store stays listed for the one-time move (#266). */
 // The old alerts store (already-alerted occurrences) stays listed so existing databases keep opening; it is no longer read.
-const ALL_STORES = ['alerts', DATA_STORE, EVENTS_STORE, ALERT_ITEMS_STORE];
+const ALL_STORES = ['alerts', DATA_STORE, EVENTS_STORE, ALERT_ITEMS_STORE, ACHIEVEMENTS_STORE];
 
 async function loadData(database: AppDatabase): Promise<AppData> {
   return joinData(await database.loadList<unknown>(EVENTS_STORE));
@@ -101,6 +107,18 @@ interface FormState {
 }
 
 function MainApp({ database, initialData, initialAlertItems }: { database: AppDatabase; initialData: AppData; initialAlertItems: StallAlert[] }) {
+  // Local achievements (#327). Created once; saved records load at start, and nothing is awarded on load.
+  const [achievements] = useState(() => createAchievements({ database, list: STALL_ACHIEVEMENTS }));
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const award = useCallback(
+    (event: StallAchievementEvent) => {
+      for (const id of achievementsFor(event)) achievements.earn(id);
+    },
+    [achievements]
+  );
   const [tab, setTab] = useState<TabKey>('upcoming');
   const [data, setData] = useState<AppData>(initialData);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -256,6 +274,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const handleRequestNotifications = async () => {
     const result = await requestNotificationPermission();
     setPermissionState(result);
+    award({ type: 'notifications', permission: result });
   };
 
   /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
@@ -350,6 +369,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
       ...current,
       events: form.mode === 'edit' ? current.events.map((e) => (e.id === event.id ? event : e)) : [...current.events, event],
     }));
+    award({ type: 'form-saved', mode: form.mode, event });
     setForm(null);
     showToast(form.mode === 'edit' ? 'Event saved.' : 'Event added.');
   };
@@ -374,7 +394,10 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         placeholder="Search"
         aria-label="Search events"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          award({ type: 'search', query: e.target.value });
+        }}
       />
     </label>
   );
@@ -414,7 +437,17 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         {/* History search sits in the header like the other apps (part of #247). Hidden on Upcoming, which keeps its in-body search.
             Kept mounted so a remount cannot miss a tab change. tabKey is fixed so switching tabs keeps the search text, as before. */}
         <div className="header-below" hidden={tab !== 'history'}>
-          <HeaderSearch tabKey="stall" mode="local" value={query} onValueChange={setQuery} placeholder="Search" label="Search events" />
+          <HeaderSearch
+            tabKey="stall"
+            mode="local"
+            value={query}
+            onValueChange={(value) => {
+              setQuery(value);
+              award({ type: 'search', query: value });
+            }}
+            placeholder="Search"
+            label="Search events"
+          />
         </div>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
       </div>
@@ -450,6 +483,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               highlightDueSoon
               onEdit={openEdit}
               onCopy={openCopy}
+              onCalendar={() => award({ type: 'calendar' })}
             />
           </section>
         ) : (
@@ -530,6 +564,15 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         onInstall={() => void handleInstall()}
         installed={installed}
         resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
@@ -562,6 +605,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
           {toast}
         </div>
       )}
+      <AchievementToast achievements={achievements} />
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 
       {!acknowledged && (
         <LegalNotice

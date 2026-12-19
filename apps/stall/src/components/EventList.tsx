@@ -13,6 +13,8 @@ interface EventListProps {
   showCalendar?: boolean;
   onEdit: (event: StallEvent) => void;
   onCopy: (event: StallEvent) => void;
+  /** An event was added to Google Calendar or shared/downloaded as `.ics`, for achievements (#327). */
+  onCalendar?: () => void;
 }
 
 function icsFile(event: StallEvent): File {
@@ -40,17 +42,22 @@ function canShareIcs(event: StallEvent): boolean {
 }
 
 /** Opens the share panel with the .ics file, or downloads it when sharing files isn't supported. Cancelling the share does nothing. */
-async function addToCalendar(event: StallEvent) {
-  if (!canShareIcs(event)) return downloadIcs(event);
+async function addToCalendar(event: StallEvent): Promise<boolean> {
+  if (!canShareIcs(event)) {
+    downloadIcs(event);
+    return true;
+  }
   try {
     await navigator.share({ files: [icsFile(event)] });
+    return true;
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return;
+    if (err instanceof DOMException && err.name === 'AbortError') return false;
     downloadIcs(event);
+    return true;
   }
 }
 
-export function EventList({ items, empty, openedAt, highlightDueSoon, showCalendar = true, onEdit, onCopy }: EventListProps) {
+export function EventList({ items, empty, openedAt, highlightDueSoon, showCalendar = true, onEdit, onCopy, onCalendar }: EventListProps) {
   const [calendarFor, setCalendarFor] = useState<StallEvent | null>(null);
   if (items.length === 0) return <p className="muted">{empty}</p>;
   return (
@@ -112,11 +119,14 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, showCalend
               href={googleCalendarUrl(calendarFor)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setCalendarFor(null)}
+              onClick={() => {
+                setCalendarFor(null);
+                onCalendar?.();
+              }}
             >
               <CalendarPlus size={16} aria-hidden="true" /> Add to Google Calendar
             </a>
-            <button type="button" className="secondary-btn" onClick={() => void addToCalendar(calendarFor)}>
+            <button type="button" className="secondary-btn" onClick={() => void addToCalendar(calendarFor).then((done) => done && onCalendar?.())}>
               {canShareIcs(calendarFor) ? <Share2 size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
               Add to Device Calendar (.ics)
             </button>

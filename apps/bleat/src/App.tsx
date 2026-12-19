@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Mic, NotebookPen } from 'lucide-react';
 import {
+  ACHIEVEMENTS_STORE,
   AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
   FloatingAddButton,
   HeaderSearch,
   HelpSheet,
@@ -13,6 +17,7 @@ import {
   StartupScreen,
   TabBar,
   acknowledgeLegalNotice,
+  createAchievements,
   createResetPlan,
   newId,
   hasAcknowledgedLegalNotice,
@@ -31,6 +36,7 @@ import { HELP } from './config/help';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import {
   DATA_VERSION,
+  DB_VERSION,
   NOTES_STORE,
   TAGS_STORE,
   deleteTag,
@@ -48,6 +54,7 @@ import { DEFAULT_QUERY, type NotesQuery } from './lib/notesQuery';
 import { NoteForm, type NoteDraft } from './components/NoteForm';
 import { TagsSheet } from './components/TagsSheet';
 import { VoiceView, type VoiceControl } from './components/VoiceView';
+import { BLEAT_ACHIEVEMENTS, achievementsFor, addedTagCount, type BleatAchievementEvent, type VoiceSource } from './lib/achievements';
 
 type TabKey = 'notes' | 'voice';
 
@@ -65,7 +72,8 @@ interface Loaded {
 }
 
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: [NOTES_STORE, TAGS_STORE] });
+  // Version 2 adds the shared achievements store (#327), so existing databases get it created.
+  const database = await openAppDatabase({ appId: APP_ID, stores: [NOTES_STORE, TAGS_STORE, ACHIEVEMENTS_STORE], version: DB_VERSION });
   return { database, data: await loadData(database) };
 }
 
@@ -91,11 +99,27 @@ interface VoiceTarget {
   /** Title and tags for a new note, from the note form. */
   draft: NoteDraft | null;
   gotText: boolean;
+  /** Where the text comes from, for achievements (#327). Set when the work begins. */
+  source?: VoiceSource;
+  /** The note was already saved before this dictation started (Keep Talking, #327). */
+  existed?: boolean;
 }
 
 const isEmpty = (d: NoteDraft) => !d.title.trim() && !d.text.trim() && d.tags.length === 0;
 
 function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
+  // Local achievements (#327). Created once; saved records load at start, and nothing is awarded on load.
+  const [achievements] = useState(() => createAchievements({ database, list: BLEAT_ACHIEVEMENTS }));
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  useEffect(() => {
+    void achievements.load();
+  }, [achievements]);
+  const award = useCallback(
+    (event: BleatAchievementEvent) => {
+      for (const id of achievementsFor(event)) achievements.earn(id);
+    },
+    [achievements]
+  );
   const [tab, setTab] = useState<TabKey>('notes');
   const [data, setData] = useState<AppData>(initialData);
   const dataRef = useRef(data);
@@ -166,6 +190,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const saveDraft = (note: Note | null, draft: NoteDraft, newTags: Tag[], id = newId()): string => {
     const now = new Date().toISOString();
     const noteId = note?.id ?? id;
+    award({ type: 'note-tags', added: addedTagCount(dataRef.current.notes.find((n) => n.id === noteId)?.tags ?? [], draft.tags) });
     updateData((d) => {
       const tags = addTags(d, newTags);
       const existing = d.notes.find((n) => n.id === noteId);
@@ -179,7 +204,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const handleSave = (draft: NoteDraft, newTags: Tag[]) => {
     if (!form) return;
-    if (form.note || !isEmpty(draft)) saveDraft(form.note, draft, newTags);
+    if (form.note || !isEmpty(draft)) {
+      saveDraft(form.note, draft, newTags);
+      if (!form.note) award({ type: 'note-saved' });
+    }
     setForm(null);
     // The note keeps its text; only the Voice tab's copy on screen is cleared.
     setVoiceTarget(null);
@@ -188,8 +216,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const handleDictate = (draft: NoteDraft, newTags: Tag[]) => {
     if (!form) return;
     let target: VoiceTarget;
-    if (form.note || !isEmpty(draft)) target = { id: saveDraft(form.note, draft, newTags), draft: null, gotText: false };
+    if (form.note || !isEmpty(draft)) {
+      target = { id: saveDraft(form.note, draft, newTags), draft: null, gotText: false };
+      if (!form.note) award({ type: 'note-saved' });
+    }
     else target = { id: newId(), draft, gotText: false };
+    target.existed = form.note !== null;
     voiceRef.current = target;
     setVoiceTarget(target);
     setForm(null);
@@ -210,12 +242,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   // ---- Voice ----
 
-  const handleVoiceBegin = () => {
+  const handleVoiceBegin = (source: VoiceSource) => {
     if (!voiceRef.current) {
-      const target = { id: newId(), draft: null, gotText: false };
+      const target: VoiceTarget = { id: newId(), draft: null, gotText: false };
       voiceRef.current = target;
       setVoiceTarget(target);
     }
+    voiceRef.current.source = source;
   };
 
   /** Each chunk is saved as soon as it's transcribed, so a closed tab keeps what's done. */
@@ -223,6 +256,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     const target = voiceRef.current;
     if (!target) return;
     target.gotText = true;
+    if (text.trim() !== '' && target.source) {
+      award({ type: 'voice-text', source: target.source, intoExisting: target.existed === true });
+    }
+    const draftTags = target.draft?.tags.length ?? 0;
+    if (draftTags > 0 && !dataRef.current.notes.some((n) => n.id === target.id)) award({ type: 'note-tags', added: draftTags });
     const now = new Date().toISOString();
     updateData((d) => {
       const existing = d.notes.find((n) => n.id === target.id);
@@ -335,7 +373,16 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         </header>
         {tab === 'notes' && (
           <div className="header-below">
-            <HeaderSearch tabKey={tab} mode="local" value={search} onValueChange={setSearch} placeholder="Search notes" />
+            <HeaderSearch
+              tabKey={tab}
+              mode="local"
+              value={search}
+              onValueChange={(value) => {
+                setSearch(value);
+                award({ type: 'search', query: value });
+              }}
+              placeholder="Search notes"
+            />
           </div>
         )}
         <TabBar tabs={TABS} active={tab} onChange={changeTab} swipe={isPhone} />
@@ -348,7 +395,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             tags={data.tags}
             search={search}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => {
+              setQuery(next);
+              award({ type: 'filter', tag: next.tag, date: next.date });
+            }}
             onOpen={(note, trigger) => {
               formTriggerRef.current = trigger;
               setForm({ note });
@@ -406,8 +456,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         open={tagsOpen}
         tags={data.tags}
         counts={tagCounts}
-        onAdd={(tag) => updateData((d) => ({ ...d, tags: [...d.tags, tag] }))}
-        onChange={(tag) => updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === tag.id ? tag : t)) }))}
+        onAdd={(tag) => {
+          updateData((d) => ({ ...d, tags: [...d.tags, tag] }));
+          award({ type: 'tag-managed' });
+        }}
+        onChange={(tag) => {
+          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === tag.id ? tag : t)) }));
+          award({ type: 'tag-managed' });
+        }}
         onDelete={(tag) => {
           updateData((d) => deleteTag(d, tag.id));
           showToast(`Deleted tag “${tag.name}”.`);
@@ -464,6 +520,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         portalUrl={SITE.portalUrl}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
+        extraItems={
+          <AchievementsMenuEntry
+            achievements={achievements}
+            onOpen={() => {
+              setMenuOpen(false);
+              setAchievementsOpen(true);
+            }}
+          />
+        }
         onInstall={() => void handleInstall()}
         installed={installed}
         resetDescription={`This erases your ${SITE.name} notes, tags and the downloaded speech model on this device, then reloads.`}
@@ -497,6 +562,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           {toast}
         </div>
       )}
+      <AchievementToast achievements={achievements} />
+      <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 
       {!acknowledged && (
         <LegalNotice

@@ -28,4 +28,5 @@ Expand the sections below for help with how to use this app.
 
 - [FileDown] **Back up**: In the menu under Data, Export saves your notes and tags to a file and Import restores them. The speech model isn't in backups.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Bleat's notes, tags and speech model on this device.
+- [Trophy] **Achievements**: Just for fun. You earn a gold trophy the first time you try a feature. Open **Achievements** in the menu to see the ones you've earned; the rest stay hidden. You can turn the small toast off there.
 - [Download] **Install**: Use Install in the menu to add Bleat to your home screen.

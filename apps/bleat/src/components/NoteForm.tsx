@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type RefObject } from 'react';
-import { Mic, Plus, Trash2 } from 'lucide-react';
-import { ModalSheet, newId } from '@hp/shared';
+import { Mic, Plus } from 'lucide-react';
+import { ModalSheet, TrashDeleteButton, newId } from '@hp/shared';
 import { TAG_NAME_MAX, TEXT_MAX, TITLE_MAX, findTagByName, firstLine, type Note, type Tag } from '../lib/data';
 import { TagDot } from './TagDot';
 
@@ -136,11 +136,7 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDictate,
           </fieldset>
 
           <div className="hp-form-actions">
-            {note && onDelete && (
-              <button type="button" className="danger-btn" onClick={() => onDelete(note)}>
-                <Trash2 size={16} aria-hidden="true" /> Delete
-              </button>
-            )}
+            {note && onDelete && <TrashDeleteButton label="Delete note" onClick={() => onDelete(note)} />}
             <span className="hp-form-spacer" />
             <button type="button" className="secondary-btn" onClick={onCancel}>
               Cancel

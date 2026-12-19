@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2 } from 'lucide-react';
-import { useFocusTrap } from '@hp/shared';
+import { Repeat2 } from 'lucide-react';
+import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
 import { NUTRIENT_FIELDS } from '../lib/nutrition';
 import type { FoodItem } from '../lib/storage';
 import type { FoodTags } from '../lib/tags';
@@ -65,11 +65,7 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved,
         <div className="edit-entry-form">
           <TagFields value={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
           <div className="edit-entry-actions">
-            {saved && (
-              <button type="button" className="danger-btn" onClick={() => onDelete(food)}>
-                <Trash2 size={16} aria-hidden="true" /> Delete
-              </button>
-            )}
+            {saved && <TrashDeleteButton label={`Delete ${food.name}`} onClick={() => onDelete(food)} />}
             <span className="edit-entry-spacer" />
             {changed && (
               <button type="button" className="secondary-btn" onClick={() => onSaveTags(food, draft)}>

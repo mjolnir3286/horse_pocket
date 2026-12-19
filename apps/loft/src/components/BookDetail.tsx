@@ -82,7 +82,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
       kicker="Book"
       title={book.title}
       titleAside={
-        <button type="button" className="copy-icon-btn" aria-label="Copy title" onClick={() => void copyText(book.title, 'Copied title.')}>
+        <button type="button" className="ghost-btn icon-btn copy-icon-btn" aria-label="Copy title" onClick={() => void copyText(book.title, 'Copied title.')}>
           <Copy size={16} aria-hidden="true" />
         </button>
       }
@@ -108,7 +108,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
               ))
             )}
             {authors ? (
-              <button type="button" className="copy-icon-btn" aria-label="Copy author" title="Copy author" onClick={() => void copyText(authors, 'Copied author.')}>
+              <button type="button" className="ghost-btn icon-btn copy-icon-btn" aria-label="Copy author" title="Copy author" onClick={() => void copyText(authors, 'Copied author.')}>
                 <Copy size={16} aria-hidden="true" />
               </button>
             ) : null}
@@ -224,7 +224,7 @@ function FollowAuthorButton({
 }) {
   const label = following ? `Unfollow ${author.name}` : `Follow ${author.name}`;
   return (
-    <button type="button" className={`copy-icon-btn follow-icon-btn ${following ? 'is-on' : ''}`} aria-pressed={following} aria-label={label} title={label} onClick={() => onToggle(author)}>
+    <button type="button" className={`ghost-btn icon-btn copy-icon-btn follow-icon-btn ${following ? 'is-on' : ''}`} aria-pressed={following} aria-label={label} title={label} onClick={() => onToggle(author)}>
       {following ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
     </button>
   );

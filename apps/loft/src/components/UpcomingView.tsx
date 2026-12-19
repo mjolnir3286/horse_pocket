@@ -19,6 +19,8 @@ interface Props extends MarkerProps {
   follows: readonly FollowedAuthor[];
   recent: Load;
   followedWorks: Load;
+  /** When the daily lists file was generated, for the "Updated <date>" line. */
+  generatedAt: string | null;
   /** False until the daily lists file has loaded or failed, so Upcoming does not call Open Library early. */
   listsReady: boolean;
   onLoadRecent: () => void;
@@ -37,6 +39,7 @@ export function UpcomingView({
   follows,
   recent,
   followedWorks,
+  generatedAt,
   listsReady,
   onLoadRecent,
   onLoadFollowed,
@@ -85,7 +88,11 @@ export function UpcomingView({
           </>
         }
       />
-      <div className="section-meta">{source.status === 'done' ? `${visible.length} shown` : '\u00a0'}</div>
+      <div className="section-meta">
+        {source.status === 'done' && generatedAt
+          ? `Updated ${new Date(generatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+          : '\u00a0'}
+      </div>
       {followedMode && follows.length === 0 ? (
         <div className="panel empty-panel">You don’t follow any authors yet. Tap the follow icon next to an author’s name on a book.</div>
       ) : source.status === 'loading' || source.status === 'idle' ? (

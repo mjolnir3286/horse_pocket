@@ -3,6 +3,7 @@ import { House, Menu, Square } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
+  ModalSheet,
   discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
@@ -69,6 +70,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [draftNote, setDraftNote] = useState('');
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -197,7 +200,51 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       </main>
 
       {/* The app's Add action: the shared floating add button, as in Shed. Replace the toast with your app's add form. */}
-      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => showToast('Add')} />
+      <FloatingAddButton
+        label="Add"
+        position={fabPosition}
+        onPositionChange={handleFabMove}
+        onPress={() => {
+          setDraftNote('');
+          setAddOpen(true);
+        }}
+      />
+
+      <ModalSheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        kicker="New"
+        title="Add item"
+        dismiss="cancel"
+        showDismissButton={false}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = draftNote.trim();
+            if (text) updateData({ ...data, note: data.note ? `${data.note}\n${text}` : text });
+            setAddOpen(false);
+            showToast('Saved.');
+          }}
+        >
+          <textarea
+            className="field"
+            placeholder="Write something…"
+            value={draftNote}
+            onChange={(e) => setDraftNote(e.target.value)}
+            aria-label="New item"
+          />
+          <div className="hp-form-actions">
+            <span className="hp-form-spacer" />
+            <button type="button" className="secondary-btn" onClick={() => setAddOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn">
+              Save
+            </button>
+          </div>
+        </form>
+      </ModalSheet>
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu

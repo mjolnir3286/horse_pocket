@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
@@ -19,7 +19,6 @@ interface Props extends MarkerProps {
   library: readonly LibraryItem[];
   follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
-  onAdd: () => void;
   /** Read Next was opened (not closed), for achievements (#126). */
   onReadNextOpen?: () => void;
 }
@@ -90,7 +89,7 @@ function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, '
   );
 }
 
-export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onAdd, onReadNextOpen, ...markers }: Props) {
+export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onReadNextOpen, ...markers }: Props) {
   const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
   const visible = useMemo(() => applyListQuery(library, readlistQuery(view, hideFinished, followed, query)), [library, view, hideFinished, followed, query]);
   const finishedCount = library.filter((b) => b.finished).length;
@@ -107,9 +106,6 @@ export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange
             {library.length} {library.length === 1 ? 'book' : 'books'} • {finishedCount} finished
           </span>
         </div>
-        <button type="button" className="secondary-btn icon-btn" aria-label="Add a book" title="Add a book" onClick={onAdd}>
-          <Plus size={16} aria-hidden="true" />
-        </button>
       </div>
       {library.length > 0 && (
         <ListControls

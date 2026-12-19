@@ -302,10 +302,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
               Read
             </label>
           </fieldset>
-          <div className="form-actions">
-            <button type="button" className="primary-btn" onClick={addScanned}>
-              Add
-            </button>
+          <div className="hp-form-actions">
             <button
               type="button"
               className="secondary-btn"
@@ -313,8 +310,12 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
             >
               Not this book
             </button>
+            <span className="hp-form-spacer" />
             <button type="button" className="secondary-btn" onClick={onClose}>
               Cancel
+            </button>
+            <button type="button" className="primary-btn" onClick={addScanned}>
+              Add
             </button>
           </div>
         </section>
@@ -404,12 +405,13 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
             {error}
           </p>
         )}
-        <div className="form-actions">
-          <button type="submit" className="primary-btn" disabled={!onReadlist}>
-            Add
-          </button>
+        <div className="hp-form-actions">
+          <span className="hp-form-spacer" />
           <button type="button" className="secondary-btn" onClick={onClose}>
             Cancel
+          </button>
+          <button type="submit" className="primary-btn" disabled={!onReadlist}>
+            Add
           </button>
         </div>
       </form>

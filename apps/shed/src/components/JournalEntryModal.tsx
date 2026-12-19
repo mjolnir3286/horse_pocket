@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2 } from 'lucide-react';
-import { useFocusTrap } from '@hp/shared';
+import { Repeat2 } from 'lucide-react';
+import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
 import { newId } from '../lib/storage';
 import { formatDay } from '../lib/dates';
@@ -70,14 +70,12 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
               {error}
             </p>
           )}
-          <div className="edit-entry-actions">
-            <button type="button" className="danger-btn" onClick={() => onDelete(entry)}>
-              <Trash2 size={16} aria-hidden="true" /> Delete
-            </button>
+          <div className="hp-form-actions">
+            <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
             <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
               <Repeat2 size={16} aria-hidden="true" /> Log again
             </button>
-            <span className="edit-entry-spacer" />
+            <span className="hp-form-spacer" />
             <button type="button" className="secondary-btn" onClick={onClose}>
               Cancel
             </button>

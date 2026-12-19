@@ -1,0 +1,51 @@
+# Horse Pocket UX patterns
+
+These are guidelines and best practices for keeping Horse Pocket apps familiar across the suite.
+Follow the intent rather than clinging to rigid wording; small adjustments that fit an app's
+purpose are welcome when noted in the PR.
+
+## Visual consistency, per-app color
+
+- Import shared chrome and theme tokens from `@hp/shared` (`styles/theme.css` and `styles/chrome.css`)
+  instead of copying or overriding shared sizes, fonts, padding, or z-index layers.
+- Each app keeps its own color theme and genuinely app-specific features (including its own
+  progress/loading indicator style).
+- Use the shared layout and text helpers from `chrome.css` (`.view`, `.view-title`, `.card`,
+  `.pill-btn`, `.muted`, `.small`, `.visually-hidden`) rather than redefining them per app.
+
+## Navigation and header
+
+- Use the shared `TabBar` (bottom on phones with `touch-action: pan-y` to avoid pinch-zoom,
+  under the header on desktop).
+- Keep Install in the side menu rather than the header.
+- Use `HeaderSearch` in `.header-below` with a specific placeholder for each tab
+  (for example `"Search Readlist"`, `"Search upcoming"`, `"Search Platforms"`).
+- When an app has a daily collected list (like Couch and Loft Upcoming), show an
+  `"Updated <date>"` status line instead of a raw item count.
+
+## Adding, copying, and deleting
+
+- **Add:** Use the shared draggable `FloatingAddButton` where an app adds items, and give
+  `.app-main` bottom padding (`72px`) so the last row clears the button.
+- **Delete:** Use the shared red trash-can icon button (`TrashDeleteButton`) for deleting
+  items in both list rows (`className="row-delete"`) and edit forms, always with a clear
+  accessible `label`.
+- **Copy:** Use the shared `ghost-btn icon-btn copy-icon-btn` style with a `Copy` icon and
+  clear `aria-label`. On list rows, place it with the trailing row actions; on detail sheets,
+  use `ModalSheet`'s `titleAside` (`.sheet-title-row`).
+
+## Sheets and forms
+
+- Use `ModalSheet` from `@hp/shared`. Sheets do not show a close `X`.
+- **Read-only sheets** (Help, About, details): use one bottom `Close` button.
+- **Form sheets**: put `Cancel` (left) and `Save` / `Add` (right) side by side inside
+  `.hp-form-actions` (with `TrashDeleteButton` on the far left and `.hp-form-spacer` in
+  between when editing). Inside `.modal-sheet`, `.hp-form-actions` stays pinned to the bottom
+  so `Cancel` and `Save` are always reachable without scrolling.
+
+## Toasts and reduced motion
+
+- Use the shared `.toast` and `.achievement-toast` styles from `@hp/shared`; achievement
+  toasts automatically stack beneath regular toasts.
+- Keep animations respectful of `prefers-reduced-motion: reduce` (shared chrome covers
+  sheets, drawer, toasts, FAB, alerts refresh, and progress).

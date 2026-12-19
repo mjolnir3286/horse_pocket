@@ -7,7 +7,7 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.22.0`). The portal is not involved.
+(`packages/shared/published/0.23.0`). The portal is not involved.
 
 ## What you get
 
@@ -31,7 +31,7 @@ It uses `@hp/shared` through a pinned snapshot
 - The shared floating add button (`FloatingAddButton`, as in Shed) as the app's Add action. Press and hold,
   then drag, to move it; the spot is saved under `<app>_add_button_v1` in localStorage (not backed up, cleared by Reset).
   `.app-main` gets bottom padding so the button doesn't cover content. See `src/lib/addButton.ts`.
-- Style helpers `.pill-btn`, `.muted`, `.small` and `.visually-hidden`.
+- Shared layout/text helpers (`.view`, `.view-title`, `.card`, `.pill-btn`, `.muted`, `.small`, `.visually-hidden`), pinned bottom form actions (`.hp-form-actions` inside `ModalSheet`), and red trash icon deletes (`TrashDeleteButton`) from `@hp/shared`. See [`docs/ux-patterns.md`](../../docs/ux-patterns.md) for UX guidelines.
 - An app config test (`src/lib/app.test.ts`) that checks the shared pin, base path, service worker prefix and CSP.
 - A placeholder note field and two empty tabs. Delete them.
 

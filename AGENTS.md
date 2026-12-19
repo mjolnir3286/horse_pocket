@@ -9,7 +9,8 @@ See also:
 - [CONTRIBUTING.md](CONTRIBUTING.md): branch names, Conventional Commits,
   pull requests, AI use, versioning.
 - [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md): layout, design, icons, shared
-  patterns, how builds deploy. The [README](README.md) has the live site and
+  patterns, how builds deploy.
+- [docs/ux-patterns.md](docs/ux-patterns.md): shared UX pattern guidelines across apps. The [README](README.md) has the live site and
   local build commands.
 - [`.github/workflows/`](.github/workflows/): `deploy.yml` publishes on a push
   to `main`; `collect.yml` runs Couch's daily Upcoming collector.

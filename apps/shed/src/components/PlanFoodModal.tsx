@@ -269,7 +269,8 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
               </p>
             )}
 
-            <div className="sheet-actions plan-modal-actions">
+            <div className="hp-form-actions plan-modal-actions">
+              <span className="hp-form-spacer" />
               <button type="button" className="secondary-btn" onClick={onClose}>
                 Cancel
               </button>

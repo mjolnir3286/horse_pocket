@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Added
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Added
 - Read Next random pick (#157): while the Read Next panel on the Readlist tab is open and its ideas have loaded, a small die button beside the heading opens one of the loaded ideas at random in its usual book details. Tap it again for another pick. It doesn't reload or change the ideas and makes no relay calls. Service worker shell `loft-shell-v24`.

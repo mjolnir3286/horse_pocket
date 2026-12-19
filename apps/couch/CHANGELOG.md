@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 ### Added
 - Watch Next random pick (#157): while the Watch Next panel on the Watchlist tab is open and its suggestions have loaded, a small die button beside the heading opens one of the loaded suggestions at random in its usual title card. Tap it again for another pick. It doesn't reload or change the suggestions and makes no relay calls.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-19
+
 ### Added
 - Portal customization: a pencil **Edit** button above the app grid opens edit mode to switch between **Normal** and **Compact** (icon-only) tiles, drag tiles to reorder (mouse/touch pointer drag and keyboard Arrow keys, locked to edit mode so normal browsing and mobile long-press menus are unaffected), **Reset** both order and size, and **Save** or **Cancel** from a pinned bottom action bar. Custom order (keyed by app `id`) and tile size save locally in `localStorage`, and newly added apps append at the end in alphabetical order (#333).
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Banks: the + button on the Banks tab now offers New bank or Import, replacing the separate Import button at the top of the Banks list. Import inside an opened bank is unchanged.
+- Service worker shell cache `leaf-shell-v6` to `leaf-shell-v7`.
 - Upgraded `@hp/shared` to 0.25.1.
 - Flashcards: multiple choice and select many cards show the answer options on the question side; the answer side shows the correct answer(s) and explanation.
 - Question editor: switching between Multiple choice, Select many, and True / False keeps entered choices, marked answers, and the explanation.

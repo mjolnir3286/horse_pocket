@@ -756,6 +756,12 @@
   cursor: pointer;
 }
 
+.chooser-option-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .chooser-option:active {
   border-color: var(--accent);
   background: var(--accent-soft);

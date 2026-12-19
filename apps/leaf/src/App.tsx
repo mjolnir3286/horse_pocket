@@ -71,6 +71,7 @@ import {
 import { drawMostMissedQuestionIds, drawRandomQuestionIds, scoreBand } from './lib/quizEngine';
 import { createStarterData } from './lib/starter';
 import AutoQuizSheet from './components/AutoQuizSheet';
+import BankAddSheet from './components/BankAddSheet';
 import FlashcardsView, { type AutoAdvanceSeconds } from './components/FlashcardsView';
 import ImportBankSheet from './components/ImportBankSheet';
 import QuestionFormSheet from './components/QuestionFormSheet';
@@ -172,6 +173,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [questionFormOpen, setQuestionFormOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [bankAddOpen, setBankAddOpen] = useState(false);
 
   // Chrome & shared sheets
   const [menuOpen, setMenuOpen] = useState(false);
@@ -622,7 +624,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         setEditingQuestion(null);
         setQuestionFormOpen(true);
       } else {
-        openNewBank();
+        setBankAddOpen(true);
       }
     }
   };
@@ -907,22 +909,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </section>
           ) : (
             <section className="view" aria-labelledby="banks-title">
-              <div className="view-head">
-                <h2 id="banks-title" className="view-title">
-                  Banks
-                </h2>
-                <button
-                  type="button"
-                  className="secondary-btn small-btn"
-                  onClick={() => setImportOpen(true)}
-                >
-                  <FileUp size={15} aria-hidden="true" /> Import
-                </button>
-              </div>
+              <h2 id="banks-title" className="view-title">
+                Banks
+              </h2>
 
               {data.banks.length === 0 ? (
                 <div className="card empty-card">
-                  <p className="muted">No banks yet. Tap + to create one or tap Import.</p>
+                  <p className="muted">No banks yet. Tap + to create or import a bank.</p>
                 </div>
               ) : (
                 <div className="item-list">
@@ -1135,6 +1128,21 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           onClose={() => setQuestionFormOpen(false)}
           onSave={saveQuestion}
           onDelete={deleteQuestion}
+        />
+      )}
+
+      {bankAddOpen && (
+        <BankAddSheet
+          open={bankAddOpen}
+          onClose={() => setBankAddOpen(false)}
+          onNewBank={() => {
+            setBankAddOpen(false);
+            openNewBank();
+          }}
+          onImport={() => {
+            setBankAddOpen(false);
+            setImportOpen(true);
+          }}
         />
       )}
 

@@ -24,7 +24,7 @@ const FORMAT_LABELS = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as 
 
 /**
  * Book card, like Couch's title card: the author with copy and follow icons right after the name, a
- * collapsed description, rating and notes when the book is on the Readlist, and the Readlist and Finished
+ * collapsed description, rating and notes once the book is Finished, and the Readlist and Finished
  * markers at the bottom. No store or library links.
  */
 export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, onToggleFinished, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
@@ -69,7 +69,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
   };
 
   const saveNotes = () => {
-    if (saved && notes !== saved.notes) onUpdate(book.key, { notes });
+    if (saved?.finished && notes !== saved.notes) onUpdate(book.key, { notes });
   };
 
   return (
@@ -134,7 +134,8 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
       ) : null}
       {workError && <p className="muted tiny">{workError}</p>}
 
-      {saved && (
+      {/* Rating and notes show once the book is Finished. Unmarking Finished only hides them; saved values stay. */}
+      {saved?.finished && (
         <>
           <div className="detail-section-label">Your rating</div>
           <div className="rating-row" role="group" aria-label="Rating">

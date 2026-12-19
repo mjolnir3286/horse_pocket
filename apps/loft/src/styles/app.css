@@ -248,3 +248,8 @@
 }
 .next-pick-btn:hover { color: var(--text); background: var(--subtle-fill); }
 .next-pick-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.authors-heading-right { display: inline-flex; align-items: center; gap: 8px; }
+.authors-heading-right .control-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.authors-heading-right .control-btn, .section-heading > .control-btn { width: 34px; padding: 0; justify-content: center; gap: 0; }
+.section-heading > .control-btn .control-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }

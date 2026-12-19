@@ -4,13 +4,13 @@ Expand the sections below for help with how to use this app.
 
 - [CalendarClock] **Upcoming**: Recent and newly listed books. **Followed authors** shows just the authors you follow, and **Series** shows books in a series.
 - [Compass] **Discover**: Search Open Library for books, or browse what's popular this week.
-- [BookMarked] **Readlist**: The books you saved. Add a rating and notes from a book's details.
-- [UserRound] **Authors**: Authors you follow. Ones with a new release show on top with a **New** badge.
+- [BookMarked] **Readlist**: The books you saved. Once a book is **Finished**, its details let you add a rating and notes.
+- [UserRound] **Authors**: Authors you follow. Ones with a new release show on top with a **New** badge. Tap an author to see their upcoming books, or their latest if none are upcoming.
 
 ## Tips
 
-- [Search] **Search**: The bar at the top searches the tab you're on. On Discover it searches Open Library when you press Enter or the magnifier button; choose **All**, **Title**, or **Author**. On the other tabs it filters that list as you type.
-- [ScanBarcode] **Add a book**: The **+** at the top of your Readlist opens the add card. The scan icon beside the ISBN reads the barcode on the back of the book, or type the ISBN, or enter the book yourself. After a scan, Loft shows the book it found, so check it, choose **To Read** or **Read**, and tap **Add**. Photos are processed on your device.
+- [Search] **Search**: The bar at the top searches the tab you're on. On Discover it searches Open Library when you press Enter or the magnifier button; choose **All**, **Title**, or **Author**. On the other tabs it filters that list as you type. On Authors, turn off [UserCheck] **Followed only** to search all authors and follow them from the results.
+- [ScanBarcode] **Add a book**: The **+** button on the Readlist tab opens the add card. The scan icon beside the ISBN reads the barcode on the back of the book, or type the ISBN, or enter the book yourself. After a scan, Loft shows the book it found, so check it, choose **To Read** or **Read**, and tap **Add**. Photos are processed on your device.
 - [UserPlus] **Follow an author**: In a book's details, the small person icon right after the author's name follows them.
 - [Lightbulb] **Read Next**: Above your Readlist. Ideas based on your **Finished** books. The die button picks one at random.
 - [Download] **Install**: Use Install in the menu to add Loft to your device.

@@ -25,6 +25,7 @@ import {
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
+  splitDocStore,
   registerServiceWorker,
   reportSaveResult,
   useInstallPrompt,
@@ -96,7 +97,11 @@ import {
   LEGACY_KEY_LIST,
   STORE_NAMES,
   DB_VERSION,
+  LEADS_SPLIT_MARK,
+  STORES,
   copyLegacyData,
+  leadFields,
+  leadsFromFields,
   loadCouchLists,
   saveAlerts,
   saveFollows,
@@ -149,6 +154,18 @@ async function load(): Promise<{ database: AppDatabase; lists: CouchLists }> {
   });
   // Starting on an empty database after a failed move would let a later retry overwrite new edits.
   if (moved === 'failed') throw new Error('Could not move saved data');
+  // Earlier versions saved the followed lead names as one document. Move it into field records,
+  // checking it loads back the same before the old document is deleted (#152).
+  const split = await splitDocStore({
+    appId: APP_ID,
+    database,
+    from: STORES.leads,
+    mark: LEADS_SPLIT_MARK,
+    split: (old) => new Map([[STORES.leads, new Map(Object.entries(leadFields(leadsFromFields({ doc: old }))))]]),
+    check: async (old) =>
+      JSON.stringify((await loadCouchLists(database)).followedLeadNames) === JSON.stringify(leadsFromFields({ doc: old })),
+  });
+  if (split === 'failed') throw new Error('Could not move saved data');
   return { database, lists: await loadCouchLists(database) };
 }
 
@@ -229,6 +246,21 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   useAutoSave(alerts, (v) => saveAlerts(database, v));
   useAutoSave(watched, (v) => saveWatched(database, v));
   useAutoSave(followedLeadNames, (v) => saveLeadNames(database, v));
+
+  // Another tab saved its lists: show them here, so this tab doesn't save over them with an older copy (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (!Object.values(STORES).some((store) => stores.has(store))) return;
+        void loadCouchLists(database).then((lists) => {
+          setFollows(lists.follows);
+          setAlerts(lists.alerts);
+          setWatched(lists.watched);
+          setFollowedLeadNames(lists.followedLeadNames);
+        });
+      }),
+    [database]
+  );
   useEffect(() => saveHideWatched(hideWatched), [hideWatched]);
   useEffect(() => saveMyServices(myServices), [myServices]);
 

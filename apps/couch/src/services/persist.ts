@@ -4,7 +4,7 @@
  * imports, so the tests can run it in Node. The database comes in as a small interface.
  *
  * Stores: `follows`, `alerts`, and `watched` hold one record per item (keyed by follow key, alert id,
- * and watched key), and `leads` holds the lead names as one document. A collection comes back in key
+ * and watched key), and `leads` holds the followed lead names as field records, one record (`names`). A collection comes back in key
  * order, so follows and alerts are sorted again on load. The small settings (filters, sort, Hide
  * watched, My services, the welcome card, the last check time) stay in `localStorage`.
  */
@@ -46,6 +46,8 @@ export interface CouchDatabase {
   loadDoc<T>(store: string): Promise<T | undefined>;
   loadCollection<T>(store: string): Promise<T[]>;
   saveDoc(store: string, value: unknown): Promise<boolean>;
+  loadFields(store: string): Promise<Record<string, unknown>>;
+  saveFields(store: string, fields: Readonly<Record<string, unknown>>): Promise<boolean>;
   saveCollection<T>(store: string, items: readonly T[], getId: (item: T) => string): Promise<boolean>;
 }
 
@@ -116,13 +118,13 @@ export async function loadCouchLists(db: CouchDatabase): Promise<CouchLists> {
     db.loadCollection<unknown>(STORES.follows),
     db.loadCollection<unknown>(STORES.alerts),
     db.loadCollection<unknown>(STORES.watched),
-    db.loadDoc<{ names?: unknown }>(STORES.leads),
+    db.loadFields(STORES.leads),
   ]);
   return {
     follows: cleanFollowList(follows).sort(newestFollowFirst),
     alerts: cleanAlertList(alerts).sort(newestAlertFirst).slice(0, MAX_ALERTS),
     watched: watchedFromRecords(watched),
-    followedLeadNames: cleanLeadNames(leads?.names),
+    followedLeadNames: leadsFromFields(leads),
   };
 }
 
@@ -130,7 +132,26 @@ export const saveFollows = (db: CouchDatabase, follows: readonly FollowedTitle[]
 export const saveAlerts = (db: CouchDatabase, alerts: readonly NewEpisodeAlert[]) =>
   db.saveCollection(STORES.alerts, alerts.slice(0, MAX_ALERTS), (a) => a.id);
 export const saveWatched = (db: CouchDatabase, watched: WatchedStore) => db.saveCollection(STORES.watched, Object.values(watched), (e) => e.key);
-export const saveLeadNames = (db: CouchDatabase, names: readonly string[]) => db.saveDoc(STORES.leads, { names });
+/** The followed lead names as field records: one record, `names` (#152). */
+export const leadFields = (names: readonly string[]): Record<string, unknown> => ({ names: [...names] });
+
+export const saveLeadNames = (db: CouchDatabase, names: readonly string[]) => db.saveFields(STORES.leads, leadFields(names));
+
+/**
+ * Reads the followed lead names from the `leads` field records. Before the one-time move (#152) they
+ * were one document `{ names }` under the key `doc`; that older layout is still read.
+ */
+export function leadsFromFields(fields: Record<string, unknown>): string[] {
+  if (Object.hasOwn(fields, 'names')) return cleanLeadNames(fields.names);
+  const doc = fields[OLD_DOC_KEY] as { names?: unknown } | undefined;
+  return cleanLeadNames(doc?.names);
+}
+
+/** The key a document store keeps its one record under (`DOC_KEY` in `@hp/shared`). */
+export const OLD_DOC_KEY = 'doc';
+
+/** Meta key marking the one-time move of the `leads` document into field records (#152). */
+export const LEADS_SPLIT_MARK = 'split_leads_v1';
 
 function parse(raw: string | undefined): unknown {
   if (raw === undefined) return undefined;
@@ -171,7 +192,8 @@ export async function copyLegacyData(db: CouchDatabase, old: Readonly<Record<str
   }
   const leads = parse(old[LEGACY_KEYS.leads]);
   if (leads !== undefined) {
-    check(await saveLeadNames(db, cleanLeadNames(leads)));
+    // Written as the old document; the one-time move that follows turns it into field records.
+    check(await db.saveDoc(STORES.leads, { names: cleanLeadNames(leads) }));
     expected[STORES.leads] = 1;
   }
   return expected;

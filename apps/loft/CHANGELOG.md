@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Aligned Loft UI with shared Horse Pocket patterns: updated Readlist/Upcoming search placeholders ("Search Readlist", "Search upcoming"), changed Upcoming status line to "Updated <date>", switched Readlist Add to the shared floating Add button, pinned Cancel/Add at the bottom of the Add book sheet, aligned copy icon buttons and spacing/typography, and upgraded `@hp/shared` to 0.23.0 (#263, #264, #231).
 - Updated shared and Loft in-app wording (About intro, first-visit notice, Help intro + GitHub Discussions link + on-device photos line, menu data/storage lines, trimmed Discover/scan/Read Next source mentions, removed Open Library and Lucide credits) and upgraded `@hp/shared` to 0.22.0 (#240, #243, #214).
 
+### Fixed
+- Two open tabs no longer lose each other's view choices (#152). The `view` store keeps one record per tab's choices and one for the Finished eye instead of one document (the old document is moved once, checked first), so two tabs changing different choices keep both, and a tab reloads when another tab saves.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

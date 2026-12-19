@@ -19,6 +19,7 @@ import {
   hasAcknowledgedLegalNotice,
   migrateFromLocalStorage,
   openAppDatabase,
+  splitDocStore,
   registerServiceWorker,
   useInstallPrompt,
   useMediaQuery,
@@ -33,13 +34,18 @@ import { HELP } from './config/help';
 import { forgetCachedBarcodeMiss } from './config/foodSearch';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
-import { logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
+import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
 import {
   STORE_NAMES,
   DB_VERSION,
+  FIELDS_SPLIT_MARK,
   LEGACY_KEY_LIST,
+  STORES,
   copyLegacyData,
+  journalFilterFields,
   loadShedData,
+  profileFields,
+  waterSettingsFields,
   saveFoods,
   saveJournal,
   saveLog,
@@ -49,11 +55,11 @@ import {
 } from './lib/persist';
 import { journalAchievement, loggedFoodAchievements, SHED_ACHIEVEMENTS, waterAchievement, ACH } from './lib/achievements';
 import { useAutoSave } from './lib/useAutoSave';
-import { indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
+import { cleanJournal, indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
 import { propagateFoodEdit } from './lib/editEntry';
 import { foodForEntry, foodsWithLogged, journalFormAgain } from './lib/logAgain';
-import { adjustWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
+import { adjustWater, cleanWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData, type ShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay, startOfWeek } from './lib/dates';
@@ -110,6 +116,37 @@ async function load(): Promise<{ database: AppDatabase; data: ShedData }> {
   });
   // Starting on an empty database after a failed move would let a later retry overwrite new edits.
   if (moved === 'failed') throw new Error('Could not move saved data');
+  // Earlier versions saved the profile, water settings and journal filter as one document each.
+  // Move each into field records, checking it loads back the same before the old document is deleted (#152).
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const splits = [
+    {
+      from: STORES.profile,
+      fields: (old: unknown) => profileFields(cleanProfile(old)),
+      loaded: async () => (await loadShedData(database)).profile,
+    },
+    {
+      from: STORES.waterSettings,
+      fields: (old: unknown) => waterSettingsFields(cleanWater({ settings: old }).settings),
+      loaded: async () => (await loadShedData(database)).water.settings,
+    },
+    {
+      from: STORES.journalFilter,
+      fields: (old: unknown) => journalFilterFields(cleanJournal(old).filter),
+      loaded: async () => journalFilterFields((await loadShedData(database)).journal.filter),
+    },
+  ];
+  for (const { from, fields, loaded } of splits) {
+    const split = await splitDocStore({
+      appId: APP_ID,
+      database,
+      from,
+      mark: `${FIELDS_SPLIT_MARK}_${from}`,
+      split: (old) => new Map([[from, new Map(Object.entries(fields(old)))]]),
+      check: async (old) => same(await loaded(), fields(old)),
+    });
+    if (split === 'failed') throw new Error('Could not move saved data');
+  }
   return { database, data: await loadShedData(database) };
 }
 
@@ -171,6 +208,23 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   useAutoSave(plan, (v) => savePlan(database, v));
   useAutoSave(water, (v) => saveWater(database, v));
   useAutoSave(journal, (v) => saveJournal(database, v));
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them with an older copy (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (!Object.values(STORES).some((store) => stores.has(store))) return;
+        void loadShedData(database).then((data) => {
+          setProfile(data.profile);
+          setFoods(data.foods);
+          setLog(data.log);
+          setPlan(data.plan);
+          setWater(data.water);
+          setJournal(data.journal);
+        });
+      }),
+    [database]
+  );
   useEffect(() => {
     try {
       sessionStorage.setItem(TAB_STORAGE, tab);

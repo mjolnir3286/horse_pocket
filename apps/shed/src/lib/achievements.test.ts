@@ -175,6 +175,8 @@ test('achievements are not in a backup: the loaded data has no such field, and a
       return [...empty.values()] as T[];
     },
     saveDoc: async () => true,
+    loadFields: async () => ({}),
+    saveFields: async () => true,
     saveCollection: async () => true,
   };
   const data = await loadShedData(db);

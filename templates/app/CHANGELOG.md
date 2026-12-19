@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The header **Install** button is removed; Install stays in the side menu (#330).
 
 ### Changed
+- Wired starter form sheet using `ModalSheet` and pinned `.hp-form-actions` (Cancel left, Save right), removed duplicated shared CSS helpers, updated `TEMPLATE.md` with UX pattern guidelines, and upgraded `@hp/shared` to 0.23.0 (#264, #231).
 
 - Saved data uses a field store (`fields`, one record per field, `saveFields`) instead of one `data` document, and reloads when another tab saves (`onChangedElsewhere`), following the shared "Store layout" guidelines (`@hp/shared` 0.19.0, #266, #152). The template has no users, so there is no move; an app that already saved one document moves it with `splitDocStore`.
 

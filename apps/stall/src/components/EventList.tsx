@@ -78,7 +78,7 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, showCalend
                 )}
               </button>
               <div className="event-actions">
-                <button type="button" className="secondary-btn icon-btn" aria-label={`Copy ${event.title}`} title="Copy" onClick={() => onCopy(event)}>
+                <button type="button" className="ghost-btn icon-btn copy-icon-btn" aria-label={`Copy ${event.title}`} title="Copy" onClick={() => onCopy(event)}>
                   <Copy size={16} aria-hidden="true" />
                 </button>
                 {showCalendar && (

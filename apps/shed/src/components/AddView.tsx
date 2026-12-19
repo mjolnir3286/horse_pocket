@@ -628,7 +628,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             </p>
           )}
 
-          <div className="form-actions">
+          <div className="hp-form-actions">
+            <span className="hp-form-spacer" />
             <button type="button" className="secondary-btn" onClick={onCancel}>
               Cancel
             </button>

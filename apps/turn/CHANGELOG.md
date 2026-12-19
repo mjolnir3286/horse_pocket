@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Upgraded `@hp/shared` to 0.23.0 for aligned shared chrome, reduced-motion coverage, and shared sheet/layout styles (#264, #231).
 - Updated shared and Turn in-app wording (About intro and disclaimer, first-visit notice, Help intro + GitHub Discussions link, menu data/storage lines, Critical Success/Failure hints, manifest description, removed Lucide credit) and upgraded `@hp/shared` to 0.22.0 (#240, #246, #214).
 
 ## [0.5.1] - 2026-12-17

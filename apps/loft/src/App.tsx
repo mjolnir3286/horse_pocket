@@ -8,6 +8,7 @@ import {
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
+  FloatingAddButton,
   HeaderSearch,
   HelpSheet,
   discussionsCategoryUrl,
@@ -34,6 +35,7 @@ import {
   useMediaQuery,
   useStartupLoad,
   type AlertsRange,
+  type FloatingPosition,
   type AppDatabase,
   type NotificationSupportState,
   type TabDef,
@@ -74,6 +76,7 @@ import {
   writeDeletedAlertIds,
   type LoftAlert,
 } from './lib/alerts';
+import { loadAddButton, saveAddButton } from './lib/addButton';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -160,6 +163,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [detailBook, setDetailBook] = useState<Book | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
+  const handleFabMove = (next: FloatingPosition) => {
+    setFabPosition(next);
+    saveAddButton(next);
+  };
   /** A book whose Readlist marker was turned off while it has a rating or notes. */
   const [confirmRemove, setConfirmRemove] = useState<LibraryItem | null>(null);
   /** Header search text. Not saved; HeaderSearch clears it when the tab changes. */
@@ -504,7 +512,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
               setDiscoverSubmitted({ q: q.slice(0, 200), nonce: Date.now() });
               award({ type: 'discover-search' });
             }}
-            placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : undefined}
+            placeholder={tab === 'discover' ? 'Search books, authors, or ISBN' : tab === 'authors' ? 'Search your authors' : tab === 'readlist' ? 'Search Readlist' : 'Search upcoming'}
             busy={discoverBusy}
           />
         </div>
@@ -523,6 +531,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             follows={follows}
             recent={recent}
             followedWorks={followedWorks}
+            generatedAt={listsFile?.generatedAt ?? null}
             listsReady={listsFile !== undefined}
             onLoadRecent={loadRecent}
             onLoadFollowed={loadFollowed}
@@ -556,7 +565,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             library={library}
             follows={follows}
             onOpen={openBook}
-            onAdd={() => setAddOpen(true)}
             onReadNextOpen={() => award({ type: 'read-next-open' })}
             {...markers}
           />
@@ -576,6 +584,13 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           />
         )}
       </main>
+
+      <FloatingAddButton
+        label="Add a book"
+        position={fabPosition}
+        onPositionChange={handleFabMove}
+        onPress={() => setAddOpen(true)}
+      />
 
       <AlertsSheet
         open={alertsOpen}

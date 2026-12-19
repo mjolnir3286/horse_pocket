@@ -64,7 +64,8 @@ export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, journal
             {error}
           </p>
         )}
-        <div className="form-actions">
+        <div className="hp-form-actions">
+          <span className="hp-form-spacer" />
           <button type="button" className="secondary-btn" onClick={onCancel}>
             Cancel
           </button>

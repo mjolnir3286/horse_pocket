@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
-import { Trash2 } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
+import { ModalSheet, TrashDeleteButton } from '@hp/shared';
 import {
   COLORS,
   FREQS,
@@ -191,13 +190,9 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
             {error}
           </p>
         )}
-        <div className="form-actions">
-          {mode === 'edit' && onDelete && (
-            <button type="button" className="danger-btn" onClick={onDelete}>
-              <Trash2 size={16} aria-hidden="true" /> Delete
-            </button>
-          )}
-          <span className="form-actions-spacer" />
+        <div className="hp-form-actions">
+          {mode === 'edit' && onDelete && <TrashDeleteButton label="Delete event" onClick={onDelete} />}
+          <span className="hp-form-spacer" />
           <button type="button" className="secondary-btn" onClick={onClose}>
             Cancel
           </button>

@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
-import { Repeat2, Trash2 } from 'lucide-react';
-import { useFocusTrap } from '@hp/shared';
+import { Repeat2 } from 'lucide-react';
+import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
 import { applyEdit, formFromEntry, type EditForm } from '../lib/editEntry';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
@@ -127,14 +127,12 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
             </p>
           )}
 
-          <div className="edit-entry-actions">
-            <button type="button" className="danger-btn" onClick={() => onDelete(entry)}>
-              <Trash2 size={16} aria-hidden="true" /> Delete
-            </button>
+          <div className="hp-form-actions">
+            <TrashDeleteButton label={`Delete ${entry.name}`} onClick={() => onDelete(entry)} />
             <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
               <Repeat2 size={16} aria-hidden="true" /> Log again
             </button>
-            <span className="edit-entry-spacer" />
+            <span className="hp-form-spacer" />
             <button type="button" className="secondary-btn" onClick={onClose}>
               Cancel
             </button>

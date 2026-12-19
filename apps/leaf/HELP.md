@@ -10,13 +10,14 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 
 ## Banks
 
-- [Library] **Organize**: Group questions by subject or topic. Open a bank to search, filter flagged questions, add new ones, or tap a question to edit it.
+- [Library] **Add bank**: On Banks, tap + to create a new bank or import one.
+- **Organize**: Group questions by subject or topic. Open a bank to search, filter flagged questions, add new ones, or tap a question to edit it.
 - **Answer order**: Leaf shuffles choices automatically while keeping phrases like "All of the above" or letter references ("Both A and B") in place. You can also lock answer order on any question.
 
 ## Import and export
 
 - [FileUp] **JSON format**: Banks and quizzes import and export as JSON files.
-- **Import**: In Banks, tap Import to paste JSON or pick a `.json` file. Use Copy AI instructions to get a prompt that turns notes into Leaf's JSON format. Valid questions are saved even if a few items are skipped.
+- **Import**: In Banks, tap + then Import, or tap Import inside a bank, to paste JSON or pick a `.json` file. Use Copy AI instructions to get a prompt that turns notes into Leaf's JSON format. Valid questions are saved even if a few items are skipped.
 - **Export**: Export on a bank or quiz saves its questions as JSON without scores or flags. Use Backup in the menu to save everything as a JSON file, including Results.
 
 ## Flagging questions

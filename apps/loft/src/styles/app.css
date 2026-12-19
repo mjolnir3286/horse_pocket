@@ -236,3 +236,15 @@
 }
 
 
+
+/* Read Next random pick (#157): a small die beside the open panel's heading. */
+.read-next-head { display: flex; align-items: center; }
+.read-next-head .read-next-toggle { width: auto; flex: 1 1 auto; }
+.read-next-head .read-next-toggle:has(+ .next-pick-btn) { flex: 0 0 auto; }
+.read-next-rest { align-self: stretch; justify-content: flex-end; }
+.next-pick-btn {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px 0 -4px 4px; padding: 0;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer;
+}
+.next-pick-btn:hover { color: var(--text); background: var(--subtle-fill); }
+.next-pick-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

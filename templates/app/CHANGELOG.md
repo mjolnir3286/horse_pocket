@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.1 (Alerts sheet pins its header and Close button).
 - Upgraded `@hp/shared` to 0.25.0, so the menu backup buttons read Export and Import.
 - Upgraded `@hp/shared` to 0.24.0, so About no longer links to the retired Data Collection page (#261).
 

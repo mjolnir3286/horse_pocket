@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upgraded `@hp/shared` to 0.25.1.
 - Flashcards: multiple choice and select many cards show the answer options on the question side; the answer side shows the correct answer(s) and explanation.
 - Question editor: switching between Multiple choice, Select many, and True / False keeps entered choices, marked answers, and the explanation.
 - Banks: the flag on each question in a bank's list is a one-tap flag/unflag button.

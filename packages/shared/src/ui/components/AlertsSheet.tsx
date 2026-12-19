@@ -41,7 +41,8 @@ export interface AlertsSheetProps {
 
 /**
  * The shared Alerts sheet (#330): range dropdown, compact icon toolbar, and alert rows with a
- * read/unread toggle and the trailing red trash icon. Bottom `Close`, no `X`.
+ * read/unread toggle and the trailing red trash icon. Bottom `Close`, no `X`. The title, toolbar,
+ * and `Close` stay pinned; only the alerts list scrolls (`alerts-body`, in `chrome.css`).
  */
 export function AlertsSheet({
   open,
@@ -101,44 +102,46 @@ export function AlertsSheet({
           )}
         </div>
       </div>
-      {off ? (
-        <p className="alerts-empty muted">Alerts are off.</p>
-      ) : items.length === 0 ? (
-        <p className="alerts-empty muted">No alerts.</p>
-      ) : (
-        <ul className="alerts-list">
-          {items.map((item) => (
-            <li key={item.id} className={`alerts-row${item.read ? ' read' : ' unread'}`}>
-              <button
-                type="button"
-                className="ghost-btn icon-btn alerts-read-toggle"
-                aria-label={item.read ? 'Mark unread' : 'Mark read'}
-                aria-pressed={item.read}
-                title={item.read ? 'Mark unread' : 'Mark read'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleRead(item.id);
-                }}
-              >
-                <Check size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className="alerts-row-main" onClick={() => onOpenItem(item.id)}>
-                <span className="alerts-row-title">{item.title}</span>
-                {item.detail ? <span className="alerts-row-detail muted small">{item.detail}</span> : null}
-                {!item.read && <span className="visually-hidden"> (unread)</span>}
-              </button>
-              <TrashDeleteButton
-                label="Delete alert"
-                className="row-delete"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(item.id);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="alerts-body">
+        {off ? (
+          <p className="alerts-empty muted">Alerts are off.</p>
+        ) : items.length === 0 ? (
+          <p className="alerts-empty muted">No alerts.</p>
+        ) : (
+          <ul className="alerts-list">
+            {items.map((item) => (
+              <li key={item.id} className={`alerts-row${item.read ? ' read' : ' unread'}`}>
+                <button
+                  type="button"
+                  className="ghost-btn icon-btn alerts-read-toggle"
+                  aria-label={item.read ? 'Mark unread' : 'Mark read'}
+                  aria-pressed={item.read}
+                  title={item.read ? 'Mark unread' : 'Mark read'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleRead(item.id);
+                  }}
+                >
+                  <Check size={16} aria-hidden="true" />
+                </button>
+                <button type="button" className="alerts-row-main" onClick={() => onOpenItem(item.id)}>
+                  <span className="alerts-row-title">{item.title}</span>
+                  {item.detail ? <span className="alerts-row-detail muted small">{item.detail}</span> : null}
+                  {!item.read && <span className="visually-hidden"> (unread)</span>}
+                </button>
+                <TrashDeleteButton
+                  label="Delete alert"
+                  className="row-delete"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(item.id);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </ModalSheet>
   );
 }

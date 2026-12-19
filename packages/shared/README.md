@@ -578,6 +578,8 @@ at the row's trailing edge (`margin-left: auto`).
   dropdown, a compact icon toolbar (Refresh, Mark all read, Mark all unread, Clear read, and a notify
   button shown only while notification permission is `default`), and rows where a tap marks the alert
   read and opens the item, a check mark toggles read/unread, and the trailing red trash icon deletes it.
+  Since 0.25.1 the title and toolbar stay pinned at the top and `Close` at the bottom; only the alerts
+  list (or the empty/off message) scrolls between them.
 - **Alerts range** (`core/alertsRange.ts`): `off`, `1d`, `1w` (default), `1m`, `1y`, with forward labels
   (Stall) or backward labels (Couch, Loft). `normalizeAlertsRange`, `alertsRangeOptions`,
   `alertsWindowEdge`, `isInAlertsWindow`.

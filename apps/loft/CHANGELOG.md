@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.25.1, so the Alerts sheet keeps its title, toolbar, and Close button pinned while only the alerts list scrolls.
+
 ### Changed
 - The floating Add button shows on the Readlist tab only, not on Upcoming, Discover, or Authors.
 - Authors: a **Followed only** person-check toggle in the filter row (on by default) switches the header search between filtering followed authors as you type and searching all authors online. With it off, search results show each author's details with a **Follow** / **Following** button.

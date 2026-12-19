@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The microphone in Add/Edit Note now dictates straight into the note field instead of switching to the Voice tab. It shows a compact progress ring while the speech model downloads or gets ready, turns into a stop button with the mic-level glow while listening, and shows a short message if the microphone or model fails. Save while listening finishes transcribing first, so the last words are kept (#329).
 - Bleat gets eight local, one-time achievements from the shared achievements module (Jotted Down, First Words, Keep Talking, Tape Deck, Tagged, Tag Manager, Word Search, Narrowed Down), with the locked menu entry, quiet toast and toast setting. The `bleat_data` database moves to version 2 for the shared `achievements` store. Achievements aren't in backups, and Reset clears them.
 
 ### Changed

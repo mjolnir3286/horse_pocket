@@ -188,7 +188,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const onLanded = useCallback(
     (rolls: DieRoll[], total: number, source: RollSource) => {
       earn(rollAchievements(rolls, source));
-      if (rollCard?.target.kind === 'single') {
+      // A Yacht hand on the d6 (#367) isn't a single-die result, so it leaves Last alone.
+      if (rollCard?.target.kind === 'single' && rolls.length === 1) {
         const die = rollCard.target.die;
         setLastByDie((last) => ({ ...last, [die]: total }));
       } else if (rolls.length > 0) {

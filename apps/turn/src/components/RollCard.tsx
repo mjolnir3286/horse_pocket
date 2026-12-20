@@ -15,6 +15,7 @@ import {
   type D20Crits,
 } from '../lib/stats';
 import { requestRoll, type RollSource } from '../lib/rollSource';
+import { FRESH_TURN, YACHT_DICE, YACHT_ROLLS, canHold, tapRollArea, toggleHold, turnOver, yachtReference, type YachtTurn } from '../lib/yacht';
 
 export type { RollSource };
 import { RolledDie, type RollPhase } from './RolledDie';
@@ -68,7 +69,19 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   const [headsTails, setHeadsTails] = useState(false);
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
-  const diceRef = useRef<HTMLButtonElement>(null);
+  const diceRef = useRef<HTMLElement>(null);
+  // Yacht mode on the d6 (#367): off when the card opens, and gone with it when the card closes, like the d2 switches.
+  const isD6 = target.kind === 'single' && target.die === 'd6';
+  const [yachtOn, setYachtOn] = useState(false);
+  const [yacht, setYacht] = useState<YachtTurn>(FRESH_TURN);
+  const yachtNow = useRef(yacht);
+  const setYachtTurn = (next: YachtTurn) => {
+    yachtNow.current = next;
+    setYacht(next);
+  };
+  // Which dice were held when the current Yacht roll started, so they stay still while the others tumble.
+  const [heldAtRoll, setHeldAtRoll] = useState<boolean[]>(FRESH_TURN.held);
+  const yachtActive = isD6 && yachtOn;
   const busy = phase === 'rolling' || phase === 'settling';
   // Escape closes the card, but not mid-roll. A stable handler keeps the focus trap from re-running.
   const busyRef = useRef(false);
@@ -92,8 +105,26 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
     source.current = attempt.pending;
     if (attempt.source === null) return;
     const from = attempt.source;
+    if (yachtActive) {
+      const step = tapRollArea(yachtNow.current, randomIndex);
+      if (!step.rolled) {
+        // After roll 3, the tap starts a fresh turn without rolling.
+        setYachtTurn(step.turn);
+        setShown(null);
+        setResult(null);
+        setPhase('idle');
+        return;
+      }
+      setHeldAtRoll(yachtNow.current.held);
+      setYachtTurn(step.turn);
+    }
     const outcome =
-      target.kind === 'single'
+      yachtActive
+        ? (() => {
+            const rolls: DieRoll[] = (yachtNow.current.dice ?? []).map((value) => ({ die: 'd6', value }));
+            return { rolls, total: rolls.reduce((sum, r) => sum + r.value, 0) };
+          })()
+        : target.kind === 'single'
         ? (() => {
             const one = rollDie(target.die, randomIndex);
             return { rolls: [one], total: one.value };
@@ -124,7 +155,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       setPhase('settling');
     });
     at(ROLL_MS, land);
-  }, [busy, target, reducedMotion, onLanded, vibrate, isD2, statsOn]);
+  }, [busy, target, reducedMotion, onLanded, vibrate, isD2, statsOn, yachtActive]);
 
   const lastSignal = useRef(0);
   useEffect(() => {
@@ -147,6 +178,28 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           Back
         </button>
         <h2 className="roll-card-title">{title}</h2>
+        {isD6 && (
+          <div className="roll-card-d2-switches">
+            <label className="switch-row">
+              <span>Yacht</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={yachtOn}
+                disabled={busy}
+                onChange={(e) => {
+                  // Switching on or off starts a fresh turn.
+                  setYachtOn(e.target.checked);
+                  setYachtTurn(FRESH_TURN);
+                  setShown(null);
+                  setResult(null);
+                  setPhase('idle');
+                }}
+              />
+            </label>
+          </div>
+        )}
         {isD2 && (
           <div className="roll-card-d2-switches">
             <label className="switch-row">
@@ -176,7 +229,21 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           </div>
         )}
       </div>
-      <button ref={diceRef} type="button" className="roll-card-dice" onClick={roll} aria-label={`Roll ${title}`} aria-disabled={busy}>
+      {yachtActive ? (
+        <YachtDice
+          areaRef={diceRef}
+          turn={yacht}
+          shown={shown}
+          phase={phase}
+          busy={busy}
+          heldAtRoll={heldAtRoll}
+          rollId={rollId}
+          animate={!reducedMotion}
+          onRoll={roll}
+          onToggleHold={(i) => setYachtTurn(toggleHold(yachtNow.current, i))}
+        />
+      ) : (
+      <button ref={(el) => { diceRef.current = el; }} type="button" className="roll-card-dice" onClick={roll} aria-label={`Roll ${title}`} aria-disabled={busy}>
         {dice.map((die, i) => (
           <span key={`${rollId}-${i}`} className="roll-card-slot">
             <RolledDie roll={{ die }} headsTails={isD2 && headsTails} shown={shown?.[i] ?? null} phase={phase} size={size} index={i} animate={animate} />
@@ -186,11 +253,20 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           </span>
         ))}
       </button>
+      )}
       <div className="roll-card-result" aria-live="polite">
         {critical && <CriticalText critical={critical} animate={animate} />}
         {result && target.kind === 'group' && <p className="roll-card-sum">{formatGroupResult(result)}</p>}
         {result && target.kind === 'single' && <span className="visually-hidden">Rolled {isD2 ? d2FaceLabel(result.total, headsTails) : result.total}</span>}
-        {!result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
+        {yachtActive && !busy && (
+          <>
+            <p className="yacht-rolls">{yacht.rolls}/{YACHT_ROLLS}</p>
+            {yacht.rolls === 0 && <p className="muted">Tap the dice to roll</p>}
+            {turnOver(yacht) && <p className="muted">Tap to start a new turn</p>}
+          </>
+        )}
+        {yachtActive && !busy && yacht.dice && <YachtHands turn={yacht} />}
+        {!yachtActive && !result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
         {isD2 && statsOn && <D2StatsLine stats={d2Stats} headsTails={headsTails} />}
         {isD20 && (
           <p className="crit-counts">
@@ -222,5 +298,113 @@ function D2StatsLine({ stats, headsTails }: { stats: ReturnType<typeof countD2>;
       <span>{labels.ones}: {stats.ones}{share(percents?.ones ?? 0)}</span>
       <span>{labels.twos}: {stats.twos}{share(percents?.twos ?? 0)}</span>
     </p>
+  );
+}
+
+/** Size of each of the 5 Yacht dice, so they fit in one row on a 360px phone. */
+const YACHT_DIE_SIZE = 54;
+
+/** The 5 Yacht dice (#367). Tap the area to roll; after roll 1 or 2, tap a die to hold it. */
+function YachtDice({
+  areaRef,
+  turn,
+  shown,
+  phase,
+  busy,
+  heldAtRoll,
+  rollId,
+  animate,
+  onRoll,
+  onToggleHold,
+}: {
+  areaRef: React.RefObject<HTMLElement | null>;
+  turn: YachtTurn;
+  shown: DieRoll[] | null;
+  phase: RollPhase;
+  busy: boolean;
+  heldAtRoll: boolean[];
+  rollId: number;
+  animate: boolean;
+  onRoll: () => void;
+  onToggleHold: (index: number) => void;
+}) {
+  const landed = phase === 'landed';
+  const holdable = landed && canHold(turn);
+  return (
+    <div
+      ref={(el) => {
+        areaRef.current = el;
+      }}
+      className="roll-card-dice yacht-dice"
+      role="group"
+      aria-label="Yacht dice"
+      tabIndex={0}
+      onClick={onRoll}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onRoll();
+        }
+      }}
+    >
+      {Array.from({ length: YACHT_DICE }, (_, i) => {
+        const value = turn.dice?.[i];
+        const held = turn.held[i];
+        // A held die kept its face from the previous roll, so it doesn't tumble on a reroll.
+        const still = busy && turn.rolls > 1 && heldAtRoll[i];
+        let face: DieRoll | null = null;
+        if (value !== undefined) {
+          face = busy && !still ? (shown?.[i] ?? null) : { die: 'd6', value };
+        }
+        return (
+          <button
+            key={still ? 'held-' + turn.rolls + '-' + i : rollId + '-' + i}
+            type="button"
+            className={'roll-card-slot yacht-die' + (held && landed ? ' is-held' : '')}
+            aria-pressed={holdable ? held : undefined}
+            aria-label={'Die ' + (i + 1) + (value !== undefined && landed ? ', ' + value : '') + (held && landed ? ', held' : '')}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (busy) return;
+              if (holdable) onToggleHold(i);
+              else onRoll();
+            }}
+          >
+            <RolledDie roll={{ die: 'd6' }} shown={face} phase={still ? 'landed' : phase} size={YACHT_DIE_SIZE} index={i} animate={animate && !still} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Yacht hand reference (#367): matched hands, and close targets while a roll is left. */
+function YachtHands({ turn }: { turn: YachtTurn }) {
+  const { matched, close } = yachtReference(turn);
+  if (matched.length === 0 && close.length === 0) return null;
+  return (
+    <div className="yacht-hands">
+      {matched.length > 0 && (
+        <p className="yacht-hands-row">
+          <span className="yacht-hands-label">Made</span>
+          {matched.map((hand) => (
+            <span key={hand} className="yacht-hand is-matched">
+              {hand}
+            </span>
+          ))}
+        </p>
+      )}
+      {close.length > 0 && (
+        <p className="yacht-hands-row">
+          <span className="yacht-hands-label">Close</span>
+          {close.map((hand) => (
+            <span key={hand} className="yacht-hand is-close">
+              {hand}
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
   );
 }

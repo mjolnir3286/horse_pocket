@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  MAX_LENGTH,
   MIN_AIR,
+  MIN_SEGMENT_NODES,
   NODE_SPACING,
   POP_AIR,
   WORLD,
@@ -10,6 +12,7 @@ import {
   createBalloon,
   emptyScene,
   findBalloon,
+  inflatedLength,
   findJoin,
   hitNode,
   isCrowded,
@@ -31,6 +34,8 @@ import {
   type Scene,
 } from './balloon.ts';
 
+import { STROKE_AIR, TAP_AIR } from './pump.ts';
+
 const NOZZLE = { x: 80, y: 548 };
 const RIGHT = { x: 1, y: 0 };
 
@@ -38,6 +43,33 @@ function sceneWith(...airs: number[]): Scene {
   const scene = emptyScene();
   airs.forEach((air, k) => scene.balloons.push(createBalloon('red', air, { x: 40, y: 80 + k * 60 }, RIGHT, 'b' + k)));
   return scene;
+}
+
+/**
+ * A scene with one balloon laid straight along the diagonal, even when it's long enough to curve on the
+ * nozzle: a full-length balloon no longer fits straight across the world.
+ */
+const DIAG = Math.SQRT1_2;
+function straightScene(air: number): Scene {
+  const scene = sceneWith(air);
+  const b = scene.balloons[0];
+  const span = (b.nodes.length - 1) * NODE_SPACING;
+  const x0 = WORLD.width / 2 - (span / 2) * DIAG;
+  const y0 = 300 + (span / 2) * DIAG;
+  b.nodes = b.nodes.map((_, i) => {
+    const x = x0 + i * NODE_SPACING * DIAG;
+    const y = y0 - i * NODE_SPACING * DIAG;
+    return { x, y, px: x, py: y };
+  });
+  return scene;
+}
+
+/** How far a node sits off the straight diagonal line through the balloon's two ends. */
+function offLine(b: { nodes: { x: number; y: number }[] }, i: number): number {
+  const a = b.nodes[0];
+  const z = b.nodes[b.nodes.length - 1];
+  const len = Math.hypot(z.x - a.x, z.y - a.y) || 1;
+  return Math.abs((b.nodes[i].x - a.x) * (z.y - a.y) - (b.nodes[i].y - a.y) * (z.x - a.x)) / len;
 }
 
 test('pumping grows the balloon from the nozzle and lays out more nodes', () => {
@@ -429,11 +461,15 @@ test('filled balloons are much stiffer between twists than before, and twists st
   assert.ok(bendStiffness(0.4) < bendStiffness(1), 'less air stays softer');
   // Bend a straight balloon into an arc, hold its ends, and see how much bend is left after a short while.
   const arcLeft = (air: number) => {
-    const scene = sceneWith(air);
+    const scene = straightScene(air);
     const b = scene.balloons[0];
     const n = b.nodes.length;
     for (let i = 0; i < n; i++) {
-      b.nodes[i].y = 300 + 40 * Math.sin((Math.PI * i) / (n - 1));
+      // Push sideways, perpendicular to the diagonal.
+      const d = 40 * Math.sin((Math.PI * i) / (n - 1));
+      b.nodes[i].x += d * DIAG;
+      b.nodes[i].y += d * DIAG;
+      b.nodes[i].px = b.nodes[i].x;
       b.nodes[i].py = b.nodes[i].y;
     }
     const pins = new Map([
@@ -441,24 +477,46 @@ test('filled balloons are much stiffer between twists than before, and twists st
       [pinKey('b0', n - 1), { x: b.nodes[n - 1].x, y: b.nodes[n - 1].y }],
     ]);
     for (let k = 0; k < 45; k++) step(scene, { pinned: pins });
-    return Math.max(...b.nodes.map((q) => Math.abs(q.y - 300)));
+    return Math.max(...b.nodes.map((_, i) => offLine(b, i)));
   };
-  // Before this change a full balloon kept about 20 of the 40.
-  assert.ok(arcLeft(1) < 5, 'full arc left ' + arcLeft(1));
-  assert.ok(arcLeft(0.5) > arcLeft(1), 'partly inflated stays softer');
+  // The full balloon straightens most of the bend; the longer it is, the longer that takes.
+  assert.ok(arcLeft(1) < 15, 'full arc left ' + arcLeft(1));
+  // The same length at less air keeps more of the bend, so less air stays softer.
+  const bentLeft = (air: number, nodes: number) => {
+    const scene = straightScene(air);
+    const b = scene.balloons[0];
+    b.nodes = b.nodes.slice(0, nodes);
+    const n = b.nodes.length;
+    for (let i = 0; i < n; i++) {
+      const d = 40 * Math.sin((Math.PI * i) / (n - 1));
+      b.nodes[i].x += d * DIAG;
+      b.nodes[i].y += d * DIAG;
+      b.nodes[i].px = b.nodes[i].x;
+      b.nodes[i].py = b.nodes[i].y;
+    }
+    const pins = new Map([
+      [pinKey('b0', 0), { x: b.nodes[0].x, y: b.nodes[0].y }],
+      [pinKey('b0', n - 1), { x: b.nodes[n - 1].x, y: b.nodes[n - 1].y }],
+    ]);
+    // Early on, while both are still straightening.
+    for (let k = 0; k < 10; k++) step(scene, { pinned: pins });
+    return Math.max(...b.nodes.map((_, i) => offLine(b, i)));
+  };
+  const count = nodeCount(0.5);
+  assert.ok(bentLeft(0.5, count) > bentLeft(1, count), 'same length: ' + bentLeft(0.5, count) + ' vs ' + bentLeft(1, count));
 
   // A twisted balloon folded 90 degrees at its twist keeps the fold.
-  const scene = sceneWith(1);
+  const scene = straightScene(1);
   const b = scene.balloons[0];
   const n = b.nodes.length;
   const mid = Math.floor(n / 2);
   assert.equal(addTwist(scene, 'b0', mid), 'twisted');
-  for (const q of b.nodes) { q.y += 220; q.py += 220; }
   const m = { x: b.nodes[mid].x, y: b.nodes[mid].y };
   for (let i = mid + 1; i < n; i++) {
-    const dx = b.nodes[i].x - m.x;
-    b.nodes[i].x = m.x;
-    b.nodes[i].y = m.y - dx;
+    // Turn the second half 90 degrees at the twist.
+    const d = (i - mid) * NODE_SPACING;
+    b.nodes[i].x = m.x - d * DIAG;
+    b.nodes[i].y = m.y - d * DIAG;
     b.nodes[i].px = b.nodes[i].x;
     b.nodes[i].py = b.nodes[i].y;
   }
@@ -472,15 +530,82 @@ test('filled balloons are much stiffer between twists than before, and twists st
 });
 
 test('pulling one end moves the grabbed end well before the far end follows', () => {
-  const scene = sceneWith(1);
+  const scene = straightScene(1);
   const b = scene.balloons[0];
   const g = b.nodes.length - 1;
   const before = b.nodes.map((q) => ({ x: q.x, y: q.y }));
-  const pins = new Map([[pinKey('b0', g), { x: before[g].x, y: before[g].y - 80 }]]);
+  // Pull the end sideways, perpendicular to the diagonal, so it isn't pulled into a wall.
+  const pins = new Map([[pinKey('b0', g), { x: before[g].x + 80 * DIAG, y: before[g].y + 80 * DIAG }]]);
   step(scene, { pinned: pins });
   const moved = (i: number) => Math.hypot(b.nodes[i].x - before[i].x, b.nodes[i].y - before[i].y);
   assert.ok(moved(g) > 40, 'grabbed moved ' + moved(g));
   assert.ok(moved(0) < moved(g) * 0.1, 'far end moved ' + moved(0));
   for (let k = 0; k < 3; k++) step(scene, { pinned: pins });
   assert.ok(moved(0) < moved(g) * 0.5, 'far end moved ' + moved(0) + ' vs ' + moved(g));
+});
+
+test('a full balloon is about 400 long and curves up the right edge, staying inside the world', () => {
+  assert.ok(inflatedLength(1) >= 390);
+  const scene = emptyScene();
+  scene.balloons.push(createBalloon('blue', 0.03, NOZZLE, RIGHT, 'p'));
+  while (findBalloon(scene, 'p')!.air < 1) assert.equal(pump(scene, 'p', 0.05, NOZZLE, RIGHT), 'inflated');
+  const b = findBalloon(scene, 'p')!;
+  assert.equal(b.nodes.length, nodeCount(1));
+  let length = 0;
+  for (let i = 1; i < b.nodes.length; i++) {
+    const d = Math.hypot(b.nodes[i].x - b.nodes[i - 1].x, b.nodes[i].y - b.nodes[i - 1].y);
+    assert.ok(Math.abs(d - NODE_SPACING) < 0.05, 'spacing ' + d);
+    length += d;
+  }
+  assert.ok(length >= 390, 'length ' + length);
+  const r = radiusFor(b.air);
+  for (const n of b.nodes) {
+    assert.ok(n.x >= r && n.x <= WORLD.width - r, 'x ' + n.x);
+    assert.ok(n.y >= r && n.y <= WORLD.height - r, 'y ' + n.y);
+  }
+  const tip = b.nodes[b.nodes.length - 1];
+  assert.ok(tip.y < NOZZLE.y - 40, 'tip curved up: ' + tip.y);
+  // The end runs straight up along the right edge.
+  const prev = b.nodes[b.nodes.length - 2];
+  assert.ok(Math.abs(tip.x - prev.x) < 0.01 && tip.y < prev.y);
+  // A shorter balloon still lies straight.
+  const short = createBalloon('red', 0.5, NOZZLE, RIGHT, 's');
+  assert.ok(short.nodes.every((n) => Math.abs(n.y - NOZZLE.y) < 0.01));
+});
+
+test('a full curved balloon released from the nozzle stays in bounds and settles gently', () => {
+  const scene = emptyScene();
+  scene.balloons.push(createBalloon('blue', 0.03, NOZZLE, RIGHT, 'p'));
+  while (findBalloon(scene, 'p')!.air < 1) pump(scene, 'p', 0.05, NOZZLE, RIGHT);
+  const b = findBalloon(scene, 'p')!;
+  const before = b.nodes.map((n) => ({ x: n.x, y: n.y }));
+  for (let k = 0; k < 300; k++) {
+    const moved = step(scene);
+    assert.ok(moved < 3, 'no whip at step ' + k + ': ' + moved);
+  }
+  const r = radiusFor(b.air);
+  for (const n of b.nodes) {
+    assert.ok(n.x >= r - 0.01 && n.x <= WORLD.width - r + 0.01, 'x ' + n.x);
+    assert.ok(n.y >= r - 0.01 && n.y <= WORLD.height - r + 0.01, 'y ' + n.y);
+  }
+  const shift = Math.max(...b.nodes.map((n, i) => Math.hypot(n.x - before[i].x, n.y - before[i].y)));
+  assert.ok(shift < 30, 'settled near its pumped shape: ' + shift);
+});
+
+test('saving and loading keeps every node of a nearly popped balloon', () => {
+  const scene = emptyScene();
+  scene.balloons.push(createBalloon('blue', 1.2, NOZZLE, RIGHT, 'p'));
+  const b = scene.balloons[0];
+  const saved = sanitizeScene(JSON.parse(JSON.stringify(serializeScene(scene))));
+  assert.equal(saved.balloons.length, 1);
+  assert.equal(saved.balloons[0].points.length / 2, b.nodes.length);
+  assert.equal(sceneFromSaved(saved).balloons[0].nodes.length, b.nodes.length);
+});
+
+test('one pump adds about twice the smallest twist bubble, and reaches the least air to pull a balloon off', () => {
+  assert.equal(TAP_AIR, 0.12);
+  assert.equal(STROKE_AIR, TAP_AIR);
+  assert.ok(TAP_AIR >= MIN_AIR);
+  const added = TAP_AIR * MAX_LENGTH;
+  assert.ok(Math.abs(added - 2 * MIN_SEGMENT_NODES * NODE_SPACING) < 0.01, 'added ' + added);
 });

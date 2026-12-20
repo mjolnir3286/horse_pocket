@@ -17,7 +17,7 @@ export interface Vec {
 export const WORLD = { width: 400, height: 600 } as const;
 export const NODE_SPACING = 8;
 /** Inflated length of a fully inflated balloon. */
-export const MAX_LENGTH = 296;
+export const MAX_LENGTH = 400;
 export const FULL_RADIUS = 11;
 /** Air of 1 is fully inflated. Past WOBBLE_AIR it strains, and at POP_AIR it pops. */
 export const WOBBLE_AIR = 1;
@@ -132,14 +132,38 @@ function node(x: number, y: number): Node {
   return { x, y, px: x, py: y };
 }
 
-/** Lays a balloon's nodes in a straight line from start in a direction. */
+/** Where a balloon pumped to the right starts curving up: this far in from the right edge, past its radius. */
+const CURVE_MARGIN = FULL_RADIUS + 14;
+/** Radius of the quarter-circle a long balloon follows as it turns up along the right edge. */
+export const CURVE_RADIUS = 52;
+
+/**
+ * Lays a balloon's nodes NODE_SPACING apart from start in a direction. A balloon growing to the right
+ * that would reach the right edge curves smoothly upward through a quarter-circle and continues
+ * straight up along the right edge, staying inside the world.
+ */
 export function layOut(air: number, start: Vec, dir: Vec): Node[] {
   const len = Math.hypot(dir.x, dir.y) || 1;
   const dx = dir.x / len;
   const dy = dir.y / len;
   const n = nodeCount(air);
   const nodes: Node[] = [];
-  for (let i = 0; i < n; i++) nodes.push(node(start.x + dx * NODE_SPACING * i, start.y + dy * NODE_SPACING * i));
+  const edge = WORLD.width - CURVE_MARGIN;
+  const turnX = edge - CURVE_RADIUS;
+  const curve = dx > 0.99 && Math.abs(dy) < 0.01 && start.x + NODE_SPACING * (n - 1) > edge && turnX > start.x;
+  const straight = turnX - start.x;
+  const arc = (Math.PI / 2) * CURVE_RADIUS;
+  for (let i = 0; i < n; i++) {
+    const s = NODE_SPACING * i;
+    if (!curve || s <= straight) {
+      nodes.push(node(start.x + dx * s, start.y + dy * s));
+    } else if (s <= straight + arc) {
+      const t = (s - straight) / CURVE_RADIUS;
+      nodes.push(node(turnX + CURVE_RADIUS * Math.sin(t), start.y - CURVE_RADIUS + CURVE_RADIUS * Math.cos(t)));
+    } else {
+      nodes.push(node(edge, start.y - CURVE_RADIUS - (s - straight - arc)));
+    }
+  }
   return nodes;
 }
 

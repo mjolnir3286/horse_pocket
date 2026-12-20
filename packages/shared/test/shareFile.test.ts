@@ -75,7 +75,7 @@ test('password validation still blocks Export before the chooser can open', () =
   });
 });
 
-test('the password note in the chooser shows only for a backup without a password', () => {
+test('the Unencrypted label in the chooser shows only for a backup without a password', () => {
   assert.equal(showSharePasswordNote(false), true);
   assert.equal(showSharePasswordNote(true), false);
 });

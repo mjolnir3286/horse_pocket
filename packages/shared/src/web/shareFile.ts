@@ -40,7 +40,6 @@ export async function shareFile(file: File, title?: string): Promise<ShareFileRe
 }
 
 export const SHARE_BACKUP_FAILED = "Couldn't share the file.";
-export const SHARE_UNPROTECTED_NOTE = 'Set a password before sharing, since where you share it may not be private.';
 
 export type ExportStep =
   | { step: 'blocked'; message: string; field: PasswordField; invalid: PasswordField[] }
@@ -57,7 +56,7 @@ export function exportStep(protection: ExportProtection, canShare: boolean): Exp
   return { step: canShare ? 'choose' : 'download', password: check.password };
 }
 
-/** The chooser reminds about a password only when the backup isn't password-protected. */
+/** The chooser marks a backup "Unencrypted" only when it isn't password-protected. */
 export function showSharePasswordNote(encrypted: boolean): boolean {
   return !encrypted;
 }

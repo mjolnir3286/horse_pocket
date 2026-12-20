@@ -19,7 +19,6 @@ import {
   exportStep,
   shareFile,
   showSharePasswordNote,
-  SHARE_UNPROTECTED_NOTE,
 } from '../../web/shareFile.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 
@@ -29,8 +28,6 @@ interface PreparedExport {
   text: string;
   filename: string;
   encrypted: boolean;
-  /** Where Export was tapped, so the chooser opens right under that button. */
-  from: 'data' | 'reset';
 }
 
 export const DEFAULT_DATA_NOTE =
@@ -142,7 +139,6 @@ export function SideMenu({
   const [preparedExport, setPreparedExport] = useState<PreparedExport | null>(null);
   const [sharing, setSharing] = useState(false);
   const exportRef = useRef<HTMLButtonElement>(null);
-  const resetExportRef = useRef<HTMLButtonElement>(null);
   const saveExportRef = useRef<HTMLButtonElement>(null);
   const [estimate, setEstimate] = useState<StorageEstimate | null>(null);
   const appBytes = useMemo(() => (open ? database.approxChars() : 0), [open, database]);
@@ -196,7 +192,7 @@ export function SideMenu({
     setPasswordError(null);
   };
 
-  const exportNow = async (from: PreparedExport['from'] = 'data') => {
+  const exportNow = async (allowShare = true) => {
     clearMessages();
     setPending(null);
     setLockedText(null);
@@ -215,8 +211,8 @@ export function SideMenu({
       if (check.password !== null) text = await encryptBackup(text, check.password);
       const filename = backupFilename(appId, new Date(), encrypted);
       const file = new File([text], filename, { type: 'application/json' });
-      if (exportStep(protection, canShareFile(file)).step === 'choose') {
-        setPreparedExport({ file, text, filename, encrypted, from });
+      if (allowShare && exportStep(protection, canShareFile(file)).step === 'choose') {
+        setPreparedExport({ file, text, filename, encrypted });
         return;
       }
       downloadTextFile(filename, text);
@@ -233,15 +229,13 @@ export function SideMenu({
     return encrypted ? `Password-protected backup downloaded${size}.` : `Backup downloaded${size}. It has your personal data, so keep it somewhere private.`;
   };
 
-  const focusExportButton = (from: PreparedExport['from']) => {
-    window.requestAnimationFrame(() => (from === 'reset' ? resetExportRef : exportRef).current?.focus());
+  const focusExportButton = () => {
+    window.requestAnimationFrame(() => exportRef.current?.focus());
   };
 
   const closeExportChooser = () => {
-    if (!preparedExport) return;
-    const { from } = preparedExport;
     setPreparedExport(null);
-    focusExportButton(from);
+    focusExportButton();
   };
 
   const savePreparedExport = () => {
@@ -265,14 +259,14 @@ export function SideMenu({
     }
     if (outcome.close) {
       setPreparedExport(null);
-      focusExportButton(current.from);
+      focusExportButton();
     }
   };
 
-  const exportChooser = (from: PreparedExport['from']) =>
-    preparedExport && preparedExport.from === from ? (
+  const exportChooser = () =>
+    preparedExport ? (
       <div className="drawer-confirm-box" role="group" aria-label="Export backup">
-        {showSharePasswordNote(preparedExport.encrypted) && <p className="drawer-data-note">{SHARE_UNPROTECTED_NOTE}</p>}
+        {showSharePasswordNote(preparedExport.encrypted) && <p className="drawer-data-note text-danger">Unencrypted</p>}
         <div className="drawer-data-actions">
           <button ref={saveExportRef} type="button" className="secondary-btn drawer-data-btn" disabled={sharing} onClick={savePreparedExport}>
             <FileDown size={15} aria-hidden="true" />
@@ -511,7 +505,7 @@ export function SideMenu({
                 onChange={(e) => void onFile(e)}
               />
             </div>
-            {exportChooser('data')}
+            {exportChooser()}
             {lockedText && (
               <form
                 className="drawer-confirm-box"
@@ -597,17 +591,10 @@ export function SideMenu({
                   {resetDescription} It also asks you to agree to the terms again. It can’t be undone, so export a backup first. Other Horse Pocket
                   apps aren’t affected.
                 </p>
-                <button
-                  ref={resetExportRef}
-                  type="button"
-                  className="secondary-btn drawer-data-btn"
-                  disabled={busy}
-                  onClick={() => void exportNow('reset')}
-                >
+                <button type="button" className="secondary-btn drawer-data-btn" disabled={busy} onClick={() => void exportNow(false)}>
                   <FileDown size={15} aria-hidden="true" />
                   Export backup first
                 </button>
-                {exportChooser('reset')}
                 <div className="drawer-data-actions">
                   <button
                     type="button"

@@ -23,7 +23,7 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ## [0.25.2] - 2026-12-19
 
 ### Added
-- Export in the menu's Data section offers **Save file**, **Share**, and **Cancel** on browsers that can share files, so a backup can go straight to the share sheet (#54). Browsers that can't share files download right away, as before. The password check still runs first, and a backup without a password shows a short note to set one before sharing.
+- Export in the menu's Data section offers **Save file**, **Share**, and **Cancel** on browsers that can share files, so a backup can go straight to the share sheet (#54). Browsers that can't share files download right away, as before. The password check still runs first, and a backup without a password is marked with a red "Unencrypted" label. **Export backup first** in the Reset box still downloads directly.
 
 ## [0.25.1] - 2026-12-19
 

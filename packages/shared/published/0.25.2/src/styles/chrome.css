@@ -826,6 +826,11 @@ summary:focus-visible {
   color: var(--text-muted);
 }
 
+/* The Export chooser marks a backup without a password in the danger color. */
+.drawer-data-note.text-danger {
+  color: var(--danger-text);
+}
+
 .drawer-password {
   width: 100%;
   min-height: 38px;

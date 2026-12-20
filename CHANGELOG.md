@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-19f] - 2026-12-19
+
+Pffft 0.1.2. Pffft! Challenge mode fix: the Check button no longer sits under the Clear balloons button.
+
 ## [batch-2026-12-19e] - 2026-12-19
 
 Pffft 0.1.1. Pffft! physics and controls follow-up: join pops fixed, minimum-segment twist rule, self-joins, stiffer balloons with drag inertia, Clear balloons button and slide-out air pump.

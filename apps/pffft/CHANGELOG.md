@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
 ### Fixed
 
 - In Challenge mode, the Check button no longer sits under the Clear balloons button.

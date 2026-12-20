@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-19d] - 2026-12-19
+
+Portal 0.10.0, Pffft 0.1.0. Adds Pffft!, a balloon-twisting game, with its Portal tile.
+
 ## [batch-2026-12-19c] - 2026-12-19
 
 Couch 0.10.2, Wad 0.7.2, Shed 0.16.4, Loft 0.10.2, Turn 0.7.0, Stall 0.5.2, Bleat 0.2.2, Leaf 0.1.2. Adds Turn's d6 Yacht mode with 5 d6, tap-to-hold dice and 3-roll turns, Couch's upcoming US theatrical movies from TMDB on the Upcoming tab, and the Backup Share chooser with a red Unencrypted label in @hp/shared 0.25.2.

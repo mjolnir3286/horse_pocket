@@ -147,3 +147,19 @@ export function sortUpcomingItems(items: UpcomingItem[], sortKey: UpcomingSort, 
   }
   return sorted;
 }
+
+/** Upcoming All / Shows / Movies filter (#371), the same values and labels as Watchlist's type filter. */
+export type UpcomingTypeFilter = 'all' | 'tv' | 'movie';
+
+export const UPCOMING_TYPE_FILTERS: ReadonlyArray<{ value: UpcomingTypeFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'tv', label: 'Shows' },
+  { value: 'movie', label: 'Movies' },
+];
+
+/** Shows keeps TVmaze episodes, Movies keeps TMDB movies, All keeps both. Order is unchanged. */
+export function filterUpcomingByType<T extends UpcomingItem>(items: T[], typeFilter: UpcomingTypeFilter): T[] {
+  if (typeFilter === 'tv') return items.filter((item) => item.kind === 'lead');
+  if (typeFilter === 'movie') return items.filter((item) => item.kind === 'movie');
+  return items;
+}

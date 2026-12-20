@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Upcoming All / Shows / Movies filter (#371): the Upcoming tab has Watchlist's All / Shows / Movies chips on a second row under Platforms, Sort, Hide watched, and Watchlist only. Shows keeps the TVmaze episodes, Movies keeps the TMDB movies, and All shows both. The chips work together with the other Upcoming filters, sort, and search. Service worker shell `couch-shell-v55`.
+
 ## [0.10.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

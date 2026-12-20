@@ -13,10 +13,10 @@ export const PUMP = {
 } as const;
 
 export const HANDLE_TRAVEL = 44;
-/** Air a full stroke of the handle adds. */
-export const STROKE_AIR = 0.16;
-/** Air one tap on the pump adds. */
-export const TAP_AIR = 0.08;
+/** Air a full stroke of the handle adds: about twice the smallest twist bubble on a full-length balloon. */
+export const STROKE_AIR = 0.12;
+/** Air one tap on the pump adds: the same as a full stroke, and enough to reach MIN_AIR. */
+export const TAP_AIR = 0.12;
 /** The nozzle's mouth, where a balloon's opening goes. */
 export const NOZZLE: Vec = { x: 86, y: 556 };
 /** Balloons grow out of the nozzle this way. */

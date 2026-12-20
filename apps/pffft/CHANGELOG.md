@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Twisting near an end or another twist on a bubble that's big enough now snaps the twist to the nearest valid spot instead of popping; only twisting a bubble that's already too small to split pops the balloon. The minimum bubble for a fully inflated balloon is slightly smaller, so slicing a full balloon where the highlight starts no longer pops it.
+- Full balloons are longer (`MAX_LENGTH` 400 instead of 296), so a one-balloon Dog can be folded. On the nozzle, only the lip stays fixed, and the wall and bend physics bend a long balloon as it reaches the right edge, with a gentle upward lean so it turns up along the right edge.
+- Each tap or full stroke of the air pump adds less air (0.12 instead of 0.08 per tap and 0.16 per stroke), about twice the smallest twist bubble, so one pump makes a balloon big enough to pull off and about 8 pumps fill one.
+
 ## [0.1.2] - 2026-12-19
 
 ### Fixed

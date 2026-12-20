@@ -17,7 +17,7 @@ export interface Vec {
 export const WORLD = { width: 400, height: 600 } as const;
 export const NODE_SPACING = 8;
 /** Inflated length of a fully inflated balloon. */
-export const MAX_LENGTH = 296;
+export const MAX_LENGTH = 400;
 export const FULL_RADIUS = 11;
 /** Air of 1 is fully inflated. Past WOBBLE_AIR it strains, and at POP_AIR it pops. */
 export const WOBBLE_AIR = 1;
@@ -26,11 +26,13 @@ export const POP_AIR = 1.22;
 export const MIN_AIR = 0.12;
 /**
  * Smallest bubble (in nodes between a twist or end and the next) a balloon can be twisted into.
- * Twisting so that either new bubble would be smaller pops it. A full balloon needs bigger bubbles,
- * so it's easier to pop from twists. There's no separate limit on the total number of twists.
+ * Twisting a bubble that's already too small to split into two such bubbles pops it; a twist near an
+ * end or another twist on a bigger bubble snaps to the nearest spot that keeps both bubbles big enough.
+ * A full balloon needs bigger bubbles, so it's easier to pop from twists. There's no separate limit on
+ * the total number of twists.
  */
 export const MIN_SEGMENT_NODES = 3;
-export const MIN_SEGMENT_NODES_FULL = 5;
+export const MIN_SEGMENT_NODES_FULL = 4;
 /** Air from which a balloon counts as blown all the way up, for the twist rule. */
 export const FULL_TWIST_AIR = 0.97;
 /** Total balloon area over this share of the world counts as crowded. */
@@ -175,10 +177,6 @@ export function bubbles(b: Balloon): [number, number][] {
 
 export type TwistResult = 'twisted' | 'popped' | 'ignored';
 
-/**
- * Adds a twist at a node. Pops the balloon when the twist is too close to another one or the balloon
- * is out of slack. Ends and repeats are ignored.
- */
 /** Nodes of a balloon whose twist was made by a join (and not also by the person twisting it). */
 function joinTwists(scene: Scene, b: Balloon): Set<number> {
   const out = new Set<number>();
@@ -189,6 +187,11 @@ function joinTwists(scene: Scene, b: Balloon): Set<number> {
   return out;
 }
 
+/**
+ * Adds a twist at a node. Pops the balloon when the bubble being twisted is already too small to
+ * split; otherwise a twist too close to an end or another twist snaps to the nearest valid spot.
+ * Ends and repeats are ignored. A join's twist (forJoin) never pops and stays where it is.
+ */
 export function addTwist(scene: Scene, balloonId: string, index: number, forJoin = false): TwistResult {
   const b = findBalloon(scene, balloonId);
   if (!b) return 'ignored';
@@ -200,11 +203,24 @@ export function addTwist(scene: Scene, balloonId: string, index: number, forJoin
   const before = Math.max(...bounds.filter((t) => t < i));
   const after = Math.min(...bounds.filter((t) => t > i));
   const min = minSegment(b.air);
-  if (!forJoin && (i - before < min || after - i < min)) {
-    popBalloon(scene, balloonId);
-    return 'popped';
+  let at = i;
+  if (!forJoin) {
+    // Only an existing bubble that's already too small to split pops; a twist near its edge snaps inward.
+    if (after - before < min * 2) {
+      popBalloon(scene, balloonId);
+      return 'popped';
+    }
+    at = Math.min(Math.max(i, before + min), after - min);
+    if (b.twists.includes(at)) {
+      // Only a twist made by a join can sit inside a bubble; twisting there makes it the balloon's own twist.
+      for (const j of scene.joins) {
+        if (j.a.balloon === b.id && j.a.node === at) j.twistA = false;
+        if (j.b.balloon === b.id && j.b.node === at) j.twistB = false;
+      }
+      return 'twisted';
+    }
   }
-  b.twists = [...b.twists, i].sort((x, y) => x - y);
+  b.twists = [...b.twists, at].sort((x, y) => x - y);
   return 'twisted';
 }
 
@@ -238,7 +254,7 @@ function removeTwistIfUnused(scene: Scene, end: JoinEnd, exceptJoin: string): vo
 export type PumpResult = 'inflated' | 'popped' | 'ignored';
 
 /**
- * Adds air to a balloon on the nozzle, and lays it out again from the nozzle. Pops it at POP_AIR.
+ * Adds air to a balloon on the nozzle. New nodes extend from the far end, so a balloon that has bent against a wall keeps its shape. Pops it at POP_AIR.
  */
 export function pump(scene: Scene, balloonId: string, amount: number, nozzle: Vec, dir: Vec): PumpResult {
   const b = findBalloon(scene, balloonId);
@@ -248,7 +264,36 @@ export function pump(scene: Scene, balloonId: string, amount: number, nozzle: Ve
     popBalloon(scene, balloonId);
     return 'popped';
   }
-  b.nodes = layOut(b.air, nozzle, dir);
+  const want = nodeCount(b.air);
+  const len = Math.hypot(dir.x, dir.y) || 1;
+  const dx = dir.x / len;
+  const dy = dir.y / len;
+  while (b.nodes.length < want) {
+    const tip = b.nodes[b.nodes.length - 1];
+    const prev = b.nodes[b.nodes.length - 2];
+    let ex = prev ? tip.x - prev.x : dx;
+    let ey = prev ? tip.y - prev.y : dy;
+    const el = Math.hypot(ex, ey);
+    if (el < 1e-6) {
+      ex = dx;
+      ey = dy;
+    } else {
+      ex /= el;
+      ey /= el;
+    }
+    // Keep new length inside the world, turning upward at the right wall.
+    const r = radiusFor(b.air);
+    let nx = tip.x + ex * NODE_SPACING;
+    let ny = tip.y + ey * NODE_SPACING;
+    if (nx > WORLD.width - r) {
+      const across = Math.max(0, WORLD.width - r - tip.x);
+      nx = WORLD.width - r;
+      ny = tip.y - Math.sqrt(Math.max(0, NODE_SPACING * NODE_SPACING - across * across));
+    }
+    b.nodes.push(node(nx, ny));
+  }
+  // The lip stays on the nozzle.
+  if (b.nodes.length > 0) b.nodes[0] = node(nozzle.x, nozzle.y);
   b.twists = [];
   return 'inflated';
 }
@@ -519,12 +564,20 @@ export interface StepOptions {
   kinematic?: ReadonlySet<string>;
   /** Balloons that overlap others freely (the one being dragged), so it can be dropped onto them. */
   ghost?: ReadonlySet<string>;
+  /** The balloon on the nozzle: its first two nodes stay fixed on the nozzle, and it leans upward at the right wall. */
+  nozzle?: { id: string; at: Vec; dir: Vec } | null;
 }
 
 const DAMPING = 0.86;
 const ITERATIONS = 6;
 /** How far a held node follows the finger each constraint pass (less than 1 gives the pull some give). */
 const GRAB_FOLLOW = 0.3;
+/**
+ * Upward lean of a balloon on the nozzle that reaches the right wall, as a share of gravity-like pull.
+ * It's strongest near the wall and fades out over NOZZLE_LEAN_REACH, so the balloon turns up the wall.
+ */
+const NOZZLE_LEAN = 0.2;
+const NOZZLE_LEAN_REACH = 40;
 
 /**
  * Straightness of the bubbles between twists. Filled balloons are firm tubes; less air stays softer.
@@ -542,6 +595,21 @@ export const pinKey = (balloonId: string, index: number) => balloonId + ':' + in
 export function step(scene: Scene, options: StepOptions = {}): number {
   const pinned = options.pinned ?? new Map<string, Vec>();
   const kinematic = options.kinematic ?? new Set<string>();
+  const onNozzle = options.nozzle ? findBalloon(scene, options.nozzle.id) : undefined;
+  const nozzleHold = options.nozzle;
+  const held = (b: Balloon, i: number) => Boolean(onNozzle && nozzleHold && b.id === onNozzle.id && i < 2);
+  const holdNozzle = () => {
+    if (!onNozzle || !nozzleHold || onNozzle.nodes.length < 2) return;
+    const len = Math.hypot(nozzleHold.dir.x, nozzleHold.dir.y) || 1;
+    const spots = [nozzleHold.at, { x: nozzleHold.at.x + (nozzleHold.dir.x / len) * NODE_SPACING, y: nozzleHold.at.y + (nozzleHold.dir.y / len) * NODE_SPACING }];
+    spots.forEach((p, i) => {
+      const n = onNozzle.nodes[i];
+      n.x = p.x;
+      n.y = p.y;
+      n.px = p.x;
+      n.py = p.y;
+    });
+  };
   const ghost = options.ghost ?? new Set<string>();
   let maxMove = 0;
 
@@ -558,7 +626,19 @@ export function step(scene: Scene, options: StepOptions = {}): number {
   }
 
   const byId = new Map(scene.balloons.map((b) => [b.id, b]));
-  const free = (b: Balloon, i: number) => !kinematic.has(b.id) && !pinned.has(pinKey(b.id, i));
+  const free = (b: Balloon, i: number) => !kinematic.has(b.id) && !pinned.has(pinKey(b.id, i)) && !held(b, i);
+
+  if (onNozzle) {
+    // Lean upward where the balloon nears the right wall, so it turns up instead of buckling down.
+    const r = radiusFor(onNozzle.air);
+    const wall = WORLD.width - r;
+    for (let i = 2; i < onNozzle.nodes.length; i++) {
+      const n = onNozzle.nodes[i];
+      const near = Math.min(1, Math.max(0, (n.x - (wall - NOZZLE_LEAN_REACH)) / NOZZLE_LEAN_REACH));
+      if (near > 0) n.y -= NOZZLE_LEAN * near * near;
+    }
+  }
+  holdNozzle();
 
   for (let it = 0; it < ITERATIONS; it++) {
     for (const b of scene.balloons) {
@@ -587,6 +667,7 @@ export function step(scene: Scene, options: StepOptions = {}): number {
       if (ba && bb && ba.nodes[j.a.node] && bb.nodes[j.b.node]) relax(ba, j.a.node, bb, j.b.node, 0, 1, free);
     }
     separate(scene, kinematic, ghost, pinned);
+    holdNozzle();
     for (const [key, target] of pinned) {
       const cut = key.lastIndexOf(':');
       const b = byId.get(key.slice(0, cut));

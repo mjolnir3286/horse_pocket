@@ -22,5 +22,5 @@ Expand the sections below for help with how to use this app.
 
 ## Your data
 
-- [Database] **Back up**: In the menu under Data, Export saves your lists to a JSON file and Import restores them.
+- [Database] **Back up**: In the menu under Data, Export saves your lists to a JSON file and Import restores them. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - **Reset**: Reset app data in the menu erases Turn's saved lists on this device.

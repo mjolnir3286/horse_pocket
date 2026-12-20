@@ -239,6 +239,9 @@ size and placement. The styles are in `chrome.css`, which apps already import.
   `setProtect(state, checked)` and `checkExportProtection(state)`, which returns `{ ok: true, password: null }`
   for a normal file, `{ ok: true, password }` to encrypt, or `{ ok: false, message, field }`.
   The encrypted file format (PBKDF2-SHA256 into AES-256-GCM) did not change in 0.11.0.
+  Since 0.25.2, on browsers where `navigator.canShare({ files })` is true, Export prepares the backup and
+  opens a small box under the button with **Save file**, **Share**, and **Cancel**. Share hands the file to
+  the device's share sheet. Other browsers download right away (`web/shareFile.ts`).
 - **No new hosts, no network calls, no secrets.**
 
 ## Test

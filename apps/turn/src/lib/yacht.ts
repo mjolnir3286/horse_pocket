@@ -18,7 +18,7 @@ export interface YachtTurn {
 
 export const FRESH_TURN: YachtTurn = { rolls: 0, dice: null, held: Array.from({ length: YACHT_DICE }, () => false) };
 
-/** After the third roll the turn is over: the hand stays until a tap starts a fresh turn. */
+/** After the third roll the turn is over: the hand stays until End turn starts a fresh turn. */
 export function turnOver(turn: YachtTurn): boolean {
   return turn.rolls >= YACHT_ROLLS;
 }
@@ -33,17 +33,32 @@ export function toggleHold(turn: YachtTurn, index: number): YachtTurn {
   return { ...turn, held: turn.held.map((held, i) => (i === index ? !held : held)) };
 }
 
+/** All five dice are held, so a reroll would move nothing. */
+export function allHeld(turn: YachtTurn): boolean {
+  return turn.dice !== null && turn.held.every(Boolean);
+}
+
 /**
- * A tap (or shake) on the roll area. After the third roll it clears holds and returns a fresh
- * turn without rolling; otherwise it rolls the dice that aren't held.
+ * A tap (or shake) on the roll area. It rolls the dice that aren't held while a roll is left.
+ * After the third roll, or when all five dice are held, it does nothing: the turn stays as it is.
  */
 export function tapRollArea(turn: YachtTurn, random: RandomIndex): { turn: YachtTurn; rolled: boolean } {
-  if (turnOver(turn)) return { turn: FRESH_TURN, rolled: false };
+  if (turnOver(turn) || allHeld(turn)) return { turn, rolled: false };
   const previous = turn.dice;
   const dice = Array.from({ length: YACHT_DICE }, (_, i) =>
     previous && turn.held[i] ? previous[i] : rollDie('d6', random).value
   );
   return { turn: { rolls: turn.rolls + 1, dice, held: turn.held }, rolled: true };
+}
+
+/** End turn can start a fresh turn once at least one roll has landed. */
+export function canEndTurn(turn: YachtTurn): boolean {
+  return turn.rolls >= 1;
+}
+
+/** End turn: a fresh turn (0/3, no dice, no holds), after roll 1, 2 or 3. Before roll 1 it changes nothing. */
+export function endTurn(turn: YachtTurn): YachtTurn {
+  return canEndTurn(turn) ? FRESH_TURN : turn;
 }
 
 export type YachtHand =

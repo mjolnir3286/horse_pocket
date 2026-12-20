@@ -991,3 +991,9 @@
   border: 1px dashed var(--border-strong);
   color: var(--text-muted);
 }
+
+.yacht-end-turn {
+  min-height: 40px;
+  padding: 6px 18px;
+  margin-top: 2px;
+}

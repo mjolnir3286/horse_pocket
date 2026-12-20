@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20b] - 2026-12-20
+
+Tencryption 0.1.1. Tencryption's letter picker on substitution files is pinned compactly at the bottom of the screen, and flaky CI tests in Couch, Shed, Loft, Turn and shared are fixed (test-only, no app changes).
+
 ## [batch-2026-12-20] - 2026-12-20
 
 Portal 0.11.0, Couch 0.11.0, Tencryption 0.1.0. Couch Upcoming gets an All / Shows / Movies filter, and Tencryption 0.1.0 joins Horse Pocket with a Portal tile.

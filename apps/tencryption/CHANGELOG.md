@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Changed
 
 - Files 2 and 3 and substitution or frequency dailies: the A–Z letter picker is pinned at the bottom of the screen, just above the tab bar on phones, in a compact 3-row layout with a one-line "Assigning" strip, so letters can be assigned without scrolling. Service worker cache `tencryption-shell-v2`.

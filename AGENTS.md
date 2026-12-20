@@ -34,6 +34,7 @@ See also:
 | Bleat | `apps/bleat/` | `/bleat/` |
 | Leaf | `apps/leaf/` | `/leaf/` |
 | Pffft! | `apps/pffft/` | `/pffft/` |
+| Tencryption | `apps/tencryption/` | `/tencryption/` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in

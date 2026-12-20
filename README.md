@@ -19,6 +19,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Bleat** | Notes you type or speak; voice turns into text on your device | [Open](https://horsepocket.com/bleat/) |
 | **Leaf** | Quizzes and flashcards from your own question banks | [Open](https://horsepocket.com/leaf/) |
 | **Pffft!** | A balloon-twisting game: blow up balloons and twist them into animals and shapes | [Open](https://horsepocket.com/pffft/) |
+| **Tencryption** | A cipher puzzle game: crack intercepted messages and build a cipher machine one part at a time | [Open](https://horsepocket.com/tencryption/) |
 
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
@@ -44,6 +45,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/bleat/` — Bleat PWA (`/bleat/`)
 - `apps/leaf/` — Leaf PWA (`/leaf/`)
 - `apps/pffft/` — Pffft! PWA (`/pffft/`)
+- `apps/tencryption/` — Tencryption PWA (`/tencryption/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
@@ -84,6 +86,9 @@ cd apps/leaf && npm ci && npm test && npm run lint && npm run build && npm run d
 
 # Pffft!
 cd apps/pffft && npm ci && npm test && npm run lint && npm run build && npm run dev
+
+# Tencryption
+cd apps/tencryption && npm ci && npm test && npm run lint && npm run build && npm run dev
 ```
 
 Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has

@@ -43,6 +43,8 @@ export interface PuzzleViewProps<P = StripPuzzle> {
   onExplain: () => void;
   /** The main button on the solved card, such as "Next file". */
   next?: ReactNode;
+  /** Starts the puzzle over for this visit, without changing saved progress. */
+  onReplay?: () => void;
 }
 
 function fullGuess(p: SubstitutionPuzzle): Record<string, string> {
@@ -70,7 +72,7 @@ export function StripTools({ cipher, counter }: { cipher: string; counter?: Reac
  * Toolbox, free hints, and the solved card. Give it a new key when the puzzle changes so its state
  * starts fresh.
  */
-export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps) {
+export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps) {
   const isSwap = puzzle.kind === 'substitution' || puzzle.kind === 'frequency';
   const locked = new Set(isSwap ? puzzle.givens : []);
   const letters = isSwap
@@ -238,6 +240,14 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
           locked={locked}
           selected={selected}
           onSelect={select}
+          hasEntered={Object.keys(guess).some((c) => !locked.has(c))}
+          onClearAll={() => {
+            primeSound();
+            clack(sound);
+            const fresh = givenGuess(p);
+            setGuess(fresh);
+            setCursor(nextOpenInMessage(p.cipher, fresh, locked, -1));
+          }}
           onAssign={(plain) => {
             if (!selected || locked.has(selected)) return;
             if (plain && [...locked].some((l) => guess[l] === plain)) return;
@@ -272,7 +282,7 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
       {done ? (
         <>
           {puzzle.kind === 'transposition' && <div className="machine-part">{tool}</div>}
-          <SolvedCard onExplain={onExplain} next={next} />
+          <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next} />
         </>
       ) : (
         <>

@@ -11,7 +11,7 @@ import { StripTools, type PuzzleViewProps } from './PuzzleView';
 import { ShiftWheel } from './ShiftWheel';
 
 /** File 7: sort the envelopes against the station rules, then read the genuine one. */
-export function DeceptionView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<DeceptionPuzzle>) {
+export function DeceptionView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<DeceptionPuzzle>) {
   const [stage, setStage] = useState(solvedBefore ? 2 : 0);
   const [marks, setMarks] = useState<(Mark | null)[]>(() => puzzle.envelopes.map(() => null));
   const [error, setError] = useState('');
@@ -84,7 +84,7 @@ export function DeceptionView({ puzzle, kicker, title, brief, solvedBefore, soun
         </>
       )}
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next} />
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next} />
       ) : (
         <>
           {stage === 1 && <StripTools cipher={puzzle.cipher} />}

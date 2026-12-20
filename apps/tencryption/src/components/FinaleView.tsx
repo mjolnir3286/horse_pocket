@@ -18,7 +18,7 @@ const STAGES = ['Envelopes', 'Layers', 'Handshake'];
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** File 10: three stages that use everything so far. Winning it opens the title reveal. */
-export function FinaleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<FinalePuzzle>) {
+export function FinaleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<FinalePuzzle>) {
   const x = puzzle.exchange;
   const [stage, setStage] = useState(solvedBefore ? 3 : 0);
   const [marks, setMarks] = useState<(Mark | null)[]>(() => puzzle.envelopes.map(() => null));
@@ -225,7 +225,7 @@ export function FinaleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
       <DossierHead kicker={kicker} title={title} brief={brief} />
       {!done && <StepDots step={stage} total={3} label="Stage" name={STAGES[stage]} />}
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next}>
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next}>
           <p className="solved-plain">{puzzle.plain}</p>
         </SolvedCard>
       ) : (

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BookOpen, Lightbulb, Minus, Plus, Stamp } from 'lucide-react';
+import { BookOpen, Lightbulb, Minus, Plus, RotateCcw, Stamp } from 'lucide-react';
 
 /** The file's header: kicker, title and a short in-world brief. */
 export function DossierHead({ kicker, title, brief }: { kicker: string; title: string; brief: string }) {
@@ -34,7 +34,7 @@ export function Hints({ hints }: { hints: readonly string[] }) {
 }
 
 /** The stamp and buttons once a file is solved. */
-export function SolvedCard({ onExplain, next, children }: { onExplain: () => void; next?: ReactNode; children?: ReactNode }) {
+export function SolvedCard({ onExplain, onReplay, next, children }: { onExplain: () => void; /** Starts the puzzle over for this visit; saved progress stays. */ onReplay?: () => void; next?: ReactNode; children?: ReactNode }) {
   return (
     <div className="solved-card" role="status">
       <span className="solved-stamp">
@@ -45,6 +45,11 @@ export function SolvedCard({ onExplain, next, children }: { onExplain: () => voi
         <button type="button" className="secondary-btn" onClick={onExplain}>
           <BookOpen size={17} aria-hidden="true" /> What you just did
         </button>
+        {onReplay && (
+          <button type="button" className="secondary-btn" onClick={onReplay}>
+            <RotateCcw size={17} aria-hidden="true" /> Play again
+          </button>
+        )}
         {next}
       </div>
     </div>

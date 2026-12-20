@@ -10,7 +10,7 @@ import { PowerDial } from './PowerDial';
 import type { PuzzleViewProps } from './PuzzleView';
 
 /** File 9: a tiny Diffie–Hellman exchange, then Eve's view, then a swapped key to catch. */
-export function ExchangeView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<ExchangePuzzle>) {
+export function ExchangeView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<ExchangePuzzle>) {
   const { p, g, a, A, B, M, shared } = puzzle;
   const [stage, setStage] = useState(solvedBefore ? 3 : 0);
   const [count, setCount] = useState(0);
@@ -184,7 +184,7 @@ export function ExchangeView({ puzzle, kicker, title, brief, solvedBefore, sound
       {!done && <StepDots step={stage} total={3} />}
       <div className="machine-part">{body}</div>
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next} />
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next} />
       ) : (
         <Hints key={stage} hints={hintsFor(puzzle, stage)} />
       )}

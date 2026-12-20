@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Play again: the solved card of any cracked file, bonus file or daily has a Play again button that restarts that puzzle without changing saved progress or the seed. Replaying File 10 doesn't play the title reveal again; it stays replayable from the Notebook.
+- Clear all: substitution and frequency puzzles (Files 2 and 3, substitution and frequency dailies) get a small Clear all button at the right of the docked A–Z keyboard's status line. It removes every letter entered, keeps the recovered letters, and is disabled until a letter is entered. The keyboard's eraser key still clears only the selected letter. Service worker cache `tencryption-shell-v7`.
+
 ## [0.2.1] - 2026-12-20
 
 ### Changed

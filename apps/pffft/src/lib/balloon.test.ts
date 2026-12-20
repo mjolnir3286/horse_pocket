@@ -358,7 +358,7 @@ test('filled balloons are much stiffer between twists than before, and twists st
   const n = b.nodes.length;
   const mid = Math.floor(n / 2);
   assert.equal(addTwist(scene, 'b0', mid), 'twisted');
-  for (const q of b.nodes) q.y += 220, q.py += 220;
+  for (const q of b.nodes) { q.y += 220; q.py += 220; }
   const m = { x: b.nodes[mid].x, y: b.nodes[mid].y };
   for (let i = mid + 1; i < n; i++) {
     const dx = b.nodes[i].x - m.x;

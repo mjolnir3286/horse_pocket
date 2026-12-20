@@ -23,7 +23,13 @@ import {
   type SortKey,
 } from '../services/backup';
 import { safeHttpUrl } from '../lib/safeUrl';
-import { sortUpcomingItems, type UpcomingMovie } from '../lib/upcomingMovies';
+import {
+  filterUpcomingByType,
+  sortUpcomingItems,
+  UPCOMING_TYPE_FILTERS,
+  type UpcomingMovie,
+  type UpcomingTypeFilter,
+} from '../lib/upcomingMovies';
 import { posterUrl } from '../services/tmdb';
 import { formatExactDate } from '../lib/leadDate';
 
@@ -76,6 +82,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   const [sortKey, setSortKey] = useState<SortKey>(() =>
     readStorage(SORT_STORAGE_KEY, 'date-soonest' as SortKey, isSortKey)
   );
+  const [typeFilter, setTypeFilter] = useState<UpcomingTypeFilter>('all');
 
   useEffect(() => {
     writeWatchlistOnly(watchlistOnly);
@@ -171,15 +178,26 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
           return true;
         });
     const moviesSearched = searching ? moviesHere.filter((movie) => itemMatchesQuery(query, [movie.title])) : moviesHere;
+    // The Shows / Movies filter applies after Platforms, Hide watched, Watchlist only, and search.
     const items = sortUpcomingItems(
-      [
-        ...searched.map((lead) => ({ kind: 'lead' as const, lead })),
-        ...moviesSearched.map((movie) => ({ kind: 'movie' as const, movie })),
-      ],
+      filterUpcomingByType(
+        [
+          ...searched.map((lead) => ({ kind: 'lead' as const, lead })),
+          ...moviesSearched.map((movie) => ({ kind: 'movie' as const, movie })),
+        ],
+        typeFilter
+      ),
       sortKey
     );
-    return { leads: items, beforeSearchCount: platformMatched.length + moviesHere.length };
-  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey, query, searching, movies, hideWatched, watchlistOnly, isMovieWatched, isMovieFollowed]);
+    const beforeSearch = filterUpcomingByType(
+      [
+        ...platformMatched.map((lead) => ({ kind: 'lead' as const, lead })),
+        ...moviesHere.map((movie) => ({ kind: 'movie' as const, movie })),
+      ],
+      typeFilter
+    );
+    return { leads: items, beforeSearchCount: beforeSearch.length };
+  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey, query, searching, movies, hideWatched, watchlistOnly, isMovieWatched, isMovieFollowed, typeFilter]);
 
   const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const selectAllPlatforms = () => setSelectedPlatforms(hasMine ? ['all'] : []);
@@ -242,6 +260,20 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
         <WatchlistOnlyToggle on={watchlistOnly} onChange={setWatchlistOnly} />
       </div>
 
+      <div className="chip-scroll upcoming-type-filters" role="group" aria-label="Filter upcoming by type">
+        {UPCOMING_TYPE_FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            className={`filter-chip ${typeFilter === value ? 'active' : ''}`}
+            aria-pressed={typeFilter === value}
+            onClick={() => setTypeFilter(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="section-meta" style={{ marginBottom: 10 }}>
         {collectorData && (
           <>
@@ -262,7 +294,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
         <EmptyMatches listName="Upcoming" />
       ) : filteredLeads.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>
-          No upcoming releases match the current filters. Try Platforms: All, or turn off Watchlist only.
+          No upcoming releases match the current filters. Try All, Platforms: All, or turn off Watchlist only.
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

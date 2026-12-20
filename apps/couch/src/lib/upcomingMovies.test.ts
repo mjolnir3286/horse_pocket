@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { UpcomingReleaseLead } from '../types/collector';
-import { freshUpcomingMovies, normalizeUpcomingMovies, sortUpcomingItems, type UpcomingMovie } from './upcomingMovies';
+import {
+  filterUpcomingByType,
+  freshUpcomingMovies,
+  normalizeUpcomingMovies,
+  sortUpcomingItems,
+  UPCOMING_TYPE_FILTERS,
+  type UpcomingItem,
+  type UpcomingMovie,
+} from './upcomingMovies';
 
 const today = '2026-12-19';
 
@@ -102,5 +110,47 @@ describe('sortUpcomingItems', () => {
   it('keeps TV-only order the same as before when there are no movies', () => {
     const leads = items.filter((i) => i.kind === 'lead');
     assert.deepEqual(names(sortUpcomingItems(leads, 'date-soonest', now)), ['Show A', 'Show B', 'Show C']);
+  });
+});
+
+describe('filterUpcomingByType (#371)', () => {
+  const now = new Date('2026-12-19T12:00:00');
+  const items: UpcomingItem[] = [
+    { kind: 'lead', lead: lead('a', 'Show A', '2026-12-25') },
+    { kind: 'movie', movie: movie(1, 'Movie X', '2026-12-20') },
+    { kind: 'lead', lead: lead('b', 'Show B', '2027-01-05') },
+    { kind: 'movie', movie: movie(2, 'Movie Y', '2027-02-01') },
+  ];
+  const names = (list: UpcomingItem[]) => list.map((i) => (i.kind === 'lead' ? i.lead.showTitle : i.movie.title));
+
+  it('offers All, Shows, and Movies', () => {
+    assert.deepEqual(
+      UPCOMING_TYPE_FILTERS.map((o) => [o.value, o.label]),
+      [
+        ['all', 'All'],
+        ['tv', 'Shows'],
+        ['movie', 'Movies'],
+      ]
+    );
+  });
+
+  it('All keeps episodes and movies in their order', () => {
+    assert.deepEqual(names(filterUpcomingByType(items, 'all')), ['Show A', 'Movie X', 'Show B', 'Movie Y']);
+  });
+
+  it('Shows keeps only TVmaze episodes', () => {
+    assert.deepEqual(names(filterUpcomingByType(items, 'tv')), ['Show A', 'Show B']);
+  });
+
+  it('Movies keeps only TMDB movies', () => {
+    assert.deepEqual(names(filterUpcomingByType(items, 'movie')), ['Movie X', 'Movie Y']);
+  });
+
+  it('works with sorting and gives an empty list when a type has nothing', () => {
+    assert.deepEqual(names(sortUpcomingItems(filterUpcomingByType(items, 'movie'), 'date-latest', now)), ['Movie Y', 'Movie X']);
+    assert.deepEqual(names(sortUpcomingItems(filterUpcomingByType(items, 'tv'), 'title-az', now)), ['Show A', 'Show B']);
+    const showsOnly = items.filter((i) => i.kind === 'lead');
+    assert.deepEqual(filterUpcomingByType(showsOnly, 'movie'), []);
+    assert.deepEqual(filterUpcomingByType([], 'all'), []);
   });
 });

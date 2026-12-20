@@ -14,6 +14,7 @@ import {
   hitNode,
   isCrowded,
   join,
+  bendStiffness,
   makeRoom,
   nodeCount,
   pinKey,
@@ -25,7 +26,7 @@ import {
   serializeScene,
   slice,
   step,
-  twistLimit,
+  minSegment,
   untwistAt,
   type Scene,
 } from './balloon.ts';
@@ -82,12 +83,44 @@ test('twists too close together pop the balloon', () => {
   assert.equal(scene.balloons.length, 0);
 });
 
-test('a fuller balloon takes fewer twists before it pops', () => {
-  assert.ok(twistLimit(0.4) > twistLimit(1));
-  const scene = sceneWith(1);
-  const limit = twistLimit(1);
-  for (let i = 0; i < limit; i++) assert.equal(addTwist(scene, 'b0', 4 + i * 5), 'twisted');
-  assert.equal(addTwist(scene, 'b0', 4 + limit * 5), 'popped');
+/** Twists a balloon every `gap` nodes along its length; returns how many twists held before one popped. */
+function twistsHeld(air: number, gap: number): number {
+  const scene = sceneWith(air);
+  const n = scene.balloons[0].nodes.length;
+  let held = 0;
+  for (let i = gap; i <= n - 1 - gap; i += gap) {
+    if (addTwist(scene, 'b0', i) !== 'twisted') break;
+    held++;
+  }
+  return held;
+}
+
+test('a normally inflated balloon holds many well-spaced twists along its length without popping', () => {
+  const scene = sceneWith(0.8);
+  const n = scene.balloons[0].nodes.length;
+  for (let i = 4; i <= n - 5; i += 4) assert.equal(addTwist(scene, 'b0', i), 'twisted', 'twist at ' + i);
+  assert.ok(scene.balloons[0].twists.length >= 6, 'held ' + scene.balloons[0].twists.length);
+});
+
+test('twisting a segment that is already at the minimum size pops the balloon', () => {
+  const scene = sceneWith(0.8);
+  const min = minSegment(0.8);
+  assert.equal(addTwist(scene, 'b0', 10), 'twisted');
+  assert.equal(addTwist(scene, 'b0', 10 + min), 'twisted');
+  // The bubble between 10 and 10 + min is exactly the minimum size.
+  assert.equal(addTwist(scene, 'b0', 10 + Math.floor(min / 2) + 1), 'popped');
+  assert.equal(scene.balloons.length, 0);
+  // Splitting off a bubble smaller than the minimum pops it too.
+  const ends = sceneWith(0.8);
+  assert.equal(addTwist(ends, 'b0', min - 1), 'popped');
+});
+
+test('a fully inflated balloon is easier to pop from twists than a partially inflated one', () => {
+  assert.ok(minSegment(1) > minSegment(0.8));
+  const partial = twistsHeld(0.8, 4);
+  const full = twistsHeld(1, 4);
+  assert.ok(partial > full, partial + ' vs ' + full);
+  assert.ok(twistsHeld(1, minSegment(1)) >= 3);
 });
 
 test('twisting the very ends or the same spot again is ignored', () => {
@@ -136,13 +169,68 @@ test('when a balloon pops, its joins go, and the others keep their joins with ea
   assert.deepEqual(scene.balloons[1].twists, [10]);
 });
 
-test('a join onto a spot too close to another twist pops that balloon instead', () => {
+test('a join next to another twist never pops a balloon', () => {
   const scene = sceneWith(0.6, 0.6);
   addTwist(scene, 'b1', 9);
   const r = join(scene, { balloon: 'b0', node: 6 }, { balloon: 'b1', node: 10 });
-  assert.equal(r.result, 'popped');
+  assert.equal(r.result, 'joined');
+  assert.equal(scene.balloons.length, 2);
+});
+
+test('joining a balloon with 4 twists onto balloons with 3 or 4 twists pops neither', () => {
+  for (const other of [3, 4]) {
+    const scene = sceneWith(0.9, 0.9);
+    for (const t of [6, 12, 18, 24]) assert.equal(addTwist(scene, 'b0', t), 'twisted');
+    for (const t of [6, 12, 18, 24].slice(0, other)) assert.equal(addTwist(scene, 'b1', t), 'twisted');
+    assert.equal(scene.balloons[0].twists.length, 4);
+    assert.equal(scene.balloons[1].twists.length, other);
+    for (const [i, j] of [[33, 30], [15, 30], [33, 15], [30, 9]]) {
+      const r = join(scene, { balloon: 'b0', node: i }, { balloon: 'b1', node: j });
+      assert.notEqual(r.result, 'popped', i + '-' + j);
+    }
+    assert.equal(scene.balloons.length, 2);
+    // Chaining a third balloon with 4 twists on.
+    scene.balloons.push(createBalloon('blue', 0.9, { x: 40, y: 220 }, RIGHT, 'b2'));
+    for (const t of [6, 12, 18, 24]) assert.equal(addTwist(scene, 'b2', t), 'twisted');
+    assert.equal(join(scene, { balloon: 'b2', node: 30 }, { balloon: 'b1', node: 15 }).result, 'joined');
+    assert.equal(scene.balloons.length, 3);
+    // Its own next twist still pops a balloon whose bubbles are at the minimum.
+    const a = scene.balloons[0];
+    const last = a.nodes.length - 1;
+    assert.equal(addTwist(scene, 'b0', last - 1), 'popped');
+  }
+});
+
+test('dropping an end of a balloon onto one of its own twists makes a self-join that holds and can be undone', () => {
+  const scene = sceneWith(0.9);
+  for (const t of [8, 16, 24]) assert.equal(addTwist(scene, 'b0', t), 'twisted');
+  const b = scene.balloons[0];
+  const last = b.nodes.length - 1;
+  // Fold the end bubble back so the end lies on twist 8.
+  const m = b.nodes[24];
+  for (let i = 25; i <= last; i++) {
+    b.nodes[i].x = m.x - (i - 24) * 5;
+    b.nodes[i].y = m.y - (i - 24) * 5;
+  }
+  const t8 = b.nodes[8];
+  b.nodes[last].x = t8.x + 2;
+  b.nodes[last].y = t8.y + 2;
+  const c = findJoin(scene, 'b0', [24, last], { x: t8.x, y: t8.y });
+  assert.ok(c);
+  assert.deepEqual(c.b, { balloon: 'b0', node: 8 });
+  assert.equal(join(scene, c.a, c.b).result, 'joined');
+  assert.equal(scene.balloons.length, 1);
+  assert.equal(scene.joins.length, 1);
+  assert.deepEqual(b.twists, [8, 16, 24]);
+  for (let k = 0; k < 120; k++) step(scene);
+  assert.ok(Math.hypot(b.nodes[last].x - b.nodes[8].x, b.nodes[last].y - b.nodes[8].y) < 1);
+  const saved = sanitizeScene(JSON.parse(JSON.stringify(serializeScene(scene))));
+  assert.equal(saved.joins.length, 1);
+  assert.equal(saved.joins[0].a.balloon, saved.joins[0].b.balloon);
+  const u = untwistAt(scene, { x: b.nodes[8].x, y: b.nodes[8].y }, 30);
+  assert.equal(u?.kind, 'join');
   assert.equal(scene.joins.length, 0);
-  assert.equal(findBalloon(scene, 'b1'), undefined);
+  assert.deepEqual(b.twists, [8, 16, 24]);
 });
 
 test('a crowded workspace pops the most-inflated balloon when pumping, and pushes balloons near the nozzle', () => {
@@ -239,4 +327,65 @@ test('saved scenes round-trip, and sanitizing drops bad parts', () => {
   assert.deepEqual(bad.balloons[0].twists, [1]);
   assert.deepEqual(bad.joins, []);
   assert.deepEqual(sanitizeScene(null), { balloons: [], joins: [] });
+});
+
+test('filled balloons are much stiffer between twists than before, and twists stay hinges', () => {
+  assert.ok(bendStiffness(1) > 0.45 * 2, 'full bend ' + bendStiffness(1));
+  assert.ok(bendStiffness(0.4) < bendStiffness(1), 'less air stays softer');
+  // Bend a straight balloon into an arc, hold its ends, and see how much bend is left after a short while.
+  const arcLeft = (air: number) => {
+    const scene = sceneWith(air);
+    const b = scene.balloons[0];
+    const n = b.nodes.length;
+    for (let i = 0; i < n; i++) {
+      b.nodes[i].y = 300 + 40 * Math.sin((Math.PI * i) / (n - 1));
+      b.nodes[i].py = b.nodes[i].y;
+    }
+    const pins = new Map([
+      [pinKey('b0', 0), { x: b.nodes[0].x, y: b.nodes[0].y }],
+      [pinKey('b0', n - 1), { x: b.nodes[n - 1].x, y: b.nodes[n - 1].y }],
+    ]);
+    for (let k = 0; k < 45; k++) step(scene, { pinned: pins });
+    return Math.max(...b.nodes.map((q) => Math.abs(q.y - 300)));
+  };
+  // Before this change a full balloon kept about 20 of the 40.
+  assert.ok(arcLeft(1) < 5, 'full arc left ' + arcLeft(1));
+  assert.ok(arcLeft(0.5) > arcLeft(1), 'partly inflated stays softer');
+
+  // A twisted balloon folded 90 degrees at its twist keeps the fold.
+  const scene = sceneWith(1);
+  const b = scene.balloons[0];
+  const n = b.nodes.length;
+  const mid = Math.floor(n / 2);
+  assert.equal(addTwist(scene, 'b0', mid), 'twisted');
+  for (const q of b.nodes) { q.y += 220; q.py += 220; }
+  const m = { x: b.nodes[mid].x, y: b.nodes[mid].y };
+  for (let i = mid + 1; i < n; i++) {
+    const dx = b.nodes[i].x - m.x;
+    b.nodes[i].x = m.x;
+    b.nodes[i].y = m.y - dx;
+    b.nodes[i].px = b.nodes[i].x;
+    b.nodes[i].py = b.nodes[i].y;
+  }
+  const fold = () => {
+    const v1 = { x: b.nodes[mid].x - b.nodes[mid - 3].x, y: b.nodes[mid].y - b.nodes[mid - 3].y };
+    const v2 = { x: b.nodes[mid + 3].x - b.nodes[mid].x, y: b.nodes[mid + 3].y - b.nodes[mid].y };
+    return Math.abs(Math.atan2(v1.x * v2.y - v1.y * v2.x, v1.x * v2.x + v1.y * v2.y));
+  };
+  for (let k = 0; k < 240; k++) step(scene);
+  assert.ok(fold() > Math.PI / 3, 'fold left ' + fold());
+});
+
+test('pulling one end moves the grabbed end well before the far end follows', () => {
+  const scene = sceneWith(1);
+  const b = scene.balloons[0];
+  const g = b.nodes.length - 1;
+  const before = b.nodes.map((q) => ({ x: q.x, y: q.y }));
+  const pins = new Map([[pinKey('b0', g), { x: before[g].x, y: before[g].y - 80 }]]);
+  step(scene, { pinned: pins });
+  const moved = (i: number) => Math.hypot(b.nodes[i].x - before[i].x, b.nodes[i].y - before[i].y);
+  assert.ok(moved(g) > 40, 'grabbed moved ' + moved(g));
+  assert.ok(moved(0) < moved(g) * 0.1, 'far end moved ' + moved(0));
+  for (let k = 0; k < 3; k++) step(scene, { pinned: pins });
+  assert.ok(moved(0) < moved(g) * 0.5, 'far end moved ' + moved(0) + ' vs ' + moved(g));
 });

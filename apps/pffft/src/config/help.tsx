@@ -1,4 +1,4 @@
-import { FileDown, Hand, Palette, Scissors, Trophy } from 'lucide-react';
+import { FileDown, Hand, Palette, Scissors, Trash2, Trophy } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 import { PumpIcon } from '../components/PumpIcon';
@@ -10,6 +10,7 @@ const HELP_ICONS = {
   Hand: <Hand size={18} />,
   Palette: <Palette size={18} />,
   Trophy: <Trophy size={18} />,
+  Trash2: <Trash2 size={18} />,
   FileDown: <FileDown size={18} />,
 };
 

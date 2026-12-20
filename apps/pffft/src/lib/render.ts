@@ -64,7 +64,7 @@ export interface DrawState {
   dark: boolean;
   time: number;
   attachedId: string | null;
-  pump: { open: boolean; handleOffset: number; color: ColorId; limp: Vec | null };
+  pump: { open: boolean; handleOffset: number; color: ColorId; limp: Vec | null; shift: number; bottom: number };
   silhouette: HTMLCanvasElement | null;
   bursts: readonly Burst[];
   slice: { from: Vec; to: Vec } | null;
@@ -507,11 +507,18 @@ export function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number, s: 
   }
 
   for (const b of s.scene.balloons) drawShadow(ctx, b, s.dark);
-  if (s.pump.open) drawPump(ctx, s.pump.handleOffset, s.dark);
+  // The pump slides in from below the bottom edge; clip there so the stowed part stays out of sight.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-view.offX / view.scale - 1, -view.offY / view.scale - 1, ctx.canvas.width / (dpr * view.scale) + 2, s.pump.bottom + view.offY / view.scale + 1);
+  ctx.clip();
+  ctx.translate(0, s.pump.shift);
+  drawPump(ctx, s.pump.handleOffset, s.dark);
+  ctx.restore();
   for (const b of s.scene.balloons) drawBalloon(ctx, b, s.time, b.id === s.attachedId);
   drawJoins(ctx, s.scene);
-  if (s.pump.open && s.pump.limp) drawLimp(ctx, s.pump.limp, s.pump.color, s.time);
-  if (s.pump.open && s.attachedId) {
+  if (s.pump.open && s.pump.shift < 1 && s.pump.limp) drawLimp(ctx, s.pump.limp, s.pump.color, s.time);
+  if (s.pump.open && s.pump.shift < 1 && s.attachedId) {
     // The nozzle tip over the balloon's opening.
     ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = s.dark ? '#0f172a' : '#1e293b';

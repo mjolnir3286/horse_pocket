@@ -24,8 +24,15 @@ export const WOBBLE_AIR = 1;
 export const POP_AIR = 1.22;
 /** The least air a balloon needs to leave the nozzle. */
 export const MIN_AIR = 0.12;
-/** Two twists fewer than this many nodes apart are too close, and the balloon pops. */
-export const MIN_TWIST_NODES = 2;
+/**
+ * Smallest bubble (in nodes between a twist or end and the next) a balloon can be twisted into.
+ * Twisting so that either new bubble would be smaller pops it. A full balloon needs bigger bubbles,
+ * so it's easier to pop from twists. There's no separate limit on the total number of twists.
+ */
+export const MIN_SEGMENT_NODES = 3;
+export const MIN_SEGMENT_NODES_FULL = 5;
+/** Air from which a balloon counts as blown all the way up, for the twist rule. */
+export const FULL_TWIST_AIR = 0.97;
 /** Total balloon area over this share of the world counts as crowded. */
 export const CROWD_FRACTION = 0.42;
 /** A safety cap for slow devices. Reaching it also counts as crowded, so the oldest big balloon pops. */
@@ -99,9 +106,9 @@ export function radiusFor(air: number): number {
   return a > 1 ? base * (1 + (a - 1) * 0.9) : base;
 }
 
-/** How many twists a balloon takes. Less air leaves more slack, so more twists. */
-export function twistLimit(air: number): number {
-  return Math.max(1, Math.floor(2 + (1.1 - Math.min(Math.max(air, 0), 1.1)) * 14));
+/** The smallest bubble this balloon can be twisted into, in nodes. */
+export function minSegment(air: number): number {
+  return air >= FULL_TWIST_AIR ? MIN_SEGMENT_NODES_FULL : MIN_SEGMENT_NODES;
 }
 
 /** Length of the uninflated tail that's left (drawn skinny past the last node). */
@@ -172,12 +179,28 @@ export type TwistResult = 'twisted' | 'popped' | 'ignored';
  * Adds a twist at a node. Pops the balloon when the twist is too close to another one or the balloon
  * is out of slack. Ends and repeats are ignored.
  */
-export function addTwist(scene: Scene, balloonId: string, index: number): TwistResult {
+/** Nodes of a balloon whose twist was made by a join (and not also by the person twisting it). */
+function joinTwists(scene: Scene, b: Balloon): Set<number> {
+  const out = new Set<number>();
+  for (const j of scene.joins) {
+    if (j.twistA && j.a.balloon === b.id) out.add(j.a.node);
+    if (j.twistB && j.b.balloon === b.id) out.add(j.b.node);
+  }
+  return out;
+}
+
+export function addTwist(scene: Scene, balloonId: string, index: number, forJoin = false): TwistResult {
   const b = findBalloon(scene, balloonId);
   if (!b) return 'ignored';
   const i = Math.round(index);
   if (i < 1 || i > b.nodes.length - 2 || b.twists.includes(i)) return 'ignored';
-  if (b.twists.some((t) => Math.abs(t - i) < MIN_TWIST_NODES) || b.twists.length + 1 > twistLimit(b.air)) {
+  // Only the balloon's own twists (and its ends) bound its bubbles; twists made by joins don't count.
+  const joined = joinTwists(scene, b);
+  const bounds = [0, ...b.twists.filter((t) => !joined.has(t)), b.nodes.length - 1];
+  const before = Math.max(...bounds.filter((t) => t < i));
+  const after = Math.min(...bounds.filter((t) => t > i));
+  const min = minSegment(b.air);
+  if (!forJoin && (i - before < min || after - i < min)) {
     popBalloon(scene, balloonId);
     return 'popped';
   }
@@ -352,10 +375,24 @@ export function findJoin(scene: Scene, balloonId: string, range: [number, number
         const q = b.nodes[j];
         const d = Math.hypot(p.x - q.x, p.y - q.y);
         if (d > (rs + rb) * 0.95) continue;
-        const score = d + 0.6 * Math.hypot(p.x - release.x, p.y - release.y);
+        let jj = j;
+        let dd = d;
+        // Folding a balloon back on itself (or onto another) snaps to an existing twist nearby, so an
+        // end dropped by a twist locks onto that twist instead of making a new one right beside it.
+        if (!b.twists.includes(j)) {
+          for (const t of b.twists) {
+            if (b.id === src.id && (Math.abs(t - i) < 6 || (t >= range[0] - 3 && t <= range[1] + 3))) continue;
+            const dt = Math.hypot(p.x - b.nodes[t].x, p.y - b.nodes[t].y);
+            if (Math.abs(t - j) <= 3 && dt <= (rs + rb) * 1.3) {
+              jj = t;
+              dd = dt * 0.8;
+            }
+          }
+        }
+        const score = dd + 0.6 * Math.hypot(p.x - release.x, p.y - release.y) - (b.twists.includes(jj) ? rb * 0.5 : 0);
         if (score < bestScore) {
           bestScore = score;
-          best = { a: { balloon: src.id, node: i }, b: { balloon: b.id, node: j } };
+          best = { a: { balloon: src.id, node: i }, b: { balloon: b.id, node: jj } };
         }
       }
     }
@@ -376,14 +413,29 @@ export function join(scene: Scene, a: JoinEnd, b: JoinEnd): JoinResult {
   if (!ba || !bb || (a.balloon === b.balloon && a.node === b.node)) return { result: 'ignored' };
   const same = (x: JoinEnd, y: JoinEnd) => x.balloon === y.balloon && x.node === y.node;
   if (scene.joins.some((j) => (same(j.a, a) && same(j.b, b)) || (same(j.a, b) && same(j.b, a)))) return { result: 'ignored' };
+  const snap = (bal: Balloon, e: JoinEnd, other: JoinEnd): void => {
+    // Only when folding a balloon back onto itself; joining two balloons still pops when too close.
+    if (a.balloon !== b.balloon || isEnd(bal, e.node) || bal.twists.includes(e.node)) return;
+    const near = bal.twists.find((t) => Math.abs(t - e.node) < minSegment(bal.air));
+    if (near === undefined) return;
+    if (bal.id === other.balloon && Math.abs(near - other.node) < 6) return;
+    e.node = near;
+  };
+  const ea = { ...a };
+  const eb = { ...b };
+  snap(ba, ea, eb);
+  snap(bb, eb, ea);
+  if (ea.balloon === eb.balloon && ea.node === eb.node) return { result: 'ignored' };
+  a = ea;
+  b = eb;
   const twistA = !isEnd(ba, a.node) && !ba.twists.includes(a.node);
   const twistB = !isEnd(bb, b.node) && !bb.twists.includes(b.node);
   if (twistA) {
-    const r = addTwist(scene, ba.id, a.node);
+    const r = addTwist(scene, ba.id, a.node, true);
     if (r === 'popped') return { result: 'popped', popped: ba };
   }
   if (twistB) {
-    const r = addTwist(scene, bb.id, b.node);
+    const r = addTwist(scene, bb.id, b.node, true);
     if (r === 'popped') {
       return { result: 'popped', popped: bb };
     }
@@ -471,7 +523,17 @@ export interface StepOptions {
 
 const DAMPING = 0.86;
 const ITERATIONS = 6;
-const BEND = 0.45;
+/** How far a held node follows the finger each constraint pass (less than 1 gives the pull some give). */
+const GRAB_FOLLOW = 0.3;
+
+/**
+ * Straightness of the bubbles between twists. Filled balloons are firm tubes; less air stays softer.
+ * Was a flat 0.45 at every inflation.
+ */
+export function bendStiffness(air: number): number {
+  const a = Math.min(Math.max(air, 0), 1);
+  return 0.15 + 0.83 * a * a;
+}
 const CELL = 24;
 
 export const pinKey = (balloonId: string, index: number) => balloonId + ':' + index;
@@ -503,11 +565,20 @@ export function step(scene: Scene, options: StepOptions = {}): number {
       if (kinematic.has(b.id)) continue;
       const nodes = b.nodes;
       const twistSet = new Set(b.twists);
+      const bend = bendStiffness(b.air);
       for (let i = 0; i < nodes.length - 1; i++) relax(b, i, b, i + 1, NODE_SPACING, 1, free);
       // Bubbles stay straight; twists are hinges.
       for (let i = 1; i < nodes.length - 1; i++) {
         if (twistSet.has(i)) continue;
-        relax(b, i - 1, b, i + 1, NODE_SPACING * 2, BEND, free);
+        relax(b, i - 1, b, i + 1, NODE_SPACING * 2, bend, free);
+      }
+      // Longer spans keep each bubble a firm, straight tube without stiffening the twist hinges.
+      for (const span of [3, 4]) {
+        for (let i = 0; i + span < nodes.length; i++) {
+          let hinged = false;
+          for (let k = i + 1; k < i + span; k++) if (twistSet.has(k)) hinged = true;
+          if (!hinged) relax(b, i, b, i + span, NODE_SPACING * span, bend * 0.8 * Math.min(Math.max(b.air, 0), 1), free);
+        }
       }
     }
     for (const j of scene.joins) {
@@ -521,8 +592,11 @@ export function step(scene: Scene, options: StepOptions = {}): number {
       const b = byId.get(key.slice(0, cut));
       const n = b?.nodes[Number(key.slice(cut + 1))];
       if (n) {
-        n.x = target.x;
-        n.y = target.y;
+        // Held nodes follow the finger with some give, so the rest of the balloon lags behind (inertia).
+        n.x += (target.x - n.x) * GRAB_FOLLOW;
+        n.y += (target.y - n.y) * GRAB_FOLLOW;
+        n.px = n.x;
+        n.py = n.y;
       }
     }
     for (const b of scene.balloons) {

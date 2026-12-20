@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Images, ListOrdered, Menu, RotateCcw, Save, Sparkles, Trophy, X } from 'lucide-react';
+import { Check, Images, ListOrdered, Menu, RotateCcw, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
-  FloatingAddButton,
   HelpSheet,
   LegalNotice,
   ModalSheet,
@@ -23,17 +22,14 @@ import {
   useInstallPrompt,
   useStartupLoad,
   type AppDatabase,
-  type FloatingPosition,
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { PlayArea, type PlayAreaHandle } from './components/PlayArea';
-import { PumpIcon } from './components/PumpIcon';
 import { LevelsSheet } from './components/LevelsSheet';
 import { CreationsSheet } from './components/CreationsSheet';
 import { ResultSheet } from './components/ResultSheet';
-import { loadAddButton, saveAddButton } from './lib/addButton';
 import { PFFFT_ACHIEVEMENTS, type PffftAchievementId } from './lib/achievements';
 import { COLORS, emptyScene, newId, sceneFromSaved, serializeScene, type ColorId, type Scene } from './lib/balloon';
 import {
@@ -106,7 +102,6 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
   const [saveName, setSaveName] = useState('');
   const [result, setResult] = useState<{ score: ChallengeScore; newBest: boolean } | null>(null);
   const [counted, setCounted] = useState<{ key: string; n: number } | null>(null);
-  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -257,6 +252,16 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     replaceCreative(sceneFromSaved(c.scene));
   };
 
+  // Clears the balloons in the current mode and stays in it.
+  const clearBalloons = () => {
+    playRef.current?.settlePump();
+    if (mode === 'creative') replaceCreative(emptyScene());
+    else {
+      setChallengeScene(emptyScene());
+      setSceneKey((k) => k + 1);
+    }
+  };
+
   const startOver = () => {
     closePump();
     setStartOverOpen(false);
@@ -265,11 +270,6 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
       setChallengeScene(emptyScene());
       setSceneKey((k) => k + 1);
     }
-  };
-
-  const handleFabMove = (position: FloatingPosition) => {
-    setFabPosition(position);
-    saveAddButton(position);
   };
 
   const menuProps = useMemo(
@@ -397,11 +397,23 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
           pumpOpen={pumpOpen}
           color={data.color}
           level={mode === 'challenge' ? level : null}
-          hint={mode === 'creative' ? 'Tap the pump to blow up a balloon.' : null}
+          hint={mode === 'creative' ? 'Pull up the pump to blow up a balloon.' : null}
           onChange={onSceneChange}
           onEarn={earn}
+          onPumpOpen={() => setPumpOpen(true)}
+          onPumpClose={closePump}
         />
         <div className="play-hud">
+          <button
+            type="button"
+            className="icon-btn clear-btn"
+            aria-label="Clear balloons"
+            title="Clear balloons"
+            disabled={balloonCount === 0}
+            onClick={clearBalloons}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
           {mode === 'challenge' && (
             <div className="hud-row">
               <button type="button" className="pill-btn level-pill" onClick={() => setLevelsOpen(true)}>
@@ -431,13 +443,6 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
         </div>
       </main>
 
-      <FloatingAddButton
-        label={pumpOpen ? 'Put the pump away' : 'Air pump'}
-        icon={pumpOpen ? <X size={26} aria-hidden="true" /> : <PumpIcon size={28} />}
-        onPress={() => (pumpOpen ? closePump() : setPumpOpen(true))}
-        position={fabPosition}
-        onPositionChange={handleFabMove}
-      />
 
       <LevelsSheet
         open={levelsOpen}

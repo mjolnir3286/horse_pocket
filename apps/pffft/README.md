@@ -1,0 +1,52 @@
+# Pffft!
+
+Balloon-twisting game, served at `/pffft/` (#337). Built from [`templates/app`](../../templates/app)
+on `@hp/shared` 0.25.2. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+
+```sh
+npm ci
+npm test        # src/lib/*.test.ts
+npm run lint
+npm run build
+npm run dev     # port 4183
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/App.tsx` | Shell from the template (header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump button is the shared `FloatingAddButton` with a pump icon. |
+| `src/components/PlayArea.tsx` | The canvas: sizing at `devicePixelRatio`, the physics and drawing loop (idles once settled), and pointer handling for the pump, slicing, grabbing, joining and double-tap untwist. Mouse and touch go through the same pointer events. |
+| `src/components/LevelsSheet.tsx`, `CreationsSheet.tsx`, `ResultSheet.tsx`, `PumpIcon.tsx` | Level select (locked, stars, best), saved creations (open, delete), the Check result, and the pump icon (also a Help icon). |
+| `src/lib/balloon.ts` | Pure balloon model and physics (no DOM). |
+| `src/lib/pump.ts` | Pump, nozzle and uninflated-balloon positions and hit areas, in world units. |
+| `src/lib/levels.ts`, `src/lib/scoring.ts` | Challenge silhouettes and scoring. |
+| `src/lib/render.ts` | Canvas drawing: balloons, pump, silhouettes, pop bursts. |
+| `src/lib/data.ts` | Saved data shape, sanitizers, level unlocks and best scores. |
+| `src/lib/achievements.ts` | The achievements list. |
+| `src/lib/addButton.ts` | The pump button's spot (`pffft_add_button_v1`, not backed up). |
+
+## Balloon model
+
+- The world is a fixed 400 x 600 box; the canvas scales it to fit, centered, so saves and silhouettes don't depend on the screen.
+- A balloon is a chain of Verlet nodes `NODE_SPACING` (8) apart, from its tied lip (node 0) to the far end, where a skinny uninflated tail is drawn. Air 1 is full (`MAX_LENGTH` 296); past 1 it bulges and wobbles, and at `POP_AIR` (1.22) it pops.
+- Twists are interior node indices that split the balloon into bubbles. Bubbles are kept straight by a stiff bend constraint; twists are hinges, and strong damping (0.86) makes posed shapes hold while keeping a little bounce. Twists fewer than `MIN_TWIST_NODES` apart, or more than `twistLimit(air)` (less air, more twists), pop the balloon.
+- A join pins one node to another (another balloon, or a far part of the same one) and records whether it added each twist, so untwisting the join, or popping one of its balloons, undoes only those twists. Other joins stay.
+- Balloons push apart softly (spatial hash); a dragged balloon passes through others (`ghost`) so it can be dropped onto them. It's set down without a fling.
+- Crowding: past `CROWD_FRACTION` of the world area (or `MAX_BALLOONS`, 48, for slow devices), each pump pops the most-inflated other balloon and pushes balloons near the nozzle away.
+
+## Challenge scoring
+
+The silhouette (thick strokes, `SILHOUETTE_RADIUS`) and the balloons are drawn on a 5-unit grid. The match is the Dice overlap `2|B∩S| / (|B| + |S|)`, so it needs both coverage and accuracy and covering the screen can't win. Stars at 55%, 70% and 82%. The score is `round(match × 1000)` plus a bonus of 300 at or under the level's par balloon count (150 one over, 0 two over), only with at least one star. One star opens the next level. Tests check every level fits par balloons and that a build along the strokes earns three stars.
+
+## Data
+
+The `pffft_data` IndexedDB database:
+
+- `fields` (`saveFields`): `mode`, `levelId`, `progress` (best score and stars per level id), `workspace` (the Creative scene, saved 0.5 s after a change), `color`.
+- `creations` (`saveList`): saved Creative creations (`id`, `name`, `savedAt`, `scene`), up to 100.
+- `achievements` (shared engine, not backed up).
+
+`DATA_VERSION` 1. Backups use the shared `horse-pocket-backup` format; the data section is the fields plus `creations`. `sanitizeBackup`, `sanitizeData`, `sanitizeCreations` and `sanitizeScene` rebuild everything from known fields, with caps and clamped numbers. The Challenge scene in play isn't saved. Reloads in `onChangedElsewhere` keep two tabs from saving over each other. Reset app data deletes the database and the `pffft_` keys and `pffft-` caches. No network calls; the CSP allows only `'self'`.
+
+Bump `pffft-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered from `public/favicon.svg` (maskable ones on the `#e0f2fe` fill at 80%).

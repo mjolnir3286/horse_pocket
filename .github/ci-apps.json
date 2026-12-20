@@ -76,6 +76,11 @@
       "site": "leaf"
     },
     {
+      "name": "pffft",
+      "path": "apps/pffft",
+      "site": "pffft"
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

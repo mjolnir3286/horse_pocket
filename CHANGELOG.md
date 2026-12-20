@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20c] - 2026-12-20
+
+Turn 0.7.1, Tencryption 0.2.0. Turn's Yacht mode no longer rolls when all five dice are held, and an End turn button starts a new turn. Tencryption moves to the next unsolved letter in message order, adds a collapsible Toolbox with a Key length tool, and adds Files 5–10, the title reveal, and Hashing and Steganography bonus files.
+
 ## [batch-2026-12-20b] - 2026-12-20
 
 Tencryption 0.1.1. Tencryption's letter picker on substitution files is pinned compactly at the bottom of the screen, and flaky CI tests in Couch, Shed, Loft, Turn and shared are fixed (test-only, no app changes).

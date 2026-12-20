@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - Files 5–10 (#20): Breaking Vigenère with an unknown key length (3–5) and a wheel count to set, Transposition (column grid), Deception (envelopes and station rules), XOR and a reused one-time pad (crib dragging), Key exchange (tiny Diffie–Hellman, Eve's brute force, and a swapped key caught by its fingerprint), and a three-stage Finale. Each has free hints and a "What you just did" note. Service worker cache `tencryption-shell-v5`.

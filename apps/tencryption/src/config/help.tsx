@@ -1,4 +1,4 @@
-import { CalendarDays, FileDown, FolderOpen, KeyRound, Lightbulb, NotebookPen, Volume2 } from 'lucide-react';
+import { CalendarDays, FileDown, FolderOpen, KeyRound, Lightbulb, NotebookPen, Volume2, Wrench } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
@@ -11,6 +11,7 @@ const HELP_ICONS = {
   KeyRound: <KeyRound size={18} />,
   Volume2: <Volume2 size={18} />,
   FileDown: <FileDown size={18} />,
+  Wrench: <Wrench size={18} />,
 };
 
 export const HELP = resolveHelp(help, HELP_ICONS);

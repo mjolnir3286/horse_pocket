@@ -14,6 +14,7 @@ import { chime, clack, primeSound, tick } from '../lib/sound';
 import { firstOccurrence, nextOpenInMessage, type CipherSpot } from '../lib/advance';
 import { CipherStrip } from './CipherStrip';
 import { LetterCounter } from './LetterCounter';
+import { Toolbox, ToolboxTool } from './Toolbox';
 import { ShiftWheel } from './ShiftWheel';
 import { SwapBoard } from './SwapBoard';
 import { WheelBank } from './WheelBank';
@@ -120,9 +121,7 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
         setCursor({ letter: c, index: firstOccurrence(p.cipher, c) });
       };
       tool = (
-        <>
-          {p.kind === 'frequency' && <LetterCounter cipher={p.cipher} guess={guess} selected={selected} onSelect={select} />}
-          <SwapBoard
+        <SwapBoard
             letters={letters}
             guess={guess}
             locked={locked}
@@ -141,7 +140,6 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
               finish(isSubstitutionSolved(p, nextGuess));
             }}
           />
-        </>
       );
     }
   }
@@ -181,6 +179,24 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
       ) : (
         <>
           <div className="machine-part">{tool}</div>
+          <Toolbox>
+            <ToolboxTool title="Frequency">
+              {isSwap ? (
+                <LetterCounter
+                  cipher={puzzle.cipher}
+                  guess={guess}
+                  selected={selected}
+                  onSelect={(c) => {
+                    primeSound();
+                    clack(sound);
+                    setCursor({ letter: c, index: firstOccurrence(puzzle.cipher, c) });
+                  }}
+                />
+              ) : (
+                <LetterCounter cipher={puzzle.cipher} guess={{}} selected={null} />
+              )}
+            </ToolboxTool>
+          </Toolbox>
           <div className="hints">
             {hints.slice(0, hintCount).map((h, i) => (
               <p className="hint" key={i}>

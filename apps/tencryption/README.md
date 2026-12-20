@@ -17,8 +17,9 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | Shell: header (app icon, sound toggle), Files / Daily / Notebook tabs, the seed sheet, the "What you just did" sheet, side menu (Replay intro), Help, About, legal notice, backup and Reset. |
 | `src/components/Intro.tsx` | Opening animation: HORSE POCKET feeds through the machine and comes out as TENCRYPTION. Skip/Continue; reduced motion shows the result at once. |
-| `src/components/PuzzleView.tsx` | One puzzle: brief, intercept strip, machine part, free hints, solved card. Keyed by puzzle so state starts fresh. |
-| `src/components/ShiftWheel.tsx`, `SwapBoard.tsx`, `LetterCounter.tsx`, `WheelBank.tsx`, `CipherStrip.tsx` | Machine parts for files 1–4 and the monospace intercept strip. |
+| `src/components/PuzzleView.tsx` | One puzzle: brief, intercept strip, machine part, Toolbox, free hints, solved card. Keyed by puzzle so state starts fresh. |
+| `src/components/Toolbox.tsx` | Collapsible Toolbox, closed by default, shown on every puzzle until it is solved. Holds `ToolboxTool` sections; later instruments can be added as more tools. |
+| `src/components/ShiftWheel.tsx`, `SwapBoard.tsx`, `LetterCounter.tsx`, `WheelBank.tsx`, `CipherStrip.tsx` | Machine parts for files 1–4 and the monospace intercept strip. `LetterCounter` is the Toolbox's Frequency tool: tapping a bar picks that letter on substitution and frequency puzzles, and it is read-only (no `onSelect`) on Caesar and Vigenère puzzles. |
 | `src/config/briefs.ts` | Short in-world briefs for files and dailies. |
 | `src/lib/cipher.ts` | Caesar, substitution and Vigenère, letter counts, English frequencies, and the intro constants (key `MQWKNJBRYKU`, never shown in the app). |
 | `src/lib/random.ts` | Seeded sfc32 PRNG, run seeds (`XXXX-XXXX`, 8 characters), local date keys. Repeatable on purpose: games only, never for real keys. |

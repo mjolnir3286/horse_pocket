@@ -61,6 +61,7 @@ import {
 } from './services/watched';
 import { getLatestAiredEpisode, getShowEpisodeRefs, peekShowEpisodeRefs, type TvmazeEpisode } from './services/tvmaze';
 import { UpcomingView } from './components/UpcomingView';
+import { getUpcomingMovies, type UpcomingMovie } from './lib/upcomingMovies';
 import { readWelcomeDismissed, WelcomeModal } from './components/WelcomeModal';
 import { WatchlistView } from './components/WatchlistView';
 import {
@@ -179,6 +180,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const platforms = PLATFORMS;
   const [collectorData, setCollectorData] = useState<CollectorOutput | null>(null);
+  const [upcomingMovies, setUpcomingMovies] = useState<UpcomingMovie[]>([]);
 
   const [queryText, setQueryText] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
@@ -327,6 +329,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       .catch(() => null)
       .then((d) => setCollectorData(d));
     void runEpisodeCheck(false);
+    void getUpcomingMovies().then(setUpcomingMovies);
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
       const last = readLastCheck();
@@ -585,9 +588,37 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     }
   };
 
+  const movieRef = (movie: UpcomingMovie): WatchedRef => ({
+    key: followKey('movie', movie.id),
+    mediaType: 'movie',
+    tmdbId: movie.id,
+    tvmazeId: null,
+    title: movie.title,
+    year: movie.releaseDate.slice(0, 4),
+    posterPath: movie.posterPath,
+  });
+  const movieTitle = (movie: UpcomingMovie): TmdbTitle => ({
+    id: movie.id,
+    mediaType: 'movie',
+    title: movie.title,
+    year: movie.releaseDate.slice(0, 4),
+    releaseDate: movie.releaseDate,
+    overview: movie.overview,
+    posterPath: movie.posterPath,
+    popularity: movie.popularity,
+  });
+  const isMovieFollowed = (movie: UpcomingMovie) => followsByKey.has(followKey('movie', movie.id));
+  const isMovieWatched = (movie: UpcomingMovie) => isTitleWatched(findWatched(watched, movieRef(movie)));
+  const toggleMovieWatched = (movie: UpcomingMovie) =>
+    toggleWatchedRef(movieRef(movie), () => undefined, undefined, []);
+  const openMovie = (movie: UpcomingMovie) => setSelected(movieTitle(movie));
+
   const matchedUpcomingLeads = useMemo(
-    () => (collectorData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming' && isLeadFollowed(l)),
-    [collectorData, isLeadFollowed]
+    () => [
+      ...(collectorData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming' && isLeadFollowed(l)),
+      ...upcomingMovies.filter((m) => follows.some((f) => f.key === followKey('movie', m.id))),
+    ],
+    [collectorData, isLeadFollowed, upcomingMovies, follows]
   );
   // ---- Watched marks (issue #1) ----
   const refForTitle = (item: DetailItem): WatchedRef =>
@@ -1009,6 +1040,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             hideWatched={hideWatched}
             onHideWatchedChange={setHideWatched}
             query={queryText}
+            movies={upcomingMovies}
+            isMovieFollowed={isMovieFollowed}
+            onToggleFollowMovie={(movie) => void toggleFollowTitle(movieTitle(movie))}
+            isMovieWatched={isMovieWatched}
+            onToggleMovieWatched={toggleMovieWatched}
+            onOpenMovie={openMovie}
           />
         )}
 

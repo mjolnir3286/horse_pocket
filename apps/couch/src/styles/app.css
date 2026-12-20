@@ -1863,3 +1863,24 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Upcoming movies from TMDB (#173) */
+.lead-card.upcoming-movie {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.upcoming-movie-poster {
+  flex-shrink: 0;
+  width: 46px;
+  height: 69px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--subtle-fill);
+}
+
+.upcoming-movie-body {
+  flex: 1;
+  min-width: 0;
+}

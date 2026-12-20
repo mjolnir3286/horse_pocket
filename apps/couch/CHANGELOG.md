@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.
+- Upcoming movies (#173): the Upcoming tab shows upcoming US theatrical movies from TMDB next to the TVmaze episodes, sorted together by release date. Each movie shows its poster, release date, and a Movie label. Tap a movie to open its details, and use the bookmark and check as on other titles. Movies are fetched on the device through the relay's new `/tmdb/upcoming-movies` route; if the relay can't be reached, Upcoming shows the TV episodes as before. Service worker shell `couch-shell-v54`.
 
 ## [0.10.1] - 2026-12-19
 

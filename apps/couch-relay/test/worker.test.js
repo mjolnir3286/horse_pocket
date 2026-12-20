@@ -487,3 +487,58 @@ describe('append_to_response=credits (#50)', () => {
     assert.equal(refused.status, 403);
   });
 });
+
+describe('upcoming movies (#173)', () => {
+  let cache;
+  beforeEach(() => {
+    cache = fakeCache();
+    globalThis.caches = { default: cache };
+  });
+
+  it('builds a 6-month US theatrical discover query', () => {
+    const q = new URLSearchParams(workerModule.upcomingMoviesQuery('2026-12-19'));
+    assert.equal(q.get('region'), 'US');
+    assert.equal(q.get('with_release_type'), '3');
+    assert.equal(q.get('sort_by'), 'popularity.desc');
+    assert.equal(q.get('include_adult'), 'false');
+    assert.equal(q.get('primary_release_date.gte'), '2026-12-19');
+    assert.equal(q.get('primary_release_date.lte'), '2027-06-19');
+    assert.equal(workerModule.addMonthsIso('2026-08-31', 6), '2027-02-28');
+    assert.equal(workerModule.usToday(new Date('2026-12-20T02:00:00Z')), '2026-12-19');
+  });
+
+  it('asks TMDB with the fixed query, ignores caller parameters, and caches 6 hours', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    const urls = [];
+    globalThis.fetch = async (u) => {
+      upstreamCalls += 1;
+      urls.push(String(u));
+      return new Response('{"results":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    const first = await run('/tmdb/upcoming-movies?region=FR&page=3', env);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get('X-Relay-Cache'), 'MISS');
+    assert.equal(first.headers.get('Cache-Control'), 'public, max-age=21600');
+    assert.equal(first.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    assert.equal(await first.text(), '{"results":[]}');
+    assert.equal(urls.length, 1);
+    assert.ok(urls[0].startsWith('https://api.themoviedb.org/3/discover/movie?'));
+    assert.equal(urls[0].split('?')[1], workerModule.upcomingMoviesQuery(workerModule.usToday()));
+
+    const second = await run('/tmdb/upcoming-movies', env);
+    assert.equal(second.headers.get('X-Relay-Cache'), 'HIT');
+    assert.equal(upstreamCalls, 1);
+  });
+
+  it('never caches errors, and keeps the token, method, and Origin checks', async () => {
+    const env = { TMDB_TOKEN: 't' };
+    globalThis.fetch = async () => new Response('{"status_message":"secret detail"}', { status: 500 });
+    const bad = await run('/tmdb/upcoming-movies', env);
+    assert.equal(bad.status, 502);
+    assert.equal(cache.puts.length, 0);
+    assert.equal((await run('/tmdb/upcoming-movies', {})).status, 503);
+    assert.equal((await run('/tmdb/upcoming-movies', env, { method: 'POST' })).status, 405);
+    assert.equal((await run('/tmdb/upcoming-movies', env, { origin: 'https://evil.example' })).status, 403);
+    assert.equal((await run('/tmdb/upcoming-movies/extra', env)).status, 404);
+  });
+});

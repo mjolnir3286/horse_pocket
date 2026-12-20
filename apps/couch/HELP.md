@@ -2,7 +2,7 @@ Expand the sections below for help with how to use this app.
 
 ## Tabs
 
-- [Rss] **Upcoming**: Browse new releases, then filter by platform or date.
+- [Rss] **Upcoming**: Browse new releases, then filter by platform or date. Movies are labeled Movie.
 - [Film] **Discover**: Browse what’s popular on your services, or search any title (the search bar at the top, then Enter) to see where it streams, plays free, or is for rent or purchase in the US.
 - [Bookmark] **Watchlist**: Titles you’ve saved, with sort and All/Shows/Movies filters. Titles added before this update sort by title at the bottom of Recently added. Couch checks for new episodes when you open it.
 - [Layers] **Platforms**: Check the services you have. Tap one to see what’s popular there and a link to its site.

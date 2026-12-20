@@ -39,7 +39,7 @@ export function CipherStrip({ cipher, decoded, wheels, selected, onPick, solved,
                 'strip-cell' +
                 (isLetter ? '' : ' is-mark') +
                 (selected && ch === selected ? ' is-selected' : '') +
-                (wheel !== undefined && wheel >= 0 ? ' wheel-' + (wheel % 4) : '');
+                (wheel !== undefined && wheel >= 0 ? ' wheel-' + (wheel % 7) : '');
               const content = (
                 <Fragment>
                   <span className="strip-cipher">{ch}</span>

@@ -1,0 +1,284 @@
+/*
+ * Your app's own styles. Colors, layout helpers (.view, .view-title, .card, .pill-btn, .muted, .small,
+ * .visually-hidden), and the app chrome come from @hp/shared (imported in main.tsx).
+ * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
+ */
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.app-mark {
+  flex-shrink: 0;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Pffft! is one full-height play screen: no tab bar, no page scroll. */
+.pffft-shell {
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.app-main.play-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.play-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.play-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Small controls over the canvas, out of the way. */
+.play-hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.play-hud > * {
+  pointer-events: auto;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-pill {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check-btn {
+  min-width: 84px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid;
+  cursor: pointer;
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.12), inset 3px 3px 0 rgba(255, 255, 255, 0.35);
+}
+
+.swatch[aria-checked='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.swatch:focus-visible {
+  outline: 3px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+/* Side menu extras. */
+.menu-heading {
+  margin-top: 8px;
+  padding: 0 12px;
+}
+
+.menu-grow {
+  flex: 1;
+}
+
+.menu-check {
+  color: var(--accent);
+}
+
+.drawer-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Levels and creations lists. */
+.level-list,
+.creation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.level-item {
+  width: 100%;
+  min-height: 46px;
+  display: grid;
+  grid-template-columns: 26px 1fr auto auto 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.level-item:disabled {
+  grid-template-columns: 26px 1fr 18px;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.level-current {
+  border-color: var(--accent);
+}
+
+.level-num {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.level-name {
+  font-weight: 600;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star-on {
+  color: #f59e0b;
+  fill: #fbbf24;
+}
+
+.star-off {
+  color: var(--text-soft);
+}
+
+.creation-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.creation-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.creation-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-field {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Challenge result. */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.result-score {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.result-lines {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.result-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result-lines dt {
+  color: var(--text-muted);
+}
+
+.result-lines dd {
+  margin: 0;
+  font-weight: 700;
+}

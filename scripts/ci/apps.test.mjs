@@ -126,7 +126,7 @@ function fakeArtifacts(dir, spec) {
     }
   }
 }
-const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
+const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf', 'pffft'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
 
 test('assembleSite puts the portal at the root and every other app in its folder', () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-'));
@@ -135,7 +135,7 @@ test('assembleSite puts the portal at the root and every other app in its folder
   assert.equal(readFileSync(path.join(tmp, 'www/index.html'), 'utf8'), 'portal');
   assert.ok(existsSync(path.join(tmp, 'www/privacy/index.html')));
   assert.ok(existsSync(path.join(tmp, 'www/.nojekyll')));
-  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
+  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf', 'pffft']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
   assert.ok(!existsSync(path.join(tmp, 'www/couch-relay')));
 });
 
@@ -191,7 +191,7 @@ test('the CLI picks apps from a real git diff and falls back to every app', () =
   writeFileSync(path.join(tmp, 'out'), '');
   run('node', cli, 'all', '--keys', '--deploy');
   const entries = JSON.parse(outputs().matrix).include;
-  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf']);
+  assert.deepEqual(entries.map((e) => e.name), ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf', 'pffft']);
   assert.ok(entries.every((e) => /^hp-app-/.test(e.cacheKey)));
 });
 
@@ -265,7 +265,7 @@ test('an app can keep files in the Actions cache, keyed on its pin files (Bleat 
 // ---- Portal tiles come from each app's portal.json and favicon.svg (#341) ----
 
 test('portal tile inputs are each published app portal.json and favicon.svg', () => {
-  assert.deepEqual(portalAppInputs(manifest).sort(), ['bleat', 'couch', 'leaf', 'loft', 'shed', 'stall', 'turn', 'wad']
+  assert.deepEqual(portalAppInputs(manifest).sort(), ['bleat', 'couch', 'leaf', 'loft', 'pffft', 'shed', 'stall', 'turn', 'wad']
     .flatMap((n) => [`apps/${n}/portal.json`, `apps/${n}/public/favicon.svg`]).sort());
   const portal = manifest.apps.find((a) => a.name === 'portal');
   const inputs = inputPaths(manifest, portal, read);

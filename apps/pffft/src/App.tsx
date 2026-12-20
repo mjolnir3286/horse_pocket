@@ -1,0 +1,586 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Images, ListOrdered, Menu, RotateCcw, Save, Sparkles, Trophy, X } from 'lucide-react';
+import {
+  ACHIEVEMENTS_STORE,
+  AboutSheet,
+  AchievementToast,
+  AchievementsMenuEntry,
+  AchievementsScreen,
+  FloatingAddButton,
+  HelpSheet,
+  LegalNotice,
+  ModalSheet,
+  SaveFailureBanner,
+  SideMenu,
+  StartupScreen,
+  acknowledgeLegalNotice,
+  createAchievements,
+  createResetPlan,
+  discussionsCategoryUrl,
+  hasAcknowledgedLegalNotice,
+  openAppDatabase,
+  registerServiceWorker,
+  useInstallPrompt,
+  useStartupLoad,
+  type AppDatabase,
+  type FloatingPosition,
+  type ValidBackup,
+} from '@hp/shared';
+import { APP_ID, BASE_PATH, SITE } from './config/site';
+import { HELP } from './config/help';
+import { PlayArea, type PlayAreaHandle } from './components/PlayArea';
+import { PumpIcon } from './components/PumpIcon';
+import { LevelsSheet } from './components/LevelsSheet';
+import { CreationsSheet } from './components/CreationsSheet';
+import { ResultSheet } from './components/ResultSheet';
+import { loadAddButton, saveAddButton } from './lib/addButton';
+import { PFFFT_ACHIEVEMENTS, type PffftAchievementId } from './lib/achievements';
+import { COLORS, emptyScene, newId, sceneFromSaved, serializeScene, type ColorId, type Scene } from './lib/balloon';
+import {
+  CREATIONS_STORE,
+  DATA_STORE,
+  DATA_VERSION,
+  EMPTY_DATA,
+  NAME_MAX_LENGTH,
+  defaultCreationName,
+  isUnlocked,
+  nextLevelId,
+  recordResult,
+  sanitizeBackup,
+  sanitizeCreations,
+  sanitizeData,
+  toBackup,
+  type AppData,
+  type Creation,
+  type Mode,
+} from './lib/data';
+import { LEVELS, levelById } from './lib/levels';
+import { COLOR_NAMES, PALETTE } from './lib/render';
+import { scoreChallenge, type ChallengeScore } from './lib/scoring';
+
+const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
+const ALL_STORES = [DATA_STORE, CREATIONS_STORE, ACHIEVEMENTS_STORE] as const;
+const SAVE_DELAY_MS = 500;
+
+interface Loaded {
+  database: AppDatabase;
+  data: AppData;
+  creations: Creation[];
+}
+
+async function loadData(database: AppDatabase): Promise<AppData> {
+  return sanitizeData(await database.loadFields(DATA_STORE)) ?? EMPTY_DATA;
+}
+
+async function loadCreations(database: AppDatabase): Promise<Creation[]> {
+  return sanitizeCreations(await database.loadList(CREATIONS_STORE));
+}
+
+async function load(): Promise<Loaded> {
+  const database = await openAppDatabase({ appId: APP_ID, stores: [...ALL_STORES] });
+  const [data, creations] = await Promise.all([loadData(database), loadCreations(database)]);
+  return { database, data, creations };
+}
+
+export default function App() {
+  const startup = useStartupLoad(load);
+  if (startup.status === 'ready') return <MainApp {...startup.value} />;
+  return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
+}
+
+function MainApp({ database, data: initialData, creations: initialCreations }: Loaded) {
+  const [data, setData] = useState<AppData>(initialData);
+  const [creations, setCreations] = useState<Creation[]>(initialCreations);
+  const [creativeScene, setCreativeScene] = useState<Scene>(() => sceneFromSaved(initialData.workspace));
+  const [challengeScene, setChallengeScene] = useState<Scene>(emptyScene);
+  const [sceneKey, setSceneKey] = useState(0);
+  const [pumpOpen, setPumpOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [levelsOpen, setLevelsOpen] = useState(false);
+  const [creationsOpen, setCreationsOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [startOverOpen, setStartOverOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [result, setResult] = useState<{ score: ChallengeScore; newBest: boolean } | null>(null);
+  const [counted, setCounted] = useState<{ key: string; n: number } | null>(null);
+  const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<PlayAreaHandle>(null);
+  const dataRef = useRef(data);
+  const { install, installed } = useInstallPrompt(SITE.fullName);
+
+  const achievements = useMemo(() => createAchievements({ database, list: PFFFT_ACHIEVEMENTS }), [database]);
+
+  useEffect(() => {
+    void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
+    void achievements.load();
+  }, [achievements]);
+
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
+  const mode = data.mode;
+  const level = levelById(data.levelId) ?? LEVELS[0];
+  const levelIndex = LEVELS.indexOf(level);
+  const scene = mode === 'creative' ? creativeScene : challengeScene;
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const updateData = useCallback(
+    (change: (current: AppData) => AppData) => {
+      const next = change(dataRef.current);
+      dataRef.current = next;
+      setData(next);
+      void database.saveFields(DATA_STORE, { ...next });
+    },
+    [database]
+  );
+
+  const updateCreations = useCallback(
+    (next: Creation[]) => {
+      setCreations(next);
+      void database.saveList(CREATIONS_STORE, next, (c) => c.id);
+    },
+    [database]
+  );
+
+  // The Creative workspace saves a moment after it changes.
+  const saveWorkspaceSoon = useCallback(
+    (s: Scene) => {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(() => updateData((d) => ({ ...d, workspace: serializeScene(s) })), SAVE_DELAY_MS);
+    },
+    [updateData]
+  );
+
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+
+  const playKey = mode + ':' + level.id + ':' + sceneKey;
+  // The scene is changed in place by the play area, so its balloon count is kept here for the Check button.
+  const balloonCount = counted?.key === playKey ? counted.n : scene.balloons.length;
+
+  const onSceneChange = useCallback(() => {
+    setCounted({ key: playKey, n: scene.balloons.length });
+    if (mode === 'creative') saveWorkspaceSoon(scene);
+  }, [mode, playKey, scene, saveWorkspaceSoon]);
+
+  const earn = useCallback((id: PffftAchievementId) => achievements.earn(id), [achievements]);
+
+  const replaceCreative = useCallback(
+    (next: Scene) => {
+      window.clearTimeout(saveTimer.current);
+      setCreativeScene(next);
+      setSceneKey((k) => k + 1);
+      updateData((d) => ({ ...d, workspace: serializeScene(next) }));
+    },
+    [updateData]
+  );
+
+  // Another tab saved: show its changes here, so this tab doesn't save over them (#152).
+  useEffect(
+    () =>
+      database.onChangedElsewhere((stores) => {
+        if (stores.has(DATA_STORE)) {
+          void loadData(database).then((d) => {
+            dataRef.current = d;
+            setData(d);
+            setCreativeScene(sceneFromSaved(d.workspace));
+            setSceneKey((k) => k + 1);
+          });
+        }
+        if (stores.has(CREATIONS_STORE)) void loadCreations(database).then(setCreations);
+      }),
+    [database]
+  );
+
+  const closePump = () => {
+    playRef.current?.settlePump();
+    setPumpOpen(false);
+  };
+
+  const switchMode = (next: Mode) => {
+    setMenuOpen(false);
+    if (next === mode) return;
+    closePump();
+    updateData((d) => ({ ...d, mode: next }));
+  };
+
+  const playLevel = (levelId: string) => {
+    closePump();
+    setLevelsOpen(false);
+    setResult(null);
+    setChallengeScene(emptyScene());
+    setSceneKey((k) => k + 1);
+    updateData((d) => ({ ...d, mode: 'challenge', levelId }));
+  };
+
+  const check = () => {
+    closePump();
+    const score = scoreChallenge(level, challengeScene);
+    const { progress, newBest } = recordResult(data.progress, level.id, score.score, score.stars);
+    updateData((d) => ({ ...d, progress }));
+    if (score.stars === 3) earn('gold-star');
+    setResult({ score, newBest });
+  };
+
+  const nextId = nextLevelId(level.id);
+  const nextOpen = nextId !== null && isUnlocked(data.progress, levelIndex + 1);
+
+  const saveCreation = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = saveName.trim().slice(0, NAME_MAX_LENGTH) || defaultCreationName(creations);
+    const creation: Creation = { id: newId('c'), name, savedAt: new Date().toISOString(), scene: serializeScene(creativeScene) };
+    updateCreations([creation, ...creations]);
+    setSaveOpen(false);
+    earn('gallery');
+    showToast('Saved ' + name + '.');
+  };
+
+  const openCreation = (id: string) => {
+    const c = creations.find((x) => x.id === id);
+    if (!c) return;
+    closePump();
+    setCreationsOpen(false);
+    if (mode !== 'creative') updateData((d) => ({ ...d, mode: 'creative' }));
+    replaceCreative(sceneFromSaved(c.scene));
+  };
+
+  const startOver = () => {
+    closePump();
+    setStartOverOpen(false);
+    if (mode === 'creative') replaceCreative(emptyScene());
+    else {
+      setChallengeScene(emptyScene());
+      setSceneKey((k) => k + 1);
+    }
+  };
+
+  const handleFabMove = (position: FloatingPosition) => {
+    setFabPosition(position);
+    saveAddButton(position);
+  };
+
+  const menuProps = useMemo(
+    () => ({
+      exportData: () => ({ version: DATA_VERSION, data: toBackup({ ...data, workspace: serializeScene(creativeScene) }, creations) }),
+      // Only the shared checks have run. Check the version, then rebuild from known fields.
+      prepareImport: (backup: ValidBackup) => {
+        if (backup.dataVersion > DATA_VERSION) {
+          return { ok: false as const, error: 'This backup is from a newer ' + SITE.name + '. Update the app and try again.' };
+        }
+        const next = sanitizeBackup(backup.data);
+        if (!next) return { ok: false as const, error: 'That backup has no usable ' + SITE.name + ' data.' };
+        return {
+          ok: true as const,
+          pending: {
+            summary: 'This replaces your ' + SITE.name + ' data on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
+            apply: () => {
+              closePump();
+              updateData(() => next.data);
+              updateCreations(next.creations);
+              setCreativeScene(sceneFromSaved(next.data.workspace));
+              setChallengeScene(emptyScene());
+              setSceneKey((k) => k + 1);
+            },
+          },
+        };
+      },
+    }),
+    [data, creations, creativeScene, updateData, updateCreations]
+  );
+
+  const exportData = menuProps.exportData;
+
+  const handleInstall = async () => {
+    const r = await install();
+    if (r.outcome !== 'accepted') showToast(r.message);
+  };
+
+  const openFromMenu = (open: (v: boolean) => void) => {
+    setMenuOpen(false);
+    open(true);
+  };
+
+  const menuItems = (
+    <>
+      <AchievementsMenuEntry achievements={achievements} onOpen={() => openFromMenu(setAchievementsOpen)} />
+      <h3 className="drawer-section-heading menu-heading">Mode</h3>
+      <button type="button" className="drawer-item" aria-pressed={mode === 'creative'} onClick={() => switchMode('creative')}>
+        <Sparkles size={17} aria-hidden="true" />
+        <span className="menu-grow">Creative</span>
+        {mode === 'creative' && <Check size={17} aria-hidden="true" className="menu-check" />}
+      </button>
+      <button type="button" className="drawer-item" aria-pressed={mode === 'challenge'} onClick={() => switchMode('challenge')}>
+        <Trophy size={17} aria-hidden="true" />
+        <span className="menu-grow">Challenge</span>
+        {mode === 'challenge' && <Check size={17} aria-hidden="true" className="menu-check" />}
+      </button>
+      {mode === 'challenge' ? (
+        <button type="button" className="drawer-item" onClick={() => openFromMenu(setLevelsOpen)}>
+          <ListOrdered size={17} aria-hidden="true" />
+          <span>Levels</span>
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="drawer-item"
+            disabled={creativeScene.balloons.length === 0}
+            onClick={() => {
+              setSaveName(defaultCreationName(creations));
+              openFromMenu(setSaveOpen);
+            }}
+          >
+            <Save size={17} aria-hidden="true" />
+            <span>Save creation</span>
+          </button>
+          <button type="button" className="drawer-item" onClick={() => openFromMenu(setCreationsOpen)}>
+            <Images size={17} aria-hidden="true" />
+            <span>Creations</span>
+          </button>
+        </>
+      )}
+      <button type="button" className="drawer-item" onClick={() => openFromMenu(setStartOverOpen)}>
+        <RotateCcw size={17} aria-hidden="true" />
+        <span>Start over</span>
+      </button>
+    </>
+  );
+
+  return (
+    <div className="app-shell pffft-shell">
+      <div className="top-chrome">
+        <header className="app-header">
+          <div className="header-row">
+            <div className="header-left">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                className="menu-btn"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                aria-controls="app-menu"
+                onClick={() => setMenuOpen(true)}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+              <div className="brand-identity">
+                <img className="app-mark" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="28" height="28" />
+                <div className="brand-text">
+                  <h1 className="brand-title">{SITE.name}</h1>
+                  <span className="brand-byline">{SITE.brandLine}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+      </div>
+
+      <main className="app-main play-main">
+        <PlayArea
+          ref={playRef}
+          scene={scene}
+          sceneKey={playKey}
+          pumpOpen={pumpOpen}
+          color={data.color}
+          level={mode === 'challenge' ? level : null}
+          hint={mode === 'creative' ? 'Tap the pump to blow up a balloon.' : null}
+          onChange={onSceneChange}
+          onEarn={earn}
+        />
+        <div className="play-hud">
+          {mode === 'challenge' && (
+            <div className="hud-row">
+              <button type="button" className="pill-btn level-pill" onClick={() => setLevelsOpen(true)}>
+                {levelIndex + 1}. {level.name}
+              </button>
+              <button type="button" className="primary-btn check-btn" disabled={balloonCount === 0} onClick={check}>
+                Check
+              </button>
+            </div>
+          )}
+          {pumpOpen && (
+            <div className="swatches" role="radiogroup" aria-label="Balloon color">
+              {COLORS.map((c: ColorId) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={data.color === c}
+                  aria-label={COLOR_NAMES[c]}
+                  className="swatch"
+                  style={{ background: PALETTE[c].base, borderColor: PALETTE[c].dark }}
+                  onClick={() => updateData((d) => ({ ...d, color: c }))}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+
+      <FloatingAddButton
+        label={pumpOpen ? 'Put the pump away' : 'Air pump'}
+        icon={pumpOpen ? <X size={26} aria-hidden="true" /> : <PumpIcon size={28} />}
+        onPress={() => (pumpOpen ? closePump() : setPumpOpen(true))}
+        position={fabPosition}
+        onPositionChange={handleFabMove}
+      />
+
+      <LevelsSheet
+        open={levelsOpen}
+        onClose={() => setLevelsOpen(false)}
+        progress={data.progress}
+        currentId={level.id}
+        onPick={playLevel}
+        restoreFocusRef={menuButtonRef}
+      />
+      <CreationsSheet
+        open={creationsOpen}
+        onClose={() => setCreationsOpen(false)}
+        creations={creations}
+        onOpenCreation={openCreation}
+        onDelete={(id) => updateCreations(creations.filter((c) => c.id !== id))}
+        restoreFocusRef={menuButtonRef}
+      />
+      <ResultSheet
+        open={result !== null}
+        onClose={() => setResult(null)}
+        level={level}
+        levelNumber={levelIndex + 1}
+        result={result?.score ?? null}
+        best={data.progress[level.id]?.best ?? 0}
+        newBest={result?.newBest ?? false}
+        onNext={nextOpen && nextId ? () => playLevel(nextId) : null}
+        restoreFocusRef={menuButtonRef}
+      />
+      <ModalSheet
+        open={saveOpen}
+        onClose={() => setSaveOpen(false)}
+        kicker="Creative"
+        title="Save creation"
+        dismiss="cancel"
+        showDismissButton={false}
+        restoreFocusRef={menuButtonRef}
+      >
+        <form onSubmit={saveCreation}>
+          <label htmlFor="creation-name">Name</label>
+          <input
+            id="creation-name"
+            className="text-field"
+            maxLength={NAME_MAX_LENGTH}
+            value={saveName}
+            onChange={(e) => setSaveName(e.target.value)}
+            autoComplete="off"
+          />
+          <div className="hp-form-actions">
+            <button type="button" className="secondary-btn" onClick={() => setSaveOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn">
+              Save
+            </button>
+          </div>
+        </form>
+      </ModalSheet>
+      <ModalSheet
+        open={startOverOpen}
+        onClose={() => setStartOverOpen(false)}
+        kicker={mode === 'creative' ? 'Creative' : 'Challenge'}
+        title="Start over?"
+        intro={mode === 'creative' ? 'This clears the workspace. Saved creations stay.' : 'This clears the balloons on this level.'}
+        dismiss="cancel"
+        showDismissButton={false}
+        restoreFocusRef={menuButtonRef}
+      >
+        <div className="hp-form-actions">
+          <button type="button" className="secondary-btn" onClick={() => setStartOverOpen(false)}>
+            Cancel
+          </button>
+          <button type="button" className="primary-btn" onClick={startOver}>
+            Start over
+          </button>
+        </div>
+      </ModalSheet>
+
+      <SaveFailureBanner appId={APP_ID} exportData={exportData} />
+      <SideMenu
+        id="app-menu"
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        restoreFocusRef={menuButtonRef}
+        appId={APP_ID}
+        appName={SITE.name}
+        installName={SITE.fullName}
+        database={database}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onInstall={() => void handleInstall()}
+        installed={installed}
+        extraItems={menuItems}
+        resetDescription={'This erases your ' + SITE.name + ' data on this device, then reloads.'}
+        resetPlan={RESET_PLAN}
+        {...menuProps}
+      />
+      <AchievementsScreen
+        open={achievementsOpen}
+        achievements={achievements}
+        onClose={() => setAchievementsOpen(false)}
+        restoreFocusRef={menuButtonRef}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        appName={SITE.name}
+        intro={HELP.intro}
+        discussionsUrl={discussionsCategoryUrl(APP_ID)}
+        sections={HELP.sections}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        appName={SITE.fullName}
+        description={SITE.description}
+        portalName={SITE.portalName}
+        portalUrl={SITE.portalUrl}
+        makerName={SITE.makerName}
+        makerUrl={SITE.makerUrl}
+        disclaimer={SITE.disclaimer}
+        restoreFocusRef={menuButtonRef}
+      />
+      <AchievementToast achievements={achievements} />
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+
+      {!acknowledged && (
+        <LegalNotice
+          appName={SITE.name}
+          portalUrl={SITE.portalUrl}
+          onAccept={() => {
+            acknowledgeLegalNotice(APP_ID);
+            setAcknowledged(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}

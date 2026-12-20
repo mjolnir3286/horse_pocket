@@ -908,3 +908,86 @@
 .crit-count.is-failure {
   color: var(--danger-text);
 }
+
+/* ---------- Yacht mode on the d6 (#367) ---------- */
+
+.yacht-dice {
+  align-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px 4px;
+  cursor: pointer;
+}
+
+.yacht-dice:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: -4px;
+  border-radius: var(--radius);
+}
+
+
+.yacht-die {
+  box-sizing: border-box;
+  padding: 4px 2px 3px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.yacht-die:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 1px;
+}
+
+.yacht-die.is-held {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.yacht-rolls {
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.yacht-hands {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.yacht-hands-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.yacht-hands-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.yacht-hand {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.yacht-hand.is-matched {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.yacht-hand.is-close {
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+}

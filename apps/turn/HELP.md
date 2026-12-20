@@ -12,6 +12,7 @@ Expand the sections below for help with how to use this app.
 - **Last result**: Each die and the group show their last result until the next roll. Results aren't saved.
 - **d2 Heads/Tails**: Turn on Heads/Tails on the d2 roll screen to show a horse head for Heads (1) and a horse tail for Tails (2). It turns off when you leave the d2.
 - **d2 Stats**: Turn on Stats on the d2 roll screen to see how many 1s and 2s you roll and their percentages. The color shows how even they are. Stats clear and turn off when you leave the d2.
+- **d6 Yacht**: Turn on Yacht on the d6 roll screen to roll 5 d6, with up to 3 rolls a turn. After roll 1 or 2, tap a die to hold it for the next roll. Tap outside the dice to roll. After roll 3, tap to start a new turn. The bottom shows the hands you made, and on rolls 1 and 2, hands you're close to.
 - **d20 criticals**: The d20 roll screen counts your critical successes and critical failures. The counts are saved and included in backups.
 - [Vibrate] **Shake to roll**: Turn it on at the top of Tabletop. A shake rolls the open die, or your group when no die is open. It turns off when you leave the app.
 - **Vibration**: Off by default. Turn on **Vibrate when a roll or spin lands** in the menu.

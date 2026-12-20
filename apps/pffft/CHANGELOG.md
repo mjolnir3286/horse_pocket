@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Changed
 
 - Balloons pop from twists only when a twist would make a bubble smaller than a minimum size, with a larger minimum when blown all the way up. There's no longer a limit on the total number of twists, so a normally inflated balloon holds many well-spaced twists.

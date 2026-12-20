@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-19e] - 2026-12-19
+
+Pffft 0.1.1. Pffft! physics and controls follow-up: join pops fixed, minimum-segment twist rule, self-joins, stiffer balloons with drag inertia, Clear balloons button and slide-out air pump.
+
 ## [batch-2026-12-19d] - 2026-12-19
 
 Portal 0.10.0, Pffft 0.1.0. Adds Pffft!, a balloon-twisting game, with its Portal tile.

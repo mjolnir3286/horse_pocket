@@ -306,8 +306,9 @@
   cursor: default;
 }
 
-.play-hud:has(.hud-row) {
-  right: 54px;
+/* Challenge: keep the level pill and Check left of the Clear balloons button, which stays in the corner. */
+.hud-row {
+  padding-right: 46px;
 }
 
 /* The stowed pump's peeking handle: a keyboard/screen-reader stand-in; pointers go to the canvas,

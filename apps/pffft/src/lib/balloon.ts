@@ -132,38 +132,14 @@ function node(x: number, y: number): Node {
   return { x, y, px: x, py: y };
 }
 
-/** Where a balloon pumped to the right starts curving up: this far in from the right edge, past its radius. */
-const CURVE_MARGIN = FULL_RADIUS + 14;
-/** Radius of the quarter-circle a long balloon follows as it turns up along the right edge. */
-export const CURVE_RADIUS = 52;
-
-/**
- * Lays a balloon's nodes NODE_SPACING apart from start in a direction. A balloon growing to the right
- * that would reach the right edge curves smoothly upward through a quarter-circle and continues
- * straight up along the right edge, staying inside the world.
- */
+/** Lays a balloon's nodes in a straight line from start in a direction. */
 export function layOut(air: number, start: Vec, dir: Vec): Node[] {
   const len = Math.hypot(dir.x, dir.y) || 1;
   const dx = dir.x / len;
   const dy = dir.y / len;
   const n = nodeCount(air);
   const nodes: Node[] = [];
-  const edge = WORLD.width - CURVE_MARGIN;
-  const turnX = edge - CURVE_RADIUS;
-  const curve = dx > 0.99 && Math.abs(dy) < 0.01 && start.x + NODE_SPACING * (n - 1) > edge && turnX > start.x;
-  const straight = turnX - start.x;
-  const arc = (Math.PI / 2) * CURVE_RADIUS;
-  for (let i = 0; i < n; i++) {
-    const s = NODE_SPACING * i;
-    if (!curve || s <= straight) {
-      nodes.push(node(start.x + dx * s, start.y + dy * s));
-    } else if (s <= straight + arc) {
-      const t = (s - straight) / CURVE_RADIUS;
-      nodes.push(node(turnX + CURVE_RADIUS * Math.sin(t), start.y - CURVE_RADIUS + CURVE_RADIUS * Math.cos(t)));
-    } else {
-      nodes.push(node(edge, start.y - CURVE_RADIUS - (s - straight - arc)));
-    }
-  }
+  for (let i = 0; i < n; i++) nodes.push(node(start.x + dx * NODE_SPACING * i, start.y + dy * NODE_SPACING * i));
   return nodes;
 }
 
@@ -278,7 +254,7 @@ function removeTwistIfUnused(scene: Scene, end: JoinEnd, exceptJoin: string): vo
 export type PumpResult = 'inflated' | 'popped' | 'ignored';
 
 /**
- * Adds air to a balloon on the nozzle, and lays it out again from the nozzle. Pops it at POP_AIR.
+ * Adds air to a balloon on the nozzle. New nodes extend from the far end, so a balloon that has bent against a wall keeps its shape. Pops it at POP_AIR.
  */
 export function pump(scene: Scene, balloonId: string, amount: number, nozzle: Vec, dir: Vec): PumpResult {
   const b = findBalloon(scene, balloonId);
@@ -288,7 +264,36 @@ export function pump(scene: Scene, balloonId: string, amount: number, nozzle: Ve
     popBalloon(scene, balloonId);
     return 'popped';
   }
-  b.nodes = layOut(b.air, nozzle, dir);
+  const want = nodeCount(b.air);
+  const len = Math.hypot(dir.x, dir.y) || 1;
+  const dx = dir.x / len;
+  const dy = dir.y / len;
+  while (b.nodes.length < want) {
+    const tip = b.nodes[b.nodes.length - 1];
+    const prev = b.nodes[b.nodes.length - 2];
+    let ex = prev ? tip.x - prev.x : dx;
+    let ey = prev ? tip.y - prev.y : dy;
+    const el = Math.hypot(ex, ey);
+    if (el < 1e-6) {
+      ex = dx;
+      ey = dy;
+    } else {
+      ex /= el;
+      ey /= el;
+    }
+    // Keep new length inside the world, turning upward at the right wall.
+    const r = radiusFor(b.air);
+    let nx = tip.x + ex * NODE_SPACING;
+    let ny = tip.y + ey * NODE_SPACING;
+    if (nx > WORLD.width - r) {
+      const across = Math.max(0, WORLD.width - r - tip.x);
+      nx = WORLD.width - r;
+      ny = tip.y - Math.sqrt(Math.max(0, NODE_SPACING * NODE_SPACING - across * across));
+    }
+    b.nodes.push(node(nx, ny));
+  }
+  // The lip stays on the nozzle.
+  if (b.nodes.length > 0) b.nodes[0] = node(nozzle.x, nozzle.y);
   b.twists = [];
   return 'inflated';
 }
@@ -559,12 +564,20 @@ export interface StepOptions {
   kinematic?: ReadonlySet<string>;
   /** Balloons that overlap others freely (the one being dragged), so it can be dropped onto them. */
   ghost?: ReadonlySet<string>;
+  /** The balloon on the nozzle: its first two nodes stay fixed on the nozzle, and it leans upward at the right wall. */
+  nozzle?: { id: string; at: Vec; dir: Vec } | null;
 }
 
 const DAMPING = 0.86;
 const ITERATIONS = 6;
 /** How far a held node follows the finger each constraint pass (less than 1 gives the pull some give). */
 const GRAB_FOLLOW = 0.3;
+/**
+ * Upward lean of a balloon on the nozzle that reaches the right wall, as a share of gravity-like pull.
+ * It's strongest near the wall and fades out over NOZZLE_LEAN_REACH, so the balloon turns up the wall.
+ */
+const NOZZLE_LEAN = 0.2;
+const NOZZLE_LEAN_REACH = 40;
 
 /**
  * Straightness of the bubbles between twists. Filled balloons are firm tubes; less air stays softer.
@@ -582,6 +595,21 @@ export const pinKey = (balloonId: string, index: number) => balloonId + ':' + in
 export function step(scene: Scene, options: StepOptions = {}): number {
   const pinned = options.pinned ?? new Map<string, Vec>();
   const kinematic = options.kinematic ?? new Set<string>();
+  const onNozzle = options.nozzle ? findBalloon(scene, options.nozzle.id) : undefined;
+  const nozzleHold = options.nozzle;
+  const held = (b: Balloon, i: number) => Boolean(onNozzle && nozzleHold && b.id === onNozzle.id && i < 2);
+  const holdNozzle = () => {
+    if (!onNozzle || !nozzleHold || onNozzle.nodes.length < 2) return;
+    const len = Math.hypot(nozzleHold.dir.x, nozzleHold.dir.y) || 1;
+    const spots = [nozzleHold.at, { x: nozzleHold.at.x + (nozzleHold.dir.x / len) * NODE_SPACING, y: nozzleHold.at.y + (nozzleHold.dir.y / len) * NODE_SPACING }];
+    spots.forEach((p, i) => {
+      const n = onNozzle.nodes[i];
+      n.x = p.x;
+      n.y = p.y;
+      n.px = p.x;
+      n.py = p.y;
+    });
+  };
   const ghost = options.ghost ?? new Set<string>();
   let maxMove = 0;
 
@@ -598,7 +626,19 @@ export function step(scene: Scene, options: StepOptions = {}): number {
   }
 
   const byId = new Map(scene.balloons.map((b) => [b.id, b]));
-  const free = (b: Balloon, i: number) => !kinematic.has(b.id) && !pinned.has(pinKey(b.id, i));
+  const free = (b: Balloon, i: number) => !kinematic.has(b.id) && !pinned.has(pinKey(b.id, i)) && !held(b, i);
+
+  if (onNozzle) {
+    // Lean upward where the balloon nears the right wall, so it turns up instead of buckling down.
+    const r = radiusFor(onNozzle.air);
+    const wall = WORLD.width - r;
+    for (let i = 2; i < onNozzle.nodes.length; i++) {
+      const n = onNozzle.nodes[i];
+      const near = Math.min(1, Math.max(0, (n.x - (wall - NOZZLE_LEAN_REACH)) / NOZZLE_LEAN_REACH));
+      if (near > 0) n.y -= NOZZLE_LEAN * near * near;
+    }
+  }
+  holdNozzle();
 
   for (let it = 0; it < ITERATIONS; it++) {
     for (const b of scene.balloons) {
@@ -627,6 +667,7 @@ export function step(scene: Scene, options: StepOptions = {}): number {
       if (ba && bb && ba.nodes[j.a.node] && bb.nodes[j.b.node]) relax(ba, j.a.node, bb, j.b.node, 0, 1, free);
     }
     separate(scene, kinematic, ghost, pinned);
+    holdNozzle();
     for (const [key, target] of pinned) {
       const cut = key.lastIndexOf(':');
       const b = byId.get(key.slice(0, cut));

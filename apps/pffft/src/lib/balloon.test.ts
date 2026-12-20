@@ -32,6 +32,7 @@ import {
   minSegment,
   untwistAt,
   type Scene,
+  type Vec,
 } from './balloon.ts';
 
 import { STROKE_AIR, TAP_AIR } from './pump.ts';
@@ -544,52 +545,83 @@ test('pulling one end moves the grabbed end well before the far end follows', ()
   assert.ok(moved(0) < moved(g) * 0.5, 'far end moved ' + moved(0) + ' vs ' + moved(g));
 });
 
-test('a full balloon is about 400 long and curves up the right edge, staying inside the world', () => {
-  assert.ok(inflatedLength(1) >= 390);
+/** Pumps a balloon on the nozzle tap by tap, letting the physics run between taps, as in play. */
+function pumpOnNozzle(stepsPerTap = 40): { scene: Scene; opt: { nozzle: { id: string; at: Vec; dir: Vec } } } {
   const scene = emptyScene();
   scene.balloons.push(createBalloon('blue', 0.03, NOZZLE, RIGHT, 'p'));
-  while (findBalloon(scene, 'p')!.air < 1) assert.equal(pump(scene, 'p', 0.05, NOZZLE, RIGHT), 'inflated');
+  const opt = { nozzle: { id: 'p', at: NOZZLE, dir: RIGHT } };
+  while (findBalloon(scene, 'p')!.air < 1) {
+    assert.equal(pump(scene, 'p', TAP_AIR, NOZZLE, RIGHT), 'inflated');
+    for (let k = 0; k < stepsPerTap; k++) step(scene, opt);
+  }
+  for (let k = 0; k < 300; k++) step(scene, opt);
+  return { scene, opt };
+}
+
+function inBounds(b: { air: number; nodes: { x: number; y: number }[] }): void {
+  const r = radiusFor(b.air);
+  for (const n of b.nodes) {
+    assert.ok(n.x >= r - 0.01 && n.x <= WORLD.width - r + 0.01, 'x ' + n.x);
+    assert.ok(n.y >= r - 0.01 && n.y <= WORLD.height - r + 0.01, 'y ' + n.y);
+  }
+}
+
+test('a full balloon is about 400 long, and on the nozzle the walls and bends curve it up the right edge', () => {
+  assert.ok(inflatedLength(1) >= 390);
+  const { scene } = pumpOnNozzle();
   const b = findBalloon(scene, 'p')!;
   assert.equal(b.nodes.length, nodeCount(1));
   let length = 0;
-  for (let i = 1; i < b.nodes.length; i++) {
-    const d = Math.hypot(b.nodes[i].x - b.nodes[i - 1].x, b.nodes[i].y - b.nodes[i - 1].y);
-    assert.ok(Math.abs(d - NODE_SPACING) < 0.05, 'spacing ' + d);
-    length += d;
-  }
-  assert.ok(length >= 390, 'length ' + length);
-  const r = radiusFor(b.air);
-  for (const n of b.nodes) {
-    assert.ok(n.x >= r && n.x <= WORLD.width - r, 'x ' + n.x);
-    assert.ok(n.y >= r && n.y <= WORLD.height - r, 'y ' + n.y);
-  }
+  for (let i = 1; i < b.nodes.length; i++) length += Math.hypot(b.nodes[i].x - b.nodes[i - 1].x, b.nodes[i].y - b.nodes[i - 1].y);
+  assert.ok(length >= 380, 'length ' + length);
+  inBounds(b);
+  // The nozzle end stays on the nozzle, pointing right.
+  assert.ok(Math.hypot(b.nodes[0].x - NOZZLE.x, b.nodes[0].y - NOZZLE.y) < 0.01);
+  assert.ok(Math.abs(b.nodes[1].x - (NOZZLE.x + NODE_SPACING)) < 0.01 && Math.abs(b.nodes[1].y - NOZZLE.y) < 0.01);
   const tip = b.nodes[b.nodes.length - 1];
   assert.ok(tip.y < NOZZLE.y - 40, 'tip curved up: ' + tip.y);
-  // The end runs straight up along the right edge.
-  const prev = b.nodes[b.nodes.length - 2];
-  assert.ok(Math.abs(tip.x - prev.x) < 0.01 && tip.y < prev.y);
+  assert.ok(tip.y < b.nodes[b.nodes.length - 4].y, 'the end runs upward');
+  // It reached the right wall and turned up rather than buckling down toward the pump.
+  assert.ok(Math.max(...b.nodes.map((n) => n.x)) > WORLD.width - 40, 'reached the right wall');
+  assert.ok(Math.max(...b.nodes.map((n) => n.y)) < NOZZLE.y + 12, 'did not buckle down');
   // A shorter balloon still lies straight.
   const short = createBalloon('red', 0.5, NOZZLE, RIGHT, 's');
   assert.ok(short.nodes.every((n) => Math.abs(n.y - NOZZLE.y) < 0.01));
 });
 
-test('a full curved balloon released from the nozzle stays in bounds and settles gently', () => {
+test('slowly pumping a full balloon on the nozzle also turns it up the right edge', () => {
   const scene = emptyScene();
   scene.balloons.push(createBalloon('blue', 0.03, NOZZLE, RIGHT, 'p'));
-  while (findBalloon(scene, 'p')!.air < 1) pump(scene, 'p', 0.05, NOZZLE, RIGHT);
+  const opt = { nozzle: { id: 'p', at: NOZZLE, dir: RIGHT } };
+  while (findBalloon(scene, 'p')!.air < 1) {
+    pump(scene, 'p', 0.004, NOZZLE, RIGHT);
+    step(scene, opt);
+    step(scene, opt);
+  }
+  for (let k = 0; k < 300; k++) step(scene, opt);
+  const b = findBalloon(scene, 'p')!;
+  inBounds(b);
+  const tip = b.nodes[b.nodes.length - 1];
+  assert.ok(tip.y < NOZZLE.y - 40, 'tip curved up: ' + tip.y);
+  assert.ok(Math.max(...b.nodes.map((n) => n.y)) < NOZZLE.y + 12, 'did not buckle down');
+});
+
+test('a full balloon curved on the nozzle stays in bounds and settles gently after release', () => {
+  const { scene } = pumpOnNozzle();
   const b = findBalloon(scene, 'p')!;
   const before = b.nodes.map((n) => ({ x: n.x, y: n.y }));
   for (let k = 0; k < 300; k++) {
     const moved = step(scene);
     assert.ok(moved < 3, 'no whip at step ' + k + ': ' + moved);
   }
-  const r = radiusFor(b.air);
-  for (const n of b.nodes) {
-    assert.ok(n.x >= r - 0.01 && n.x <= WORLD.width - r + 0.01, 'x ' + n.x);
-    assert.ok(n.y >= r - 0.01 && n.y <= WORLD.height - r + 0.01, 'y ' + n.y);
-  }
+  inBounds(b);
+  const tip = b.nodes[b.nodes.length - 1];
+  assert.ok(tip.y < NOZZLE.y - 40, 'still curved up: ' + tip.y);
   const shift = Math.max(...b.nodes.map((n, i) => Math.hypot(n.x - before[i].x, n.y - before[i].y)));
   assert.ok(shift < 30, 'settled near its pumped shape: ' + shift);
+  let late = 0;
+  for (let k = 0; k < 60; k++) late = Math.max(late, step(scene));
+  assert.ok(late < 0.05, 'no jitter: ' + late);
 });
 
 test('saving and loading keeps every node of a nearly popped balloon', () => {

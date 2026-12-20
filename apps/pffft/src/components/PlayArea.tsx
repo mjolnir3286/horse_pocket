@@ -244,8 +244,8 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
       if (!canvas || !ctx) return;
       const now = performance.now();
       const s = sceneRef.current;
-      const kinematic = new Set<string>(attachedId.current ? [attachedId.current] : []);
-      const moved = step(s, { pinned: pinned.current, kinematic, ghost: ghost.current });
+      const nozzle = attachedId.current ? { id: attachedId.current, at: NOZZLE, dir: GROW_DIR } : null;
+      const moved = step(s, { pinned: pinned.current, nozzle, ghost: ghost.current });
       if (action.current?.kind !== 'handle' && handleOffset.current > 0.2) {
         handleOffset.current *= 0.72;
         dirty.current = true;

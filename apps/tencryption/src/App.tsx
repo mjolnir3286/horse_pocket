@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu as MenuIcon, CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Stamp, Volume2, VolumeX } from 'lucide-react';
+import { Menu as MenuIcon, CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Sparkles, Stamp, Volume2, VolumeX } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -24,13 +24,26 @@ import {
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { campaignBrief, dailyBrief } from './config/briefs';
+import { bonusBrief, campaignBrief, dailyBrief } from './config/briefs';
+import { AnyPuzzle } from './components/AnyPuzzle';
 import { Intro } from './components/Intro';
-import { PuzzleView } from './components/PuzzleView';
-import { DATA_STORE, DATA_VERSION, EMPTY_DATA, isLevelOpen, markDailyDone, markSolved, sanitizeData, startRun, type AppData } from './lib/data';
+import { TitleReveal } from './components/TitleReveal';
+import {
+  DATA_STORE,
+  DATA_VERSION,
+  EMPTY_DATA,
+  isLevelOpen,
+  isRevealUnlocked,
+  markBonusDone,
+  markDailyDone,
+  markSolved,
+  sanitizeData,
+  startRun,
+  type AppData,
+} from './lib/data';
 import { EXPLAINERS, SEED_NOTE } from './lib/explainers';
 import { newRunSeed } from './lib/newSeed';
-import { KIND_LABEL, LEVELS, campaignPuzzle, dailyPuzzle, type CipherKind } from './lib/puzzles';
+import { BONUS_FILES, FINAL_LEVEL, KIND_LABEL, LEVELS, bonusPuzzle, campaignPuzzle, dailyPuzzle, type BonusId, type CipherKind } from './lib/puzzles';
 import { formatSeed, localDateKey, parseSeed } from './lib/random';
 
 type TabKey = 'files' | 'daily' | 'notebook';
@@ -77,6 +90,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [tab, setTab] = useState<TabKey>('files');
   const [data, setData] = useState<AppData>(initialData);
   const [level, setLevel] = useState<number | null>(null);
+  const [bonus, setBonus] = useState<BonusId | null>(null);
+  const [revealOpen, setRevealOpen] = useState(false);
   const [today, setToday] = useState(() => localDateKey(new Date()));
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -144,6 +159,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             summary: 'This replaces your ' + SITE.name + ' data on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
             apply: () => {
               setLevel(null);
+              setBonus(null);
               updateData(withSeed);
             },
           },
@@ -159,6 +175,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   const filesPuzzle = useMemo(() => (level === null ? null : campaignPuzzle(data.seed, level)), [data.seed, level]);
+  const bonusFile = useMemo(() => (bonus === null ? null : bonusPuzzle(data.seed, bonus)), [data.seed, bonus]);
+  const bonusInfo = BONUS_FILES.find((b) => b.id === bonus);
   const daily = useMemo(() => dailyPuzzle(today), [today]);
   const dailyDone = data.dailyDone.includes(today);
 
@@ -228,7 +246,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <button type="button" className="ghost-btn back-btn" onClick={() => setLevel(null)}>
                 <ChevronLeft size={17} aria-hidden="true" /> Files
               </button>
-              <PuzzleView
+              <AnyPuzzle
                 key={data.seed + ':' + level}
                 puzzle={filesPuzzle}
                 kicker={'File ' + level + ' · ' + formatSeed(data.seed)}
@@ -236,7 +254,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 brief={campaignBrief(level, filesPuzzle)}
                 solvedBefore={data.solved.includes(level)}
                 sound={data.sound}
-                onSolve={() => updateData(markSolved(data, level))}
+                onSolve={() => {
+                  updateData(markSolved(data, level));
+                  if (level === FINAL_LEVEL) setRevealOpen(true);
+                }}
                 onExplain={() => setExplain(filesPuzzle.kind)}
                 next={
                   nextLevel ? (
@@ -248,6 +269,28 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                       Back to files
                     </button>
                   )
+                }
+              />
+            </div>
+          ) : bonus !== null && bonusFile && bonusInfo ? (
+            <div className="view">
+              <button type="button" className="ghost-btn back-btn" onClick={() => setBonus(null)}>
+                <ChevronLeft size={17} aria-hidden="true" /> Files
+              </button>
+              <AnyPuzzle
+                key={data.seed + ':' + bonus}
+                puzzle={bonusFile}
+                kicker={'Bonus · ' + formatSeed(data.seed)}
+                title={bonusInfo.title}
+                brief={bonusBrief(bonusInfo.kind)}
+                solvedBefore={data.bonusDone.includes(bonus)}
+                sound={data.sound}
+                onSolve={() => updateData(markBonusDone(data, bonus))}
+                onExplain={() => setExplain(bonusInfo.kind)}
+                next={
+                  <button type="button" className="primary-btn" onClick={() => setBonus(null)}>
+                    Back to files
+                  </button>
                 }
               />
             </div>
@@ -290,13 +333,33 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   );
                 })}
               </ol>
-              {data.solved.length === LEVELS.length && <p className="small muted">All files cracked on this seed. More files are coming.</p>}
+              {data.solved.length === LEVELS.length && <p className="small muted">All files cracked on this seed.</p>}
+              <h3 className="section-title">Bonus files</h3>
+              <ul className="file-list">
+                {BONUS_FILES.map((b) => {
+                  const cracked = data.bonusDone.includes(b.id);
+                  return (
+                    <li key={b.id}>
+                      <button type="button" className={'file-card' + (cracked ? ' is-cracked' : '')} onClick={() => setBonus(b.id)}>
+                        <span className="file-tab">Bonus</span>
+                        <span className="file-title">{b.title}</span>
+                        <span className="file-part small muted">{b.part}</span>
+                        {cracked && (
+                          <span className="file-stamp">
+                            <Stamp size={14} aria-hidden="true" /> Cracked
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
           ))}
 
         {tab === 'daily' && (
           <div className="view">
-            <PuzzleView
+            <AnyPuzzle
               key={today}
               puzzle={daily}
               kicker={'Daily · ' + dateLabel(today)}
@@ -335,11 +398,34 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 </div>
               );
             })}
-            {data.notebook.length > 0 && (
+            {BONUS_FILES.filter((b) => data.bonusDone.includes(b.id)).map((b) => {
+              const e = EXPLAINERS[b.kind];
+              return (
+                <details className="card note" key={b.id}>
+                  <summary>
+                    <span className="file-tab">Bonus</span> {e.title}
+                  </summary>
+                  {e.paragraphs.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </details>
+              );
+            })}
+            {(data.notebook.length > 0 || data.bonusDone.length > 0) && (
               <details className="card note">
                 <summary>{SEED_NOTE.title}</summary>
                 <p>{SEED_NOTE.text}</p>
               </details>
+            )}
+            {isRevealUnlocked(data) && (
+              <div className="card note reveal-note">
+                <span>
+                  <Sparkles size={16} aria-hidden="true" /> <strong>Title reveal</strong>
+                </span>
+                <button type="button" className="secondary-btn" onClick={() => setRevealOpen(true)}>
+                  <Play size={16} aria-hidden="true" /> Play
+                </button>
+              </div>
             )}
           </section>
         )}
@@ -365,6 +451,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             if (seed !== data.seed) {
               updateData(startRun(data, seed));
               setLevel(null);
+              setBonus(null);
             }
             setSeedOpen(false);
           }}
@@ -484,6 +571,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           }}
         />
       )}
+
+      {revealOpen && isRevealUnlocked(data) && <TitleReveal sound={data.sound} onDone={() => setRevealOpen(false)} />}
 
       {!acknowledged && (
         <LegalNotice

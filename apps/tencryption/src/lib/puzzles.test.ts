@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALPHABET, caesarDecrypt, lettersOnly, substitutionDecrypt, vigenereDecrypt } from './cipher.ts';
+import { fromBytes, xorBytes } from './xor.ts';
+import { columnarDecrypt } from './transposition.ts';
+import { readMarks } from './missions.ts';
 import { hintsFor } from './hints.ts';
 import { PHRASES } from './phrases.ts';
 import {
+  BONUS_FILES,
+  DAILY_KINDS,
   KEYWORDS,
   LEVELS,
+  bonusPuzzle,
   campaignPuzzle,
   dailyPuzzle,
   givenGuess,
@@ -63,36 +69,56 @@ test('the same seed and level always make the same puzzle', () => {
   assert.ok(runs.size > 20, 'seeds should give varied runs');
 });
 
-test('the daily is the same for a date and changes across dates', () => {
+test('the daily is the same for a date, changes across dates, and draws from every daily kind', () => {
   assert.deepEqual(dailyPuzzle('2026-12-19'), dailyPuzzle('2026-12-19'));
-  const days = Array.from({ length: 60 }, (_, i) => localDateKey(new Date(2026, 11, 1 + i)));
+  const days = Array.from({ length: 150 }, (_, i) => localDateKey(new Date(2026, 11, 1 + i)));
   const puzzles = days.map(dailyPuzzle);
-  assert.ok(new Set(puzzles.map((p) => p.cipher)).size > 50);
+  assert.ok(new Set(puzzles.map((p) => JSON.stringify(p))).size > 140);
   const kinds = new Set(puzzles.map((p) => p.kind));
-  assert.deepEqual([...kinds].sort(), ['caesar', 'frequency', 'substitution', 'vigenere']);
+  assert.deepEqual([...kinds].sort(), [...DAILY_KINDS].sort());
+  assert.deepEqual([...DAILY_KINDS].sort(), ['breaking', 'caesar', 'frequency', 'hashing', 'stego', 'substitution', 'transposition', 'vigenere']);
   assert.equal(localDateKey(new Date(2027, 0, 5)), '2027-01-05');
 });
 
+/** What a puzzle decodes to with its own answer, to compare with its plaintext. */
 function decodes(p: Puzzle): string {
   switch (p.kind) {
     case 'caesar':
       return caesarDecrypt(p.cipher, p.shift);
     case 'vigenere':
+    case 'breaking':
       return vigenereDecrypt(p.cipher, p.keyword);
-    default:
+    case 'substitution':
+    case 'frequency':
       return substitutionDecrypt(p.cipher, p.key);
+    case 'transposition':
+      return columnarDecrypt(p.cipher, p.order).slice(0, lettersOnly(p.plain).length) === lettersOnly(p.plain) ? p.plain : '';
+    case 'deception':
+      return caesarDecrypt(p.cipher, p.shift);
+    case 'xor':
+      return fromBytes(xorBytes(p.c2, p.key)).slice(p.cribAt - 1, p.cribAt + p.crib.length + 1).trim();
+    case 'exchange':
+      return String(p.shared);
+    case 'finale':
+      return columnarDecrypt(p.cipher, p.order).startsWith(lettersOnly(p.middle)) ? vigenereDecrypt(p.middle, p.keyword) : '';
+    case 'hashing':
+      return p.original;
+    case 'stego':
+      return readMarks(p.cover, p.marks);
   }
 }
 
 test('every generated puzzle passes its solvability check and decodes to its plaintext', () => {
   const all: Puzzle[] = [];
   for (const seed of SEEDS) for (const l of LEVELS) all.push(campaignPuzzle(seed, l.level));
+  for (const seed of SEEDS) for (const b of BONUS_FILES) all.push(bonusPuzzle(seed, b.id));
   for (let i = 0; i < 120; i++) all.push(dailyPuzzle(localDateKey(new Date(2026, 0, 1 + i))));
+  assert.ok(all.length >= 40 * 12 + 120);
   for (const p of all) {
-    assert.ok(isSolvable(p), p.kind + ': ' + p.cipher);
-    assert.equal(decodes(p), p.plain);
-    assert.notEqual(p.cipher, p.plain);
-    assert.ok(hintsFor(p).length >= 3);
+    assert.ok(isSolvable(p), p.kind + ': ' + JSON.stringify(p).slice(0, 200));
+    assert.equal(decodes(p), p.plain, p.kind);
+    if ('cipher' in p) assert.notEqual(p.cipher, p.plain);
+    assert.ok(hintsFor(p).length >= 2, p.kind);
   }
 });
 

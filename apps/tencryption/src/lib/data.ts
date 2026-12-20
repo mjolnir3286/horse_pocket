@@ -3,16 +3,17 @@
  * imports, so node --test can run it.
  *
  * One field store (saveFields): the run seed, the files cracked in this run, the files ever
- * cracked (the Field Notebook), the daily dates solved, whether the intro was seen, and sound.
+ * cracked (the Field Notebook), the bonus files solved, the daily dates solved, whether the intro
+ * was seen, and sound. Saves and backups from 0.1.x (no bonusDone) load as they are.
  * All of it goes in backups. Reset app data deletes the whole tencryption_data database.
  */
-import { LEVELS } from './puzzles.ts';
+import { BONUS_FILES, FINAL_LEVEL, LEVELS, type BonusId } from './puzzles.ts';
 import { SEED_ALPHABET, SEED_LENGTH, isDateKey } from './random.ts';
 
 export const DATA_STORE = 'fields';
 
 /** The app's own data version, written into backups. Bump it when the shape changes. */
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 /** Keeps the daily list from growing without end (about 10 years). */
 export const MAX_DAILY_DATES = 3660;
@@ -20,17 +21,19 @@ export const MAX_DAILY_DATES = 3660;
 export interface AppData {
   /** The run seed (8 seed characters). Empty until the first start picks one. */
   seed: string;
-  /** Campaign files cracked in this run (1–4). A new seed clears it. */
+  /** Campaign files cracked in this run (1–10). A new seed clears it. */
   solved: number[];
   /** Files ever cracked, for the Field Notebook. A new seed keeps it. */
   notebook: number[];
+  /** Bonus files ever solved. A new seed keeps them. */
+  bonusDone: BonusId[];
   /** Daily puzzles solved, as local dates (YYYY-MM-DD), oldest first. */
   dailyDone: string[];
   introSeen: boolean;
   sound: boolean;
 }
 
-export const EMPTY_DATA: AppData = { seed: '', solved: [], notebook: [], dailyDone: [], introSeen: false, sound: true };
+export const EMPTY_DATA: AppData = { seed: '', solved: [], notebook: [], bonusDone: [], dailyDone: [], introSeen: false, sound: true };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -42,6 +45,11 @@ function levelList(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
   const known = new Set(LEVELS.map((l) => l.level));
   return [...new Set(raw.filter((n): n is number => typeof n === 'number' && known.has(n)))].sort((a, b) => a - b);
+}
+
+function bonusList(raw: unknown): BonusId[] {
+  if (!Array.isArray(raw)) return [];
+  return BONUS_FILES.map((b) => b.id).filter((id) => raw.includes(id));
 }
 
 function dateList(raw: unknown): string[] {
@@ -61,6 +69,7 @@ export function sanitizeData(raw: unknown): AppData | null {
     seed: isSeed(raw.seed) ? raw.seed : '',
     solved,
     notebook: levelList([...levelList(raw.notebook), ...solved]),
+    bonusDone: bonusList(raw.bonusDone),
     dailyDone: dateList(raw.dailyDone),
     introSeen: raw.introSeen === true,
     sound: raw.sound !== false,
@@ -75,6 +84,15 @@ export function isLevelOpen(data: Pick<AppData, 'solved'>, level: number): boole
 /** Marks a campaign file cracked in this run and in the notebook. */
 export function markSolved(data: AppData, level: number): AppData {
   return { ...data, solved: levelList([...data.solved, level]), notebook: levelList([...data.notebook, level]) };
+}
+
+export function markBonusDone(data: AppData, id: BonusId): AppData {
+  return { ...data, bonusDone: bonusList([...data.bonusDone, id]) };
+}
+
+/** The title reveal can be replayed once the last file has ever been cracked. Before that it stays hidden. */
+export function isRevealUnlocked(data: Pick<AppData, 'notebook'>): boolean {
+  return data.notebook.includes(FINAL_LEVEL);
 }
 
 export function markDailyDone(data: AppData, dateKey: string): AppData {

@@ -1,26 +1,38 @@
 import { useState, type ReactNode } from 'react';
-import { BookOpen, Lightbulb, Stamp } from 'lucide-react';
 import { ALPHABET, applyGuess, caesarDecrypt, letterPositions, lettersByFrequency, vigenereDecrypt } from '../lib/cipher';
 import { hintsFor } from '../lib/hints';
 import {
+  MAX_PERIOD,
+  MIN_PERIOD,
   givenGuess,
+  isBreakingSolved,
   isCaesarSolved,
   isSubstitutionSolved,
   isVigenereSolved,
-  type Puzzle,
+  type BreakingPuzzle,
+  type CaesarPuzzle,
   type SubstitutionPuzzle,
+  type TranspositionPuzzle,
+  type VigenerePuzzle,
 } from '../lib/puzzles';
 import { chime, clack, primeSound, tick } from '../lib/sound';
+import { columnChunks, groupsOfFive, padLetters, readGrid, solvingArrangement } from '../lib/transposition';
 import { firstOccurrence, nextOpenInMessage, type CipherSpot } from '../lib/advance';
 import { CipherStrip } from './CipherStrip';
+import { ColumnGrid } from './ColumnGrid';
+import { DossierHead, Hints, SolvedCard, Stepper } from './Dossier';
+import { KeyLengthAnalyzer } from './KeyLengthAnalyzer';
 import { LetterCounter } from './LetterCounter';
 import { Toolbox, ToolboxTool } from './Toolbox';
 import { ShiftWheel } from './ShiftWheel';
 import { SwapBoard } from './SwapBoard';
 import { WheelBank } from './WheelBank';
 
-interface PuzzleViewProps {
-  puzzle: Puzzle;
+/** The puzzles that work on one intercept strip. */
+export type StripPuzzle = CaesarPuzzle | SubstitutionPuzzle | VigenerePuzzle | BreakingPuzzle | TranspositionPuzzle;
+
+export interface PuzzleViewProps<P = StripPuzzle> {
+  puzzle: P;
   kicker: string;
   title: string;
   brief: string;
@@ -39,9 +51,24 @@ function fullGuess(p: SubstitutionPuzzle): Record<string, string> {
   return out;
 }
 
+const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** Toolbox tools for an intercept strip: letter counts and key-length analysis. */
+export function StripTools({ cipher, counter }: { cipher: string; counter?: ReactNode }) {
+  return (
+    <Toolbox>
+      <ToolboxTool title="Frequency">{counter ?? <LetterCounter cipher={cipher} guess={{}} selected={null} />}</ToolboxTool>
+      <ToolboxTool title="Key length">
+        <KeyLengthAnalyzer cipher={cipher} />
+      </ToolboxTool>
+    </Toolbox>
+  );
+}
+
 /**
- * One puzzle: the brief, the intercept strip, the machine part for its cipher, free hints, and the
- * solved card. Give it a new key when the puzzle changes so its state starts fresh.
+ * One puzzle on an intercept strip: the brief, the strip, the machine part for its cipher, the
+ * Toolbox, free hints, and the solved card. Give it a new key when the puzzle changes so its state
+ * starts fresh.
  */
 export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps) {
   const isSwap = puzzle.kind === 'substitution' || puzzle.kind === 'frequency';
@@ -54,29 +81,47 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
 
   const [done, setDone] = useState(solvedBefore);
   const [shift, setShift] = useState(() => (solvedBefore && puzzle.kind === 'caesar' ? puzzle.shift : 0));
-  const [wheels, setWheels] = useState<number[]>(() =>
-    puzzle.kind === 'vigenere' ? [...puzzle.keyword].map((c) => (solvedBefore ? ALPHABET.indexOf(c) : 0)) : []
+  const [wheels, setWheels] = useState<number[]>(() => {
+    if (puzzle.kind === 'vigenere' || (puzzle.kind === 'breaking' && solvedBefore)) {
+      return [...puzzle.keyword].map((c) => (solvedBefore ? ALPHABET.indexOf(c) : 0));
+    }
+    return puzzle.kind === 'breaking' ? [0, 0] : [];
+  });
+  const [cols, setCols] = useState(() => (puzzle.kind === 'transposition' && solvedBefore ? puzzle.order.length : 2));
+  const [arrangement, setArrangement] = useState<number[]>(() =>
+    puzzle.kind === 'transposition' && solvedBefore ? solvingArrangement(puzzle.order) : identity(2)
   );
+  const [pickedCol, setPickedCol] = useState<number | null>(null);
   const [guess, setGuess] = useState<Record<string, string>>(() => (isSwap ? (solvedBefore ? fullGuess(puzzle) : givenGuess(puzzle)) : {}));
   // The selected cipher letter and the spot in the message being worked on, so assigning moves on in message order.
   const [cursor, setCursor] = useState<CipherSpot | null>(() =>
     isSwap && !solvedBefore ? nextOpenInMessage(puzzle.cipher, givenGuess(puzzle as SubstitutionPuzzle), locked, -1) : null
   );
   const selected = cursor?.letter ?? null;
-  const [hintCount, setHintCount] = useState(0);
   const hints = hintsFor(puzzle);
 
   const finish = (solved: boolean) => {
     if (!solved || done) return;
     setDone(true);
     setCursor(null);
+    setPickedCol(null);
     chime(sound);
     onSolve();
   };
 
+  const turnWheel = (i: number, v: number, check: (w: number[]) => boolean) => {
+    primeSound();
+    tick(sound);
+    const nextWheels = wheels.map((w, k) => (k === i ? v : w));
+    setWheels(nextWheels);
+    finish(check(nextWheels));
+  };
+
+  let stripCipher = puzzle.cipher;
   let decoded: (string | null)[];
   let wheelOf: number[] | undefined;
   let tool: ReactNode;
+  let counter: ReactNode | undefined;
   switch (puzzle.kind) {
     case 'caesar':
       decoded = [...caesarDecrypt(puzzle.cipher, shift)];
@@ -93,21 +138,86 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
         />
       );
       break;
-    case 'vigenere': {
+    case 'vigenere':
+    case 'breaking': {
+      const p = puzzle;
       const key = wheels.map((v) => ALPHABET[v]).join('');
-      decoded = [...vigenereDecrypt(puzzle.cipher, key)];
-      wheelOf = letterPositions(puzzle.cipher).map((p) => (p < 0 ? -1 : p % wheels.length));
+      decoded = [...vigenereDecrypt(p.cipher, key)];
+      wheelOf = letterPositions(p.cipher).map((pos) => (pos < 0 ? -1 : pos % wheels.length));
+      const check = (w: number[]) => (p.kind === 'vigenere' ? isVigenereSolved(p, w) : isBreakingSolved(p, w));
       tool = (
-        <WheelBank
-          wheels={wheels}
-          onChange={(i, v) => {
-            primeSound();
-            tick(sound);
-            const nextWheels = wheels.map((w, k) => (k === i ? v : w));
-            setWheels(nextWheels);
-            finish(isVigenereSolved(puzzle, nextWheels));
-          }}
-        />
+        <>
+          {p.kind === 'breaking' && !done && (
+            <Stepper
+              label="Wheels"
+              value={wheels.length}
+              min={MIN_PERIOD}
+              max={MAX_PERIOD}
+              onChange={(n) => {
+                primeSound();
+                clack(sound);
+                const nextWheels = Array.from({ length: n }, (_, i) => wheels[i] ?? 0);
+                setWheels(nextWheels);
+                finish(check(nextWheels));
+              }}
+            />
+          )}
+          <WheelBank wheels={wheels} onChange={(i, v) => turnWheel(i, v, check)} />
+        </>
+      );
+      break;
+    }
+    case 'transposition': {
+      const p = puzzle;
+      const chunks = columnChunks(p.cipher, cols);
+      const reading = chunks ? readGrid(chunks, arrangement) : null;
+      stripCipher = groupsOfFive(p.cipher);
+      decoded = reading ? [...groupsOfFive(reading)] : [...stripCipher].map((c) => (c === ' ' ? ' ' : null));
+      const answer = padLetters(p.plain, p.order.length);
+      tool = (
+        <>
+          {!done && (
+            <Stepper
+              label="Columns"
+              value={cols}
+              min={2}
+              max={8}
+              onChange={(n) => {
+                primeSound();
+                clack(sound);
+                setCols(n);
+                setArrangement(identity(n));
+                setPickedCol(null);
+              }}
+            />
+          )}
+          <ColumnGrid
+            chunks={chunks}
+            arrangement={arrangement}
+            letters={p.cipher.length}
+            cols={cols}
+            selected={pickedCol}
+            onPick={
+              done
+                ? undefined
+                : (c) => {
+                    primeSound();
+                    if (pickedCol === null) {
+                      clack(sound);
+                      setPickedCol(c);
+                      return;
+                    }
+                    tick(sound);
+                    const nextArr = [...arrangement];
+                    [nextArr[pickedCol], nextArr[c]] = [nextArr[c], nextArr[pickedCol]];
+                    setArrangement(nextArr);
+                    setPickedCol(null);
+                    if (chunks) finish(readGrid(chunks, nextArr) === answer);
+                  }
+            }
+          />
+          {done && <p className="solved-plain">{p.plain}</p>}
+        </>
       );
       break;
     }
@@ -120,42 +230,37 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
         clack(sound);
         setCursor({ letter: c, index: firstOccurrence(p.cipher, c) });
       };
+      counter = <LetterCounter cipher={p.cipher} guess={guess} selected={selected} onSelect={select} />;
       tool = (
         <SwapBoard
-            letters={letters}
-            guess={guess}
-            locked={locked}
-            selected={selected}
-            onSelect={select}
-            onAssign={(plain) => {
-              if (!selected || locked.has(selected)) return;
-              if (plain && [...locked].some((l) => guess[l] === plain)) return;
-              primeSound();
-              tick(sound);
-              const nextGuess: Record<string, string> = {};
-              for (const [c, v] of Object.entries(guess)) if (c !== selected && v !== plain) nextGuess[c] = v;
-              if (plain) nextGuess[selected] = plain;
-              setGuess(nextGuess);
-              if (plain) setCursor(nextOpenInMessage(p.cipher, nextGuess, locked, cursor?.index ?? -1) ?? cursor);
-              finish(isSubstitutionSolved(p, nextGuess));
-            }}
-          />
+          letters={letters}
+          guess={guess}
+          locked={locked}
+          selected={selected}
+          onSelect={select}
+          onAssign={(plain) => {
+            if (!selected || locked.has(selected)) return;
+            if (plain && [...locked].some((l) => guess[l] === plain)) return;
+            primeSound();
+            tick(sound);
+            const nextGuess: Record<string, string> = {};
+            for (const [c, v] of Object.entries(guess)) if (c !== selected && v !== plain) nextGuess[c] = v;
+            if (plain) nextGuess[selected] = plain;
+            setGuess(nextGuess);
+            if (plain) setCursor(nextOpenInMessage(p.cipher, nextGuess, locked, cursor?.index ?? -1) ?? cursor);
+            finish(isSubstitutionSolved(p, nextGuess));
+          }}
+        />
       );
     }
   }
 
   return (
     <section className="puzzle" aria-labelledby="puzzle-title">
-      <header className="dossier-head">
-        <span className="dossier-kicker">{kicker}</span>
-        <h2 id="puzzle-title" className="dossier-title">
-          {title}
-        </h2>
-        <p className="dossier-brief">{brief}</p>
-      </header>
+      <DossierHead kicker={kicker} title={title} brief={brief} />
 
       <CipherStrip
-        cipher={puzzle.cipher}
+        cipher={stripCipher}
         decoded={decoded}
         wheels={wheelOf}
         selected={selected}
@@ -165,50 +270,15 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
       />
 
       {done ? (
-        <div className="solved-card" role="status">
-          <span className="solved-stamp">
-            <Stamp size={16} aria-hidden="true" /> Decoded
-          </span>
-          <div className="solved-actions">
-            <button type="button" className="secondary-btn" onClick={onExplain}>
-              <BookOpen size={17} aria-hidden="true" /> What you just did
-            </button>
-            {next}
-          </div>
-        </div>
+        <>
+          {puzzle.kind === 'transposition' && <div className="machine-part">{tool}</div>}
+          <SolvedCard onExplain={onExplain} next={next} />
+        </>
       ) : (
         <>
           <div className="machine-part">{tool}</div>
-          <Toolbox>
-            <ToolboxTool title="Frequency">
-              {isSwap ? (
-                <LetterCounter
-                  cipher={puzzle.cipher}
-                  guess={guess}
-                  selected={selected}
-                  onSelect={(c) => {
-                    primeSound();
-                    clack(sound);
-                    setCursor({ letter: c, index: firstOccurrence(puzzle.cipher, c) });
-                  }}
-                />
-              ) : (
-                <LetterCounter cipher={puzzle.cipher} guess={{}} selected={null} />
-              )}
-            </ToolboxTool>
-          </Toolbox>
-          <div className="hints">
-            {hints.slice(0, hintCount).map((h, i) => (
-              <p className="hint" key={i}>
-                <Lightbulb size={15} aria-hidden="true" /> {h}
-              </p>
-            ))}
-            {hintCount < hints.length && (
-              <button type="button" className="ghost-btn hint-btn" onClick={() => setHintCount(hintCount + 1)}>
-                <Lightbulb size={17} aria-hidden="true" /> Hint{hintCount > 0 ? ' ' + (hintCount + 1) + ' of ' + hints.length : ''}
-              </button>
-            )}
-          </div>
+          <StripTools cipher={puzzle.cipher} counter={counter} />
+          <Hints hints={hints} />
         </>
       )}
     </section>

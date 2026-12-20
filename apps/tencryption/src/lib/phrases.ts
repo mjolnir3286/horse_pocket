@@ -2,6 +2,9 @@
  * Intercept phrase bank. Every line is original to Horse Pocket (no quotes from books, films or songs).
  * Plain spy-desk flavor: meetings, couriers, codes and weather. Uppercase letters, spaces and . , only.
  */
+import { normalize } from './cipher.ts';
+import { rngPick, rngShuffle, type Rng } from './random.ts';
+
 export const PHRASES: readonly string[] = [
   'THE COURIER WILL WAIT BY THE NORTH GATE AT DAWN.',
   'MEET ME UNDER THE OLD CLOCK TOWER AFTER THE LAST TRAIN LEAVES.',
@@ -72,3 +75,17 @@ export const PHRASES: readonly string[] = [
   'THE MESSAGE WAS HIDDEN IN THE WEATHER REPORT ON THE RADIO.',
   'OUR TEAM HAS THE CODE BUT NOT THE MACHINE THAT READS IT.',
 ];
+
+/** A normalized phrase from the bank that passes `ok`, picked with the seeded Rng. */
+export function pickPhrase(rng: Rng, ok: (plain: string) => boolean, tries = 200): string {
+  for (let i = 0; i < tries; i++) {
+    const plain = normalize(rngPick(rng, PHRASES));
+    if (ok(plain)) return plain;
+  }
+  return normalize(PHRASES.find((p) => ok(normalize(p))) ?? PHRASES[0]);
+}
+
+/** Several different phrases joined into one longer intercept. */
+export function joinPhrases(rng: Rng, count: number): string {
+  return normalize(rngShuffle(rng, PHRASES).slice(0, count).join(' '));
+}

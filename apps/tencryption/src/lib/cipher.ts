@@ -126,3 +126,56 @@ export const ENGLISH_FREQUENCY: Readonly<Record<string, number>> = {
 
 /** English letters, most common first. */
 export const ENGLISH_ORDER = Object.keys(ENGLISH_FREQUENCY).sort((a, b) => ENGLISH_FREQUENCY[b] - ENGLISH_FREQUENCY[a]);
+
+/** Index of coincidence: the chance that two letters picked from the text match. English is about 0.066, random letters about 0.038. */
+export const ENGLISH_IOC = 0.066;
+export const RANDOM_IOC = 1 / 26;
+
+export function indexOfCoincidence(text: string): number {
+  const letters = lettersOnly(text);
+  const n = letters.length;
+  if (n < 2) return 0;
+  const counts = letterCounts(letters);
+  let sum = 0;
+  for (const c of ALPHABET) sum += counts[c] * (counts[c] - 1);
+  return sum / (n * (n - 1));
+}
+
+/** Splits the letters into `period` streams: stream i holds letters i, i + period, i + 2·period, … */
+export function streams(text: string, period: number): string[] {
+  const out = Array.from({ length: Math.max(1, period) }, () => '');
+  [...lettersOnly(text)].forEach((c, i) => {
+    out[i % out.length] += c;
+  });
+  return out;
+}
+
+/** The average index of coincidence of the streams for a guessed key length. It jumps when the guess is right. */
+export function averageIoc(text: string, period: number): number {
+  const s = streams(text, period);
+  return s.reduce((t, x) => t + indexOfCoincidence(x), 0) / s.length;
+}
+
+export interface RepeatSpacing {
+  run: string;
+  spacing: number;
+}
+
+/**
+ * Repeated 3-letter runs in the letters and how far apart their first two copies are (Kasiski's
+ * method). Spacings tend to be multiples of the key length. Most repeated first, then nearest.
+ */
+export function repeatSpacings(text: string, limit = 3): RepeatSpacing[] {
+  const letters = lettersOnly(text);
+  const seen = new Map<string, number[]>();
+  for (let i = 0; i + 3 <= letters.length; i++) {
+    const run = letters.slice(i, i + 3);
+    const at = seen.get(run);
+    if (at) at.push(i);
+    else seen.set(run, [i]);
+  }
+  const out: (RepeatSpacing & { count: number; first: number })[] = [];
+  for (const [run, at] of seen) if (at.length >= 2) out.push({ run, spacing: at[1] - at[0], count: at.length, first: at[0] });
+  out.sort((a, b) => b.count - a.count || a.first - b.first);
+  return out.slice(0, limit).map(({ run, spacing }) => ({ run, spacing }));
+}

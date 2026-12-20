@@ -28,8 +28,9 @@ test('swipe on the tab bar, then tap another tab: the tap selects it', { skip },
   const out = join(dir, 'site');
   const build = spawnSync(vite, ['build', join(root, 'test/fixtures'), '--outDir', out, '--emptyOutDir', '--logLevel', 'error', '--base', './'], { cwd: root, encoding: 'utf8' });
   assert.equal(build.status, 0, build.stderr);
-  const port = 9400 + Math.floor(Math.random() * 400);
-  const chrome = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + join(dir, 'profile'), 'about:blank'], { stdio: 'ignore' });
+  const profile = join(dir, 'profile');
+  // Port 0: Chrome picks a free debugging port and writes it to DevToolsActivePort (see helpers/chrome.ts).
+  const chrome = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   const server = createServer((req, res) => {
     const f = join(out, (req.url || '/').split('?')[0] === '/' ? 'index.html' : (req.url || '').split('?')[0]);
     try {
@@ -41,7 +42,13 @@ test('swipe on the tab bar, then tap another tab: the tap selects it', { skip },
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   try {
     let targets: Array<{ type: string; webSocketDebuggerUrl: string }> = [];
-    for (let i = 0; i < 50; i++) {
+    const portFile = join(profile, 'DevToolsActivePort');
+    let port = 0;
+    for (let i = 0; i < 150 && !port; i++) {
+      if (existsSync(portFile)) port = Number(readFileSync(portFile, 'utf8').split('\n')[0]) || 0;
+      if (!port) await sleep(200);
+    }
+    for (let i = 0; port && i < 50; i++) {
       try {
         targets = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
         if (targets.some((t) => t.type === 'page')) break;

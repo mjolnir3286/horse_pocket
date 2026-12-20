@@ -38,6 +38,9 @@ test('repeats never change the odds: each entry wins about equally often', () =>
   for (const count of wins) assert.ok(Math.abs(count - 10000) < 500, `wins: ${wins.join(', ')}`);
 });
 
+// Floating-point noise can put a spin of exactly 5 turns a hair under 1800 (e.g. 1799.9999999999995).
+const TURN_EPSILON = 1e-6;
+
 test('the wheel stops with the pointer on the picked slice, after the extra turns', () => {
   for (const count of [6, 7, 8, 12]) {
     let rotation = 0;
@@ -45,7 +48,7 @@ test('the wheel stops with the pointer on the picked slice, after the extra turn
       const pick = pickSpin(count, randomIndex);
       const slices = buildSlices(count);
       const next = spinRotation(rotation, pick.slice, slices.length, pick.offset);
-      assert.ok(next - rotation >= 5 * 360 && next - rotation < 6 * 360, `spun ${next - rotation}`);
+      assert.ok(next - rotation >= 5 * 360 - TURN_EPSILON && next - rotation < 6 * 360, `spun ${next - rotation}`);
       assert.equal(sliceAtPointer(next, slices.length), pick.slice);
       rotation = next;
     }
@@ -59,9 +62,25 @@ test('a counter-clockwise spin lands the pointer on the picked slice, 5 or more 
       for (let i = 0; i < 50; i++) {
         const pick = pickSpin(count, randomIndex);
         const next = spinRotation(rotation, pick.slice, buildSlices(count).length, pick.offset, undefined, 'counterclockwise');
-        assert.ok(rotation - next >= 5 * 360 && rotation - next < 6 * 360, `spun ${rotation - next}`);
+        assert.ok(rotation - next >= 5 * 360 - TURN_EPSILON && rotation - next < 6 * 360, `spun ${rotation - next}`);
         assert.equal(sliceAtPointer(next, buildSlices(count).length), pick.slice);
         rotation = next;
+      }
+    }
+  }
+});
+
+test('spinning again to the same spot still turns 5 full turns, both ways', () => {
+  // Landing on the spot the wheel already shows is a zero step: exactly 5 turns, where rounding can dip under 1800.
+  for (const sliceCount of [6, 7, 8, 10, 12]) {
+    for (let slice = 0; slice < sliceCount; slice++) {
+      for (const offset of [0.15, 0.33, 0.5, 0.71, 0.85]) {
+        for (const direction of ['clockwise', 'counterclockwise'] as const) {
+          const first = spinRotation(123.45, slice, sliceCount, offset, undefined, direction);
+          const second = spinRotation(first, slice, sliceCount, offset, undefined, direction);
+          assert.ok(Math.abs(Math.abs(second - first) - 5 * 360) < TURN_EPSILON, `${direction} ${sliceCount}/${slice}@${offset}: ${second - first}`);
+          assert.equal(sliceAtPointer(second, sliceCount), slice);
+        }
       }
     }
   }

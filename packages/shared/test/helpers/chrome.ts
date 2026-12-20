@@ -37,8 +37,11 @@ export async function startBrowser(fixture: string): Promise<Browser> {
   const out = join(dir, 'site');
   const build = spawnSync(vite, ['build', join(root, fixture), '--outDir', out, '--emptyOutDir', '--logLevel', 'error', '--base', './'], { cwd: root, encoding: 'utf8' });
   if (build.status !== 0) throw new Error(build.stderr);
-  const port = 9000 + Math.floor(Math.random() * 400);
-  const chrome: ChildProcess = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + port, '--user-data-dir=' + join(dir, 'profile'), 'about:blank'], { stdio: 'ignore' });
+  const profile = join(dir, 'profile');
+  // Port 0: Chrome picks a free debugging port and writes it to DevToolsActivePort in the profile.
+  // A fixed or random port can already be taken; Chrome then listens on IPv6 only, and the
+  // 127.0.0.1 requests below reach whatever holds the IPv4 port and fail with "fetch failed".
+  const chrome: ChildProcess = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   const server: Server = createServer((req, res) => {
     const path = (req.url || '/').split('?')[0];
     const f = join(out, path === '/' ? 'index.html' : path);
@@ -53,7 +56,13 @@ export async function startBrowser(fixture: string): Promise<Browser> {
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const url = 'http://127.0.0.1:' + (server.address() as { port: number }).port + '/index.html';
-  for (let i = 0; i < 50; i++) {
+  const portFile = join(profile, 'DevToolsActivePort');
+  let port = 0;
+  for (let i = 0; i < 150 && !port; i++) {
+    if (existsSync(portFile)) port = Number(readFileSync(portFile, 'utf8').split('\n')[0]) || 0;
+    if (!port) await sleep(200);
+  }
+  for (let i = 0; port && i < 50; i++) {
     try {
       await (await fetch('http://127.0.0.1:' + port + '/json/version')).json();
       break;
@@ -65,8 +74,16 @@ export async function startBrowser(fixture: string): Promise<Browser> {
   return {
     url,
     async newPage() {
-      const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?' + encodeURIComponent(url), { method: 'PUT' })).json();
-      const ws = new WebSocket(target.webSocketDebuggerUrl);
+      let target: { webSocketDebuggerUrl: string } | undefined;
+      for (let i = 0; i < 25 && !target; i++) {
+        try {
+          target = await (await fetch('http://127.0.0.1:' + port + '/json/new?' + encodeURIComponent(url), { method: 'PUT' })).json();
+        } catch (error) {
+          if (i === 24) throw error;
+          await sleep(200);
+        }
+      }
+      const ws = new WebSocket(target!.webSocketDebuggerUrl);
       sockets.push(ws);
       await new Promise((r) => (ws.onopen = r));
       let id = 0;

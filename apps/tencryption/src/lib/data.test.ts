@@ -2,20 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildBackup, readBackup } from '../../../../packages/shared/published/0.25.2/src/core/backup/format.ts';
 import { createResetPlan } from '../../../../packages/shared/published/0.25.2/src/core/reset.ts';
-import { DATA_VERSION, EMPTY_DATA, isLevelOpen, markDailyDone, markSolved, sanitizeData, startRun } from './data.ts';
+import { DATA_VERSION, EMPTY_DATA, isLevelOpen, isRevealUnlocked, markBonusDone, markDailyDone, markSolved, sanitizeData, startRun } from './data.ts';
 
 test('sanitizeData keeps known fields only and fixes bad values', () => {
   assert.deepEqual(sanitizeData({}), EMPTY_DATA);
   const d = sanitizeData({
     seed: 'KX7Q2M9D',
-    solved: [2, 1, 1, 9, 'x'],
+    solved: [2, 1, 1, 11, 0, 'x'],
     notebook: [3],
     dailyDone: ['2026-12-19', '2026-12-18', 'nope', '2026-12-19', 5],
     introSeen: true,
     sound: false,
     extra: 1,
   });
-  assert.deepEqual(d, { seed: 'KX7Q2M9D', solved: [1, 2], notebook: [1, 2, 3], dailyDone: ['2026-12-18', '2026-12-19'], introSeen: true, sound: false });
+  assert.deepEqual(d, { seed: 'KX7Q2M9D', solved: [1, 2], notebook: [1, 2, 3], bonusDone: [], dailyDone: ['2026-12-18', '2026-12-19'], introSeen: true, sound: false });
   assert.equal(sanitizeData({ seed: 'kx7q2m9d' })?.seed, '');
   assert.equal(sanitizeData({ seed: 'ABCDEFG1' })?.seed, '');
   assert.equal(sanitizeData({ sound: 'no' })?.sound, true);
@@ -40,7 +40,7 @@ test('files open one at a time; a new seed restarts the run but keeps the notebo
 });
 
 test('a backup round-trips through the shared format and is rebuilt from known fields', () => {
-  const data = { seed: 'KX7Q2M9D', solved: [1, 2], notebook: [1, 2], dailyDone: ['2026-12-19'], introSeen: true, sound: true };
+  const data = { seed: 'KX7Q2M9D', solved: [1, 2, 5], notebook: [1, 2, 5], bonusDone: ['hashing' as const], dailyDone: ['2026-12-19'], introSeen: true, sound: true };
   const text = JSON.stringify(buildBackup('tencryption', DATA_VERSION, data));
   const read = readBackup(text, 'tencryption', 'Tencryption');
   assert.ok(read.ok);
@@ -67,4 +67,37 @@ test('Reset covers only Tencryption keys and caches', () => {
   assert.equal(plan.cachePrefix, 'tencryption-');
   assert.equal(plan.basePath, '/tencryption/');
   assert.equal(typeof plan.extra, 'function');
+});
+
+test('0.1.0 and 0.1.1 saves and backups load unchanged, with no bonus files yet', () => {
+  const old = { seed: 'KX7Q2M9D', solved: [1, 2, 3, 4], notebook: [1, 2, 3, 4], dailyDone: ['2026-12-19', '2026-12-20'], introSeen: true, sound: false };
+  const d = sanitizeData(old);
+  assert.deepEqual(d, { ...old, bonusDone: [] });
+  assert.ok(d && isLevelOpen(d, 5), 'File 5 opens for a run that cracked File 4');
+  assert.ok(d && !isLevelOpen(d, 6));
+  // A version 1 backup (from 0.1.x) still imports.
+  const text = JSON.stringify(buildBackup('tencryption', 1, old));
+  const read = readBackup(text, 'tencryption', 'Tencryption');
+  assert.ok(read.ok);
+  assert.ok(read.dataVersion <= DATA_VERSION);
+  assert.deepEqual(sanitizeData(read.data), { ...old, bonusDone: [] });
+  assert.equal(DATA_VERSION, 2);
+});
+
+test('files 1–10 open in order, bonus files are tracked by id, and the title reveal waits for File 10', () => {
+  let d = { ...EMPTY_DATA, seed: 'KX7Q2M9D' };
+  for (let level = 1; level <= 10; level++) {
+    assert.ok(isLevelOpen(d, level));
+    assert.ok(level === 10 || !isLevelOpen(d, level + 1));
+    assert.ok(!isRevealUnlocked(d), 'locked before File 10');
+    d = markSolved(d, level);
+  }
+  assert.ok(isRevealUnlocked(d));
+  assert.ok(isRevealUnlocked(startRun(d, 'ABCD2345')), 'a new seed keeps the replay');
+  d = markBonusDone(markBonusDone(markBonusDone(d, 'stego'), 'hashing'), 'stego');
+  assert.deepEqual(d.bonusDone, ['hashing', 'stego']);
+  assert.deepEqual(startRun(d, 'ABCD2345').bonusDone, ['hashing', 'stego']);
+  assert.deepEqual(sanitizeData({ bonusDone: ['stego', 'nope', 3, 'stego'] })?.bonusDone, ['stego']);
+  assert.deepEqual(sanitizeData({ bonusDone: 'hashing' })?.bonusDone, []);
+  assert.deepEqual(sanitizeData({ solved: [10] })?.notebook, [10]);
 });

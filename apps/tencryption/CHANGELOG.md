@@ -9,10 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Files 5–10 (#20): Breaking Vigenère with an unknown key length (3–5) and a wheel count to set, Transposition (column grid), Deception (envelopes and station rules), XOR and a reused one-time pad (crib dragging), Key exchange (tiny Diffie–Hellman, Eve's brute force, and a swapped key caught by its fingerprint), and a three-stage Finale. Each has free hints and a "What you just did" note. Service worker cache `tencryption-shell-v5`.
+- Title reveal after File 10: HORSE POCKET, the machine's key, and each letter's shift adding up to TENCRYPTION, with reduced motion support; replayable from the Notebook once File 10 is cracked.
+- Bonus files, open from the start: Hashing (spot the altered copy, then a toy-hash collision) and Steganography (an Inspector lens over a cover memo). Saved as `bonusDone`, data version 2; 0.1.x saves and backups load unchanged.
+- Toolbox: a Key length tool (index of coincidence for key lengths 2–7 and repeat spacing) beside Frequency on every intercept-strip puzzle.
 - Toolbox: a collapsible kit, closed by default, on every file and daily. It holds the Frequency counter, which a tap on a bar uses to pick that letter on substitution and frequency puzzles and which is read-only on Caesar and Vigenère puzzles. Service worker cache `tencryption-shell-v4`.
 
 ### Changed
 
+- Dailies draw from eight kinds: Caesar, substitution, frequency, Vigenère, breaking Vigenère, transposition, hashing and steganography. Every date's daily differs from the one 0.1.x made.
 - File 3 and frequency dailies: the Frequency counter is no longer pinned above the swap board; it is in the Toolbox. Service worker cache `tencryption-shell-v4`.
 
 ### Fixed

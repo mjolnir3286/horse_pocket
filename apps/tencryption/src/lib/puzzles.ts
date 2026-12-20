@@ -6,6 +6,7 @@
 import {
   ALPHABET,
   ENGLISH_ORDER,
+  averageIoc,
   caesarEncrypt,
   isValidSubstitutionKey,
   letterCounts,
@@ -13,12 +14,46 @@ import {
   lettersOnly,
   normalize,
   substitutionEncrypt,
+  vigenereDecrypt,
   vigenereEncrypt,
 } from './cipher.ts';
-import { PHRASES } from './phrases.ts';
+import {
+  isSolvableDeception,
+  isSolvableExchange,
+  isSolvableFinale,
+  isSolvableHash,
+  isSolvableStego,
+  isSolvableXor,
+  makeDeception,
+  makeExchange,
+  makeFinale,
+  makeHash,
+  makeStego,
+  makeXor,
+  type DeceptionPuzzle,
+  type ExchangePuzzle,
+  type FinalePuzzle,
+  type HashPuzzle,
+  type StegoPuzzle,
+  type XorPuzzle,
+} from './missions.ts';
+import { PHRASES, joinPhrases, pickPhrase } from './phrases.ts';
 import { createRng, rngInt, rngPick, rngShuffle, type Rng } from './random.ts';
+import { columnarEncrypt, isPermutation, padLetters } from './transposition.ts';
 
-export type CipherKind = 'caesar' | 'substitution' | 'frequency' | 'vigenere';
+/** The four cipher machines from the first files. */
+export type ClassicKind = 'caesar' | 'substitution' | 'frequency' | 'vigenere';
+
+export type CipherKind =
+  | ClassicKind
+  | 'breaking'
+  | 'transposition'
+  | 'deception'
+  | 'xor'
+  | 'exchange'
+  | 'finale'
+  | 'hashing'
+  | 'stego';
 
 export interface CaesarPuzzle {
   kind: 'caesar';
@@ -44,9 +79,57 @@ export interface VigenerePuzzle {
   keyword: string;
 }
 
-export type Puzzle = CaesarPuzzle | SubstitutionPuzzle | VigenerePuzzle;
+/** Vigenère with the key length unknown: find it, then tune the wheels. */
+export interface BreakingPuzzle {
+  kind: 'breaking';
+  plain: string;
+  cipher: string;
+  keyword: string;
+}
 
-export const KINDS: readonly CipherKind[] = ['caesar', 'substitution', 'frequency', 'vigenere'];
+/** Columnar transposition: the letters are all there, out of order. */
+export interface TranspositionPuzzle {
+  kind: 'transposition';
+  plain: string;
+  /** Letters only, sent column by column. */
+  cipher: string;
+  /** order[j] is the grid column sent j-th. */
+  order: number[];
+}
+
+export type Puzzle =
+  | CaesarPuzzle
+  | SubstitutionPuzzle
+  | VigenerePuzzle
+  | BreakingPuzzle
+  | TranspositionPuzzle
+  | DeceptionPuzzle
+  | XorPuzzle
+  | ExchangePuzzle
+  | FinalePuzzle
+  | HashPuzzle
+  | StegoPuzzle;
+
+export type {
+  DeceptionPuzzle,
+  ExchangePuzzle,
+  FinalePuzzle,
+  HashPuzzle,
+  StegoPuzzle,
+  XorPuzzle,
+} from './missions.ts';
+
+/** The kinds a daily draws from: each one fits on a single screen. */
+export const DAILY_KINDS: readonly CipherKind[] = [
+  'caesar',
+  'substitution',
+  'frequency',
+  'vigenere',
+  'breaking',
+  'transposition',
+  'hashing',
+  'stego',
+];
 
 export interface LevelInfo {
   level: number;
@@ -61,6 +144,30 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 2, kind: 'substitution', title: 'The Swap', part: 'Swap board' },
   { level: 3, kind: 'frequency', title: 'The Count', part: 'Letter counter' },
   { level: 4, kind: 'vigenere', title: 'The Wheels', part: 'Wheel bank' },
+  { level: 5, kind: 'breaking', title: 'The Pattern', part: 'Key length' },
+  { level: 6, kind: 'transposition', title: 'The Grid', part: 'Column grid' },
+  { level: 7, kind: 'deception', title: 'The Envelopes', part: 'Seal check' },
+  { level: 8, kind: 'xor', title: 'The Pad', part: 'XOR strip' },
+  { level: 9, kind: 'exchange', title: 'The Handshake', part: 'Key exchange' },
+  { level: 10, kind: 'finale', title: 'The Finale', part: 'The full machine' },
+];
+
+/** The last campaign file. Winning it unlocks the title reveal. */
+export const FINAL_LEVEL = 10;
+
+export type BonusId = 'hashing' | 'stego';
+
+export interface BonusInfo {
+  id: BonusId;
+  kind: CipherKind;
+  title: string;
+  part: string;
+}
+
+/** Bonus files: open from the start, outside the campaign order. */
+export const BONUS_FILES: readonly BonusInfo[] = [
+  { id: 'hashing', kind: 'hashing', title: 'The Digest', part: 'Hash check' },
+  { id: 'stego', kind: 'stego', title: 'The Cover', part: 'Inspector lens' },
 ];
 
 export const KIND_LABEL: Readonly<Record<CipherKind, string>> = {
@@ -68,7 +175,25 @@ export const KIND_LABEL: Readonly<Record<CipherKind, string>> = {
   substitution: 'Swap',
   frequency: 'Count',
   vigenere: 'Wheels',
+  breaking: 'Key length',
+  transposition: 'Grid',
+  deception: 'Envelopes',
+  xor: 'Pad',
+  exchange: 'Handshake',
+  finale: 'Finale',
+  hashing: 'Digest',
+  stego: 'Cover',
 };
+
+/** Keywords for breaking Vigenère: 3–5 letters, no A, at least two different letters. */
+export const BREAK_KEYWORDS: readonly string[] = [
+  'OWL', 'FOX', 'ELK', 'SPY', 'INK', 'KEY', 'ICE', 'FOG', 'MIST', 'ECHO', 'LYNX', 'RUNE', 'SILK', 'TIDE',
+  'WREN', 'MOTH', 'PIKE', 'VEIL', 'RIVER', 'STONE', 'FROST', 'CLOUD', 'LIGHT', 'NIGHT', 'SHORE', 'EMBER', 'TIGER', 'QUILT',
+];
+
+/** Key lengths the analyzer and the wheel count go through. */
+export const MIN_PERIOD = 2;
+export const MAX_PERIOD = 7;
 
 /** Code words for the wheel bank: 3–4 letters, no A (a zero shift), at least two different letters. */
 export const KEYWORDS: readonly string[] = [
@@ -148,6 +273,47 @@ export function isSolvableVigenere(p: VigenerePuzzle): boolean {
   );
 }
 
+/**
+ * The key length shows up in the analyzer: the true length's bars stand clearly above every
+ * length that isn't a multiple of it, so the smallest tall bar is the answer.
+ */
+export function hasPeriodSignal(cipher: string, period: number): boolean {
+  const top = averageIoc(cipher, period);
+  if (top < 0.054) return false;
+  for (let n = MIN_PERIOD; n <= MAX_PERIOD; n++) {
+    if (n % period === 0) continue;
+    if (averageIoc(cipher, n) > top - 0.012) return false;
+  }
+  return true;
+}
+
+export function isSolvableBreaking(p: BreakingPuzzle): boolean {
+  const k = p.keyword;
+  return (
+    k.length >= 3 &&
+    k.length <= 5 &&
+    /^[B-Z]+$/.test(k) &&
+    new Set(k).size >= 2 &&
+    lettersOnly(p.plain).length >= 120 &&
+    p.cipher === vigenereEncrypt(p.plain, k) &&
+    hasPeriodSignal(p.cipher, k.length)
+  );
+}
+
+export function isSolvableTransposition(p: TranspositionPuzzle): boolean {
+  const cols = p.order.length;
+  const letters = lettersOnly(p.plain).length;
+  return (
+    cols >= 3 &&
+    cols <= 5 &&
+    isPermutation(p.order) &&
+    p.order.some((v, i) => v !== i) &&
+    letters >= 24 &&
+    padLetters(p.plain, cols).length / cols >= 5 &&
+    p.cipher === columnarEncrypt(p.plain, p.order)
+  );
+}
+
 export function isSolvable(p: Puzzle): boolean {
   switch (p.kind) {
     case 'caesar':
@@ -157,18 +323,26 @@ export function isSolvable(p: Puzzle): boolean {
       return isSolvableSubstitution(p);
     case 'vigenere':
       return isSolvableVigenere(p);
+    case 'breaking':
+      return isSolvableBreaking(p);
+    case 'transposition':
+      return isSolvableTransposition(p);
+    case 'deception':
+      return isSolvableDeception(p);
+    case 'xor':
+      return isSolvableXor(p);
+    case 'exchange':
+      return isSolvableExchange(p) && p.plain === String(p.shared);
+    case 'finale':
+      return isSolvableFinale(p);
+    case 'hashing':
+      return isSolvableHash(p);
+    case 'stego':
+      return isSolvableStego(p);
   }
 }
 
 // ---------- Generators ----------
-
-function pickPhrase(rng: Rng, ok: (plain: string) => boolean): string {
-  for (let i = 0; i < MAX_TRIES; i++) {
-    const plain = normalize(rngPick(rng, PHRASES));
-    if (ok(plain)) return plain;
-  }
-  return normalize(PHRASES.find((p) => ok(normalize(p))) ?? PHRASES[0]);
-}
 
 export function makeCaesar(rng: Rng): CaesarPuzzle {
   for (let i = 0; i < MAX_TRIES; i++) {
@@ -216,6 +390,30 @@ export function makeVigenere(rng: Rng): VigenerePuzzle {
   throw new Error('No solvable Vigenère puzzle');
 }
 
+export function makeBreaking(rng: Rng): BreakingPuzzle {
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const keyword = rngPick(rng, BREAK_KEYWORDS);
+    const plain = joinPhrases(rng, 3 + rngInt(rng, 2));
+    const puzzle: BreakingPuzzle = { kind: 'breaking', plain, cipher: vigenereEncrypt(plain, keyword), keyword };
+    if (isSolvableBreaking(puzzle)) return puzzle;
+  }
+  throw new Error('No solvable key-length puzzle');
+}
+
+export function makeTransposition(rng: Rng, cols?: number): TranspositionPuzzle {
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const n = cols ?? 3 + rngInt(rng, 3);
+    const plain = pickPhrase(rng, (p) => lettersOnly(p).length >= 5 * n && lettersOnly(p).length <= 60);
+    const order = rngShuffle(
+      rng,
+      Array.from({ length: n }, (_, k) => k)
+    );
+    const puzzle: TranspositionPuzzle = { kind: 'transposition', plain, cipher: columnarEncrypt(plain, order), order };
+    if (isSolvableTransposition(puzzle)) return puzzle;
+  }
+  throw new Error('No solvable transposition puzzle');
+}
+
 export function makePuzzle(kind: CipherKind, rng: Rng): Puzzle {
   switch (kind) {
     case 'caesar':
@@ -226,24 +424,49 @@ export function makePuzzle(kind: CipherKind, rng: Rng): Puzzle {
       return makeFrequency(rng);
     case 'vigenere':
       return makeVigenere(rng);
+    case 'breaking':
+      return makeBreaking(rng);
+    case 'transposition':
+      return makeTransposition(rng);
+    case 'deception':
+      return makeDeception(rng);
+    case 'xor':
+      return makeXor(rng);
+    case 'exchange':
+      return makeExchange(rng);
+    case 'finale':
+      return makeFinale(rng);
+    case 'hashing':
+      return makeHash(rng);
+    case 'stego':
+      return makeStego(rng);
   }
 }
 
 /** The puzzle for a campaign file in a run. The same seed and level always make the same puzzle. */
 export function campaignPuzzle(seed: string, level: number): Puzzle {
   const info = LEVELS.find((l) => l.level === level) ?? LEVELS[0];
-  return makePuzzle(info.kind, createRng('run:' + seed + ':' + info.level));
+  const rng = createRng('run:' + seed + ':' + info.level);
+  // File 6 uses 4 or 5 columns; transposition dailies can use 3–5.
+  if (info.kind === 'transposition') return makeTransposition(rng, 4 + rngInt(rng, 2));
+  return makePuzzle(info.kind, rng);
+}
+
+/** A bonus file's puzzle for a run seed. */
+export function bonusPuzzle(seed: string, id: BonusId): Puzzle {
+  const info = BONUS_FILES.find((b) => b.id === id) ?? BONUS_FILES[0];
+  return makePuzzle(info.kind, createRng('bonus:' + seed + ':' + info.id));
 }
 
 /** The daily puzzle for a local date (YYYY-MM-DD): the same for everyone that day. */
 export function dailyPuzzle(dateKey: string): Puzzle {
   const rng = createRng('daily:' + dateKey);
-  return makePuzzle(rngPick(rng, KINDS), rng);
+  return makePuzzle(rngPick(rng, DAILY_KINDS), rng);
 }
 
 // ---------- Checking answers ----------
 
-export function isCaesarSolved(p: CaesarPuzzle, shift: number): boolean {
+export function isCaesarSolved(p: Pick<CaesarPuzzle, 'shift'>, shift: number): boolean {
   return ((shift % 26) + 26) % 26 === p.shift;
 }
 
@@ -254,6 +477,11 @@ export function isSubstitutionSolved(p: SubstitutionPuzzle, guess: Readonly<Reco
 
 export function isVigenereSolved(p: VigenerePuzzle, wheels: readonly number[]): boolean {
   return wheels.length === p.keyword.length && [...p.keyword].every((c, i) => ALPHABET[((wheels[i] % 26) + 26) % 26] === c);
+}
+
+/** Solved when the wheels read the whole message, whatever their number (a multiple of the key length works too). */
+export function isBreakingSolved(p: BreakingPuzzle, wheels: readonly number[]): boolean {
+  return wheels.length > 0 && vigenereDecrypt(p.cipher, wheels.map((w) => ALPHABET[((w % 26) + 26) % 26]).join('')) === p.plain;
 }
 
 /** The plain letter for each given cipher letter. */

@@ -8,7 +8,7 @@ import { WatchlistOnlyToggle } from './WatchlistOnlyToggle';
 import { WatchedButton } from './WatchedButton';
 import { EmptyMatches, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
 import { useMyServices } from '../services/myServices';
-import { compareLeadDates, episodeLine, leadDateDisplay } from '../lib/leadDate';
+import { episodeLine, leadDateDisplay } from '../lib/leadDate';
 import {
   isPlatformFilterList,
   isSortKey,
@@ -23,6 +23,9 @@ import {
   type SortKey,
 } from '../services/backup';
 import { safeHttpUrl } from '../lib/safeUrl';
+import { sortUpcomingItems, type UpcomingMovie } from '../lib/upcomingMovies';
+import { posterUrl } from '../services/tmdb';
+import { formatExactDate } from '../lib/leadDate';
 
 interface UpcomingViewProps {
   collectorData: CollectorOutput | null;
@@ -36,6 +39,13 @@ interface UpcomingViewProps {
   hideWatched: boolean;
   /** Header search text. Filters the loaded releases by title. */
   query: string;
+  /** Upcoming US theatrical movies from TMDB (#173). Empty when the relay has none or can't be reached. */
+  movies: UpcomingMovie[];
+  isMovieFollowed: (movie: UpcomingMovie) => boolean;
+  onToggleFollowMovie: (movie: UpcomingMovie) => void;
+  isMovieWatched: (movie: UpcomingMovie) => boolean;
+  onToggleMovieWatched: (movie: UpcomingMovie) => void;
+  onOpenMovie: (movie: UpcomingMovie) => void;
   onHideWatchedChange: (hide: boolean) => void;
 }
 
@@ -51,6 +61,12 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   hideWatched,
   query,
   onHideWatchedChange,
+  movies,
+  isMovieFollowed,
+  onToggleFollowMovie,
+  isMovieWatched,
+  onToggleMovieWatched,
+  onOpenMovie,
 }) => {
   const compactSort = useMediaQuery('(max-width: 520px)');
   const [watchlistOnly, setWatchlistOnly] = useState<boolean>(() => readWatchlistOnly());
@@ -145,23 +161,25 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
           });
 
     const searched = searching ? platformMatched.filter((lead) => itemMatchesQuery(query, [lead.showTitle])) : platformMatched;
-    const sorted = [...searched];
-    sorted.sort((a, b) => {
-      if (sortKey === 'title-az') {
-        return a.showTitle.localeCompare(b.showTitle, undefined, { sensitivity: 'base' });
-      }
-      if (sortKey === 'provider-az') {
-        const byName = a.platformName.localeCompare(b.platformName, undefined, { sensitivity: 'base' });
-        if (byName !== 0) return byName;
-        return a.showTitle.localeCompare(b.showTitle, undefined, { sensitivity: 'base' });
-      }
-      if (sortKey === 'confidence') {
-        return b.confidenceScore - a.confidenceScore;
-      }
-      return compareLeadDates(a, b, sortKey === 'date-latest');
-    });
-    return { leads: sorted, beforeSearchCount: platformMatched.length };
-  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey, query, searching]);
+    // Movies are in theaters, not on a streaming service, so the platform filter doesn't apply to them.
+    // Platforms: none hides everything, movies included.
+    const moviesHere = isNonePlatforms
+      ? []
+      : movies.filter((movie) => {
+          if (hideWatched && isMovieWatched(movie)) return false;
+          if (watchlistOnly && !isMovieFollowed(movie)) return false;
+          return true;
+        });
+    const moviesSearched = searching ? moviesHere.filter((movie) => itemMatchesQuery(query, [movie.title])) : moviesHere;
+    const items = sortUpcomingItems(
+      [
+        ...searched.map((lead) => ({ kind: 'lead' as const, lead })),
+        ...moviesSearched.map((movie) => ({ kind: 'movie' as const, movie })),
+      ],
+      sortKey
+    );
+    return { leads: items, beforeSearchCount: platformMatched.length + moviesHere.length };
+  }, [statusFilteredLeads, isAllPlatforms, isNonePlatforms, effectivePlatforms, sortKey, query, searching, movies, hideWatched, watchlistOnly, isMovieWatched, isMovieFollowed]);
 
   const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const selectAllPlatforms = () => setSelectedPlatforms(hasMine ? ['all'] : []);
@@ -180,7 +198,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
     setSelectedPlatforms(next);
   };
 
-  if (!collectorData) {
+  if (!collectorData && movies.length === 0) {
     return (
       <div className="panel" style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 24 }}>
         Loading collected release leads… Run <code>npm run collect</code> to fetch the TVmaze schedule.
@@ -225,12 +243,16 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
       </div>
 
       <div className="section-meta" style={{ marginBottom: 10 }}>
-        Updated{' '}
-        {new Date(collectorData.generatedAt).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })}
+        {collectorData && (
+          <>
+            Updated{' '}
+            {new Date(collectorData.generatedAt).toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </>
+        )}
         {isMinePlatforms
           ? ' • My services'
           : !isAllPlatforms && !isNonePlatforms && ` • ${effectivePlatforms.length} platform${effectivePlatforms.length === 1 ? '' : 's'} selected`}
@@ -244,7 +266,59 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {filteredLeads.map((lead) => {
+          {filteredLeads.map((item) => {
+            if (item.kind === 'movie') {
+              const movie = item.movie;
+              const followed = isMovieFollowed(movie);
+              const watched = isMovieWatched(movie);
+              const poster = posterUrl(movie.posterPath, 'w92');
+              return (
+                <article key={'movie-' + movie.id} className={'panel lead-card upcoming-movie is-tappable ' + (watched ? 'is-watched' : '')} style={{ marginBottom: 0 }}>
+                  {poster ? (
+                    <img className="upcoming-movie-poster" src={poster} alt="" width={46} height={69} loading="lazy" />
+                  ) : (
+                    <div className="upcoming-movie-poster upcoming-movie-poster-empty" aria-hidden="true" />
+                  )}
+                  <div className="upcoming-movie-body">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                          {followed && (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--accent-bright)' }}>★ Watchlisted</span>
+                          )}
+                          {watched && <span className="watched-tag tiny">✓ Watched</span>}
+                        </div>
+                        <h3 style={{ margin: '7px 0 4px', fontSize: '0.98rem' }}>
+                          <button type="button" className="lead-title-btn" onClick={() => onOpenMovie(movie)}>
+                            {movie.title}
+                          </button>
+                        </h3>
+                      </div>
+                      <div className="card-actions">
+                        <WatchedButton watched={watched} title={movie.title} onToggle={() => onToggleMovieWatched(movie)} />
+                        <button
+                          type="button"
+                          className={'follow-icon-btn ' + (followed ? 'following' : '')}
+                          aria-label={followed ? 'Remove ' + movie.title + ' from Watchlist' : 'Add ' + movie.title + ' to Watchlist'}
+                          title={followed ? 'In your Watchlist' : 'Add to Watchlist'}
+                          onClick={() => onToggleFollowMovie(movie)}
+                        >
+                          {followed ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: '0.78rem' }}>
+                      <span className="platform-pill">Movie</span>
+                      <span className="lead-date">
+                        <Calendar size={13} color="var(--accent-bright)" aria-hidden="true" />
+                        <span>{formatExactDate(movie.releaseDate)}</span>
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            }
+            const lead = item.lead;
             const followed = isLeadFollowed(lead);
             const watched = isLeadWatched(lead);
             const platform = lead.platformId !== 'unknown' ? platformsById[lead.platformId] : null;
@@ -252,7 +326,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
             const episode = episodeLine(lead);
 
             return (
-              <article key={lead.id} className={`panel lead-card ${watched ? 'is-watched' : ''} ${lead.tvmaze?.showId != null ? 'is-tappable' : ''}`} style={{ marginBottom: 0 }}>
+              <article key={'lead-' + lead.id} className={`panel lead-card ${watched ? 'is-watched' : ''} ${lead.tvmaze?.showId != null ? 'is-tappable' : ''}`} style={{ marginBottom: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>

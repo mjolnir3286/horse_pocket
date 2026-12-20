@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `GET /tmdb/upcoming-movies` for Couch's Upcoming tab (#173). Additive: existing routes are unchanged. Takes no parameters and asks TMDB `/discover/movie` for US theatrical releases (`region=US`, `with_release_type=3`, `sort_by=popularity.desc`) from today to 6 months out. Cached 6 hours; errors are never cached. Same Origin allowlist, CORS, and rate limit as the other routes. Needs a deploy, with Kale's approval, before Couch can show movies.
 - Open Library routes for Loft and TVmaze routes for Couch (#259). Keyless: no new secret. Additive: `/tmdb/...` and `/usda/...` are unchanged. Needs a deploy before the Loft and Couch changes that use them are published.
   - `GET /openlibrary/search.json` (`q`, `title`, `author`, `subject` or `isbn`, plus `sort=new`, `limit` 1-100, `fields`), `/openlibrary/search/authors.json` (`q`, `limit`, `fields`), `/openlibrary/trending/weekly.json` (`limit`), and `/openlibrary/works/OL<digits>W.json`. Search and author search cached 1 hour, trending 4 hours, works 24 hours.
   - `GET /tvmaze/lookup/shows?imdb=tt<digits>` or `?thetvdb=<digits>`, `/tvmaze/shows/<id>` (optional `embed[]=nextepisode` and `embed[]=previousepisode`), `/tvmaze/shows/<id>/episodes`, and `/tvmaze/shows/<id>/cast`. Lookup and cast cached 24 hours, show and episodes 6 hours.

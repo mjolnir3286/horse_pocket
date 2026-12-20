@@ -18,6 +18,8 @@
  *   details, recommendations, external ids, watch providers (including season providers), and configuration
  *   for 24 hours. Errors are never cached. The Cache-Control max-age matches the edge TTL.
  * - Discover and trending have their own strict parameter rules (see ROUTE_PARAMS).
+ * - /tmdb/upcoming-movies (#173) takes no parameters and asks TMDB /discover/movie for US theatrical releases
+ *   (region=US, with_release_type=3, popularity.desc) from today to 6 months out. Cached 6 hours.
  * - Per-client rate limit (Workers Rate Limiting bindings RATE_BURST and RATE_SUSTAINED, free plan),
  *   checked once for every request that passes the Origin check, before routing and before the cache lookup.
  *   Too many requests get a generic 429. A limiter error and every blocked request are logged (no IPs, no token). Weight lets a later, costlier route (for example /fdc/...) use up more of the same allowance.
@@ -500,6 +502,98 @@ async function handleUsda(url, env, ctx, origin) {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// Upcoming US theatrical movies for Couch's Upcoming tab (#173). Additive: a fixed /discover/movie query
+// built here, so callers send no parameters and the result is one shared cache entry per US day.
+// ---------------------------------------------------------------------------------------------------------
+const UPCOMING_MOVIES_TTL = 6 * HOUR;
+const UPCOMING_MOVIES_MONTHS = 6;
+
+/** Today's date in the US (Eastern), as YYYY-MM-DD, so the window turns over with US release days. */
+export function usToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/** Adds whole months to a YYYY-MM-DD date, clamping to the end of the target month. */
+export function addMonthsIso(iso, months) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+/** The TMDB /discover/movie query for upcoming US theatrical releases, most popular first. */
+export function upcomingMoviesQuery(today) {
+  const q = new URLSearchParams({
+    include_adult: 'false',
+    language: 'en-US',
+    'primary_release_date.gte': today,
+    'primary_release_date.lte': addMonthsIso(today, UPCOMING_MOVIES_MONTHS),
+    region: 'US',
+    sort_by: 'popularity.desc',
+    with_release_type: '3',
+  });
+  q.sort();
+  return q.toString();
+}
+
+async function handleUpcomingMovies(env, ctx, origin) {
+  if (!env.TMDB_TOKEN) return jsonError(503, 'Relay not configured', origin);
+  const qs = upcomingMoviesQuery(usToday());
+  const cacheKey = new Request(`https://couch-relay.cache/tmdb/upcoming-movies?${qs}`, { method: 'GET' });
+  const cache = caches.default;
+  const cached = await cacheMatch(cache, cacheKey);
+  let body;
+  let cacheState = 'MISS';
+  if (cached) {
+    body = await cached.text();
+    cacheState = 'HIT';
+  } else {
+    let upstream;
+    try {
+      upstream = await fetch(`${TMDB_BASE}/discover/movie?${qs}`, {
+        headers: { Authorization: `Bearer ${env.TMDB_TOKEN}`, Accept: 'application/json' },
+      });
+    } catch {
+      return jsonError(502, 'Upstream unavailable', origin);
+    }
+    if (upstream.status !== 200) {
+      await upstream.body?.cancel().catch(() => undefined);
+      return upstreamError(upstream.status, origin);
+    }
+    body = await upstream.text();
+    if (!(upstream.headers.get('Content-Type') || '').includes('application/json')) {
+      return jsonError(502, 'Unexpected upstream response', origin);
+    }
+    ctx.waitUntil(
+      cache
+        .put(
+          cacheKey,
+          new Response(body, {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${UPCOMING_MOVIES_TTL}` },
+          }),
+        )
+        .catch(() => undefined),
+    );
+  }
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${UPCOMING_MOVIES_TTL}`,
+      'X-Relay-Cache': cacheState,
+      ...corsHeaders(origin),
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // Open Library (Loft's JSON lookups, #259) and TVmaze (Couch's JSON lookups, #259). Both are free, keyless,
 // public APIs, so these routes need no secret. They share the Origin check, CORS, and rate limit above.
 // Only an allowlist of read paths and query parameters is passed on. Responses pass through unchanged
@@ -686,6 +780,7 @@ export default {
     if (url.pathname.startsWith('/openlibrary/')) return handleOpenLibrary(url, ctx, origin);
     if (url.pathname.startsWith('/tvmaze/')) return handleTvmaze(url, ctx, origin);
     if (!url.pathname.startsWith('/tmdb/')) return jsonError(404, 'Not found', origin);
+    if (url.pathname === '/tmdb/upcoming-movies') return handleUpcomingMovies(env, ctx, origin);
     const tmdbPath = url.pathname.slice('/tmdb'.length);
     const route = ROUTES.find(([re]) => re.test(tmdbPath));
     if (!route) return jsonError(404, 'Endpoint not allowed', origin);

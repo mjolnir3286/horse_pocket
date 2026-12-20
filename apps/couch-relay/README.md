@@ -44,6 +44,9 @@ limit are shared too. If an app ever needs its own origins, split them per route
   - `/movie/{id}/recommendations`, `/tv/{id}/recommendations`
   - `/discover/movie`, `/discover/tv`
   - `/configuration`
+  - `/upcoming-movies` (#173): no parameters. Calls TMDB `/discover/movie` for upcoming US theatrical releases
+    (`region=US`, `with_release_type=3`, `sort_by=popularity.desc`, `include_adult=false`, `language=en-US`) with
+    `primary_release_date` from today (US Eastern) to 6 months out. Caller parameters are ignored. Cached 6 hours.
 - **Query parameters:** only `query, page, language, region, include_adult, watch_region,
   with_watch_providers, with_watch_monetization_types, sort_by, vote_count.gte, append_to_response`
   (and `append_to_response` only with `watch/providers` / `external_ids` / `credits`). Others are dropped.
@@ -108,6 +111,7 @@ file.
 | Route | Edge cache | Why |
 | --- | --- | --- |
 | `/discover/{movie\|tv}`, `/trending/{all\|movie\|tv}/week` | 4 hours | Same for every visitor; these are Couch's Discover and Platforms rows. |
+| `/upcoming-movies` | 6 hours | Same for every visitor; Couch's Upcoming tab. One entry per US day. |
 | `/search/{multi\|movie\|tv}` | 1 hour | Search results change more often than a title page. |
 | Title details, recommendations, external ids, `/configuration` | 24 hours | Change slowly. |
 | Watch providers and season providers | 24 hours | A title usually stays on a service for months, and TMDB's JustWatch data is refreshed about once a day. |

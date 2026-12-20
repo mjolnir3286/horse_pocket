@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Files 2 and 3 and substitution or frequency dailies: after a letter is assigned, the selection moves on to the next unsolved letter in the message, left to right, instead of following the letter picker's order. Service worker cache `tencryption-shell-v3`.
+
 ## [0.1.1] - 2026-12-20
 
 ### Changed

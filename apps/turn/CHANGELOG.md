@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- d6 Yacht: tapping or shaking to roll with all 5 dice held no longer uses up a roll. Tapping or shaking after roll 3 no longer starts a new turn. An **End turn** button, shown once a roll has landed, starts a fresh turn after roll 1, 2 or 3, and the "Tap to start a new turn" line is gone. Service worker shell cache `turn-shell-v22` to `turn-shell-v23`.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added

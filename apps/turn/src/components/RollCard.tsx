@@ -15,7 +15,7 @@ import {
   type D20Crits,
 } from '../lib/stats';
 import { requestRoll, type RollSource } from '../lib/rollSource';
-import { FRESH_TURN, YACHT_DICE, YACHT_ROLLS, canHold, tapRollArea, toggleHold, turnOver, yachtReference, type YachtTurn } from '../lib/yacht';
+import { FRESH_TURN, YACHT_DICE, YACHT_ROLLS, canEndTurn, canHold, endTurn, tapRollArea, toggleHold, yachtReference, type YachtTurn } from '../lib/yacht';
 
 export type { RollSource };
 import { RolledDie, type RollPhase } from './RolledDie';
@@ -108,11 +108,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
     if (yachtActive) {
       const step = tapRollArea(yachtNow.current, randomIndex);
       if (!step.rolled) {
-        // After roll 3, the tap starts a fresh turn without rolling.
-        setYachtTurn(step.turn);
-        setShown(null);
-        setResult(null);
-        setPhase('idle');
+        // After roll 3, or with all 5 dice held, the tap or shake does nothing.
         return;
       }
       setHeldAtRoll(yachtNow.current.held);
@@ -262,7 +258,21 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           <>
             <p className="yacht-rolls">{yacht.rolls}/{YACHT_ROLLS}</p>
             {yacht.rolls === 0 && <p className="muted">Tap the dice to roll</p>}
-            {turnOver(yacht) && <p className="muted">Tap to start a new turn</p>}
+            {canEndTurn(yacht) && (
+              <button
+                type="button"
+                className="secondary-btn pill-btn yacht-end-turn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setYachtTurn(endTurn(yachtNow.current));
+                  setShown(null);
+                  setResult(null);
+                  setPhase('idle');
+                }}
+              >
+                End turn
+              </button>
+            )}
           </>
         )}
         {yachtActive && !busy && yacht.dice && <YachtHands turn={yacht} />}
@@ -304,7 +314,7 @@ function D2StatsLine({ stats, headsTails }: { stats: ReturnType<typeof countD2>;
 /** Size of each of the 5 Yacht dice, so they fit in one row on a 360px phone. */
 const YACHT_DIE_SIZE = 54;
 
-/** The 5 Yacht dice (#367). Tap the area to roll; after roll 1 or 2, tap a die to hold it. */
+/** The 5 Yacht dice (#367). Tap the area to roll; after roll 1 or 2, tap a die to hold it. After roll 3 a tap does nothing. */
 function YachtDice({
   areaRef,
   turn,

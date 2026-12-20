@@ -2,7 +2,7 @@ Tencryption is a cipher puzzle game. Crack intercepted messages and build the ma
 
 ## Play
 
-- [FolderOpen] **Files**: Crack each file to open the next. Each one adds a part to the machine. Bonus files are open from the start.
+- [FolderOpen] **Files**: Crack each file to open the next. Each one adds a part to the machine.
 - [CalendarDays] **Daily**: A new puzzle every day, the same for everyone.
 - [Wrench] **Toolbox**: Tap to open or close. Frequency shows how often each letter appears in the intercept. Key length shows how well the letters split into each number of wheels; tall bars mark likely key lengths.
 - [Lightbulb] **Hints**: Free. Each one points to the next clue.

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20] - 2026-12-20
+
+Portal 0.11.0, Couch 0.11.0, Tencryption 0.1.0. Couch Upcoming gets an All / Shows / Movies filter, and Tencryption 0.1.0 joins Horse Pocket with a Portal tile.
+
 ## [batch-2026-12-19g] - 2026-12-19
 
 Pffft 0.1.3. Pffft! twist snap near ends and other twists, longer balloons that bend on the right wall through wall and bend physics, and a pump step of about twice the smallest bubble.

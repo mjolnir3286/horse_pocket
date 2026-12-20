@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 ### Added
 - Tencryption gets a Portal tile from its own `portal.json` and `favicon.svg`, and the "What is Horse Pocket?" FAQ names it (#20).
 

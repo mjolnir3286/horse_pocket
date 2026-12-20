@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20e] - 2026-12-20
+
+Tencryption 0.2.2. Play again restarts any cracked file, bonus file or daily from its solved card, and Clear all removes every letter entered on substitution and frequency puzzles.
+
 ## [batch-2026-12-20d] - 2026-12-20
 
 Tencryption 0.2.1. Tencryption's Vigenère wheels are a single row of compact dials, and each wheel up to 7 has its own color.

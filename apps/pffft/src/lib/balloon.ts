@@ -26,11 +26,13 @@ export const POP_AIR = 1.22;
 export const MIN_AIR = 0.12;
 /**
  * Smallest bubble (in nodes between a twist or end and the next) a balloon can be twisted into.
- * Twisting so that either new bubble would be smaller pops it. A full balloon needs bigger bubbles,
- * so it's easier to pop from twists. There's no separate limit on the total number of twists.
+ * Twisting a bubble that's already too small to split into two such bubbles pops it; a twist near an
+ * end or another twist on a bigger bubble snaps to the nearest spot that keeps both bubbles big enough.
+ * A full balloon needs bigger bubbles, so it's easier to pop from twists. There's no separate limit on
+ * the total number of twists.
  */
 export const MIN_SEGMENT_NODES = 3;
-export const MIN_SEGMENT_NODES_FULL = 5;
+export const MIN_SEGMENT_NODES_FULL = 4;
 /** Air from which a balloon counts as blown all the way up, for the twist rule. */
 export const FULL_TWIST_AIR = 0.97;
 /** Total balloon area over this share of the world counts as crowded. */
@@ -175,10 +177,6 @@ export function bubbles(b: Balloon): [number, number][] {
 
 export type TwistResult = 'twisted' | 'popped' | 'ignored';
 
-/**
- * Adds a twist at a node. Pops the balloon when the twist is too close to another one or the balloon
- * is out of slack. Ends and repeats are ignored.
- */
 /** Nodes of a balloon whose twist was made by a join (and not also by the person twisting it). */
 function joinTwists(scene: Scene, b: Balloon): Set<number> {
   const out = new Set<number>();
@@ -189,6 +187,11 @@ function joinTwists(scene: Scene, b: Balloon): Set<number> {
   return out;
 }
 
+/**
+ * Adds a twist at a node. Pops the balloon when the bubble being twisted is already too small to
+ * split; otherwise a twist too close to an end or another twist snaps to the nearest valid spot.
+ * Ends and repeats are ignored. A join's twist (forJoin) never pops and stays where it is.
+ */
 export function addTwist(scene: Scene, balloonId: string, index: number, forJoin = false): TwistResult {
   const b = findBalloon(scene, balloonId);
   if (!b) return 'ignored';
@@ -200,11 +203,24 @@ export function addTwist(scene: Scene, balloonId: string, index: number, forJoin
   const before = Math.max(...bounds.filter((t) => t < i));
   const after = Math.min(...bounds.filter((t) => t > i));
   const min = minSegment(b.air);
-  if (!forJoin && (i - before < min || after - i < min)) {
-    popBalloon(scene, balloonId);
-    return 'popped';
+  let at = i;
+  if (!forJoin) {
+    // Only an existing bubble that's already too small to split pops; a twist near its edge snaps inward.
+    if (after - before < min * 2) {
+      popBalloon(scene, balloonId);
+      return 'popped';
+    }
+    at = Math.min(Math.max(i, before + min), after - min);
+    if (b.twists.includes(at)) {
+      // Only a twist made by a join can sit inside a bubble; twisting there makes it the balloon's own twist.
+      for (const j of scene.joins) {
+        if (j.a.balloon === b.id && j.a.node === at) j.twistA = false;
+        if (j.b.balloon === b.id && j.b.node === at) j.twistB = false;
+      }
+      return 'twisted';
+    }
   }
-  b.twists = [...b.twists, i].sort((x, y) => x - y);
+  b.twists = [...b.twists, at].sort((x, y) => x - y);
   return 'twisted';
 }
 

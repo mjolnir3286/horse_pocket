@@ -76,11 +76,15 @@ test('a slice line across a balloon twists it where the line crosses', () => {
   assert.equal(slice(scene, { x: 0, y: 300 }, { x: 400, y: 300 }).twisted, 0);
 });
 
-test('twists too close together pop the balloon', () => {
+test('a twist too close to another twist on a big bubble snaps to the nearest valid spot', () => {
   const scene = sceneWith(0.6);
+  const min = minSegment(0.6);
   assert.equal(addTwist(scene, 'b0', 10), 'twisted');
-  assert.equal(addTwist(scene, 'b0', 11), 'popped');
-  assert.equal(scene.balloons.length, 0);
+  assert.equal(addTwist(scene, 'b0', 11), 'twisted');
+  assert.deepEqual(scene.balloons[0].twists, [10, 10 + min]);
+  // From the other side of the twist, it snaps the other way.
+  assert.equal(addTwist(scene, 'b0', 9), 'twisted');
+  assert.deepEqual(scene.balloons[0].twists, [10 - min, 10, 10 + min]);
 });
 
 /** Twists a balloon every `gap` nodes along its length; returns how many twists held before one popped. */
@@ -110,16 +114,101 @@ test('twisting a segment that is already at the minimum size pops the balloon', 
   // The bubble between 10 and 10 + min is exactly the minimum size.
   assert.equal(addTwist(scene, 'b0', 10 + Math.floor(min / 2) + 1), 'popped');
   assert.equal(scene.balloons.length, 0);
-  // Splitting off a bubble smaller than the minimum pops it too.
+  // Twisting near an end on a big bubble snaps to the minimum instead of popping.
   const ends = sceneWith(0.8);
-  assert.equal(addTwist(ends, 'b0', min - 1), 'popped');
+  assert.equal(addTwist(ends, 'b0', min - 1), 'twisted');
+  assert.deepEqual(ends.balloons[0].twists, [min]);
+});
+
+test('slicing near the tied end of a fully pumped balloon snaps to the minimum instead of popping', () => {
+  for (const air of [0.8, 1]) {
+    const min = minSegment(air);
+    for (const i of [1, 2, 3, 4]) {
+      const scene = sceneWith(air);
+      const n = scene.balloons[0].nodes.length;
+      assert.equal(addTwist(scene, 'b0', i), 'twisted', air + ' at ' + i);
+      assert.deepEqual(scene.balloons[0].twists, [Math.max(i, min)]);
+      // Same at the other end.
+      const other = sceneWith(air);
+      assert.equal(addTwist(other, 'b0', n - 1 - i), 'twisted', air + ' at ' + (n - 1 - i));
+      assert.deepEqual(other.balloons[0].twists, [Math.min(n - 1 - i, n - 1 - min)]);
+    }
+  }
+  // The reported bug: slicing a full balloon where the white highlight starts (about node 4).
+  const scene = emptyScene();
+  scene.balloons.push(createBalloon('blue', 0.9, NOZZLE, RIGHT, 'p'));
+  assert.equal(pump(scene, 'p', 0.1, NOZZLE, RIGHT), 'inflated');
+  const b = findBalloon(scene, 'p')!;
+  assert.ok(b.air >= 0.97);
+  const x = b.nodes[4].x;
+  assert.equal(slice(scene, { x, y: b.nodes[4].y - 40 }, { x, y: b.nodes[4].y + 40 }).popped.length, 0);
+  assert.deepEqual(b.twists, [4]);
+});
+
+test('slicing a bubble that is already too small to split pops the balloon', () => {
+  // Normal air: bubbles of 3 to 5 nodes.
+  for (const size of [3, 4, 5]) {
+    const scene = sceneWith(0.8);
+    const min = minSegment(0.8);
+    assert.ok(size < min * 2);
+    assert.equal(addTwist(scene, 'b0', 10), 'twisted');
+    assert.equal(addTwist(scene, 'b0', 10 + size), 'twisted');
+    assert.equal(addTwist(scene, 'b0', 10 + Math.floor(size / 2)), 'popped', 'bubble of ' + size);
+    assert.equal(scene.balloons.length, 0);
+  }
+  // Full air: bubbles of 4 to 7 nodes, including the end bubbles.
+  for (const size of [4, 5, 6, 7]) {
+    const scene = sceneWith(1);
+    const min = minSegment(1);
+    assert.ok(size < min * 2);
+    const n = scene.balloons[0].nodes.length;
+    assert.equal(addTwist(scene, 'b0', size), 'twisted');
+    assert.equal(addTwist(scene, 'b0', Math.floor(size / 2)), 'popped', 'end bubble of ' + size);
+    const far = sceneWith(1);
+    assert.equal(addTwist(far, 'b0', n - 1 - size), 'twisted');
+    assert.equal(addTwist(far, 'b0', n - 1 - Math.floor(size / 2)), 'popped', 'far end bubble of ' + size);
+  }
+  // A bubble exactly big enough to split holds one more twist, in its middle.
+  const ok = sceneWith(1);
+  const min = minSegment(1);
+  assert.equal(addTwist(ok, 'b0', min * 2), 'twisted');
+  assert.equal(addTwist(ok, 'b0', 1), 'twisted');
+  assert.deepEqual(ok.balloons[0].twists, [min, min * 2]);
+});
+
+test("a twist that snaps onto a twist made by a join makes it the balloon's own twist", () => {
+  const scene = sceneWith(0.8, 0.8);
+  assert.equal(join(scene, { balloon: 'b0', node: 2 }, { balloon: 'b1', node: 10 }).result, 'joined');
+  assert.deepEqual(scene.balloons[0].twists, [2]);
+  assert.equal(scene.joins[0].twistA, true);
+  // Node 2 is a join twist, so it doesn't bound bubbles; slicing at node 1 snaps to node 3.
+  assert.equal(addTwist(scene, 'b0', 1), 'twisted');
+  assert.deepEqual(scene.balloons[0].twists, [2, 3]);
+  // A snap that lands on the join twist itself claims it as the balloon's own twist.
+  const claim = sceneWith(0.8, 0.8);
+  assert.equal(join(claim, { balloon: 'b0', node: 3 }, { balloon: 'b1', node: 10 }).result, 'joined');
+  assert.equal(addTwist(claim, 'b0', 1), 'twisted');
+  assert.deepEqual(claim.balloons[0].twists, [3]);
+  assert.equal(claim.joins[0].twistA, false);
+  // Undoing the join now keeps the twist the person made.
+  const n = claim.balloons[0].nodes[3];
+  assert.equal(untwistAt(claim, { x: n.x, y: (n.y + claim.balloons[1].nodes[10].y) / 2 }, 30)?.kind, 'join');
+  assert.equal(claim.joins.length, 0);
+  assert.deepEqual(claim.balloons[0].twists, [3]);
 });
 
 test('a fully inflated balloon is easier to pop from twists than a partially inflated one', () => {
-  assert.ok(minSegment(1) > minSegment(0.8));
-  const partial = twistsHeld(0.8, 4);
-  const full = twistsHeld(1, 4);
-  assert.ok(partial > full, partial + ' vs ' + full);
+  assert.equal(minSegment(1), 4);
+  assert.equal(minSegment(0.8), 3);
+  // A 6-node bubble can still be split at normal air, but at full air it's too small and pops.
+  const partial = sceneWith(0.8);
+  assert.equal(addTwist(partial, 'b0', 6), 'twisted');
+  assert.equal(addTwist(partial, 'b0', 2), 'twisted');
+  assert.deepEqual(partial.balloons[0].twists, [3, 6]);
+  const full = sceneWith(1);
+  assert.equal(addTwist(full, 'b0', 6), 'twisted');
+  assert.equal(addTwist(full, 'b0', 2), 'popped');
+  assert.equal(full.balloons.length, 0);
   assert.ok(twistsHeld(1, minSegment(1)) >= 3);
 });
 
@@ -194,10 +283,16 @@ test('joining a balloon with 4 twists onto balloons with 3 or 4 twists pops neit
     for (const t of [6, 12, 18, 24]) assert.equal(addTwist(scene, 'b2', t), 'twisted');
     assert.equal(join(scene, { balloon: 'b2', node: 30 }, { balloon: 'b1', node: 15 }).result, 'joined');
     assert.equal(scene.balloons.length, 3);
-    // Its own next twist still pops a balloon whose bubbles are at the minimum.
+    // Its own next twists still pop a balloon once its bubbles are at the minimum.
+    const min = minSegment(0.9);
     const a = scene.balloons[0];
     const last = a.nodes.length - 1;
+    // Twisting near the tied end makes a bubble at the minimum size there.
+    assert.equal(addTwist(scene, 'b0', last - 1), 'twisted');
+    assert.ok(a.twists.includes(last - min));
+    // That end bubble is now too small to split, so twisting it pops.
     assert.equal(addTwist(scene, 'b0', last - 1), 'popped');
+    assert.equal(scene.balloons.some((b) => b.id === 'b0'), false);
   }
 });
 

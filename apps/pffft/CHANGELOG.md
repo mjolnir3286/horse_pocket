@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Twisting near an end or another twist on a bubble that's big enough now snaps the twist to the nearest valid spot instead of popping; only twisting a bubble that's already too small to split pops the balloon. The minimum bubble for a fully inflated balloon is slightly smaller, so slicing a full balloon where the highlight starts no longer pops it.
+
 ## [0.1.2] - 2026-12-19
 
 ### Fixed

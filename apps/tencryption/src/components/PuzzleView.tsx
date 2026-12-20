@@ -240,6 +240,14 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
           locked={locked}
           selected={selected}
           onSelect={select}
+          hasEntered={Object.keys(guess).some((c) => !locked.has(c))}
+          onClearAll={() => {
+            primeSound();
+            clack(sound);
+            const fresh = givenGuess(p);
+            setGuess(fresh);
+            setCursor(nextOpenInMessage(p.cipher, fresh, locked, -1));
+          }}
           onAssign={(plain) => {
             if (!selected || locked.has(selected)) return;
             if (plain && [...locked].some((l) => guess[l] === plain)) return;

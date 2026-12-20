@@ -39,15 +39,29 @@ export function SwapBoard({ letters, guess, locked, selected, onSelect, onAssign
           );
         })}
       </div>
+      {/* Pinned to the bottom of the screen (CSS) so the letters stay in reach while scrolling. */}
       <div className="swap-keys" role="group" aria-label={selected ? 'What ' + selected + ' stands for' : 'Pick a cipher letter first'}>
+        <p className="swap-keys-status" aria-live="polite">
+          {selected ? (
+            <>
+              Assigning: <strong>{selected}</strong>
+              {guess[selected] ? ' → ' + guess[selected] : ''}
+              {locked.has(selected) ? ' (recovered)' : ''}
+            </>
+          ) : (
+            'Tap a letter above'
+          )}
+        </p>
+        <div className="swap-keys-grid">
         {[...ALPHABET].map((p) => (
           <button key={p} type="button" className={'swap-key' + (used.has(p) ? ' is-used' : '')} disabled={!canAssign || lockedPlain.has(p)} onClick={() => onAssign(p)}>
             {p}
           </button>
         ))}
         <button type="button" className="swap-key swap-clear" disabled={!canAssign || !selected || !guess[selected]} aria-label="Clear letter" onClick={() => onAssign(null)}>
-          <Eraser size={18} aria-hidden="true" />
+          <Eraser size={16} aria-hidden="true" />
         </button>
+        </div>
       </div>
     </div>
   );

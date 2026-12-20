@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-19g] - 2026-12-19
+
+Pffft 0.1.3. Pffft! twist snap near ends and other twists, longer balloons that bend on the right wall through wall and bend physics, and a pump step of about twice the smallest bubble.
+
 ## [batch-2026-12-19f] - 2026-12-19
 
 Pffft 0.1.2. Pffft! Challenge mode fix: the Check button no longer sits under the Clear balloons button.

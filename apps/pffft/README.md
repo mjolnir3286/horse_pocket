@@ -15,7 +15,7 @@ npm run dev     # port 4183
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template (header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump button is the shared `FloatingAddButton` with a pump icon. |
+| `src/App.tsx` | Shell from the template (header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump slides up from the bottom edge of the play area, and a Clear balloons button sits in its top right corner. |
 | `src/components/PlayArea.tsx` | The canvas: sizing at `devicePixelRatio`, the physics and drawing loop (idles once settled), and pointer handling for the pump, slicing, grabbing, joining and double-tap untwist. Mouse and touch go through the same pointer events. |
 | `src/components/LevelsSheet.tsx`, `CreationsSheet.tsx`, `ResultSheet.tsx`, `PumpIcon.tsx` | Level select (locked, stars, best), saved creations (open, delete), the Check result, and the pump icon (also a Help icon). |
 | `src/lib/balloon.ts` | Pure balloon model and physics (no DOM). |
@@ -24,14 +24,13 @@ npm run dev     # port 4183
 | `src/lib/render.ts` | Canvas drawing: balloons, pump, silhouettes, pop bursts. |
 | `src/lib/data.ts` | Saved data shape, sanitizers, level unlocks and best scores. |
 | `src/lib/achievements.ts` | The achievements list. |
-| `src/lib/addButton.ts` | The pump button's spot (`pffft_add_button_v1`, not backed up). |
 
 ## Balloon model
 
 - The world is a fixed 400 x 600 box; the canvas scales it to fit, centered, so saves and silhouettes don't depend on the screen.
 - A balloon is a chain of Verlet nodes `NODE_SPACING` (8) apart, from its tied lip (node 0) to the far end, where a skinny uninflated tail is drawn. Air 1 is full (`MAX_LENGTH` 296); past 1 it bulges and wobbles, and at `POP_AIR` (1.22) it pops.
-- Twists are interior node indices that split the balloon into bubbles. Bubbles are kept straight by a stiff bend constraint; twists are hinges, and strong damping (0.86) makes posed shapes hold while keeping a little bounce. Twists fewer than `MIN_TWIST_NODES` apart, or more than `twistLimit(air)` (less air, more twists), pop the balloon.
-- A join pins one node to another (another balloon, or a far part of the same one) and records whether it added each twist, so untwisting the join, or popping one of its balloons, undoes only those twists. Other joins stay.
+- Twists are interior node indices that split the balloon into bubbles. Bubbles are kept straight by bend constraints (a short and two longer spans, scaled by inflation, so filled bubbles are firm tubes while less air stays softer); twists are hinges, and strong damping (0.86) makes posed shapes hold while keeping a little bounce. A twist pops the balloon only when one of the two bubbles it would make is smaller than `minSegment(air)` (`MIN_SEGMENT_NODES`, or `MIN_SEGMENT_NODES_FULL` when blown all the way up); there's no cap on the total number of twists. Twists made by joins don't bound bubbles. Dragging holds only the grabbed node, which follows the finger with some give (`GRAB_FOLLOW`), so the rest of the balloon follows with inertia.
+- A join pins one node to another (another balloon, or a far part of the same one); it never pops a balloon, and dropping near an existing twist on the same balloon snaps onto that twist. A join records whether it added each twist, so untwisting the join, or popping one of its balloons, undoes only those twists. Other joins stay.
 - Balloons push apart softly (spatial hash); a dragged balloon passes through others (`ghost`) so it can be dropped onto them. It's set down without a fling.
 - Crowding: past `CROWD_FRACTION` of the world area (or `MAX_BALLOONS`, 48, for slow devices), each pump pops the most-inflated other balloon and pushes balloons near the nozzle away.
 

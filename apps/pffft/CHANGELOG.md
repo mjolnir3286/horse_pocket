@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Balloons pop from twists only when a twist would make a bubble smaller than a minimum size, with a larger minimum when blown all the way up. There's no longer a limit on the total number of twists, so a normally inflated balloon holds many well-spaced twists.
+- Joining balloons, including folding a balloon back onto itself, never pops a balloon, and twists made by joins don't count toward the twist rule.
+- Dropping part of a balloon near one of its own twists snaps the join onto that twist, so an end can be locked to a twist to make a loop.
+- Filled balloons are stiffer between twists, while twists stay flexible hinges and less-inflated balloons stay softer.
+- Dragging holds only the grabbed spot, which follows the finger with some give, so the rest of the balloon follows with inertia instead of moving all at once.
+- The air pump now slides up from the bottom edge of the play area: pull up or tap its peeking handle to use it, and tap the small x on it to slide it back down. The floating pump button is removed.
+
+### Added
+
+- Clear balloons button in the top right corner of the play area.
+
+Service worker shell cache `pffft-shell-v2`.
+
 ### Added
 
 - First version of Pffft!, a balloon-twisting game, built from `templates/app` on `@hp/shared` 0.25.2 (#337). Service worker cache `pffft-shell-v1`.

@@ -58,3 +58,35 @@ export function hitLimp(p: Vec, lip: Vec): boolean {
 export function nearNozzle(lip: Vec): boolean {
   return Math.hypot(lip.x - NOZZLE.x, lip.y - NOZZLE.y) <= ATTACH_REACH;
 }
+
+/**
+ * The slide-out pump: stowed, it sits just below the bottom edge of the play area with its handle
+ * peeking in; pulled up (or tapped), it slides into its usual spot.
+ */
+/** How much of the stowed pump (its handle and rod top) peeks above the bottom edge. */
+export const PEEK = 40;
+/** Pulling the stowed pump up farther than this opens it; less lets it slide back. */
+export const PULL_OPEN = 36;
+
+/** The play area's bottom edge, in world units (the world is letterboxed on tall screens). */
+export function visibleBottom(view: { scale: number; offY: number }, cssHeight: number): number {
+  return (cssHeight - view.offY) / view.scale;
+}
+
+/** How far down the pump is drawn when fully stowed. */
+export function stowedShift(bottom: number): number {
+  return Math.max(0, bottom - PEEK - PUMP.handleTop);
+}
+
+/** Top of the pump's handle in world units, for a shift. */
+export function pumpTop(shift: number, offset: number): number {
+  return handleY(offset) + shift;
+}
+
+/** Whether a point is on the stowed pump's peeking handle or rod. */
+export function hitStowed(p: Vec, shift: number, bottom: number): boolean {
+  const top = pumpTop(shift, 0);
+  const left = Math.min(PUMP.rodX - PUMP.handleWidth / 2, PUMP.body.x) - 14;
+  const right = Math.max(PUMP.rodX + PUMP.handleWidth / 2, NOZZLE.x) + 8;
+  return p.x >= left && p.x <= right && p.y >= top - 16 && p.y <= bottom + 2;
+}

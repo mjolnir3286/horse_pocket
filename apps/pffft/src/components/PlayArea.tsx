@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import {
   MIN_AIR,
   WOBBLE_AIR,
@@ -21,7 +22,23 @@ import {
   type Vec,
 } from '../lib/balloon';
 import { capsulesFor, type Level } from '../lib/levels';
-import { GROW_DIR, HANDLE_TRAVEL, LIMP_LIP, NOZZLE, STROKE_AIR, TAP_AIR, hitHandle, hitLimp, hitPumpBody, nearNozzle } from '../lib/pump';
+import {
+  GROW_DIR,
+  HANDLE_TRAVEL,
+  LIMP_LIP,
+  NOZZLE,
+  PULL_OPEN,
+  PUMP,
+  STROKE_AIR,
+  TAP_AIR,
+  hitHandle,
+  hitLimp,
+  hitPumpBody,
+  hitStowed,
+  nearNozzle,
+  stowedShift,
+  visibleBottom,
+} from '../lib/pump';
 import { BURST_MS, draw, fitView, makeBurst, renderSilhouette, toWorld, type Burst, type View } from '../lib/render';
 import type { PffftAchievementId } from '../lib/achievements';
 
@@ -40,6 +57,10 @@ interface Props {
   hint: string | null;
   onChange: () => void;
   onEarn: (id: PffftAchievementId) => void;
+  /** Pulling up or tapping the stowed pump. */
+  onPumpOpen: () => void;
+  /** The small x on the pump. */
+  onPumpClose: () => void;
 }
 
 type Action =
@@ -47,12 +68,13 @@ type Action =
   | { kind: 'pumpTap'; start: Vec }
   | { kind: 'limp'; offset: Vec }
   | { kind: 'grab'; balloonId: string; range: [number, number]; offsets: Map<string, Vec>; start: Vec; at: number; moved: boolean; last: Vec }
-  | { kind: 'slice'; from: Vec; to: Vec; at: number };
+  | { kind: 'slice'; from: Vec; to: Vec; at: number }
+  | { kind: 'pullPump'; startY: number; startShift: number; moved: boolean };
 
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_REACH = 26;
 
-export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ scene, sceneKey, pumpOpen, color, level, hint, onChange, onEarn }, ref) {
+export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ scene, sceneKey, pumpOpen, color, level, hint, onChange, onEarn, onPumpOpen, onPumpClose }, ref) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const size = useRef({ w: 0, h: 0, dpr: 1, view: { scale: 1, offX: 0, offY: 0 } as View });
@@ -70,9 +92,13 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
   const dark = useRef(false);
   const dirty = useRef(true);
   const quiet = useRef(0);
-  const propsRef = useRef({ pumpOpen, color, level, hint, onChange, onEarn });
+  /** How far down the pump is drawn from its open spot (0 when up, stowedShift when tucked away). */
+  const pumpShift = useRef<number | null>(null);
+  const hideRef = useRef<HTMLButtonElement>(null);
+  const peekRef = useRef<HTMLButtonElement>(null);
+  const propsRef = useRef({ pumpOpen, color, level, hint, onChange, onEarn, onPumpOpen, onPumpClose });
   useLayoutEffect(() => {
-    propsRef.current = { pumpOpen, color, level, hint, onChange, onEarn };
+    propsRef.current = { pumpOpen, color, level, hint, onChange, onEarn, onPumpOpen, onPumpClose };
   });
 
   const changed = useCallback(() => {
@@ -183,6 +209,31 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
     };
   }, [rebuildSilhouette]);
 
+  /** Keeps the HTML pump controls (the x and the stowed grab spot) over the canvas pump. */
+  const placeControls = (bottom: number, stowed: number) => {
+    const { view } = size.current;
+    const shift = pumpShift.current ?? stowed;
+    const open = propsRef.current.pumpOpen;
+    const hide = hideRef.current;
+    if (hide) {
+      const x = view.offX + (PUMP.body.x + PUMP.body.w + 12) * view.scale;
+      const y = view.offY + (PUMP.body.y + 2 + shift) * view.scale;
+      hide.style.transform = 'translate(' + x + 'px, ' + y + 'px) translate(-50%, -50%)';
+      hide.hidden = !open || shift > 2;
+    }
+    const peek = peekRef.current;
+    if (peek) {
+      const top = Math.max(0, PUMP.handleTop + shift - 14);
+      const left = PUMP.body.x - 16;
+      const right = PUMP.body.x + PUMP.body.w + 16;
+      peek.style.left = view.offX + left * view.scale + 'px';
+      peek.style.top = view.offY + top * view.scale + 'px';
+      peek.style.width = (right - left) * view.scale + 'px';
+      peek.style.height = Math.max(0, bottom - top) * view.scale + 'px';
+      peek.hidden = open;
+    }
+  };
+
   // Physics and drawing loop. It idles once everything has settled.
   useEffect(() => {
     let frame = 0;
@@ -201,7 +252,23 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
       }
       bursts.current = bursts.current.filter((b) => now - b.start < BURST_MS);
       const attached = attachedId.current ? findBalloon(s, attachedId.current) : undefined;
-      const animating = moved > 0.02 || bursts.current.length > 0 || (attached && attached.air > WOBBLE_AIR) || Boolean(limp.current) || action.current !== null;
+      const bottom = visibleBottom(size.current.view, size.current.h);
+      const stowed = stowedShift(bottom);
+      if (pumpShift.current === null) pumpShift.current = propsRef.current.pumpOpen ? 0 : stowed;
+      let sliding = false;
+      if (action.current?.kind !== 'pullPump') {
+        const target = propsRef.current.pumpOpen ? 0 : stowed;
+        const diff = target - pumpShift.current;
+        if (Math.abs(diff) > 0.3) {
+          pumpShift.current += diff * 0.24;
+          sliding = true;
+        } else if (diff !== 0) {
+          pumpShift.current = target;
+          sliding = true;
+        }
+      } else sliding = true;
+      placeControls(bottom, stowed);
+      const animating = sliding || moved > 0.02 || bursts.current.length > 0 || (attached && attached.air > WOBBLE_AIR) || Boolean(limp.current) || action.current !== null;
       if (animating) quiet.current = 0;
       else quiet.current += 1;
       if (!dirty.current && quiet.current > 30) return;
@@ -213,7 +280,7 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
         dark: dark.current,
         time: now,
         attachedId: attachedId.current,
-        pump: { open: p.pumpOpen, handleOffset: handleOffset.current, color: p.color, limp: limp.current },
+        pump: { open: p.pumpOpen, handleOffset: handleOffset.current, color: p.color, limp: limp.current, shift: pumpShift.current ?? 0, bottom },
         silhouette: silhouette.current,
         bursts: bursts.current,
         slice: sliceLine.current,
@@ -262,8 +329,8 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
 
   const startGrab = (b: Balloon, nodeIndex: number, p: Vec) => {
     const range = bubbleRange(b, nodeIndex);
-    const offsets = new Map<string, Vec>();
-    for (let i = range[0]; i <= range[1]; i++) offsets.set(pinKey(b.id, i), { x: b.nodes[i].x - p.x, y: b.nodes[i].y - p.y });
+    // Only the grabbed node is held; the rest of the balloon follows through its constraints, with inertia.
+    const offsets = new Map<string, Vec>([[pinKey(b.id, nodeIndex), { x: b.nodes[nodeIndex].x - p.x, y: b.nodes[nodeIndex].y - p.y }]]);
     const s = sceneRef.current;
     // Draw the grabbed balloon on top.
     s.balloons = [...s.balloons.filter((x) => x.id !== b.id), b];
@@ -278,16 +345,26 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
     const p = pointAt(e);
     const s = sceneRef.current;
     dirty.current = true;
+    const shift = pumpShift.current ?? 0;
+    if (!propsRef.current.pumpOpen) {
+      const bottom = visibleBottom(size.current.view, size.current.h);
+      if (shift > 1 && hitStowed(p, shift, bottom)) {
+        action.current = { kind: 'pullPump', startY: p.y, startShift: shift, moved: false };
+        return;
+      }
+    }
+    // Hits on the pump are tested in the pump's own (unshifted) frame.
+    const pp = { x: p.x, y: p.y - shift };
     if (propsRef.current.pumpOpen) {
-      if (hitHandle(p, handleOffset.current)) {
+      if (hitHandle(pp, handleOffset.current)) {
         action.current = { kind: 'handle', lastY: p.y };
         return;
       }
-      if (hitPumpBody(p)) {
+      if (hitPumpBody(pp)) {
         action.current = { kind: 'pumpTap', start: p };
         return;
       }
-      if (limp.current && hitLimp(p, limp.current)) {
+      if (shift < 1 && limp.current && hitLimp(p, limp.current)) {
         action.current = { kind: 'limp', offset: { x: limp.current.x - p.x, y: limp.current.y - p.y } };
         return;
       }
@@ -319,7 +396,11 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
     if (!a) return;
     const p = pointAt(e);
     dirty.current = true;
-    if (a.kind === 'handle') {
+    if (a.kind === 'pullPump') {
+      const stowed = stowedShift(visibleBottom(size.current.view, size.current.h));
+      if (Math.abs(p.y - a.startY) > 4) a.moved = true;
+      pumpShift.current = Math.min(stowed, Math.max(0, a.startShift + (p.y - a.startY)));
+    } else if (a.kind === 'handle') {
       const dy = p.y - a.lastY;
       a.lastY = p.y;
       const before = handleOffset.current;
@@ -366,7 +447,10 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
     if (!a) return;
     const p = pointAt(e);
     const s = sceneRef.current;
-    if (a.kind === 'pumpTap') {
+    if (a.kind === 'pullPump') {
+      const stowed = stowedShift(visibleBottom(size.current.view, size.current.h));
+      if (!cancelled && (!a.moved || stowed - (pumpShift.current ?? stowed) > PULL_OPEN)) propsRef.current.onPumpOpen();
+    } else if (a.kind === 'pumpTap') {
       if (!cancelled && Math.hypot(p.x - a.start.x, p.y - a.start.y) < 20) {
         handleOffset.current = HANDLE_TRAVEL * 0.7;
         pumpAir(TAP_AIR);
@@ -435,6 +519,24 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
         onPointerCancel={(e) => finish(e, true)}
         onContextMenu={(e) => e.preventDefault()}
       />
+      <button
+        ref={peekRef}
+        type="button"
+        className="pump-peek"
+        aria-label="Air pump"
+        hidden={pumpOpen}
+        onClick={() => onPumpOpen()}
+      />
+      <button
+        ref={hideRef}
+        type="button"
+        className="pump-hide"
+        aria-label="Hide air pump"
+        hidden={!pumpOpen}
+        onClick={() => onPumpClose()}
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
     </div>
   );
 });

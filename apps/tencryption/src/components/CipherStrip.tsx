@@ -8,7 +8,8 @@ interface CipherStripProps {
   wheels?: readonly number[];
   /** Cipher letter to highlight. */
   selected?: string | null;
-  onPick?: (cipherLetter: string) => void;
+  /** Called with the tapped cipher letter and its index in `cipher`. */
+  onPick?: (cipherLetter: string, index: number) => void;
   solved?: boolean;
   label: string;
 }
@@ -46,7 +47,7 @@ export function CipherStrip({ cipher, decoded, wheels, selected, onPick, solved,
                 </Fragment>
               );
               return onPick && isLetter ? (
-                <button type="button" tabIndex={-1} key={i} className={cls} onClick={() => onPick(ch)}>
+                <button type="button" tabIndex={-1} key={i} className={cls} onClick={() => onPick(ch, i)}>
                   {content}
                 </button>
               ) : (

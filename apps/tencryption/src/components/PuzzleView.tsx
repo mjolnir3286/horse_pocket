@@ -11,6 +11,7 @@ import {
   type SubstitutionPuzzle,
 } from '../lib/puzzles';
 import { chime, clack, primeSound, tick } from '../lib/sound';
+import { firstOccurrence, nextOpenInMessage, type CipherSpot } from '../lib/advance';
 import { CipherStrip } from './CipherStrip';
 import { LetterCounter } from './LetterCounter';
 import { ShiftWheel } from './ShiftWheel';
@@ -37,12 +38,6 @@ function fullGuess(p: SubstitutionPuzzle): Record<string, string> {
   return out;
 }
 
-function firstOpen(letters: readonly string[], guess: Readonly<Record<string, string>>, locked: ReadonlySet<string>, after?: string): string | null {
-  const start = after ? letters.indexOf(after) + 1 : 0;
-  const rotated = [...letters.slice(start), ...letters.slice(0, start)];
-  return rotated.find((c) => !locked.has(c) && !guess[c]) ?? null;
-}
-
 /**
  * One puzzle: the brief, the intercept strip, the machine part for its cipher, free hints, and the
  * solved card. Give it a new key when the puzzle changes so its state starts fresh.
@@ -62,14 +57,18 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
     puzzle.kind === 'vigenere' ? [...puzzle.keyword].map((c) => (solvedBefore ? ALPHABET.indexOf(c) : 0)) : []
   );
   const [guess, setGuess] = useState<Record<string, string>>(() => (isSwap ? (solvedBefore ? fullGuess(puzzle) : givenGuess(puzzle)) : {}));
-  const [selected, setSelected] = useState<string | null>(() => (isSwap && !solvedBefore ? firstOpen(letters, givenGuess(puzzle as SubstitutionPuzzle), locked) : null));
+  // The selected cipher letter and the spot in the message being worked on, so assigning moves on in message order.
+  const [cursor, setCursor] = useState<CipherSpot | null>(() =>
+    isSwap && !solvedBefore ? nextOpenInMessage(puzzle.cipher, givenGuess(puzzle as SubstitutionPuzzle), locked, -1) : null
+  );
+  const selected = cursor?.letter ?? null;
   const [hintCount, setHintCount] = useState(0);
   const hints = hintsFor(puzzle);
 
   const finish = (solved: boolean) => {
     if (!solved || done) return;
     setDone(true);
-    setSelected(null);
+    setCursor(null);
     chime(sound);
     onSolve();
   };
@@ -114,10 +113,11 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
     default: {
       const p = puzzle;
       decoded = applyGuess(p.cipher, guess);
+      // Picked from the board or the letter counter: work from that letter's first spot in the message.
       const select = (c: string) => {
         primeSound();
         clack(sound);
-        setSelected(c);
+        setCursor({ letter: c, index: firstOccurrence(p.cipher, c) });
       };
       tool = (
         <>
@@ -137,7 +137,7 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
               for (const [c, v] of Object.entries(guess)) if (c !== selected && v !== plain) nextGuess[c] = v;
               if (plain) nextGuess[selected] = plain;
               setGuess(nextGuess);
-              if (plain) setSelected(firstOpen(letters, nextGuess, locked, selected) ?? selected);
+              if (plain) setCursor(nextOpenInMessage(p.cipher, nextGuess, locked, cursor?.index ?? -1) ?? cursor);
               finish(isSubstitutionSolved(p, nextGuess));
             }}
           />
@@ -161,7 +161,7 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
         decoded={decoded}
         wheels={wheelOf}
         selected={selected}
-        onPick={isSwap && !done ? (c) => setSelected(c) : undefined}
+        onPick={isSwap && !done ? (c, index) => setCursor({ letter: c, index }) : undefined}
         solved={done}
         label="Intercept"
       />

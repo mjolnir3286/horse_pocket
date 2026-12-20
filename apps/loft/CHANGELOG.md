@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-19
+
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.
 
 ## [0.10.1] - 2026-12-19

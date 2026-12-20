@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Added
 - The d6 roll screen has a **Yacht** switch, styled like the d2 switches. When on, it rolls 5 d6 for up to 3 rolls a turn. After roll 1 or 2, tap a die to hold it out of the next roll, and tap outside the dice to roll. The turn doesn't reset by itself after roll 3: the hand stays until a tap starts a fresh turn, and the next tap rolls. The bottom shows the Yacht hands made, plus close targets on rolls 1 and 2. Turning Yacht off or leaving the d6 starts fresh. It starts off each time the screen opens and isn't saved (#367). Service worker shell cache `turn-shell-v21` to `turn-shell-v22`.
 

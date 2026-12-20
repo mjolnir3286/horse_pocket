@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-19T12:06:54.144Z",
+  "generatedAt": "2026-12-20T12:07:00.889Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-19T12:06:54.144Z",
+    "fetchedAt": "2026-12-20T12:07:00.889Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-19T12:06:54.144Z",
+    "fetchedAt": "2026-12-20T12:07:00.889Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -764,25 +764,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2010879W",
-        "title": "Rich Dad, Poor Dad",
-        "authors": [
-          {
-            "key": "OL242220A",
-            "name": "Robert T. Kiyosaki"
-          }
-        ],
-        "year": 1997,
-        "coverId": 8315603,
-        "editionKey": "OL26632040M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL1968368W",
         "title": "The 48 Laws of Power",
         "authors": [
@@ -794,6 +775,25 @@
         "year": 1998,
         "coverId": 6424160,
         "editionKey": "OL24274306M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2010879W",
+        "title": "Rich Dad, Poor Dad",
+        "authors": [
+          {
+            "key": "OL242220A",
+            "name": "Robert T. Kiyosaki"
+          }
+        ],
+        "year": 1997,
+        "coverId": 8315603,
+        "editionKey": "OL26632040M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -895,25 +895,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL527464W",
         "title": "Think and Grow Rich",
         "authors": [
@@ -925,6 +906,25 @@
         "year": 1937,
         "coverId": 14542536,
         "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -950,6 +950,42 @@
         "series": "Twisted"
       },
       {
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
+        "authors": [
+          {
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
+          }
+        ],
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL492658W",
         "title": "The Lightning Thief",
         "authors": [
@@ -969,42 +1005,6 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
-        "authors": [
-          {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
-          }
-        ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -1015,25 +1015,6 @@
         ],
         "year": 1988,
         "coverId": 7414780,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
-        "authors": [
-          {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
-          }
-        ],
-        "year": 2016,
-        "coverId": 8231990,
         "editionKey": null,
         "isbn": null,
         "formats": [
@@ -1062,6 +1043,61 @@
         "series": null
       },
       {
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
+        "authors": [
+          {
+            "key": "OL2964000A",
+            "name": "Mark Manson"
+          }
+        ],
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL893414W",
+        "title": "Dune",
+        "authors": [
+          {
+            "key": "OL79034A",
+            "name": "Frank Herbert"
+          }
+        ],
+        "year": 1965,
+        "coverId": 11481354,
+        "editionKey": "OL32848840M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Dune"
+      },
+      {
+        "key": "/works/OL38128674W",
+        "title": "Lights Out",
+        "authors": [
+          {
+            "key": "OL11132702A",
+            "name": "Navessa Allen"
+          }
+        ],
+        "year": 2024,
+        "coverId": 14641117,
+        "editionKey": "OL52222229M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Into Darkness"
+      },
+      {
         "key": "/works/OL25740044W",
         "title": "Esquire's The New Rules for Men",
         "authors": [
@@ -1081,23 +1117,27 @@
         "series": null
       },
       {
-        "key": "/works/OL492640W",
-        "title": "The Battle of the Labyrinth",
+        "key": "/works/OL19744000W",
+        "title": "嫌われる勇気",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL7536525A",
+            "name": "Ichirō Kishimi"
+          },
+          {
+            "key": "OL8001807A",
+            "name": "Fumitake Koga"
           }
         ],
-        "year": 2005,
-        "coverId": 6274739,
-        "editionKey": null,
+        "year": 2013,
+        "coverId": 10873626,
+        "editionKey": "OL26957069M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": null
       },
       {
         "key": "/works/OL1037811W",
@@ -1123,61 +1163,23 @@
         "series": null
       },
       {
-        "key": "/works/OL1168083W",
-        "title": "1984",
+        "key": "/works/OL492640W",
+        "title": "The Battle of the Labyrinth",
         "authors": [
           {
-            "key": "OL118077A",
-            "name": "George Orwell"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 1949,
-        "coverId": 9267242,
+        "year": 2005,
+        "coverId": 6274739,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL27482W",
-        "title": "The Hobbit",
-        "authors": [
-          {
-            "key": "OL26320A",
-            "name": "J.R.R. Tolkien"
-          }
-        ],
-        "year": 1937,
-        "coverId": 14627509,
-        "editionKey": "OL51711263M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL2780331W",
-        "title": "The psychology of money",
-        "authors": [
-          {
-            "key": "OL410303A",
-            "name": "Henry Clay Lindgren"
-          }
-        ],
-        "year": 1991,
-        "coverId": 6694177,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
+        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL66554W",

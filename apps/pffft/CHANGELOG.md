@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 Service worker shell cache `pffft-shell-v2`.
 
+## [0.1.0] - 2026-12-19
+
 ### Added
 
 - First version of Pffft!, a balloon-twisting game, built from `templates/app` on `@hp/shared` 0.25.2 (#337). Service worker cache `pffft-shell-v1`.

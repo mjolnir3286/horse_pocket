@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Vigenère wheels (File 5 and breaking dailies): the wheels are one horizontal row of vertical combination-lock dials (wheel number, +, letter, −) under a slimmer wheel-count bar, and cipher rows are tighter on phones, so the cipher and all the dials fit on screen together. Each wheel up to 7 now has its own color on the dials and the matching cipher letters. Service worker cache `tencryption-shell-v6`.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

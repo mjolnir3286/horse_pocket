@@ -1,0 +1,14 @@
+Tencryption is a cipher puzzle game. Crack intercepted messages and build the machine one part at a time.
+
+## Play
+
+- [FolderOpen] **Files**: Crack each file to open the next. Each one adds a part to the machine.
+- [CalendarDays] **Daily**: A new puzzle every day, the same for everyone.
+- [Lightbulb] **Hints**: Free. Each one points to the next clue.
+- [NotebookPen] **Notebook**: Fills in as you crack files. Tap What you just did after a solve for the same notes.
+- [KeyRound] **Run seed**: The same seed makes the same files. Copy it to share a run, or tap the pencil to type a friend's seed or pick a new one.
+- [Volume2] **Sound**: Tap the speaker at the top to mute or unmute.
+
+## Your data
+
+- [FileDown] **Backup**: Saved on this device only. Export saves a JSON backup with your progress. To move a backup to another device, share or save the exported file, then use Import on the other device.

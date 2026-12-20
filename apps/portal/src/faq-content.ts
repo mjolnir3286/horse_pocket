@@ -17,7 +17,7 @@ export const FAQ_PAGE = {
     {
       id: 'what-is-horse-pocket',
       question: 'What is Horse Pocket?',
-      html: `<p>Horse Pocket is a small set of free apps for everyday things: Couch for shows and movies, Shed for calories, Wad for budgeting, Loft for books, Turn for dice and a spinner wheel, Stall for things coming up, Bleat for notes from text or voice, Leaf for study quizzes and flashcards, and Pffft! for twisting balloon animals. There are no accounts.</p>`,
+      html: `<p>Horse Pocket is a small set of free apps for everyday things: Couch for shows and movies, Shed for calories, Wad for budgeting, Loft for books, Turn for dice and a spinner wheel, Stall for things coming up, Bleat for notes from text or voice, Leaf for study quizzes and flashcards, Pffft! for twisting balloon animals, and Tencryption for cracking cipher puzzles. There are no accounts.</p>`,
     },
     {
       id: 'is-it-free',

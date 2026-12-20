@@ -81,6 +81,11 @@
       "site": "pffft"
     },
     {
+      "name": "tencryption",
+      "path": "apps/tencryption",
+      "site": "tencryption"
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

@@ -1,0 +1,9 @@
+{
+  "id": "tencryption",
+  "name": "Tencryption",
+  "path": "tencryption/",
+  "blurb": "Cipher puzzle game",
+  "category": "Games",
+  "description": "Crack intercepted messages and build a cipher machine one part at a time.",
+  "cta": "Open Tencryption"
+}

@@ -15,7 +15,7 @@ const LENSES: readonly { key: Lens; label: string }[] = [
 ];
 
 /** Bonus: a plain memo with a word hidden in its spacing. The Inspector lens shows where to look. */
-export function StegoView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<StegoPuzzle>) {
+export function StegoView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<StegoPuzzle>) {
   const [lens, setLens] = useState<Lens>(solvedBefore ? 'spacing' : 'off');
   const [done, setDone] = useState(solvedBefore);
   const [error, setError] = useState('');
@@ -114,7 +114,7 @@ export function StegoView({ puzzle, kicker, title, brief, solvedBefore, sound, o
         )}
       </div>
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next}>
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next}>
           <p className="solved-plain">{puzzle.hidden}</p>
         </SolvedCard>
       ) : (

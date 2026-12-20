@@ -9,7 +9,7 @@ import { DossierHead, Hints, SolvedCard, StepDots } from './Dossier';
 import type { PuzzleViewProps } from './PuzzleView';
 
 /** Bonus: spot the altered copy by its digest, then find a collision in a weak toy seal. */
-export function HashView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<HashPuzzle>) {
+export function HashView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<HashPuzzle>) {
   const [stage, setStage] = useState(solvedBefore ? 2 : 0);
   const [hashed, setHashed] = useState<boolean[]>(() => puzzle.copies.map(() => false));
   const [word, setWord] = useState(puzzle.word);
@@ -111,7 +111,7 @@ export function HashView({ puzzle, kicker, title, brief, solvedBefore, sound, on
       <DossierHead kicker={kicker} title={title} brief={brief} />
       {!done && <StepDots step={stage} total={2} />}
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next} />
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next} />
       ) : (
         <>
           <div className="machine-part">{stage === 0 ? beatOne : beatTwo}</div>

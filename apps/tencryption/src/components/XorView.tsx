@@ -8,7 +8,7 @@ import { DossierHead, Hints, SolvedCard, StepDots, Stepper } from './Dossier';
 import type { PuzzleViewProps } from './PuzzleView';
 
 /** File 8: apply a pad byte by byte, then catch two messages sent with the same pad. */
-export function XorView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next }: PuzzleViewProps<XorPuzzle>) {
+export function XorView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps<XorPuzzle>) {
   const [stage, setStage] = useState(solvedBefore ? 2 : 0);
   const [applied, setApplied] = useState<boolean[]>(() => puzzle.pad.map(() => false));
   const [focus, setFocus] = useState(0);
@@ -145,7 +145,7 @@ export function XorView({ puzzle, kicker, title, brief, solvedBefore, sound, onS
       {!done && <StepDots step={stage} total={2} />}
       <div className="machine-part">{stage === 0 ? stepOne : stepTwo}</div>
       {done ? (
-        <SolvedCard onExplain={onExplain} next={next}>
+        <SolvedCard onExplain={onExplain} onReplay={onReplay} next={next}>
           <p className="solved-plain">Message 2: …{puzzle.plain}…</p>
         </SolvedCard>
       ) : (

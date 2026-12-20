@@ -92,6 +92,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [level, setLevel] = useState<number | null>(null);
   const [bonus, setBonus] = useState<BonusId | null>(null);
   const [revealOpen, setRevealOpen] = useState(false);
+  // "Play again" restarts the open puzzle for this visit only; saved progress stays.
+  const [replay, setReplay] = useState<{ key: string; count: number }>({ key: '', count: 0 });
   const [today, setToday] = useState(() => localDateKey(new Date()));
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -160,6 +162,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             apply: () => {
               setLevel(null);
               setBonus(null);
+              endReplay();
               updateData(withSeed);
             },
           },
@@ -179,6 +182,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const bonusInfo = BONUS_FILES.find((b) => b.id === bonus);
   const daily = useMemo(() => dailyPuzzle(today), [today]);
   const dailyDone = data.dailyDone.includes(today);
+
+  const filesKey = data.seed + ':' + level;
+  const bonusKey = data.seed + ':' + bonus;
+  const dailyKey = 'daily:' + today;
+  // A replay only counts for the puzzle it was started on, so leaving it, switching tabs, files or seeds ends it.
+  const replaying = (key: string) => replay.key === key && replay.count > 0;
+  const replayCount = (key: string) => (replay.key === key ? replay.count : 0);
+  const startReplay = (key: string) => setReplay({ key, count: replayCount(key) + 1 });
+  // Leaving the puzzle (back to Files, next file, another tab, a new seed or an import) ends a replay,
+  // so opening the puzzle again shows it solved.
+  const endReplay = () => setReplay({ key: '', count: 0 });
 
   const openSeedSheet = () => {
     setSeedDraft(formatSeed(data.seed));
@@ -236,36 +250,38 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           </div>
         </header>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
+        <TabBar tabs={TABS} active={tab} onChange={(t) => { setTab(t); endReplay(); }} swipe={isPhone} />
       </div>
 
       <main className="app-main">
         {tab === 'files' &&
           (level !== null && filesPuzzle ? (
             <div className="view">
-              <button type="button" className="ghost-btn back-btn" onClick={() => setLevel(null)}>
+              <button type="button" className="ghost-btn back-btn" onClick={() => { setLevel(null); endReplay(); }}>
                 <ChevronLeft size={17} aria-hidden="true" /> Files
               </button>
               <AnyPuzzle
-                key={data.seed + ':' + level}
+                key={filesKey + ':' + replayCount(filesKey)}
                 puzzle={filesPuzzle}
                 kicker={'File ' + level + ' · ' + formatSeed(data.seed)}
                 title={LEVELS[level - 1].title}
                 brief={campaignBrief(level, filesPuzzle)}
-                solvedBefore={data.solved.includes(level)}
+                solvedBefore={!replaying(filesKey) && data.solved.includes(level)}
                 sound={data.sound}
                 onSolve={() => {
                   updateData(markSolved(data, level));
-                  if (level === FINAL_LEVEL) setRevealOpen(true);
+                  // The reveal plays on the first crack; a replay leaves it to the Notebook's Play button.
+                  if (level === FINAL_LEVEL && !data.solved.includes(level)) setRevealOpen(true);
                 }}
+                onReplay={() => startReplay(filesKey)}
                 onExplain={() => setExplain(filesPuzzle.kind)}
                 next={
                   nextLevel ? (
-                    <button type="button" className="primary-btn" onClick={() => setLevel(nextLevel)}>
+                    <button type="button" className="primary-btn" onClick={() => { setLevel(nextLevel); endReplay(); }}>
                       Next file <ChevronRight size={17} aria-hidden="true" />
                     </button>
                   ) : (
-                    <button type="button" className="primary-btn" onClick={() => setLevel(null)}>
+                    <button type="button" className="primary-btn" onClick={() => { setLevel(null); endReplay(); }}>
                       Back to files
                     </button>
                   )
@@ -274,21 +290,22 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           ) : bonus !== null && bonusFile && bonusInfo ? (
             <div className="view">
-              <button type="button" className="ghost-btn back-btn" onClick={() => setBonus(null)}>
+              <button type="button" className="ghost-btn back-btn" onClick={() => { setBonus(null); endReplay(); }}>
                 <ChevronLeft size={17} aria-hidden="true" /> Files
               </button>
               <AnyPuzzle
-                key={data.seed + ':' + bonus}
+                key={bonusKey + ':' + replayCount(bonusKey)}
                 puzzle={bonusFile}
                 kicker={'Bonus · ' + formatSeed(data.seed)}
                 title={bonusInfo.title}
                 brief={bonusBrief(bonusInfo.kind)}
-                solvedBefore={data.bonusDone.includes(bonus)}
+                solvedBefore={!replaying(bonusKey) && data.bonusDone.includes(bonus)}
                 sound={data.sound}
                 onSolve={() => updateData(markBonusDone(data, bonus))}
+                onReplay={() => startReplay(bonusKey)}
                 onExplain={() => setExplain(bonusInfo.kind)}
                 next={
-                  <button type="button" className="primary-btn" onClick={() => setBonus(null)}>
+                  <button type="button" className="primary-btn" onClick={() => { setBonus(null); endReplay(); }}>
                     Back to files
                   </button>
                 }
@@ -317,7 +334,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   const cracked = data.solved.includes(l.level);
                   return (
                     <li key={l.level}>
-                      <button type="button" className={'file-card' + (cracked ? ' is-cracked' : '')} disabled={!open} onClick={() => setLevel(l.level)}>
+                      <button type="button" className={'file-card' + (cracked ? ' is-cracked' : '')} disabled={!open} onClick={() => { setLevel(l.level); endReplay(); }}>
                         <span className="file-tab">File {l.level}</span>
                         <span className="file-title">{open ? l.title : 'Classified'}</span>
                         <span className="file-part small muted">{open ? l.part : 'Crack file ' + (l.level - 1) + ' to open.'}</span>
@@ -340,7 +357,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   const cracked = data.bonusDone.includes(b.id);
                   return (
                     <li key={b.id}>
-                      <button type="button" className={'file-card' + (cracked ? ' is-cracked' : '')} onClick={() => setBonus(b.id)}>
+                      <button type="button" className={'file-card' + (cracked ? ' is-cracked' : '')} onClick={() => { setBonus(b.id); endReplay(); }}>
                         <span className="file-tab">Bonus</span>
                         <span className="file-title">{b.title}</span>
                         <span className="file-part small muted">{b.part}</span>
@@ -360,14 +377,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'daily' && (
           <div className="view">
             <AnyPuzzle
-              key={today}
+              key={dailyKey + ':' + replayCount(dailyKey)}
               puzzle={daily}
               kicker={'Daily · ' + dateLabel(today)}
               title={KIND_LABEL[daily.kind]}
               brief={dailyBrief(daily.kind, daily)}
-              solvedBefore={dailyDone}
+              solvedBefore={!replaying(dailyKey) && dailyDone}
               sound={data.sound}
               onSolve={() => updateData(markDailyDone(data, today))}
+              onReplay={() => startReplay(dailyKey)}
               onExplain={() => setExplain(daily.kind)}
             />
             <p className="small muted daily-count">
@@ -452,6 +470,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               updateData(startRun(data, seed));
               setLevel(null);
               setBonus(null);
+              endReplay();
             }
             setSeedOpen(false);
           }}

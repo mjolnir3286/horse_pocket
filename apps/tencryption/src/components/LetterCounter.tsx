@@ -4,12 +4,14 @@ interface LetterCounterProps {
   cipher: string;
   guess: Readonly<Record<string, string>>;
   selected: string | null;
-  onSelect: (cipherLetter: string) => void;
+  /** Tap a bar to pick that letter. Leave it out to show the bars read-only. */
+  onSelect?: (cipherLetter: string) => void;
 }
 
 /**
  * The letter counter: the intercept's letters as bars, tallest first, over a row of English
- * letters in their usual order of frequency. Tap a bar to pick that letter on the board.
+ * letters in their usual order of frequency. Tap a bar to pick that letter on the board,
+ * or read the bars only when no `onSelect` is given.
  */
 export function LetterCounter({ cipher, guess, selected, onSelect }: LetterCounterProps) {
   const counts = letterCounts(cipher);
@@ -17,10 +19,24 @@ export function LetterCounter({ cipher, guess, selected, onSelect }: LetterCount
   const order = lettersByFrequency(cipher);
   const max = Math.max(...order.map((c) => (counts[c] / total) * 100), ENGLISH_FREQUENCY.E);
   return (
-    <div className="counter">
-      <div className="counter-row" role="group" aria-label="Intercept letters, most common first">
+    <div className={'counter' + (onSelect ? '' : ' is-readonly')}>
+      <div className="counter-row" role={onSelect ? 'group' : 'img'} aria-label="Intercept letters, most common first">
         {order.map((c) => {
           const pct = (counts[c] / total) * 100;
+          const body = (
+            <>
+              <span className="bar-fill" style={{ height: Math.max(4, (pct / max) * 100) + '%' }} />
+              <span className="bar-letter">{c}</span>
+              <span className="bar-guess">{guess[c] ?? ''}</span>
+            </>
+          );
+          if (!onSelect) {
+            return (
+              <span className="bar" key={c} title={c + ': ' + counts[c]}>
+                {body}
+              </span>
+            );
+          }
           return (
             <button
               type="button"
@@ -29,9 +45,7 @@ export function LetterCounter({ cipher, guess, selected, onSelect }: LetterCount
               aria-label={c + ': ' + counts[c] + ' times' + (guess[c] ? ', reads as ' + guess[c] : '')}
               onClick={() => onSelect(c)}
             >
-              <span className="bar-fill" style={{ height: Math.max(4, (pct / max) * 100) + '%' }} />
-              <span className="bar-letter">{c}</span>
-              <span className="bar-guess">{guess[c] ?? ''}</span>
+              {body}
             </button>
           );
         })}

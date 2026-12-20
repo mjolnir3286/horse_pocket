@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Toolbox: a collapsible kit, closed by default, on every file and daily. It holds the Frequency counter, which a tap on a bar uses to pick that letter on substitution and frequency puzzles and which is read-only on Caesar and Vigenère puzzles. Service worker cache `tencryption-shell-v4`.
+
+### Changed
+
+- File 3 and frequency dailies: the Frequency counter is no longer pinned above the swap board; it is in the Toolbox. Service worker cache `tencryption-shell-v4`.
+
 ### Fixed
 
 - Files 2 and 3 and substitution or frequency dailies: after a letter is assigned, the selection moves on to the next unsolved letter in the message, left to right, instead of following the letter picker's order. Service worker cache `tencryption-shell-v3`.

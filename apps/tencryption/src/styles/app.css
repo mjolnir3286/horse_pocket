@@ -493,6 +493,58 @@ button.strip-cell {
 .legend-swatch.is-intercept { background: var(--tc-amber); }
 .legend-swatch.is-english { background: var(--text-soft); }
 
+/* Toolbox: a collapsible kit of analysis tools, closed by default. */
+
+.toolbox {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.toolbox-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbox-chevron {
+  transition: transform 0.18s ease-out;
+}
+
+.toolbox.is-open .toolbox-chevron {
+  transform: rotate(180deg);
+}
+
+.toolbox-panel {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+}
+
+.toolbox-panel[hidden] {
+  display: none;
+}
+
+.toolbox-tool {
+  display: grid;
+  gap: 4px;
+}
+
+.toolbox-tool-title {
+  margin: 0;
+  font: 600 0.72rem var(--tc-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Read-only bars (Caesar and Vigenère): nothing to tap, so no pointer and no selection. */
+.counter.is-readonly .bar {
+  cursor: default;
+}
+
 /* Wheel bank */
 
 .wheel-bank {
@@ -834,6 +886,7 @@ button.strip-cell {
 
 @media (prefers-reduced-motion: reduce) {
   .wheel-rotor,
+  .toolbox-chevron,
   .intro-letter {
     transition: none;
   }

@@ -12,15 +12,21 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ## [Unreleased]
 
 ### Changed
-- `ModalSheet`, `SideMenu`, and `CameraScanner` lock background scroll and close on Back. Help, Achievements, and Alerts are full-screen views with a pinned back arrow; About is a popup card with the pinned circle `X` (#404).
 - The Your Data menu (`SideMenu`) backup buttons now read **Export** (`FileDown`) and **Import** (`FileUp`) instead of Export JSON and Import JSON. Backups are still JSON files.
 
 ### Added
-- Overlay primitives (#404): `useBodyScrollLock(active)` (ref-counted, keeps the scroll position), `useBackToClose(active, onClose)` (stacked, so Back closes the topmost overlay only), `FullScreenView` (pinned top bar with an icon-only back arrow, scrolling body, optional pinned bottom bar), and `ModalSheet`'s optional `dismissStyle="x"` (pinned top-right circle `X` instead of the bottom button). `ModalSheet` now pins its header, scrolls its intro and content in `.sheet-body`, and pins its bottom actions; existing props are unchanged.
 - `useCameraAccess` (with `cameraAvailable` and the `CameraAccess` type): the live camera-availability check moved from Shed, so apps that scan with the camera only can hide their camera buttons when no usable camera is available (#346).
 
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
+
+## [0.27.0] - 2026-12-21
+
+### Changed
+- `ModalSheet`, `SideMenu`, and `CameraScanner` lock background scroll and close on Back. Help, Achievements, and Alerts are full-screen views with a pinned back arrow; About is a popup card with the pinned circle `X` (#404).
+
+### Added
+- Overlay primitives (#404): `useBodyScrollLock(active)` (ref-counted, keeps the scroll position), `useBackToClose(active, onClose)` (stacked, so Back closes the topmost overlay only), `FullScreenView` (pinned top bar with an icon-only back arrow, scrolling body, optional pinned bottom bar), and `ModalSheet`'s optional `dismissStyle="x"` (pinned top-right circle `X` instead of the bottom button). `ModalSheet` now pins its header, scrolls its intro and content in `.sheet-body`, and pins its bottom actions; existing props are unchanged.
 
 ## [0.26.0] - 2026-12-20
 

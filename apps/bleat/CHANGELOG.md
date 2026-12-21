@@ -8,12 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-
-- While reading or editing a note, the Notes tab behind the note screen no longer scrolls, and closing the note returns to the same spot in the list.
-- Android's Back button now closes an open note and returns to the Notes tab instead of leaving Bleat. Closing the note with Close, Cancel, Save, or Delete leaves Back working as before.
+- Android's Back button now closes the Tags sheet, the voice discard question, Help, About, and Achievements, instead of leaving Bleat.
 
 ### Changed
 
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- Reading a note and adding or editing a note are full-screen views on every screen size, with the shared back arrow pinned top-left. While reading, Delete and Edit stay in the pinned bottom bar, and the separate Close button is gone because the back arrow closes the note. While adding or editing, Delete (for an existing note), Cancel, and Save stay in the pinned bottom bar.
+- The Tags sheet is a popup card with the pinned circle `X`. Each tag is one compact line: its name, a color selector, how many notes use it, and the trash can. The new-tag row has the name, the color selector, and Add on one line. Service worker shell cache `bleat-shell-v15` to `bleat-shell-v16`.
+- While reading or editing a note, the Notes tab behind the note screen no longer scrolls, and closing the note returns to the same spot in the list.
+- Android's Back button now closes an open note and returns to the Notes tab instead of leaving Bleat. Closing the note with Close, Cancel, Save, or Delete leaves Back working as before.
 - When reading a note, Close now sits in the pinned bottom bar next to Delete and Edit, so it stays in view instead of scrolling with the note. Only the note text scrolls. Service worker shell cache `bleat-shell-v14` to `bleat-shell-v15`.
 
 ## [0.2.2] - 2026-12-19

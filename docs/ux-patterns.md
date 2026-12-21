@@ -18,6 +18,8 @@ purpose are welcome when noted in the PR.
 - Use the shared `TabBar` (bottom on phones with `touch-action: pan-y` to avoid pinch-zoom,
   under the header on desktop).
 - Keep Install in the side menu rather than the header.
+- Put a header shortcut in `.header-actions` with the shared `HeaderIconButton` (icon, label and an
+  optional count badge), as Sift's Bookmarks does; the Alerts bell (`HeaderAlertsButton`) is built on it.
 - Use `HeaderSearch` in `.header-below` with a specific placeholder for each tab
   (for example `"Search Readlist"`, `"Search upcoming"`, `"Search Platforms"`).
 - When an app has a daily collected list (like Couch and Loft Upcoming), show an
@@ -33,6 +35,10 @@ purpose are welcome when noted in the PR.
 - **Copy:** Use the shared `ghost-btn icon-btn copy-icon-btn` style with a `Copy` icon and
   clear `aria-label`. On list rows, place it with the trailing row actions; on detail sheets,
   use `ModalSheet`'s `titleAside` (`.sheet-title-row`).
+
+- **Marking read or saved:** Use the shared round `CheckMarkerButton` (read or done) and
+  `BookmarkMarkerButton` (saved) with a clear `label`, like Sift's chapter and book markers, instead of
+  a new toggle style.
 
 ## Sheets and forms
 

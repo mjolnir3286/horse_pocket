@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- **Sift (#386):** New app: Sift, an offline Bible study app at `/sift/` with the full WEB and KJV texts, Daily Bread, reading progress, highlights, bookmarks, notes, search and a Timeline of events and lineage, plus a Portal tile. Shared 0.26.0 adds `CheckMarkerButton`, `BookmarkMarkerButton` and `HeaderIconButton`.
+
 ## [batch-2026-12-20e] - 2026-12-20
 
 Tencryption 0.2.2. Play again restarts any cracked file, bonus file or daily from its solved card, and Clear all removes every letter entered on substitution and frequency puzzles.

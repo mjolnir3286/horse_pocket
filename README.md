@@ -20,6 +20,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Leaf** | Quizzes and flashcards from your own question banks | [Open](https://horsepocket.com/leaf/) |
 | **Pffft!** | A balloon-twisting game: blow up balloons and twist them into animals and shapes | [Open](https://horsepocket.com/pffft/) |
 | **Tencryption** | A cipher puzzle game: crack intercepted messages and build a cipher machine one part at a time | [Open](https://horsepocket.com/tencryption/) |
+| **Sift** | Read and study the Bible offline: daily verse, reading progress, highlights, notes, and a timeline | [Open](https://horsepocket.com/sift/) |
 
 Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
 never ships in the public site. Everything else is a static GitHub Pages app.
@@ -46,6 +47,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 - `apps/leaf/` — Leaf PWA (`/leaf/`)
 - `apps/pffft/` — Pffft! PWA (`/pffft/`)
 - `apps/tencryption/` — Tencryption PWA (`/tencryption/`)
+- `apps/sift/` — Sift PWA (`/sift/`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
@@ -89,6 +91,9 @@ cd apps/pffft && npm ci && npm test && npm run lint && npm run build && npm run 
 
 # Tencryption
 cd apps/tencryption && npm ci && npm test && npm run lint && npm run build && npm run dev
+
+# Sift
+cd apps/sift && npm ci && npm test && npm run lint && npm run build && npm run dev
 ```
 
 Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has

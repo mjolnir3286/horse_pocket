@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createElement } from 'react';
@@ -105,16 +105,85 @@ test('Toast keeps an empty live region when there is no toast, and shows the mes
   assert.match(undo, /<button type="button" class="hp-toast-action">Undo<\/button>/);
 });
 
-test('ConfirmSheet is a popup card with the circle X and pinned Cancel and danger Delete', () => {
-  const html = render(ConfirmSheet, { open: true, title: 'Delete bank?', message: 'This deletes the bank.', onConfirm: () => {}, onCancel: () => {} });
-  assert.match(html, /class="modal-sheet hp-confirm-sheet"/);
-  assert.match(html, /class="sheet-close-x" aria-label="Cancel"/);
-  assert.match(html, /<div class="hp-confirm-message">This deletes the bank.<\/div>/);
-  assert.match(html, /<div class="hp-form-actions"><button type="button" class="secondary-btn">Cancel<\/button><button type="button" class="danger-btn">Delete<\/button><\/div>/);
-  assert.doesNotMatch(html, /sheet-actions/);
-  const custom = render(ConfirmSheet, { open: true, title: 'Reset?', message: 'x', confirmLabel: 'Reset', cancelLabel: 'Keep', danger: false, onConfirm: () => {}, onCancel: () => {} });
-  assert.match(custom, />Keep<\/button><button type="button" class="primary-btn">Reset<\/button>/);
-  assert.equal(render(ConfirmSheet, { open: false, title: 'x', message: 'x', onConfirm: () => {}, onCancel: () => {} }), '');
+test('Toast shows a slim countdown bar only when it has an action, timed by the toast duration', () => {
+  const plain = render(Toast, { toast: { id: 1, message: 'Removed event.', durationMs: 3200 }, onDismiss: () => {} });
+  assert.doesNotMatch(plain, /hp-toast-countdown/);
+  const undo = render(Toast, {
+    toast: { id: 2, message: 'Deleted note.', action: { label: 'Undo', onAction: () => {} }, durationMs: 5000 },
+    onDismiss: () => {},
+  });
+  assert.match(undo, /<span class="hp-toast-countdown" aria-hidden="true" style="--hp-toast-duration:5000ms"><\/span><\/div>/);
+  const custom = render(Toast, {
+    toast: { id: 3, message: 'Deleted note.', action: { label: 'Undo', onAction: () => {} }, durationMs: 8000 },
+    onDismiss: () => {},
+  });
+  assert.match(custom, /--hp-toast-duration:8000ms/);
+  const src = readFileSync(join(root, 'src/ui/components/Toast.tsx'), 'utf8');
+  // Each toast is keyed by its id, so a new toast remounts and restarts the countdown.
+  assert.match(src, /<div key=\{toast\.id\} className=/);
+  assert.match(src, /durationMs: toastDuration\(options\)/);
+});
+
+test('countdown bar CSS: slim accent bar that shrinks over the toast duration, clipped to the toast, still with reduced motion', () => {
+  const css = readFileSync(join(root, 'src/styles/chrome.css'), 'utf8');
+  const rule = css.match(/\n\.hp-toast-countdown \{[^}]*\}/)?.[0] ?? '';
+  assert.match(rule, /height: 3px;/);
+  assert.match(rule, /background: var\(--accent\);/);
+  assert.match(rule, /transform-origin: left/);
+  assert.match(rule, /animation: hpToastCountdown var\(--hp-toast-duration, 5000ms\) linear forwards;/);
+  assert.match(css, /@keyframes hpToastCountdown \{\s*from \{\s*transform: scaleX\(1\);\s*\}\s*to \{\s*transform: scaleX\(0\);/);
+  assert.match(css, /\n\.hp-toast \{[^}]*overflow: hidden;/);
+  const reduced = css.slice(css.indexOf('/* ---------- Reduced motion for shared chrome'));
+  assert.match(reduced.slice(0, reduced.indexOf('\n}\n')), /\.hp-toast-countdown \{\s*animation: none;/);
+});
+
+test('ConfirmSheet is a toast-style bottom bar with a circle X (cancel) and a circle check (confirm)', () => {
+  const html = render(ConfirmSheet, { open: true, title: 'Delete bank?', body: 'This deletes the bank.', onConfirm: () => {}, onCancel: () => {} });
+  assert.match(html, /^<div class="hp-confirm-backdrop" role="presentation"><div class="hp-confirm-bar" role="alertdialog" aria-modal="true"/);
+  assert.doesNotMatch(html, /modal-sheet|hp-form-actions/);
+  assert.match(html, /<p id="[^"]+" class="hp-confirm-title">Delete bank\?<\/p><div id="[^"]+" class="hp-confirm-body">This deletes the bank\.<\/div>/);
+  assert.match(html, /<button type="button" class="hp-confirm-btn hp-confirm-cancel" aria-label="Cancel" title="Cancel"><svg[^>]*lucide-x/);
+  assert.match(html, /<button type="button" class="hp-confirm-btn hp-confirm-ok tone-danger" aria-label="Delete" title="Delete"><svg[^>]*lucide-check/);
+  assert.ok(html.indexOf('hp-confirm-cancel') < html.indexOf('hp-confirm-ok'));
+  const custom = render(ConfirmSheet, { open: true, title: 'Reset?', confirmLabel: 'Reset', cancelLabel: 'Keep', tone: 'accent', onConfirm: () => {}, onCancel: () => {} });
+  assert.match(custom, /class="hp-confirm-btn hp-confirm-cancel" aria-label="Keep"/);
+  assert.match(custom, /class="hp-confirm-btn hp-confirm-ok tone-accent" aria-label="Reset"/);
+  assert.doesNotMatch(custom, /hp-confirm-body/);
+  assert.equal(render(ConfirmSheet, { open: false, title: 'x', onConfirm: () => {}, onCancel: () => {} }), '');
+});
+
+test('ConfirmSheet cancels on a backdrop tap, Escape, and Back, and sits above the side menu', () => {
+  const src = readFileSync(join(root, 'src/ui/components/ConfirmSheet.tsx'), 'utf8');
+  assert.match(src, /className="hp-confirm-backdrop"/);
+  assert.match(src, /e\.stopPropagation\(\);\s*onCancel\(\);/);
+  assert.match(src, /if \(event\.key !== 'Tab' \|\| !bar\) return;/);
+  assert.match(src, /onClick=\{\(e\) => e\.stopPropagation\(\)\}/);
+  assert.match(src, /useFocusTrap\(open, barRef, onCancel, cancelRef, restoreFocusRef\)/);
+  assert.match(src, /useBackToClose\(open, onCancel\)/);
+  assert.match(src, /document\.addEventListener\('keydown', onKeyDown, true\)/);
+  assert.match(src, /createPortal\(bar, document\.body\)/);
+  const css = readFileSync(join(root, 'src/styles/chrome.css'), 'utf8');
+  const backdrop = css.match(/\n\.hp-confirm-backdrop \{[^}]*\}/)?.[0] ?? '';
+  assert.match(backdrop, /z-index: 95;/);
+  assert.match(backdrop, /background: rgba\(0, 0, 0, 0\.32\);/);
+  assert.match(backdrop, /padding: 0 16px calc\(var\(--nav-height\) \+ env\(safe-area-inset-bottom\) \+ 80px\);/);
+  const bar = css.match(/\n\.hp-confirm-bar \{[^}]*\}/)?.[0] ?? '';
+  for (const decl of ['background: var(--toast-bg);', 'border: 1px solid var(--toast-border);', 'border-radius: 999px;', 'box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);', 'font-size: 0.84rem;']) {
+    assert.ok(bar.includes(decl), decl);
+    assert.ok((css.match(/\n\.hp-toast \{[^}]*\}/)?.[0] ?? '').includes(decl), 'toast ' + decl);
+  }
+  assert.match(css, /\n\.hp-confirm-btn \{[^}]*width: 38px;\s*height: 38px;[^}]*border-radius: 50%;/);
+});
+
+test('SideMenu Reset app data confirms with the toast-style ConfirmSheet', () => {
+  const src = readFileSync(join(root, 'src/ui/components/SideMenu.tsx'), 'utf8');
+  assert.match(src, /import \{ ConfirmSheet \} from '\.\/ConfirmSheet\.tsx';/);
+  assert.match(src, /<ConfirmSheet\s+open=\{confirmReset\}\s+title=\{`Reset \$\{appName\}\?`\}/);
+  assert.match(src, /confirmLabel="Reset"/);
+  assert.match(src, /onConfirm=\{\(\) => void resetAppData\(resetPlan\)\}/);
+  assert.match(src, /onCancel=\{\(\) => setConfirmReset\(false\)\}/);
+  assert.doesNotMatch(src, /drawer-reset-box|Export backup first/);
+  // The bar stops click propagation, so its clicks don't reach the drawer backdrop and close the menu.
 });
 
 const colors = [

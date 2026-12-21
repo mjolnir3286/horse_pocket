@@ -623,7 +623,7 @@ Guidelines for overlays, meant to be applied with judgment rather than as rigid 
   Escape, or a backdrop tap removes the overlay's entry. `onClose` is kept in a ref, so inline callbacks are fine.
   Main tabs don't add entries, so Back there stays normal browser Back.
 
-## 0.28.0: shared top chrome, Undo toast, confirmation card, and color dropdown (#417, #419)
+## 0.28.0: shared top chrome, Undo toast, confirmation bar, and color dropdown (#417, #419)
 
 ### `AppChrome`
 
@@ -655,7 +655,7 @@ header's bottom divider above the search bar works on every tab.
 - `hideTabs` leaves the tab bar out for a while, such as during an inline session.
 - `brandMark` replaces the `<img>` for an app that draws its own mark, `iconClassName` changes the image class (Wad's `wad-mark`), and `menuId` sets `aria-controls` when the side menu uses another id.
 
-### Undo toast and confirmation cards
+### Undo toast and confirmation bar
 
 `useToast` returns `{ toast, showToast, dismissToast }`. Render `<Toast toast={toast} onDismiss={dismissToast} />` once near the end of the app.
 
@@ -664,12 +664,12 @@ showToast('Removed event.');
 showToast('Deleted note.', { action: { label: 'Undo', onAction: () => restore(note) } });
 ```
 
-A plain toast stays about 3 s. A toast with an action stays about 5 s, and tapping the action runs it once and closes the toast. A new toast replaces the one on screen. The pill sits above the phone tab bar and the usual floating add button spot, and only its action button takes taps.
+A plain toast stays about 3 s. A toast with an action stays about 5 s, and tapping the action runs it once and closes the toast. A toast with an action also shows a slim countdown bar in the app's accent color along its bottom edge, which shrinks until the toast closes; with reduced motion it stays still. A new toast replaces the one on screen and restarts the countdown. The pill sits above the phone tab bar and the usual floating add button spot, and only its action button takes taps.
 
 Guidelines for deletes and other destructive actions, to apply with judgment per app:
 
 - **Undo toast** usually suits routine single-item deletes that are easy to restore, such as a note, a journal entry, or an event. Delete right away, keep the deleted item (and its place) until the toast closes, and put it back on **Undo**.
-- **`ConfirmSheet`** usually suits heavier or multi-item actions, such as deleting a whole bank or list, clearing history, or removing something that holds other items. `Reset app data` already confirms in the side menu.
+- **`ConfirmSheet`** usually suits heavier or multi-item actions, such as deleting a whole bank or list, clearing history, or removing something that holds other items. It is a toast-style bottom bar that matches the Undo toast, with the prompt (`title`, plus an optional short `body`) on the left and two circular buttons on the right: a neutral circle X (cancel) and a circle check (confirm), danger-tinted by default or accent-tinted with `tone="accent"`. The buttons' accessible names come from `cancelLabel` (default "Cancel") and `confirmLabel` (default "Delete"). A subtle backdrop blocks the page; a backdrop tap, Escape, and Back cancel. The side menu's `Reset app data` uses the same bar.
 - Small, quick-to-redo removals (unticking a check, removing one filter) usually need neither.
 - Keep the wording short, such as "Deleted note." with **Undo**.
 
@@ -677,7 +677,7 @@ Guidelines for deletes and other destructive actions, to apply with judgment per
 <ConfirmSheet
   open={confirmOpen}
   title="Delete bank?"
-  message="This deletes the bank and its questions."
+  body="This deletes the bank and its questions."
   onConfirm={deleteBank}
   onCancel={() => setConfirmOpen(false)}
 />

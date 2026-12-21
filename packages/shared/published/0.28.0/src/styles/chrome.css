@@ -1414,11 +1414,16 @@ summary:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .toast,
   .hp-toast,
+  .hp-confirm-bar,
   .achievement-toast,
   .modal-sheet,
   .drawer-backdrop,
   .drawer,
   .alerts-checking svg {
+    animation: none;
+  }
+
+  .hp-toast-countdown {
     animation: none;
   }
 
@@ -1851,6 +1856,8 @@ summary:focus-visible {
 }
 
 .hp-toast {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1903,9 +1910,129 @@ summary:focus-visible {
   }
 }
 
-/* ---------- Confirmation popup card (0.28.0, #419) ---------- */
-.hp-confirm-message {
-  margin: 0 0 4px;
+/* Slim countdown bar along the bottom edge of a toast with an action, such as Undo. It shrinks from full
+   width to nothing over the toast's time on screen (--hp-toast-duration), set by Toast for each toast. */
+.hp-toast-countdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: hpToastCountdown var(--hp-toast-duration, 5000ms) linear forwards;
+  pointer-events: none;
+}
+
+@keyframes hpToastCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Toast-style confirmation bar (0.28.0, #419) ---------- */
+/* Same compact bottom bar as .hp-toast, in the same spot above the phone tab bar and the floating add
+   button: the prompt on the left, a circle X (cancel) and a circle check (confirm) on the right.
+   The subtle backdrop sits above the side menu and other overlays. */
+.hp-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 80px);
+  background: rgba(0, 0, 0, 0.32);
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 768px) {
+  .hp-confirm-backdrop {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 88px);
+  }
+}
+
+.hp-confirm-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 460px);
+  max-width: min(92vw, 460px);
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--text);
+  font-size: 0.84rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: hpToastIn 0.18s ease-out;
+}
+
+.hp-confirm-bar:focus {
+  outline: none;
+}
+
+.hp-confirm-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-confirm-title {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hp-confirm-body {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.hp-confirm-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.hp-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--subtle-fill);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hp-confirm-btn:hover {
+  border-color: var(--text-muted);
+}
+
+.hp-confirm-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hp-confirm-ok.tone-danger {
+  border-color: transparent;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.hp-confirm-ok.tone-accent {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
 }
 
 /* ---------- Compact color dropdown (0.28.0, #417) ---------- */

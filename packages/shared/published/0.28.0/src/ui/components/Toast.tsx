@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 /** How long a plain toast stays, matching the apps' own toasts (3.2 s). */
 export const TOAST_MS = 3200;
@@ -23,6 +23,8 @@ export interface ToastItem {
   id: number;
   message: string;
   action?: ToastAction;
+  /** How long this toast stays, in milliseconds. The countdown bar on an action toast uses it. */
+  durationMs: number;
 }
 
 /** How long a toast stays: `durationMs` if given, else 5 s with an action and 3.2 s without. */
@@ -66,7 +68,7 @@ export function useToast(): UseToastResult {
     clearTimer();
     nextId.current += 1;
     const id = nextId.current;
-    setToast({ id, message, action: options?.action });
+    setToast({ id, message, action: options?.action, durationMs: toastDuration(options) });
     timer.current = setTimeout(() => {
       timer.current = undefined;
       setToast((current) => (current?.id === id ? null : current));
@@ -93,6 +95,8 @@ export interface ToastProps {
  * A low-profile toast pill (0.28.0, #419) that sits above the phone tab bar and the floating add button,
  * with an optional action button such as **Undo**. The live region stays mounted so screen readers
  * announce each message. Tapping the action runs it once and closes the toast.
+ * A toast with an action shows a slim countdown bar along its bottom edge, in the accent color, that
+ * shrinks over the toast's time on screen.
  */
 export function Toast({ toast, onDismiss }: ToastProps) {
   const ranFor = useRef<number | null>(null);
@@ -115,6 +119,13 @@ export function Toast({ toast, onDismiss }: ToastProps) {
             >
               {toast.action.label}
             </button>
+          )}
+          {toast.action && (
+            <span
+              className="hp-toast-countdown"
+              aria-hidden="true"
+              style={{ '--hp-toast-duration': toast.durationMs + 'ms' } as CSSProperties}
+            />
           )}
         </div>
       )}

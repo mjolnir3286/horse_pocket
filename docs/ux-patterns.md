@@ -33,7 +33,7 @@ purpose are welcome when noted in the PR.
 - **Delete:** Use the shared red trash-can icon button (`TrashDeleteButton`) for deleting
   items in both list rows (`className="row-delete"`) and edit forms, always with a clear
   accessible `label`.
-- **Undo or confirm:** A routine single-item delete usually suits the shared Undo toast (`useToast` / `Toast`, 0.28.0, #419); heavier or multi-item deletes usually suit `ConfirmSheet`. Use judgment per app; see the shared README.
+- **Undo or confirm:** A routine single-item delete usually suits the shared Undo toast (`useToast` / `Toast`, 0.28.0, #419); heavier or multi-item deletes usually suit `ConfirmSheet`, a toast-style bottom bar that matches the Undo toast with a circle X (cancel) and a circle check (confirm). The side menu's `Reset app data` uses the same bar. Use judgment per app; see the shared README.
 - **Copy:** Use the shared `ghost-btn icon-btn copy-icon-btn` style with a `Copy` icon and
   clear `aria-label`. On list rows, place it with the trailing row actions; on detail sheets,
   use `ModalSheet`'s `titleAside` (`.sheet-title-row`).
@@ -48,7 +48,7 @@ purpose are welcome when noted in the PR.
   Both keep the page behind from scrolling and let Android/browser Back close them; nested overlays close one at a time.
 - **Popup cards**: the header stays pinned at the top and the bottom actions stay pinned, so neither needs scrolling.
   Read-only and detail cards (About, title or book cards) generally use the pinned top-right circle `X`
-  (`dismissStyle="x"`). Short forms and confirms keep their pinned bottom buttons.
+  (`dismissStyle="x"`). Short forms generally keep their pinned bottom buttons. Confirms use the toast-style `ConfirmSheet` bar (0.28.0).
 - **Full-screen views** (Help, Achievements, Alerts, longer editors): pinned top bar with an icon-only `←`
   back arrow and title, a scrolling body, and an optional pinned bottom bar (`Cancel` / `Save`, and so on).
 - **Read-only sheets** without `dismissStyle="x"` keep one bottom `Close` button.
@@ -61,7 +61,7 @@ purpose are welcome when noted in the PR.
 
 - Use the shared `.toast` and `.achievement-toast` styles from `@hp/shared`; achievement
   toasts automatically stack beneath regular toasts.
-- New apps can use the shared `Toast` / `useToast` pill (0.28.0), which sits above the phone tab bar and can carry an **Undo** action.
+- New apps can use the shared `Toast` / `useToast` pill (0.28.0), which sits above the phone tab bar and can carry an **Undo** action, with a slim accent countdown bar along its bottom edge.
 - Keep animations respectful of `prefers-reduced-motion: reduce` (shared chrome covers
   sheets, drawer, toasts, FAB, alerts refresh, and progress).
 

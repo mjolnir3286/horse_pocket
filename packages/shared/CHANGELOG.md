@@ -24,8 +24,9 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ### Added
 - `AppChrome`: the shared top chrome (menu button, brand mark, title and byline, optional header `actions`, one optional `headerBelow`, and the optional `TabBar`), always in the order `chrome.css` expects, so the phone rule that hides the header's bottom divider above the search bar works on every tab (#417).
-- `Toast` and `useToast` (with `toastDuration`, `TOAST_MS`, `TOAST_ACTION_MS`): a low-profile toast pill above the phone tab bar and floating add button. `showToast(message)` stays about 3 s; `showToast(message, { action: { label: 'Undo', onAction } })` adds an action button and stays about 5 s. A new toast replaces the previous one (#419).
-- `ConfirmSheet`: a short confirmation popup card on `ModalSheet` (`dismissStyle="x"`) with pinned Cancel and confirm buttons, for heavier or multi-item destructive actions (#419).
+- `Toast` and `useToast` (with `toastDuration`, `TOAST_MS`, `TOAST_ACTION_MS`): a low-profile toast pill above the phone tab bar and floating add button. `showToast(message)` stays about 3 s; `showToast(message, { action: { label: 'Undo', onAction } })` adds an action button and stays about 5 s. A toast with an action shows a slim accent countdown bar along its bottom edge. A new toast replaces the previous one (#419).
+- `ConfirmSheet`: a toast-style bottom bar that matches the Undo toast, with the prompt on the left and a circle X (cancel) and a circle check (confirm) on the right, for heavier or multi-item destructive actions. Props: `open`, `title`, optional `body`, `confirmLabel`, `cancelLabel`, `tone` (`danger` or `accent`), `onConfirm`, `onCancel` (#419).
+- `SideMenu`: `Reset app data` now confirms with the toast-style `ConfirmSheet` bar instead of an inline box (#419).
 - `ColorSelect`: the compact color dot dropdown used by Bleat's tags and Stall's events, as one shared control (#417).
 
 

@@ -217,6 +217,7 @@ export interface TmdbSeason {
 
 /** Raw TMDB /tv/{id}?append_to_response=credits response: seasons plus the cast (#50). */
 export interface TvDetailsWithCredits {
+  overview?: string;
   seasons?: Array<{ season_number: number; name?: string; episode_count?: number; air_date?: string | null }>;
   credits?: { cast?: Array<{ name?: string; character?: string; profile_path?: string | null; order?: number }> };
 }
@@ -422,5 +423,34 @@ export async function getTrendingRow(type: RowType): Promise<TmdbTitle[]> {
       .map(trimOverview);
     cacheSet('local', ROW_STORE, key, titles, DETAILS_TTL_MS);
     return titles;
+  });
+}
+
+const OVERVIEW_STORE = 'couch_tmdb_overviews_v1';
+
+/**
+ * A title's synopsis from TMDB /movie|tv/{id}, for cards opened from a list that doesn't carry it
+ * (Upcoming, Watchlist). Loaded only when Synopsis is expanded (#404). Cached 24 hours.
+ * Shows share the /tv/{id} request with seasons and Top cast when they ask at the same time.
+ */
+export async function getTitleOverview(type: TmdbMediaType, id: number): Promise<string> {
+  const key = `${type}-${id}`;
+  const cached = cacheGet<string>('local', OVERVIEW_STORE, key);
+  if (cached !== undefined) return cached;
+  return dedupe(`overview:${key}`, async () => {
+    const again = cacheGet<string>('local', OVERVIEW_STORE, key);
+    if (again !== undefined) return again;
+    const data =
+      type === 'tv'
+        ? await getTvDetailsWithCredits(id)
+        : await relayGet<{ overview?: string }>(`/movie/${id}`, { language: 'en-US' });
+    if (type === 'tv') {
+      const tv = data as TvDetailsWithCredits;
+      cacheTvSeasons(id, tv);
+      void import('./cast').then((m) => m.cacheTmdbCast('tv', id, tv)).catch(() => undefined);
+    }
+    const overview = ((data as { overview?: string }).overview ?? '').trim();
+    cacheSet('local', OVERVIEW_STORE, key, overview, DETAILS_TTL_MS);
+    return overview;
   });
 }

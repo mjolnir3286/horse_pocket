@@ -744,7 +744,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           className="confirm-sheet"
           showDismissButton={false}
         >
-          <div className="detail-actions">
+          <div className="hp-form-actions detail-actions">
             <button
               type="button"
               className="danger-btn"

@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Bookmark, Clapperboard, Layers, Search } from 'lucide-react';
+import { ModalSheet, type NotificationSupportState } from '@hp/shared';
 import { SITE } from '../config/site';
-import type { NotificationSupportState } from '@hp/shared';
 
 export const WELCOME_DISMISSED_KEY = 'horse_pocket_welcome_dismissed_v1';
 
@@ -33,9 +33,7 @@ interface WelcomeModalProps {
   restoreFocusRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
+/** Welcome card on the shared ModalSheet, which brings the focus trap, scroll lock and Back handling (#404). */
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   open,
   permissionState,
@@ -43,9 +41,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   onRequestNotifications,
   restoreFocusRef,
 }) => {
-  const titleId = useId();
-  const descriptionId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const [dontShowAgain, setDontShowAgain] = useState(true);
   const dontShowAgainRef = useRef(dontShowAgain);
 
@@ -60,100 +55,25 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
     }
   }, [open]);
 
+  // Escape, a backdrop tap, Back, and Get started all close the card the same way.
   const handleClose = () => {
     writeWelcomeDismissed(dontShowAgainRef.current);
     onClose();
-    window.requestAnimationFrame(() => {
-      restoreFocusRef?.current?.focus();
-    });
   };
-
-  useEffect(() => {
-    if (!open) return;
-
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    const focusFirst = () => {
-      const first = dialog?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (first ?? dialog)?.focus();
-    };
-    const frame = window.requestAnimationFrame(focusFirst);
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        writeWelcomeDismissed(dontShowAgainRef.current);
-        onClose();
-        window.requestAnimationFrame(() => {
-          restoreFocusRef?.current?.focus();
-        });
-        return;
-      }
-      if (event.key !== 'Tab' || !dialog) return;
-
-      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
-      );
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', onKeyDown);
-      if (!restoreFocusRef?.current) {
-        previouslyFocused?.focus?.();
-      }
-    };
-  }, [open, onClose, restoreFocusRef]);
-
-  if (!open) return null;
 
   const notificationsEnabled = permissionState === 'granted';
 
   return (
-    <div
-      className="modal-backdrop welcome-backdrop"
-      onClick={handleClose}
-      role="presentation"
+    <ModalSheet
+      open={open}
+      onClose={handleClose}
+      kicker="Welcome to"
+      title={SITE.name}
+      intro="A few things you can do here, all from one place:"
+      className="welcome-sheet"
+      showDismissButton={false}
+      restoreFocusRef={restoreFocusRef}
     >
-      <div
-        ref={dialogRef}
-        className="modal-sheet welcome-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="welcome-header">
-          <div>
-            <p className="welcome-kicker">Welcome to</p>
-            <h2 id={titleId} className="welcome-title">
-              {SITE.name}
-            </h2>
-          </div>
-        </div>
-
-        <p id={descriptionId} className="welcome-intro">
-          A few things you can do here, all from one place:
-        </p>
-
         <ul className="welcome-features">
           <li>
             <span className="welcome-icon" aria-hidden="true">
@@ -207,7 +127,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             : 'Unchecked: this card will appear again on your next visit.'}
         </p>
 
-        <div className="welcome-actions">
+        <div className="hp-form-actions welcome-actions">
           <button type="button" className="primary-btn" onClick={handleClose}>
             Get started
           </button>
@@ -220,7 +140,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <span className="welcome-enabled">Notifications are on</span>
           )}
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 };

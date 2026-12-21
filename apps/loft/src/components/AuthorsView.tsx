@@ -277,7 +277,7 @@ function AuthorBooksSheet({
   const loading = !worksLoaded && (own.status === 'loading' || own.status === 'idle');
 
   return (
-    <ModalSheet open onClose={onClose} kicker="Author" title={author.name} closeLabel="Close author" className="author-books">
+    <ModalSheet open onClose={onClose} kicker="Author" title={author.name} closeLabel="Close author" className="author-books" dismissStyle="x">
       {loading ? (
         <div className="panel empty-panel">Loading…</div>
       ) : !worksLoaded && own.status === 'error' ? (

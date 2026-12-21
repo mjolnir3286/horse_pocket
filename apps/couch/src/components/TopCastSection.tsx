@@ -17,8 +17,9 @@ function initials(name: string): string {
 
 /**
  * "Top cast" on the title info page (#50): collapsed by default, like Seasons & episodes.
- * The cast list loads when the page opens, so the section can hide itself when there is no cast;
- * photos load only once it is opened. Tapping an actor does nothing.
+ * The header always shows as soon as the card opens, and the cast list loads (from the 24-hour cache
+ * when present) the first time it is expanded, so nothing pops in late (#404). Photos load only once
+ * it is opened. Tapping an actor does nothing.
  */
 export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | null }> = ({ item, tvmazeId }) => {
   const [open, setOpen] = useState(false);
@@ -30,6 +31,11 @@ export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | nul
   useEffect(() => {
     setOpen(false);
     setCast(undefined);
+  }, [mediaType, id, tmdbless, tvmazeId]);
+
+  // Load the cast only once the section is opened (#404).
+  useEffect(() => {
+    if (!open || cast !== undefined) return;
     let cancelled = false;
     getTopCast({ mediaType, id, tmdbless, tvmazeId })
       .then((list) => !cancelled && setCast(list))
@@ -37,10 +43,9 @@ export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | nul
     return () => {
       cancelled = true;
     };
-  }, [mediaType, id, tmdbless, tvmazeId]);
+  }, [open, cast, mediaType, id, tmdbless, tvmazeId]);
 
-  if (!cast || cast.length === 0) return null;
-  const shown = cast.slice(0, TOP_CAST_LIMIT);
+  const shown = (cast ?? []).slice(0, TOP_CAST_LIMIT);
 
   return (
     <section className="episodes-section" aria-label={'Top cast of ' + item.title}>
@@ -51,7 +56,15 @@ export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | nul
         <ChevronDown size={14} className={'episodes-chevron ' + (open ? 'open' : '')} aria-hidden="true" />
       </button>
       {open && (
-        <div id={panelId} className="title-row" role="list" aria-label="Top cast" tabIndex={0}>
+        <div id={panelId}>
+          {cast === undefined ? (
+            <p className="muted small">Loading cast…</p>
+          ) : cast === null ? (
+            <p className="muted small">Cast is unavailable right now.</p>
+          ) : shown.length === 0 ? (
+            <p className="muted small">No cast listed.</p>
+          ) : (
+          <div className="title-row" role="list" aria-label="Top cast" tabIndex={0}>
           {shown.map((c, i) => (
             <div key={c.name + '-' + i} className="watch-next-card" role="listitem">
               <div className="watch-next-poster">
@@ -69,6 +82,8 @@ export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | nul
               </div>
             </div>
           ))}
+          </div>
+          )}
         </div>
       )}
     </section>

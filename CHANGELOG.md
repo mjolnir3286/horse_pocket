@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-21c] - 2026-12-21
+
+Leaf 0.1.4, Sift 0.2.3. Sift and Leaf hide the header divider above their header search bars on every tab.
+
 ## [batch-2026-12-21b] - 2026-12-21
 
 Shed 0.16.6, Stall 0.5.4, Sift 0.2.2. Sift Timeline uses the shared header search bar, Stall event color is a compact picker like Bleat's tag color picker, and Shed's + > Journal keeps the journal type choice in the short popup card before opening the entry form full-screen.

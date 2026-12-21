@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-21
+
 - The header's bottom divider no longer shows above the Quiz, Banks, and Results header search bars.
 - Service worker shell cache `leaf-shell-v9` to `leaf-shell-v10`.
 

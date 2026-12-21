@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-21
+
 - The header's bottom divider no longer shows above the Timeline and Notes header search bars.
 - Service worker shell cache `sift-shell-v6` to `sift-shell-v7`.
 

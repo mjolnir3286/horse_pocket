@@ -228,6 +228,63 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const viewing = viewingId ? (data.notes.find((n) => n.id === viewingId) ?? null) : null;
 
+  /** A saved note is open for reading or editing, or the note form is open. */
+  const noteScreenOpen = viewingId !== null || form !== null;
+  /** Set when Back closed the note, so its history entry isn't removed a second time. */
+  const closedByBack = useRef(false);
+  /** False until the history check has run once, to spot a reload while a note was open. */
+  const historyChecked = useRef(false);
+
+  // Lock the Notes tab behind an open note screen, keeping its scroll position for when the note closes.
+  useEffect(() => {
+    if (!noteScreenOpen) return;
+    const y = window.scrollY;
+    const { style } = document.body;
+    const prev = { position: style.position, top: style.top, left: style.left, right: style.right, width: style.width };
+    style.position = 'fixed';
+    style.top = `${-y}px`;
+    style.left = '0';
+    style.right = '0';
+    style.width = '100%';
+    return () => {
+      Object.assign(style, prev);
+      window.scrollTo(0, y);
+    };
+  }, [noteScreenOpen]);
+
+  // Android Back (and browser Back) closes an open note screen instead of leaving Bleat.
+  // One history entry covers the note view and the edit form together.
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      if ((event.state as { bleatNote?: boolean } | null)?.bleatNote) return;
+      closedByBack.current = true;
+      setForm(null);
+      setViewingId(null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    const onEntry = (window.history.state as { bleatNote?: boolean } | null)?.bleatNote === true;
+    const firstCheck = !historyChecked.current;
+    historyChecked.current = true;
+    if (noteScreenOpen) {
+      closedByBack.current = false;
+      if (!onEntry) window.history.pushState({ bleatNote: true }, '');
+    } else if (onEntry) {
+      if (closedByBack.current) {
+        closedByBack.current = false;
+      } else if (firstCheck) {
+        // Reloaded while a note was open: keep this entry, but clear its marker.
+        window.history.replaceState(null, '');
+      } else {
+        // Closed with Close, Cancel, Save, or Delete: drop the entry Back would otherwise use.
+        window.history.back();
+      }
+    }
+  }, [noteScreenOpen]);
+
   /** A checklist box tapped while reading a note (#336): flips that line and saves the note. */
   const handleToggleCheck = (note: Note, line: number) => {
     const text = toggleChecklistLine(note.text, line);

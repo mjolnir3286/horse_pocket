@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- While reading or editing a note, the Notes tab behind the note screen no longer scrolls, and closing the note returns to the same spot in the list.
+- Android's Back button now closes an open note and returns to the Notes tab instead of leaving Bleat. Closing the note with Close, Cancel, Save, or Delete leaves Back working as before.
+
+### Changed
+
+- When reading a note, Close now sits in the pinned bottom bar next to Delete and Edit, so it stays in view instead of scrolling with the note. Only the note text scrolls. Service worker shell cache `bleat-shell-v14` to `bleat-shell-v15`.
+
 ## [0.2.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import type { Creation } from '../lib/data';
 
 interface Props {
@@ -18,7 +18,7 @@ function formatDate(iso: string): string {
 
 export function CreationsSheet({ open, onClose, creations, onOpenCreation, onDelete, restoreFocusRef }: Props) {
   return (
-    <ModalSheet open={open} onClose={onClose} kicker="Creative" title="Creations" restoreFocusRef={restoreFocusRef}>
+    <FullScreenView open={open} onClose={onClose} kicker="Creative" title="Creations" restoreFocusRef={restoreFocusRef}>
       {creations.length === 0 ? (
         <p className="muted">No saved creations yet.</p>
       ) : (
@@ -36,6 +36,6 @@ export function CreationsSheet({ open, onClose, creations, onOpenCreation, onDel
           ))}
         </ul>
       )}
-    </ModalSheet>
+    </FullScreenView>
   );
 }

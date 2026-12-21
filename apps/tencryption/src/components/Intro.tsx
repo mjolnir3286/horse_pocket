@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBackToClose, useBodyScrollLock } from '@hp/shared';
 import { ChevronRight, SkipForward } from 'lucide-react';
 import { INTRO_INPUT, INTRO_OUTPUT } from '../lib/cipher';
 import { primeSound, tick } from '../lib/sound';
@@ -31,6 +32,10 @@ export function Intro({ sound, onDone }: IntroProps) {
     }, STEP_MS);
     return () => window.clearInterval(id);
   }, [finished, sound]);
+
+  // Full-screen overlay (#404): the page behind can't scroll, and Back leaves it the way Skip or Continue does.
+  useBodyScrollLock(true);
+  useBackToClose(true, onDone);
 
   let fed = 0;
   return (

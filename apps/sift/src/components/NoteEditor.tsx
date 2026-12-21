@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ModalSheet } from '@hp/shared';
+import { useId, useState } from 'react';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { formatRef, parseReference, refExists, verseText, type BibleText, type Ref } from '../lib/bible';
 import { NOTE_MAX_LENGTH, type Note } from '../lib/data';
 
@@ -15,13 +15,15 @@ interface Props {
   bible: BibleText | null;
   onClose: () => void;
   onSave: (draft: NoteDraft, text: string, ref: Ref | null) => void;
+  onDelete: (id: string) => void;
 }
 
 /** Add or edit a note. A note from Read starts linked to its verses; a standalone note can name a verse or not. */
-export function NoteEditor({ draft, bible, onClose, onSave }: Props) {
+export function NoteEditor({ draft, bible, onClose, onSave, onDelete }: Props) {
   const [text, setText] = useState('');
   const [refText, setRefText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const formId = useId();
 
   // Each new draft starts the form over (adjusted while rendering, not in an effect).
   const [shownDraft, setShownDraft] = useState<NoteDraft | null>(null);
@@ -38,18 +40,39 @@ export function NoteEditor({ draft, bible, onClose, onSave }: Props) {
   const typed = refText.trim() ? parseReference(refText) : null;
   const ref = typed && (!bible || refExists(bible, typed)) ? typed : null;
   const quote = bible && ref?.verse ? verseText(bible, ref) : '';
+  const editing = draft?.note ?? null;
 
   return (
-    <ModalSheet
+    // The shared full-screen view (#404), like Bleat's note editor: pinned back arrow on top, pinned Delete / Cancel / Save below.
+    <FullScreenView
       open={draft !== null}
       onClose={onClose}
       kicker={draft?.note ? 'Edit' : 'New'}
       title="Note"
-      dismiss="cancel"
-      showDismissButton={false}
       className="note-editor"
+      footer={
+        <div className="hp-form-actions">
+          {editing && (
+            <TrashDeleteButton
+              label="Delete note"
+              onClick={() => {
+                onDelete(editing.id);
+                onClose();
+              }}
+            />
+          )}
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="primary-btn">
+            Save
+          </button>
+        </div>
+      }
     >
       <form
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           if (!draft) return;
@@ -86,16 +109,7 @@ export function NoteEditor({ draft, bible, onClose, onSave }: Props) {
             {error}
           </p>
         )}
-        <div className="hp-form-actions">
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary-btn">
-            Save
-          </button>
-        </div>
       </form>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

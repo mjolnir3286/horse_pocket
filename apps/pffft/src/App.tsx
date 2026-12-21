@@ -477,7 +477,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
         kicker="Creative"
         title="Save creation"
         dismiss="cancel"
-        showDismissButton={false}
+        dismissStyle="x"
         restoreFocusRef={menuButtonRef}
       >
         <form onSubmit={saveCreation}>
@@ -507,7 +507,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
         title="Start over?"
         intro={mode === 'creative' ? 'This clears the workspace. Saved creations stay.' : 'This clears the balloons on this level.'}
         dismiss="cancel"
-        showDismissButton={false}
+        dismissStyle="x"
         restoreFocusRef={menuButtonRef}
       >
         <div className="hp-form-actions">

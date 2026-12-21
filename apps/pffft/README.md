@@ -1,7 +1,7 @@
 # Pffft!
 
 Balloon-twisting game, served at `/pffft/` (#337). Built from [`templates/app`](../../templates/app)
-on `@hp/shared` 0.25.2. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+on `@hp/shared` 0.27.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
 npm ci
@@ -17,7 +17,7 @@ npm run dev     # port 4183
 | --- | --- |
 | `src/App.tsx` | Shell from the template (header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump slides up from the bottom edge of the play area, and a Clear balloons button sits in its top right corner. |
 | `src/components/PlayArea.tsx` | The canvas: sizing at `devicePixelRatio`, the physics and drawing loop (idles once settled), and pointer handling for the pump, slicing, grabbing, joining and double-tap untwist. Mouse and touch go through the same pointer events. |
-| `src/components/LevelsSheet.tsx`, `CreationsSheet.tsx`, `ResultSheet.tsx`, `PumpIcon.tsx` | Level select (locked, stars, best), saved creations (open, delete), the Check result, and the pump icon (also a Help icon). |
+| `src/components/LevelsSheet.tsx`, `CreationsSheet.tsx`, `ResultSheet.tsx`, `PumpIcon.tsx` | Level select (locked, stars, best), saved creations (open, delete), the Check result, and the pump icon (also a Help icon). Since #404, Levels and Creations are shared `FullScreenView`s with the pinned `←` arrow; Save creation, Start over, and the result are `ModalSheet` popups with `dismissStyle="x"`. |
 | `src/lib/balloon.ts` | Pure balloon model and physics (no DOM). |
 | `src/lib/pump.ts` | Pump, nozzle and uninflated-balloon positions and hit areas, in world units. |
 | `src/lib/levels.ts`, `src/lib/scoring.ts` | Challenge silhouettes and scoring. |

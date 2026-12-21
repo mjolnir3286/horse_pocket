@@ -15,6 +15,7 @@ import {
   SideMenu,
   StartupScreen,
   TabBar,
+  useBackToClose,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -67,6 +68,9 @@ import { SearchSheet } from './components/SearchSheet';
 import { TimelineTab } from './components/TimelineTab';
 
 type TabKey = 'daily' | 'read' | 'timeline' | 'notes';
+
+/** Where the reader was opened from, so its `←` arrow and Back return there (#404). */
+type ReaderOrigin = { kind: 'tab'; tab: TabKey } | { kind: 'bookmarks' };
 
 const TABS: readonly TabDef<TabKey>[] = [
   { key: 'daily', label: 'Daily Bread', icon: Wheat },
@@ -138,6 +142,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   const [notesQuery, setNotesQuery] = useState('');
   const [readView, setReadView] = useState<ReadView>({ kind: 'toc' });
+  const [readerOrigin, setReaderOrigin] = useState<ReaderOrigin>({ kind: 'tab', tab: 'read' });
+  // The Read tab's header search (#404). Not saved.
+  const [readQuery, setReadQuery] = useState('');
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
@@ -234,16 +241,44 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     [updateData]
   );
 
-  const showReadView = useCallback((view: ReadView) => openReadView(view, 'read'), [openReadView]);
+  const readerShowing = tab === 'read' && readView.kind === 'chapter';
 
-  /** Opens a reference in Read from another place (a jump), scrolled to its verse with a short pulse. */
-  const openRef = useCallback(
-    (ref: Ref) => {
+  /** Chapters opened in Read itself (contents, Continue reading, its search results, previous/next) come back to the Read contents. */
+  const showReadView = useCallback(
+    (view: ReadView) => {
+      if (view.kind === 'chapter' && readView.kind !== 'chapter') setReaderOrigin({ kind: 'tab', tab: 'read' });
+      openReadView(view, 'read');
+    },
+    [openReadView, readView.kind]
+  );
+
+  /** Opens a reference in Read from another place (a jump), scrolled to its verse with a short pulse, remembering where from. */
+  const openRefFrom = useCallback(
+    (ref: Ref, from: ReaderOrigin) => {
+      // A jump made while already reading keeps the reader's original starting point.
+      if (!readerShowing) setReaderOrigin(from);
       setTab('read');
       openReadView({ kind: 'chapter', bookId: ref.bookId, chapter: ref.chapter, focus: ref.verse, nonce: Date.now() }, 'jump');
     },
-    [openReadView]
+    [openReadView, readerShowing]
   );
+
+  /** A jump from the current tab: Daily Bread, Timeline (Events or People), or Notes. */
+  const openRef = useCallback((ref: Ref) => openRefFrom(ref, { kind: 'tab', tab }), [openRefFrom, tab]);
+  const openFromBookmarks = useCallback((ref: Ref) => openRefFrom(ref, { kind: 'bookmarks' }), [openRefFrom]);
+  const openFromSearch = useCallback(
+    (ref: Ref) => openRefFrom(ref, bookmarksOpen ? { kind: 'bookmarks' } : { kind: 'tab', tab }),
+    [openRefFrom, bookmarksOpen, tab]
+  );
+
+  /** The reader's `←` arrow and Android Back: close the chapter and return to where it was opened from (#404). */
+  const leaveReader = useCallback(() => {
+    setReadView({ kind: 'toc' });
+    if (readerOrigin.kind === 'bookmarks') setBookmarksOpen(true);
+    else setTab(readerOrigin.tab);
+  }, [readerOrigin]);
+
+  useBackToClose(readerShowing, leaveReader);
 
   const readSet = useMemo(() => new Set(data.read), [data.read]);
 
@@ -385,6 +420,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </div>
         </header>
         {/* Notes search sits in the header like the other apps' list tabs. Kept mounted so a remount can't miss a tab change. */}
+        {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
+        <div className="header-below" hidden={tab !== 'read' || readView.kind === 'chapter'}>
+          <HeaderSearch
+            tabKey="read"
+            mode="local"
+            placeholder={'Words, "a phrase", or John 3:16'}
+            label="Search the Bible"
+            value={readQuery}
+            onValueChange={setReadQuery}
+          />
+        </div>
         <div className="header-below" hidden={tab !== 'notes'}>
           <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
         </div>
@@ -424,6 +470,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             addNote={(ref) => setNoteDraft({ note: null, ref })}
             openSearch={() => setSearchOpen(true)}
             retry={retryBible}
+            searchQuery={readQuery}
+            onSearchQueryChange={setReadQuery}
+            onSearched={onSearched}
+            onBack={leaveReader}
           />
         )}
         {tab === 'timeline' && (
@@ -447,17 +497,23 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         <FloatingAddButton label="Add note" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setNoteDraft({ note: null, ref: null })} />
       )}
 
-      <SearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} bible={bible} currentBookId={currentBookId} onOpen={openRef} onSearched={onSearched} />
+      <SearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} bible={bible} currentBookId={currentBookId} onOpen={openFromSearch} onSearched={onSearched} />
       <BookmarksSheet
         open={bookmarksOpen}
         onClose={() => setBookmarksOpen(false)}
         bookmarks={data.bookmarks}
         bible={bible}
-        onOpen={openRef}
+        onOpen={openFromBookmarks}
         onDelete={(id) => updateData((d) => ({ ...d, bookmarks: d.bookmarks.filter((b) => b.id !== id) }))}
         restoreFocusRef={bookmarksButtonRef}
       />
-      <NoteEditor draft={noteDraft} bible={bible} onClose={() => setNoteDraft(null)} onSave={saveNote} />
+      <NoteEditor
+        draft={noteDraft}
+        bible={bible}
+        onClose={() => setNoteDraft(null)}
+        onSave={saveNote}
+        onDelete={(id) => updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }))}
+      />
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
       <SideMenu

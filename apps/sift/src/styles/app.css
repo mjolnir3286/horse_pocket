@@ -1197,3 +1197,8 @@
 .emblem {
   display: block;
 }
+
+/* ---------- Bookmarks (shared FullScreenView, #404) ---------- */
+.bookmarks-view .hp-header-search {
+  margin-bottom: 10px;
+}

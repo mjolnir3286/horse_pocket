@@ -34,7 +34,7 @@ interface Props {
 export default function AddChooserSheet({ tab, canAdd, onClose, onAdd, onImport }: Props) {
   const text = CHOOSER[tab];
   return (
-    <ModalSheet open onClose={onClose} kicker={text.kicker} title="Add" dismiss="close">
+    <ModalSheet open onClose={onClose} kicker={text.kicker} title="Add" dismissStyle="x">
       <div className="chooser-list">
         <button type="button" className="chooser-option" disabled={!canAdd} onClick={onAdd}>
           <strong>{text.add}</strong>

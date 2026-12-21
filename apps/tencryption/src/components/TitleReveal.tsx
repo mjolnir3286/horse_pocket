@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBackToClose, useBodyScrollLock } from '@hp/shared';
 import { ChevronRight, SkipForward } from 'lucide-react';
 import { INTRO_INPUT, INTRO_KEY, INTRO_OUTPUT } from '../lib/cipher';
 import { chime, primeSound, tick } from '../lib/sound';
@@ -34,6 +35,10 @@ export function TitleReveal({ sound, onDone }: TitleRevealProps) {
     }, STEP_MS);
     return () => window.clearTimeout(id);
   }, [step, finished, sound]);
+
+  // Full-screen overlay (#404): the page behind can't scroll, and Back leaves it the way Skip or Continue does.
+  useBodyScrollLock(true);
+  useBackToClose(true, onDone);
 
   // The shift just made: H + M = T, then O + Q = E, and so on.
   const last = step - 1;

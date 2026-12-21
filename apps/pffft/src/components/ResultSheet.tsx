@@ -26,7 +26,7 @@ export function ResultSheet({ open, onClose, level, levelNumber, result, best, n
       kicker={'Level ' + levelNumber}
       title={level.name}
       restoreFocusRef={restoreFocusRef}
-      showDismissButton={false}
+      dismissStyle="x"
     >
       <div className="result">
         <Stars count={result.stars} size={34} />

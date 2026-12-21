@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The chapter navigation (previous/next chapter and Mark read) is now a slim bar pinned to the bottom of the
+  screen, just above the tab bar on phones, instead of sitting at the end of the chapter text.
+
 ### Fixed
 
 - Continue reading keeps your reading spot: opening a chapter from Daily Bread, Timeline, Bookmarks, Search or Notes

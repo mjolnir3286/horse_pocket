@@ -1413,6 +1413,7 @@ summary:focus-visible {
 /* ---------- Reduced motion for shared chrome (#264) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .toast,
+  .hp-toast,
   .achievement-toast,
   .modal-sheet,
   .drawer-backdrop,
@@ -1815,4 +1816,152 @@ summary:focus-visible {
   background: var(--success-soft, var(--accent-soft));
   border-color: var(--success);
   color: var(--success);
+}
+
+/* ---------- Shared top chrome (0.28.0, #417) ---------- */
+/* The menu button's optional count badge, in the header icon badge style. */
+.menu-btn {
+  position: relative;
+}
+
+.menu-btn-badge {
+  top: -2px;
+  right: -4px;
+}
+
+/* ---------- Toast with an optional action, such as Undo (0.28.0, #419) ---------- */
+/* A low-profile pill above the phone tab bar and the default floating add button spot (12px gap + 56px button).
+   The region ignores taps; only the action button takes them, so it never blocks the + button or the page. */
+.hp-toast-region {
+  position: fixed;
+  z-index: 80;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 80px);
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .hp-toast-region {
+    bottom: calc(env(safe-area-inset-bottom) + 88px);
+  }
+}
+
+.hp-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 460px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--text);
+  font-size: 0.84rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: hpToastIn 0.18s ease-out;
+}
+
+.hp-toast.has-action {
+  padding-right: 6px;
+}
+
+.hp-toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-toast-action {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-bright);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hp-toast-action:hover {
+  background: var(--subtle-fill);
+}
+
+@keyframes hpToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Confirmation popup card (0.28.0, #419) ---------- */
+.hp-confirm-message {
+  margin: 0 0 4px;
+}
+
+/* ---------- Compact color dropdown (0.28.0, #417) ---------- */
+/* Same look as Bleat's tag color picker and Stall's event color picker. */
+.hp-color-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hp-color-select-control {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.hp-color-select-dot {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hp-color-select-dot.none {
+  border: 2px dashed var(--text-muted);
+}
+
+.hp-color-select-field {
+  width: 60px;
+  min-height: 40px;
+  padding: 0 22px 0 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background-color: var(--bg-elevated);
+  color: transparent;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.hp-color-select-field option {
+  color: var(--text);
+}
+
+.hp-color-select-field:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }

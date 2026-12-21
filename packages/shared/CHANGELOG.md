@@ -20,6 +20,15 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.28.0] - 2026-12-21
+
+### Added
+- `AppChrome`: the shared top chrome (menu button, brand mark, title and byline, optional header `actions`, one optional `headerBelow`, and the optional `TabBar`), always in the order `chrome.css` expects, so the phone rule that hides the header's bottom divider above the search bar works on every tab (#417).
+- `Toast` and `useToast` (with `toastDuration`, `TOAST_MS`, `TOAST_ACTION_MS`): a low-profile toast pill above the phone tab bar and floating add button. `showToast(message)` stays about 3 s; `showToast(message, { action: { label: 'Undo', onAction } })` adds an action button and stays about 5 s. A new toast replaces the previous one (#419).
+- `ConfirmSheet`: a short confirmation popup card on `ModalSheet` (`dismissStyle="x"`) with pinned Cancel and confirm buttons, for heavier or multi-item destructive actions (#419).
+- `ColorSelect`: the compact color dot dropdown used by Bleat's tags and Stall's events, as one shared control (#417).
+
+
 ## [0.27.0] - 2026-12-21
 
 ### Changed

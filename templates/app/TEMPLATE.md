@@ -7,12 +7,12 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.23.0`). The portal is not involved.
+(`packages/shared/published/0.28.0`). The portal is not involved.
 
 ## What you get
 
 - Vite, React 19 and TypeScript (`^5.8.3`), with the ESLint config and `lint` script the apps use.
-- Header (no Install button; Install is in the side menu only, #330), side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
+- Header and tab bar through the shared `AppChrome` (no Install button in the header; Install is in the side menu only, #330), which keeps the header, the optional `.header-below` search bar, and the tab bar in the order `chrome.css` expects. Toasts use the shared `Toast` / `useToast`, which can offer an **Undo** action. Side menu, Help, About, install prompt, and tab bar from `@hp/shared`.
   The menu's Install entry uses `SITE.fullName`.
 - Help is written in `HELP.md` (the shared intro, `##` sections, and `- **Label**: text`
   items, with an optional `[Icon]`). `HelpSheet` links to the app's GitHub Discussions

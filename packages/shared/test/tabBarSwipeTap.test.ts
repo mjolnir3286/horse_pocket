@@ -4,7 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
@@ -32,7 +32,14 @@ test('swipe on the tab bar, then tap another tab: the tap selects it', { skip },
   // Port 0: Chrome picks a free debugging port and writes it to DevToolsActivePort (see helpers/chrome.ts).
   const chrome = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   const server = createServer((req, res) => {
-    const f = join(out, (req.url || '/').split('?')[0] === '/' ? 'index.html' : (req.url || '').split('?')[0]);
+    const rootDir = resolve(out);
+    const reqPath = (req.url || '/').split('?')[0].replace(/^\/+/, '') || 'index.html';
+    const f = resolve(rootDir, reqPath);
+    if (!f.startsWith(rootDir + sep)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
     try {
       const body = readFileSync(f);
       res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' });

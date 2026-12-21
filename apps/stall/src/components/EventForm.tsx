@@ -30,6 +30,27 @@ export interface EventFormProps {
   onClose: () => void;
 }
 
+/** Names for the event colors, in the same order as COLORS. */
+const COLOR_NAMES = ['Blue', 'Teal', 'Orange', 'Pink', 'Purple', 'Green', 'Red', 'Sky blue'];
+
+/** Compact color picker like Bleat's tag color picker: a native dropdown showing the chosen color as a dot. */
+function ColorSelect({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  // A saved color outside the palette stays selectable, so editing the event doesn't change it.
+  const colors = COLORS.includes(value) ? COLORS : [value, ...COLORS];
+  return (
+    <span className="event-color">
+      <span className="event-color-dot" style={{ background: value }} aria-hidden="true" />
+      <select className="event-color-select" value={value} aria-label="Color" onChange={(e) => onChange(e.target.value)}>
+        {colors.map((c) => (
+          <option key={c} value={c}>
+            {COLOR_NAMES[COLORS.indexOf(c)] ?? 'Current color'}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
 const FREQ_LABELS: Record<Freq, string> = { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
 
 export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: EventFormProps) {
@@ -184,17 +205,10 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
           <span>Notes (optional)</span>
           <textarea className="text-field notes-field" value={draft.notes} maxLength={NOTES_MAX} onChange={(e) => set('notes', e.target.value)} />
         </label>
-        <fieldset className="form-field color-field">
-          <legend>Color</legend>
-          <div className="color-options">
-            {COLORS.map((c, i) => (
-              <label key={c} className="color-option" style={{ '--swatch': c } as React.CSSProperties}>
-                <input type="radio" name="color" value={c} checked={draft.color === c} onChange={() => set('color', c)} />
-                <span className="visually-hidden">{`Color ${i + 1}`}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className="form-field color-field">
+          <span>Color</span>
+          <ColorSelect value={draft.color} onChange={(c) => set('color', c)} />
+        </div>
         {error && (
           <p className="form-error" role="alert">
             {error}

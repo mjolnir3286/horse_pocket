@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
-import { NotebookPen, Utensils } from 'lucide-react';
-import { FullScreenView, ModalSheet } from '@hp/shared';
-import type { JournalEntry, JournalForm } from '../lib/journal';
+import { MessageSquareText, NotebookPen, Pill, StickyNote, Utensils } from 'lucide-react';
+import { FullScreenView, ModalSheet, useBodyScrollLock } from '@hp/shared';
+import { emptyJournalForm, JOURNAL_KINDS, type JournalEntry, type JournalForm, type JournalKind } from '../lib/journal';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
 import { AddView, type AddInitial, type AddPayload } from './AddView';
 import { JournalAddForm } from './JournalAddForm';
@@ -9,9 +9,11 @@ import { JournalAddForm } from './JournalAddForm';
 /** Where the + button's sheet is. Food and Journal can also be opened straight to a form (a meal's +, Log again). */
 export type AddFlow =
   | { step: 'choose' }
+  /** The 3-option journal type chooser, a short popup like the Add chooser. */
+  | { step: 'journal-type' }
   | { step: 'food'; meal?: Meal; date?: string; initial?: AddInitial }
-  /** `back`: opened from the choose step, so Cancel returns there (#260). */
-  | { step: 'journal'; initial?: JournalForm; back?: boolean };
+  /** `back`: opened from + > Journal, so `←`, Cancel, and Back return to the journal type chooser. */
+  | { step: 'journal'; initial: JournalForm; back?: boolean };
 
 interface AddSheetProps {
   flow: AddFlow;
@@ -29,12 +31,30 @@ interface AddSheetProps {
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-const TITLES = { choose: 'Add', food: 'Add food', journal: 'Add to journal' } as const;
+const TITLES = { choose: 'Add', 'journal-type': 'Add to journal', food: 'Add food', journal: 'Add to journal' } as const;
+const KIND_ICONS = { medication: Pill, thoughts: MessageSquareText, note: StickyNote } as const;
+
+/** True while a popstate (Android Back, or the browser Back button) is being handled, so a sheet can tell Back from its X. */
+let inPopState = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'popstate',
+    () => {
+      inPopState = true;
+      // Cleared after this task's microtasks, since the sheet's close can run in a microtask after popstate.
+      setTimeout(() => {
+        inPopState = false;
+      }, 0);
+    },
+    true
+  );
+}
 
 /**
- * The flow behind the + button: a small popup with a pinned circle X to choose Food or Journal, then that form as a
- * full-screen view with a pinned `←` and pinned Cancel / Add buttons (#404). Escape closes it. Cancel on
- * Add food closes it; Cancel on Add to journal goes back to the choice when it came from there (#260).
+ * The flow behind the + button: short popups with a pinned circle X to choose Food or Journal, then (for Journal)
+ * Medication, Thoughts, or Note, then that form as a full-screen view with a pinned `←` and pinned Cancel / Add
+ * buttons (#404). Escape and the X close it. Back steps back one popup at a time: journal form > journal type
+ * chooser > Add chooser > closed. Cancel on Add food closes it.
  */
 export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, onEarn, restoreFocusRef }) => {
   const foodFormId = useId();
@@ -43,8 +63,8 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
   // Starts as the meal AddView starts on, so the pinned Add button never flashes an empty label.
   const startMeal = flow.step === 'food' ? (flow.initial?.meal ?? flow.meal ?? defaultMeal) : defaultMeal;
   const [foodMealLabel, setFoodMealLabel] = useState(() => MEALS.find((m) => m.key === startMeal)?.label ?? '');
-  /** False while Add to journal is still asking for the entry type. */
-  const [journalFormShown, setJournalFormShown] = useState(Boolean(flow.step === 'journal' && flow.initial));
+  // Keeps the page locked while one overlay swaps for the next between steps.
+  useBodyScrollLock(true);
 
   // The full-screen camera has its own focus trap, but both listen for Escape on the document, so while it is open
   // Escape is caught first and closes only the camera.
@@ -62,13 +82,13 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
 
   if (flow.step === 'choose') {
     return (
-      <ModalSheet open onClose={onClose} kicker="Shed" title={TITLES.choose} dismissStyle="x" className="add-sheet" restoreFocusRef={restoreFocusRef}>
+      <ModalSheet key={flow.step} open onClose={onClose} kicker="Shed" title={TITLES.choose} dismissStyle="x" className="add-sheet" restoreFocusRef={restoreFocusRef}>
         <div className="add-choices" role="group" aria-label="What to add">
           <button type="button" className="card add-choice" onClick={() => onStep({ step: 'food' })}>
             <Utensils size={22} aria-hidden="true" />
             <span>Food</span>
           </button>
-          <button type="button" className="card add-choice" onClick={() => onStep({ step: 'journal', back: true })}>
+          <button type="button" className="card add-choice" onClick={() => onStep({ step: 'journal-type' })}>
             <NotebookPen size={22} aria-hidden="true" />
             <span>Journal</span>
           </button>
@@ -77,9 +97,43 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
     );
   }
 
+  if (flow.step === 'journal-type') {
+    return (
+      <ModalSheet
+        key={flow.step}
+        open
+        // Back returns to the Add chooser; the X, Escape, and a backdrop tap close the whole sheet.
+        onClose={() => (inPopState ? onStep({ step: 'choose' }) : onClose())}
+        kicker="Shed"
+        title={TITLES['journal-type']}
+        dismissStyle="x"
+        className="add-sheet"
+        restoreFocusRef={restoreFocusRef}
+      >
+        <div className="add-choices" role="group" aria-label="Type of entry">
+          {JOURNAL_KINDS.map((k) => {
+            const Icon = KIND_ICONS[k.key];
+            return (
+              <button
+                key={k.key}
+                type="button"
+                className="card add-choice"
+                onClick={() => onStep({ step: 'journal', initial: emptyJournalForm(k.key as JournalKind), back: true })}
+              >
+                <Icon size={22} aria-hidden="true" />
+                <span>{k.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </ModalSheet>
+    );
+  }
+
   if (flow.step === 'food') {
     return (
       <FullScreenView
+        key={flow.step}
         open
         onClose={onClose}
         title={TITLES.food}
@@ -115,36 +169,28 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
     );
   }
 
-  const cancelJournal = flow.back ? () => onStep({ step: 'choose' }) : onClose;
+  const leaveJournal = flow.back ? () => onStep({ step: 'journal-type' }) : onClose;
   return (
     <FullScreenView
+      key={flow.step}
       open
-      onClose={onClose}
+      onClose={leaveJournal}
       title={TITLES.journal}
       className="add-journal-view"
       restoreFocusRef={restoreFocusRef}
       footer={
-        journalFormShown ? (
-          <div className="hp-form-actions">
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={cancelJournal}>
-              Cancel
-            </button>
-            <button type="submit" form={journalFormId} className="primary-btn">
-              Add
-            </button>
-          </div>
-        ) : undefined
+        <div className="hp-form-actions">
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={leaveJournal}>
+            Cancel
+          </button>
+          <button type="submit" form={journalFormId} className="primary-btn">
+            Add
+          </button>
+        </div>
       }
     >
-      <JournalAddForm
-        formId={journalFormId}
-        initial={flow.initial}
-        journalEntries={journalEntries}
-        onAdd={onAddJournal}
-        onCancel={cancelJournal}
-        onFormShownChange={setJournalFormShown}
-      />
+      <JournalAddForm formId={journalFormId} initial={flow.initial} journalEntries={journalEntries} onAdd={onAddJournal} />
     </FullScreenView>
   );
 };

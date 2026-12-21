@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The Timeline tab (Events and Lineage) uses the shared header search bar instead of the in-page "Person or book" filter. The Notes tab header search is hidden while there are no notes or highlights.
+- Service worker shell cache `sift-shell-v5` to `sift-shell-v6`.
+
 ## [0.2.1] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.27.0 (#404).

@@ -842,12 +842,6 @@
   margin-bottom: 14px;
 }
 
-.timeline-filter {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .spine {
   position: relative;
   margin: 0;

@@ -145,6 +145,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [readerOrigin, setReaderOrigin] = useState<ReaderOrigin>({ kind: 'tab', tab: 'read' });
   // The Read tab's header search (#404). Not saved.
   const [readQuery, setReadQuery] = useState('');
+  // The Timeline tab's header search (Events and Lineage). Not saved.
+  const [timelineQuery, setTimelineQuery] = useState('');
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
   const [toast, setToast] = useState<string | null>(null);
@@ -419,7 +421,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           </div>
         </header>
-        {/* Notes search sits in the header like the other apps' list tabs. Kept mounted so a remount can't miss a tab change. */}
         {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
         <div className="header-below" hidden={tab !== 'read' || readView.kind === 'chapter'}>
           <HeaderSearch
@@ -431,7 +432,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             onValueChange={setReadQuery}
           />
         </div>
-        <div className="header-below" hidden={tab !== 'notes'}>
+        {/* Timeline search: the shared header search bar, like Read and Notes. */}
+        <div className="header-below" hidden={tab !== 'timeline'}>
+          <HeaderSearch tabKey="timeline" mode="local" placeholder="Person or book" label="Filter by person or book" value={timelineQuery} onValueChange={setTimelineQuery} />
+        </div>
+        {/* Notes search sits in the header like the other apps' list tabs. Hidden while there are no notes or highlights. */}
+        <div className="header-below" hidden={tab !== 'notes' || (data.notes.length === 0 && data.highlights.length === 0)}>
           <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
         </div>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
@@ -477,7 +483,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           />
         )}
         {tab === 'timeline' && (
-          <TimelineTab onOpen={openRef} onViewEvent={() => award({ type: 'timeline-event' })} onViewFigure={() => award({ type: 'lineage-figure' })} />
+          <TimelineTab query={timelineQuery} onOpen={openRef} onViewEvent={() => award({ type: 'timeline-event' })} onViewFigure={() => award({ type: 'lineage-figure' })} />
         )}
         {tab === 'notes' && (
           <NotesTab

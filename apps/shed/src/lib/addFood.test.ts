@@ -26,11 +26,16 @@ test('the food name is the search: search on tap or Enter, never while typing (#
   assert.doesNotMatch(src, /Type the barcode number/);
 });
 
-test('Cancel on Add to journal goes back to the choice; Cancel on Add food closes (#260)', () => {
+test('Add to journal picks the type in a short popup, then the form is full-screen and steps back to it', () => {
   const src = read('../components/AddSheet.tsx');
-  assert.match(src, /onStep\(\{ step: 'journal', back: true \}\)/);
-  assert.match(src, /const cancelJournal = flow\.back \? \(\) => onStep\(\{ step: 'choose' \}\) : onClose;/);
-  assert.match(src, /onCancel=\{cancelJournal\}/);
+  // + > Journal opens the 3-option type chooser as a popup with the pinned circle X.
+  assert.match(src, /onClick=\{\(\) => onStep\(\{ step: 'journal-type' \}\)\}/);
+  assert.match(src, /title=\{TITLES\['journal-type'\]\}[\s\S]*?dismissStyle="x"/);
+  // Picking a type opens the full-screen form, which returns to the type chooser when it came from there.
+  assert.match(src, /onStep\(\{ step: 'journal', initial: emptyJournalForm\(k\.key as JournalKind\), back: true \}\)/);
+  assert.match(src, /const leaveJournal = flow\.back \? \(\) => onStep\(\{ step: 'journal-type' \}\) : onClose;/);
+  // Back on the type chooser returns to the Add chooser; the X closes the whole sheet.
+  assert.match(src, /onClose=\{\(\) => \(inPopState \? onStep\(\{ step: 'choose' \}\) : onClose\(\)\)\}/);
   // Cancel on Add food is pinned in the full-screen view's footer and closes the flow.
-  assert.match(src, /className="secondary-btn" onClick=\{onClose\}>\n\s*Cancel/);
+  assert.match(src, /className="secondary-btn" onClick=\{onClose\}>\s*Cancel/);
 });

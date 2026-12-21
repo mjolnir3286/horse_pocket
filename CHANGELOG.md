@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20g] - 2026-12-20
+
+Sift 0.1.1. Sift keeps your Continue reading spot when you jump to a chapter elsewhere, and the reader's top bar and a slim previous/next bar at the bottom stay pinned while you read.
+
 ## [batch-2026-12-20f] - 2026-12-20
 
 Portal 0.12.0, Sift 0.1.0. Sift, the new offline Bible study app, joins Horse Pocket with its half loaf and half fish icon and a Portal tile.

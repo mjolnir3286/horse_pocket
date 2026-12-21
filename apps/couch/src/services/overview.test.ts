@@ -63,6 +63,9 @@ test('synopsis for a movie comes from /movie/{id}, and an empty overview is cach
 test('TVmaze summaries lose their HTML and are cached (#404)', async () => {
   assert.equal(summaryText('<p>Hello <b>there</b> &amp; you.</p>'), 'Hello there & you.');
   assert.equal(summaryText(null), '');
+  assert.equal(summaryText('<p>Fish &amp;lt; chips &quot;quoted&quot; &#39;apos&#39; &nbsp;end</p>'), 'Fish &lt; chips "quoted" \'apos\' end');
+  assert.equal(summaryText('<scr<script>ipt>alert(1)</scr<script>ipt>Safe <b>text</b>'), 'ipt>alert(1)ipt>Safe text');
+  assert.equal(summaryText('<p>Line one\n  line two</p>'), 'Line one line two');
   g.localStorage = new MemStorage();
   g.sessionStorage = new MemStorage();
   const urls = mockFetch(() => ({ summary: '<p>A TVmaze show.</p>' }));

@@ -1413,11 +1413,17 @@ summary:focus-visible {
 /* ---------- Reduced motion for shared chrome (#264) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .toast,
+  .hp-toast,
+  .hp-confirm-bar,
   .achievement-toast,
   .modal-sheet,
   .drawer-backdrop,
   .drawer,
   .alerts-checking svg {
+    animation: none;
+  }
+
+  .hp-toast-countdown {
     animation: none;
   }
 
@@ -1815,4 +1821,274 @@ summary:focus-visible {
   background: var(--success-soft, var(--accent-soft));
   border-color: var(--success);
   color: var(--success);
+}
+
+/* ---------- Shared top chrome (0.28.0, #417) ---------- */
+/* The menu button's optional count badge, in the header icon badge style. */
+.menu-btn {
+  position: relative;
+}
+
+.menu-btn-badge {
+  top: -2px;
+  right: -4px;
+}
+
+/* ---------- Toast with an optional action, such as Undo (0.28.0, #419) ---------- */
+/* A low-profile pill above the phone tab bar and the default floating add button spot (12px gap + 56px button).
+   The region ignores taps; only the action button takes them, so it never blocks the + button or the page. */
+.hp-toast-region {
+  position: fixed;
+  z-index: 80;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 80px);
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .hp-toast-region {
+    bottom: calc(env(safe-area-inset-bottom) + 88px);
+  }
+}
+
+.hp-toast {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 460px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--text);
+  font-size: 0.84rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: hpToastIn 0.18s ease-out;
+}
+
+.hp-toast.has-action {
+  padding-right: 6px;
+}
+
+.hp-toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-toast-action {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-bright);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hp-toast-action:hover {
+  background: var(--subtle-fill);
+}
+
+@keyframes hpToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Slim countdown bar along the bottom edge of a toast with an action, such as Undo. It shrinks from full
+   width to nothing over the toast's time on screen (--hp-toast-duration), set by Toast for each toast. */
+.hp-toast-countdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: hpToastCountdown var(--hp-toast-duration, 5000ms) linear forwards;
+  pointer-events: none;
+}
+
+@keyframes hpToastCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Toast-style confirmation bar (0.28.0, #419) ---------- */
+/* Same compact bottom bar as .hp-toast, in the same spot above the phone tab bar and the floating add
+   button: the prompt on the left, a circle X (cancel) and a circle check (confirm) on the right.
+   The subtle backdrop sits above the side menu and other overlays. */
+.hp-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px calc(var(--nav-height) + env(safe-area-inset-bottom) + 80px);
+  background: rgba(0, 0, 0, 0.32);
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 768px) {
+  .hp-confirm-backdrop {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 88px);
+  }
+}
+
+.hp-confirm-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 460px);
+  max-width: min(92vw, 460px);
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  color: var(--text);
+  font-size: 0.84rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  animation: hpToastIn 0.18s ease-out;
+}
+
+.hp-confirm-bar:focus {
+  outline: none;
+}
+
+.hp-confirm-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-confirm-title {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hp-confirm-body {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.hp-confirm-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.hp-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--subtle-fill);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hp-confirm-btn:hover {
+  border-color: var(--text-muted);
+}
+
+.hp-confirm-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hp-confirm-ok.tone-danger {
+  border-color: transparent;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.hp-confirm-ok.tone-accent {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+}
+
+/* ---------- Compact color dropdown (0.28.0, #417) ---------- */
+/* Same look as Bleat's tag color picker and Stall's event color picker. */
+.hp-color-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hp-color-select-control {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.hp-color-select-dot {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hp-color-select-dot.none {
+  border: 2px dashed var(--text-muted);
+}
+
+.hp-color-select-field {
+  width: 60px;
+  min-height: 40px;
+  padding: 0 22px 0 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background-color: var(--bg-elevated);
+  color: transparent;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.hp-color-select-field option {
+  color: var(--text);
+}
+
+.hp-color-select-field:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }

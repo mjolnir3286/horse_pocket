@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption), fair random pick (`randomIndex`, `pickRandom`) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
-| `src/ui/` | Hooks and components: `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), `useCameraAccess`, the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, `TrashDeleteButton`, and the `ProgressRing` for slow on-device work | yes |
+| `src/ui/` | Hooks and components: `AppChrome`, `Toast` / `useToast`, `ConfirmSheet`, `ColorSelect`, `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), `useCameraAccess`, the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, `TrashDeleteButton`, and the `ProgressRing` for slow on-device work | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags), `helpMd` (builds Help from `HELP.md`) and `licenseNotices` (third-party `licenses.txt`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -622,3 +622,73 @@ Guidelines for overlays, meant to be applied with judgment rather than as rigid 
   instead of leaving the page. Overlays stack: Back closes the topmost one only. Closing with a button,
   Escape, or a backdrop tap removes the overlay's entry. `onClose` is kept in a ref, so inline callbacks are fine.
   Main tabs don't add entries, so Back there stays normal browser Back.
+
+## 0.28.0: shared top chrome, Undo toast, confirmation bar, and color dropdown (#417, #419)
+
+### `AppChrome`
+
+`AppChrome` renders the top of an app: the menu button, brand mark, title and byline, optional header
+`actions` (Sift's Bookmarks, the Alerts bell), one optional `headerBelow` (usually `HeaderSearch`), and the
+optional `TabBar`. It always puts them in the order `chrome.css` expects, so the phone rule that hides the
+header's bottom divider above the search bar works on every tab.
+
+```tsx
+<AppChrome
+  appName={SITE.name}
+  byline={SITE.brandLine}
+  iconSrc={`${import.meta.env.BASE_URL}favicon.svg`}
+  onOpenMenu={() => setMenuOpen(true)}
+  menuButtonRef={menuButtonRef}
+  menuOpen={menuOpen}
+  actions={<HeaderAlertsButton unreadCount={unread} alertsOff={range === 'off'} onOpen={() => setAlertsOpen(true)} />}
+  headerBelow={<HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />}
+  headerBelowHidden={tab === 'profile'}
+  tabs={TABS}
+  activeTab={tab}
+  onTabChange={setTab}
+  swipe={isPhone}
+/>
+```
+
+- Leave out `headerBelow` when a screen has no search bar or summary, and leave out `tabs` for an app without tabs.
+- Prefer `headerBelowHidden` over leaving out `headerBelow` on some tabs, so `HeaderSearch` stays mounted and still clears when the tab changes.
+- `hideTabs` leaves the tab bar out for a while, such as during an inline session.
+- `brandMark` replaces the `<img>` for an app that draws its own mark, `iconClassName` changes the image class (Wad's `wad-mark`), and `menuId` sets `aria-controls` when the side menu uses another id.
+
+### Undo toast and confirmation bar
+
+`useToast` returns `{ toast, showToast, dismissToast }`. Render `<Toast toast={toast} onDismiss={dismissToast} />` once near the end of the app.
+
+```tsx
+showToast('Removed event.');
+showToast('Deleted note.', { action: { label: 'Undo', onAction: () => restore(note) } });
+```
+
+A plain toast stays about 3 s. A toast with an action stays about 5 s, and tapping the action runs it once and closes the toast. A toast with an action also shows a slim countdown bar in the app's accent color along its bottom edge, which shrinks until the toast closes; with reduced motion it stays still. A new toast replaces the one on screen and restarts the countdown. The pill sits above the phone tab bar and the usual floating add button spot, and only its action button takes taps.
+
+Guidelines for deletes and other destructive actions, to apply with judgment per app:
+
+- **Undo toast** usually suits routine single-item deletes that are easy to restore, such as a note, a journal entry, or an event. Delete right away, keep the deleted item (and its place) until the toast closes, and put it back on **Undo**.
+- **`ConfirmSheet`** usually suits heavier or multi-item actions, such as deleting a whole bank or list, clearing history, or removing something that holds other items. It is a toast-style bottom bar that matches the Undo toast, with the prompt (`title`, plus an optional short `body`) on the left and two circular buttons on the right: a neutral circle X (cancel) and a circle check (confirm), danger-tinted by default or accent-tinted with `tone="accent"`. The buttons' accessible names come from `cancelLabel` (default "Cancel") and `confirmLabel` (default "Delete"). A subtle backdrop blocks the page; a backdrop tap, Escape, and Back cancel. The side menu's `Reset app data` uses the same bar.
+- Small, quick-to-redo removals (unticking a check, removing one filter) usually need neither.
+- Keep the wording short, such as "Deleted note." with **Undo**.
+
+```tsx
+<ConfirmSheet
+  open={confirmOpen}
+  title="Delete bank?"
+  body="This deletes the bank and its questions."
+  onConfirm={deleteBank}
+  onCancel={() => setConfirmOpen(false)}
+/>
+```
+
+### `ColorSelect`
+
+A compact native dropdown that shows the chosen color as a dot, the control Bleat's tags and Stall's events use.
+
+```tsx
+<ColorSelect value={color} options={COLORS.map((c, i) => ({ value: c, label: COLOR_NAMES[i] }))} onChange={setColor} />
+```
+
+`noneLabel="No color"` adds an empty choice with the value `''`. A saved value outside `options` stays selectable as "Current color".

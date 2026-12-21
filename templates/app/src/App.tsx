@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { House, Menu, Square } from 'lucide-react';
+import { House, Square } from 'lucide-react';
 import {
   AboutSheet,
   HelpSheet,
@@ -10,7 +10,9 @@ import {
   SideMenu,
   FloatingAddButton,
   StartupScreen,
-  TabBar,
+  AppChrome,
+  Toast,
+  useToast,
   acknowledgeLegalNotice,
   createResetPlan,
   hasAcknowledgedLegalNotice,
@@ -73,20 +75,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [addOpen, setAddOpen] = useState(false);
   const [draftNote, setDraftNote] = useState('');
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const updateData = useCallback(
@@ -143,34 +138,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
-      </div>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={`${import.meta.env.BASE_URL}favicon.svg`}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={setTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'home' ? (
@@ -288,11 +267,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {!acknowledged && (
         <LegalNotice

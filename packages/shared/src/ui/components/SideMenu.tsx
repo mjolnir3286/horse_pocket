@@ -23,6 +23,7 @@ import {
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock.ts';
 import { useBackToClose } from '../hooks/useBackToClose.ts';
+import { ConfirmSheet } from './ConfirmSheet.tsx';
 
 /** A backup file ready to save or share, waiting in the Export chooser. */
 interface PreparedExport {
@@ -116,15 +117,12 @@ export function SideMenu({
   const protectId = useId();
   const protectNoteId = useId();
   const passwordErrorId = useId();
-  const resetTitleId = useId();
-  const resetDescId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const importRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const resetRef = useRef<HTMLButtonElement>(null);
-  const resetCancelRef = useRef<HTMLButtonElement>(null);
   const unlockRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [lockedText, setLockedText] = useState<string | null>(null);
@@ -136,7 +134,6 @@ export function SideMenu({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparedExport, setPreparedExport] = useState<PreparedExport | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -185,10 +182,6 @@ export function SideMenu({
   useEffect(() => {
     if (lockedText) window.requestAnimationFrame(() => unlockRef.current?.focus());
   }, [lockedText]);
-
-  useEffect(() => {
-    if (confirmReset) window.requestAnimationFrame(() => resetCancelRef.current?.focus());
-  }, [confirmReset]);
 
   const clearMessages = () => {
     setError(null);
@@ -586,52 +579,27 @@ export function SideMenu({
               <RotateCcw size={17} aria-hidden="true" />
               <span>Reset app data</span>
             </button>
-            {confirmReset && (
-              <div className="drawer-confirm-box drawer-reset-box" role="alertdialog" aria-labelledby={resetTitleId} aria-describedby={resetDescId}>
-                <p id={resetTitleId} className="drawer-confirm-title">
-                  Reset {appName}?
-                </p>
-                <p id={resetDescId} className="drawer-data-note">
-                  {resetDescription} It also asks you to agree to the terms again. It can’t be undone, so export a backup first. Other Horse Pocket
-                  apps aren’t affected.
-                </p>
-                <button type="button" className="secondary-btn drawer-data-btn" disabled={busy} onClick={() => void exportNow(false)}>
-                  <FileDown size={15} aria-hidden="true" />
-                  Export backup first
-                </button>
-                <div className="drawer-data-actions">
-                  <button
-                    type="button"
-                    className="danger-btn drawer-data-btn"
-                    disabled={resetting}
-                    onClick={async () => {
-                      setResetting(true);
-                      await resetAppData(resetPlan);
-                    }}
-                  >
-                    {resetting ? 'Resetting…' : 'Reset'}
-                  </button>
-                  <button
-                    ref={resetCancelRef}
-                    type="button"
-                    className="secondary-btn drawer-data-btn"
-                    disabled={resetting}
-                    onClick={() => {
-                      setConfirmReset(false);
-                      window.requestAnimationFrame(() => resetRef.current?.focus());
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
             <p className="drawer-data-status" role="status" aria-live="polite">
               {error ? <span className="text-danger">{error}</span> : status}
             </p>
           </section>
         </div>
       </div>
+      {/* Inside the drawer backdrop: the bar stops click propagation, so its clicks don't close the menu. */}
+      <ConfirmSheet
+        open={confirmReset}
+        title={`Reset ${appName}?`}
+        body={
+          <>
+            {resetDescription} It also asks you to agree to the terms again. It can’t be undone, so export a backup first.
+            Other Horse Pocket apps aren’t affected.
+          </>
+        }
+        confirmLabel="Reset"
+        onConfirm={() => void resetAppData(resetPlan)}
+        onCancel={() => setConfirmReset(false)}
+        restoreFocusRef={resetRef}
+      />
     </div>
   );
 }

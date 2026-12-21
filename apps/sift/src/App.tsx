@@ -421,24 +421,36 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           </div>
         </header>
-        {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
-        <div className="header-below" hidden={tab !== 'read' || readView.kind === 'chapter'}>
-          <HeaderSearch
-            tabKey="read"
-            mode="local"
-            placeholder={'Words, "a phrase", or John 3:16'}
-            label="Search the Bible"
-            value={readQuery}
-            onValueChange={setReadQuery}
-          />
-        </div>
-        {/* Timeline search: the shared header search bar, like Read and Notes. */}
-        <div className="header-below" hidden={tab !== 'timeline'}>
-          <HeaderSearch tabKey="timeline" mode="local" placeholder="Person or book" label="Filter by person or book" value={timelineQuery} onValueChange={setTimelineQuery} />
-        </div>
-        {/* Notes search sits in the header like the other apps' list tabs. Hidden while there are no notes or highlights. */}
-        <div className="header-below" hidden={tab !== 'notes' || (data.notes.length === 0 && data.highlights.length === 0)}>
-          <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
+        {/* One header-below right after the header for Read, Timeline, and Notes, so the header's bottom divider is hidden whenever the search bar shows. */}
+        <div
+          className="header-below"
+          hidden={
+            !(
+              (tab === 'read' && readView.kind !== 'chapter') ||
+              tab === 'timeline' ||
+              (tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0))
+            )
+          }
+        >
+          {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
+          {tab === 'read' && readView.kind !== 'chapter' && (
+            <HeaderSearch
+              tabKey="read"
+              mode="local"
+              placeholder={'Words, "a phrase", or John 3:16'}
+              label="Search the Bible"
+              value={readQuery}
+              onValueChange={setReadQuery}
+            />
+          )}
+          {/* Timeline search: the shared header search bar, like Read and Notes. */}
+          {tab === 'timeline' && (
+            <HeaderSearch tabKey="timeline" mode="local" placeholder="Person or book" label="Filter by person or book" value={timelineQuery} onValueChange={setTimelineQuery} />
+          )}
+          {/* Notes search sits in the header like the other apps' list tabs. Hidden while there are no notes or highlights. */}
+          {tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0) && (
+            <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
+          )}
         </div>
         <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
       </div>

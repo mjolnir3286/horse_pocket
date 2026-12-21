@@ -207,18 +207,40 @@ export async function getLatestAiredEpisode(tvmazeId: number): Promise<TvmazeEpi
 
 const SUMMARY_STORE = 'couch_tvmaze_summaries_v1';
 
+const SUMMARY_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+  '#x27': "'",
+  nbsp: ' ',
+};
+
+/** Removes tags by walking the text once, so leftover pieces never form a new tag. */
+function stripTags(html: string): string {
+  let out = '';
+  let inTag = false;
+  for (const ch of html) {
+    if (ch === '<') inTag = true;
+    else if (ch === '>' && inTag) inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out;
+}
+
 /** Plain text of a TVmaze summary (TVmaze sends it as a small HTML paragraph). */
 export function summaryText(html: string | null | undefined): string {
   if (!html) return '';
-  return html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .trim();
+  let text: string;
+  if (typeof DOMParser !== 'undefined') {
+    // The browser parses the HTML and decodes entities once.
+    text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+  } else {
+    // Single pass, so `&amp;lt;` decodes to `&lt;` and is not decoded again.
+    text = stripTags(html).replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (m, name: string) => SUMMARY_ENTITIES[name] ?? m);
+  }
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 /**

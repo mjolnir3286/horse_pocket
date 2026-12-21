@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { FullScreenView, TrashDeleteButton } from '@hp/shared';
+import { ColorSelect, FullScreenView, TrashDeleteButton } from '@hp/shared';
 import {
   COLORS,
   FREQS,
@@ -33,23 +33,8 @@ export interface EventFormProps {
 /** Names for the event colors, in the same order as COLORS. */
 const COLOR_NAMES = ['Blue', 'Teal', 'Orange', 'Pink', 'Purple', 'Green', 'Red', 'Sky blue'];
 
-/** Compact color picker like Bleat's tag color picker: a native dropdown showing the chosen color as a dot. */
-function ColorSelect({ value, onChange }: { value: string; onChange: (color: string) => void }) {
-  // A saved color outside the palette stays selectable, so editing the event doesn't change it.
-  const colors = COLORS.includes(value) ? COLORS : [value, ...COLORS];
-  return (
-    <span className="event-color">
-      <span className="event-color-dot" style={{ background: value }} aria-hidden="true" />
-      <select className="event-color-select" value={value} aria-label="Color" onChange={(e) => onChange(e.target.value)}>
-        {colors.map((c) => (
-          <option key={c} value={c}>
-            {COLOR_NAMES[COLORS.indexOf(c)] ?? 'Current color'}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
-}
+/** The shared compact color dropdown (#417). A saved color outside the palette stays selectable as "Current color". */
+const COLOR_OPTIONS = COLORS.map((value, i) => ({ value, label: COLOR_NAMES[i] ?? value }));
 
 const FREQ_LABELS: Record<Freq, string> = { hourly: 'Hourly', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
 
@@ -207,7 +192,7 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
         </label>
         <div className="form-field color-field">
           <span>Color</span>
-          <ColorSelect value={draft.color} onChange={(c) => set('color', c)} />
+          <ColorSelect value={draft.color} options={COLOR_OPTIONS} onChange={(c) => set('color', c)} />
         </div>
         {error && (
           <p className="form-error" role="alert">

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, Mic, NotebookPen } from 'lucide-react';
+import { Mic, NotebookPen } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -15,7 +16,7 @@ import {
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -26,6 +27,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   type AppDatabase,
   type FloatingPosition,
   type TabDef,
@@ -48,6 +50,7 @@ import {
 } from './lib/data';
 import { appendText } from './lib/transcript';
 import { deleteModelStore } from './lib/modelPack';
+import { captureDeletedNote, captureDeletedTag, restoreDeletedNote, restoreDeletedTag } from './lib/undo';
 import { checkVoiceSupport, type VoiceSupport } from './speech/engine';
 import { NotesView } from './components/NotesView';
 import { DEFAULT_QUERY, type NotesQuery } from './lib/notesQuery';
@@ -145,8 +148,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const formTriggerRef = useRef<HTMLElement | null>(null);
   const editTagsRef = useRef<HTMLButtonElement>(null);
@@ -156,12 +158,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
     void checkVoiceSupport().then(setSupport);
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   /** Shows and saves new data. Each note and tag is its own record, so only what changed is written. */
@@ -237,10 +233,21 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   const handleDelete = (note: Note) => {
+    const deleted = captureDeletedNote(dataRef.current, note.id);
     setViewingId(null);
     updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== note.id) }));
     closeForm();
-    showToast(`Deleted “${noteTitle(note).slice(0, 40)}”.`);
+    const message = `Deleted “${noteTitle(note).slice(0, 40)}”.`;
+    if (deleted) showToast(message, { action: { label: 'Undo', onAction: () => updateData((d) => restoreDeletedNote(d, deleted)) } });
+    else showToast(message);
+  };
+
+  const handleDeleteTag = (tag: Tag) => {
+    const deleted = captureDeletedTag(dataRef.current, tag.id);
+    updateData((d) => deleteTag(d, tag.id));
+    const message = `Deleted tag “${tag.name}”.`;
+    if (deleted) showToast(message, { action: { label: 'Undo', onAction: () => updateData((d) => restoreDeletedTag(d, deleted)) } });
+    else showToast(message);
   };
 
   // ---- Voice ----
@@ -348,34 +355,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-        {tab === 'notes' && (
-          <div className="header-below">
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={`${import.meta.env.BASE_URL}favicon.svg`}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        headerBelow={
+          tab === 'notes' && (
             <HeaderSearch
               tabKey={tab}
               mode="local"
@@ -386,10 +374,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               }}
               placeholder="Search notes"
             />
-          </div>
-        )}
-        <TabBar tabs={TABS} active={tab} onChange={changeTab} swipe={isPhone} />
-      </div>
+          )
+        }
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={changeTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         <div hidden={tab !== 'notes'}>
@@ -478,10 +469,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === tag.id ? tag : t)) }));
           award({ type: 'tag-managed' });
         }}
-        onDelete={(tag) => {
-          updateData((d) => deleteTag(d, tag.id));
-          showToast(`Deleted tag “${tag.name}”.`);
-        }}
+        onDelete={handleDeleteTag}
         onClose={() => setTagsOpen(false)}
         restoreFocusRef={editTagsRef}
       />
@@ -571,11 +559,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
       <AchievementToast achievements={achievements} />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, the Read, Timeline and Notes search bars, and the tab bar use the shared `AppChrome`, keeping the one `header-below` for all three tabs.
+- Deleting a note, removing a highlight, and removing a bookmark from the Notes tab, the note editor, or Bookmarks show an Undo toast with a slim countdown bar that puts the item back where it was.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `sift-shell-v7` to `sift-shell-v8`.
+
 ## [0.2.3] - 2026-12-21
 
 - The header's bottom divider no longer shows above the Timeline and Notes header search bars.

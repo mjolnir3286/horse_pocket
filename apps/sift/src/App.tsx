@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useId } from 'react';
-import { BookOpen, Bookmark, Languages, Menu, Milestone, NotebookPen, Wheat } from 'lucide-react';
+import { BookOpen, Bookmark, Languages, Milestone, NotebookPen, Wheat } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -14,7 +15,7 @@ import {
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
   useBackToClose,
   acknowledgeLegalNotice,
   createAchievements,
@@ -28,6 +29,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   type AppDatabase,
   type FloatingPosition,
   type TabDef,
@@ -36,6 +38,7 @@ import {
 import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { loadAddButton, saveAddButton } from './lib/addButton';
+import { captureAt, restoreAt } from './lib/undo';
 import { SIFT_ACHIEVEMENTS, achievementsFor, type SiftAchievementEvent } from './lib/achievements';
 import { TRANSLATIONS, loadBible, type BibleText, type Ref } from './lib/bible';
 import { chapterKey } from './lib/books';
@@ -149,9 +152,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [timelineQuery, setTimelineQuery] = useState('');
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast, dismissToast } = useToast();
   const [day, setDay] = useState(() => localDayKey());
-  const toastTimer = useRef<number | undefined>(undefined);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const bookmarksButtonRef = useRef<HTMLSpanElement>(null);
   const translationLabelId = useId();
@@ -173,11 +175,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     };
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
 
   const updateData = useCallback(
     (change: (current: AppData) => AppData) => {
@@ -320,6 +317,37 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (color) award({ type: 'highlight' });
   };
 
+  /** Deletes a note, highlight, or bookmark, with an Undo toast that puts it back where it was. */
+  const deleteNote = (id: string) => {
+    const deleted = captureAt(dataRef.current.notes, id);
+    updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }));
+    if (deleted) {
+      showToast('Deleted note.', {
+        action: { label: 'Undo', onAction: () => updateData((d) => ({ ...d, notes: restoreAt(d.notes, deleted.item, deleted.index) })) },
+      });
+    }
+  };
+
+  const deleteHighlight = (id: string) => {
+    const deleted = captureAt(dataRef.current.highlights, id);
+    updateData((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== id) }));
+    if (deleted) {
+      showToast('Removed highlight.', {
+        action: { label: 'Undo', onAction: () => updateData((d) => ({ ...d, highlights: restoreAt(d.highlights, deleted.item, deleted.index) })) },
+      });
+    }
+  };
+
+  const deleteBookmark = (id: string) => {
+    const deleted = captureAt(dataRef.current.bookmarks, id);
+    updateData((d) => ({ ...d, bookmarks: d.bookmarks.filter((b) => b.id !== id) }));
+    if (deleted) {
+      showToast('Removed bookmark.', {
+        action: { label: 'Undo', onAction: () => updateData((d) => ({ ...d, bookmarks: restoreAt(d.bookmarks, deleted.item, deleted.index) })) },
+      });
+    }
+  };
+
   const saveNote = (draft: NoteDraft, text: string, ref: Ref | null) => {
     const now = new Date().toISOString();
     if (draft.note) {
@@ -385,75 +413,59 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-            <div className="header-actions">
-              <span ref={bookmarksButtonRef} className="header-action-slot">
-                <HeaderIconButton
-                  icon={Bookmark}
-                  label={bookmarkCount > 0 ? 'Bookmarks, ' + bookmarkCount : 'Bookmarks'}
-                  badge={bookmarkCount}
-                  onClick={() => setBookmarksOpen(true)}
-                />
-              </span>
-            </div>
-          </div>
-        </header>
-        {/* One header-below right after the header for Read, Timeline, and Notes, so the header's bottom divider is hidden whenever the search bar shows. */}
-        <div
-          className="header-below"
-          hidden={
-            !(
-              (tab === 'read' && readView.kind !== 'chapter') ||
-              tab === 'timeline' ||
-              (tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0))
-            )
-          }
-        >
-          {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
-          {tab === 'read' && readView.kind !== 'chapter' && (
-            <HeaderSearch
-              tabKey="read"
-              mode="local"
-              placeholder={'Words, "a phrase", or John 3:16'}
-              label="Search the Bible"
-              value={readQuery}
-              onValueChange={setReadQuery}
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={import.meta.env.BASE_URL + 'favicon.svg'}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        actions={
+          <span ref={bookmarksButtonRef} className="header-action-slot">
+            <HeaderIconButton
+              icon={Bookmark}
+              label={bookmarkCount > 0 ? 'Bookmarks, ' + bookmarkCount : 'Bookmarks'}
+              badge={bookmarkCount}
+              onClick={() => setBookmarksOpen(true)}
             />
-          )}
-          {/* Timeline search: the shared header search bar, like Read and Notes. */}
-          {tab === 'timeline' && (
-            <HeaderSearch tabKey="timeline" mode="local" placeholder="Person or book" label="Filter by person or book" value={timelineQuery} onValueChange={setTimelineQuery} />
-          )}
-          {/* Notes search sits in the header like the other apps' list tabs. Hidden while there are no notes or highlights. */}
-          {tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0) && (
-            <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
-          )}
-        </div>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
-      </div>
+          </span>
+        }
+        headerBelowHidden={
+          !(
+            (tab === 'read' && readView.kind !== 'chapter') ||
+            tab === 'timeline' ||
+            (tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0))
+          )
+        }
+        headerBelow={
+          <>
+            {/* One header-below right after the header for Read, Timeline, and Notes, so the header's bottom divider is hidden whenever the search bar shows. */}
+            {/* Read tab search: the shared header search bar (#404). Hidden while a chapter is open. */}
+            {tab === 'read' && readView.kind !== 'chapter' && (
+              <HeaderSearch
+                tabKey="read"
+                mode="local"
+                placeholder={'Words, "a phrase", or John 3:16'}
+                label="Search the Bible"
+                value={readQuery}
+                onValueChange={setReadQuery}
+              />
+            )}
+            {/* Timeline search: the shared header search bar, like Read and Notes. */}
+            {tab === 'timeline' && (
+              <HeaderSearch tabKey="timeline" mode="local" placeholder="Person or book" label="Filter by person or book" value={timelineQuery} onValueChange={setTimelineQuery} />
+            )}
+            {/* Notes search sits in the header like the other apps' list tabs. Hidden while there are no notes or highlights. */}
+            {tab === 'notes' && (data.notes.length > 0 || data.highlights.length > 0) && (
+              <HeaderSearch tabKey="notes" mode="local" placeholder="Search notes" value={notesQuery} onValueChange={setNotesQuery} />
+            )}
+          </>
+        }
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={setTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'daily' && (
@@ -505,8 +517,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             query={notesQuery}
             onOpen={openRef}
             onEdit={(note) => setNoteDraft({ note, ref: note.ref })}
-            onDeleteNote={(id) => updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }))}
-            onDeleteHighlight={(id) => updateData((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== id) }))}
+            onDeleteNote={deleteNote}
+            onDeleteHighlight={deleteHighlight}
           />
         )}
       </main>
@@ -522,7 +534,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         bookmarks={data.bookmarks}
         bible={bible}
         onOpen={openFromBookmarks}
-        onDelete={(id) => updateData((d) => ({ ...d, bookmarks: d.bookmarks.filter((b) => b.id !== id) }))}
+        onDelete={deleteBookmark}
         restoreFocusRef={bookmarksButtonRef}
       />
       <NoteEditor
@@ -530,7 +542,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         bible={bible}
         onClose={() => setNoteDraft(null)}
         onSave={saveNote}
-        onDelete={(id) => updateData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }))}
+        onDelete={deleteNote}
       />
 
       <SaveFailureBanner appId={APP_ID} exportData={exportData} />
@@ -611,11 +623,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       <AchievementToast achievements={achievements} />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {!acknowledged && (
         <LegalNotice

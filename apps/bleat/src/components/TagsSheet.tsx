@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton, newId } from '@hp/shared';
+import { ColorSelect, ModalSheet, TrashDeleteButton, newId } from '@hp/shared';
 import { TAG_COLORS, TAG_NAME_MAX, findTagByName, type Tag } from '../lib/data';
 
 interface TagsSheetProps {
@@ -38,21 +38,11 @@ export function TagsSheet({ open, tags, counts, onAdd, onChange, onDelete, onClo
   );
 }
 
-/** Compact color selector: a native dropdown showing the chosen color as a dot. */
-function ColorSelect({ value, label, onChange }: { value: string | null; label: string; onChange: (color: string | null) => void }) {
-  return (
-    <span className="tag-color">
-      <span className={`tag-color-dot${value ? '' : ' none'}`} style={value ? { background: value } : undefined} aria-hidden="true" />
-      <select className="tag-color-select" value={value ?? ''} aria-label={label} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">No color</option>
-        {TAG_COLORS.map((c, i) => (
-          <option key={c} value={c}>
-            {COLOR_NAMES[i] ?? c}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
+/** The shared compact color dropdown (#417), with a "No color" choice for tags. */
+const COLOR_OPTIONS = TAG_COLORS.map((value, i) => ({ value, label: COLOR_NAMES[i] ?? value }));
+
+function TagColorSelect({ value, label, onChange }: { value: string | null; label: string; onChange: (color: string | null) => void }) {
+  return <ColorSelect value={value ?? ''} options={COLOR_OPTIONS} label={label} noneLabel="No color" onChange={(color) => onChange(color || null)} />;
 }
 
 /** Name and optional color, checked like a new tag in the note form: trimmed, spaces collapsed, no duplicate name. */
@@ -85,7 +75,7 @@ function NewTag({ tags, onAdd }: { tags: readonly Tag[]; onAdd: (tag: Tag) => vo
             }
           }}
         />
-        <ColorSelect value={color} label="Color of the new tag" onChange={setColor} />
+        <TagColorSelect value={color} label="Color of the new tag" onChange={setColor} />
         <button type="button" className="secondary-btn tag-add-btn" onClick={add} disabled={!clean || !!clash}>
           <Plus size={16} aria-hidden="true" /> Add
         </button>
@@ -115,7 +105,7 @@ function TagRow({ tag, others, count, onChange, onDelete }: { tag: Tag; others: 
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
-        <ColorSelect value={tag.color} label={`Color of tag ${tag.name}`} onChange={(color) => onChange({ ...tag, color })} />
+        <TagColorSelect value={tag.color} label={`Color of tag ${tag.name}`} onChange={(color) => onChange({ ...tag, color })} />
         <span className="muted small tag-count" aria-label={count === 1 ? '1 note' : `${count} notes`}>
           {count}
         </span>

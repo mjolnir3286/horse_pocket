@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import {
   formatAmount,
@@ -8,7 +8,7 @@ import {
 } from '../lib/nutrition';
 import { MEALS, type FoodItem, type Meal, type PlanEntry } from '../lib/storage';
 import { formatDay } from '../lib/dates';
-import { useFocusTrap } from '@hp/shared';
+import { FullScreenView } from '@hp/shared';
 import { Segmented } from './Segmented';
 
 interface PlanFoodModalProps {
@@ -39,16 +39,13 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
   onGoToAdd,
   restoreFocusRef,
 }) => {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const formId = useId();
   const [meal, setMeal] = useState<Meal>(initialMeal);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [amount, setAmount] = useState('1');
   const [mode, setMode] = useState<AmountMode>('servings');
   const [error, setError] = useState<string | null>(null);
-
-  useFocusTrap(open, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   useEffect(() => {
     if (open) {
@@ -107,46 +104,50 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        className="modal-sheet plan-modal-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-header">
-          <div>
-            <p className="sheet-kicker">Plan meal · {formatDay(date)}</p>
-            <h2 id={titleId} className="sheet-title">
-              Add saved food
-            </h2>
+    <FullScreenView
+      open
+      onClose={onClose}
+      kicker={`Plan meal · ${formatDay(date)}`}
+      title="Add saved food"
+      className="plan-food-view"
+      restoreFocusRef={restoreFocusRef}
+      footer={
+        foods.length === 0 ? (
+          <div className="hp-form-actions">
+            <span className="hp-form-spacer" />
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => {
+                onClose();
+                onGoToAdd();
+              }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Add a food
+            </button>
           </div>
-        </div>
-
+        ) : (
+          <div className="hp-form-actions plan-modal-actions">
+            <span className="hp-form-spacer" />
+            <button type="button" className="secondary-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" form={formId} className="primary-btn" disabled={!selectedFood}>
+              Add to {MEALS.find((m) => m.key === meal)?.label}
+            </button>
+          </div>
+        )
+      }
+    >
         {foods.length === 0 ? (
           <div className="plan-modal-empty">
             <p className="muted">
               No saved foods yet. Scan a nutrition label or add a food with the plus button first, then arrange it here.
             </p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="primary-btn"
-                onClick={() => {
-                  onClose();
-                  onGoToAdd();
-                }}
-              >
-                <Plus size={16} aria-hidden="true" />
-                Add a food
-              </button>
-            </div>
           </div>
         ) : (
-          <form className="plan-modal-form" onSubmit={submit}>
+          <form id={formId} className="plan-modal-form" onSubmit={submit}>
             <Segmented<Meal>
               label="Meal slot"
               value={meal}
@@ -269,18 +270,8 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
               </p>
             )}
 
-            <div className="hp-form-actions plan-modal-actions">
-              <span className="hp-form-spacer" />
-              <button type="button" className="secondary-btn" onClick={onClose}>
-                Cancel
-              </button>
-              <button type="submit" className="primary-btn" disabled={!selectedFood}>
-                Add to {MEALS.find((m) => m.key === meal)?.label}
-              </button>
-            </div>
           </form>
         )}
-      </div>
-    </div>
+    </FullScreenView>
   );
 };

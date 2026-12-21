@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarPlus, Copy, MapPin, Repeat as RepeatIcon, Share2 } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
+import { ModalSheet, TrashDeleteButton } from '@hp/shared';
 import { buildIcs, googleCalendarUrl, icsFileName } from '../lib/calendar';
 import { formatListed, isDueSoon, repeatLabel, type Listed, type StallEvent } from '../lib/events';
 
@@ -11,7 +11,10 @@ interface EventListProps {
   highlightDueSoon: boolean;
   /** False on History, whose past one-off events don't get an Add to calendar button. */
   showCalendar?: boolean;
-  onEdit: (event: StallEvent) => void;
+  /** Omitted on History: past events can't be edited (#404). */
+  onEdit?: (event: StallEvent) => void;
+  /** History only: delete a past event from its row, since it can't be opened for editing. */
+  onDelete?: (event: StallEvent) => void;
   onCopy: (event: StallEvent) => void;
   /** An event was added to Google Calendar or shared/downloaded as `.ics`, for achievements (#327). */
   onCalendar?: () => void;
@@ -57,7 +60,7 @@ async function addToCalendar(event: StallEvent): Promise<boolean> {
   }
 }
 
-export function EventList({ items, empty, openedAt, highlightDueSoon, showCalendar = true, onEdit, onCopy, onCalendar }: EventListProps) {
+export function EventList({ items, empty, openedAt, highlightDueSoon, showCalendar = true, onEdit, onDelete, onCopy, onCalendar }: EventListProps) {
   const [calendarFor, setCalendarFor] = useState<StallEvent | null>(null);
   if (items.length === 0) return <p className="muted">{empty}</p>;
   return (
@@ -67,27 +70,48 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, showCalend
           const due = highlightDueSoon && isDueSoon({ event, when }, openedAt);
           return (
             <li key={event.id} className={`event-card${due ? ' due-soon' : ''}`} style={{ '--event-color': event.color } as React.CSSProperties}>
-              <button type="button" className="event-main" onClick={() => onEdit(event)} aria-label={`Edit ${event.title}`}>
-                <span className="event-title">{event.title}</span>
-                <span className="event-when">
-                  {formatListed({ event, when })}
-                  {due && <span className="due-badge">Due soon</span>}
-                </span>
-                {event.repeat && (
-                  <span className="event-meta muted small">
-                    <RepeatIcon size={13} aria-hidden="true" /> {repeatLabel(event.repeat)}
+              {onEdit ? (
+                <button type="button" className="event-main" onClick={() => onEdit(event)} aria-label={`Edit ${event.title}`}>
+                  <span className="event-title">{event.title}</span>
+                  <span className="event-when">
+                    {formatListed({ event, when })}
+                    {due && <span className="due-badge">Due soon</span>}
                   </span>
-                )}
-                {event.location && (
-                  <span className="event-meta muted small">
-                    <MapPin size={13} aria-hidden="true" /> {event.location}
+                  {event.repeat && (
+                    <span className="event-meta muted small">
+                      <RepeatIcon size={13} aria-hidden="true" /> {repeatLabel(event.repeat)}
+                    </span>
+                  )}
+                  {event.location && (
+                    <span className="event-meta muted small">
+                      <MapPin size={13} aria-hidden="true" /> {event.location}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <div className="event-main event-main-static">
+                  <span className="event-title">{event.title}</span>
+                  <span className="event-when">
+                    {formatListed({ event, when })}
+                    {due && <span className="due-badge">Due soon</span>}
                   </span>
-                )}
-              </button>
+                  {event.repeat && (
+                    <span className="event-meta muted small">
+                      <RepeatIcon size={13} aria-hidden="true" /> {repeatLabel(event.repeat)}
+                    </span>
+                  )}
+                  {event.location && (
+                    <span className="event-meta muted small">
+                      <MapPin size={13} aria-hidden="true" /> {event.location}
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="event-actions">
                 <button type="button" className="ghost-btn icon-btn copy-icon-btn" aria-label={`Copy ${event.title}`} title="Copy" onClick={() => onCopy(event)}>
                   <Copy size={16} aria-hidden="true" />
                 </button>
+                {onDelete && <TrashDeleteButton className="row-delete" label={`Delete ${event.title}`} onClick={() => onDelete(event)} />}
                 {showCalendar && (
                   <button
                     type="button"
@@ -111,6 +135,7 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, showCalend
           kicker="Add to calendar"
           title={calendarFor.title}
           closeLabel="Close"
+          dismissStyle="x"
           className="calendar-sheet"
         >
           <div className="calendar-options">

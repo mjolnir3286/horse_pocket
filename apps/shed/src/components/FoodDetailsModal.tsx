@@ -1,6 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Repeat2 } from 'lucide-react';
-import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { NUTRIENT_FIELDS } from '../lib/nutrition';
 import type { FoodItem } from '../lib/storage';
 import type { FoodTags } from '../lib/tags';
@@ -20,69 +20,51 @@ interface FoodDetailsModalProps {
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-/** A food's label values and tags, with Log again. Opened from search results. */
+/** A food's label values and tags, with Log again. Opened from search results. A full-screen view (#404). */
 export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({ food, saved, tags, today, onClose, onSaveTags, onLogAgain, onDelete, restoreFocusRef }) => {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<FoodTags>(tags);
-
-  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const changed = draft.meal !== tags.meal || draft.type !== tags.type;
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        className="modal-sheet edit-entry-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-header">
-          <div>
-            <p className="sheet-kicker">Last added {formatDay(dayKey(new Date(food.lastUsedAt)), today)}</p>
-            <h2 id={titleId} className="sheet-title">
-              {food.name}
-            </h2>
-            <p className="muted small">{food.servingSize ? `Per ${food.servingSize}` : 'Per serving'}</p>
-          </div>
-        </div>
-
-        <dl className="food-facts">
-          {NUTRIENT_FIELDS.filter((f) => food.per[f.key] != null).map((f) => (
-            <div key={f.key}>
-              <dt>{f.label}</dt>
-              <dd>
-                {food.per[f.key]} <span className="unit">{f.unit}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="edit-entry-form">
-          <TagFields value={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
-          <div className="edit-entry-actions">
-            {saved && <TrashDeleteButton label={`Delete ${food.name}`} onClick={() => onDelete(food)} />}
-            <span className="edit-entry-spacer" />
-            {changed && (
-              <button type="button" className="secondary-btn" onClick={() => onSaveTags(food, draft)}>
-                Save tags
-              </button>
-            )}
-            <button type="button" className="primary-btn" onClick={() => onLogAgain(food)}>
-              <Repeat2 size={16} aria-hidden="true" /> Log again
+    <FullScreenView
+      open
+      onClose={onClose}
+      kicker={`Last added ${formatDay(dayKey(new Date(food.lastUsedAt)), today)}`}
+      title={food.name}
+      className="food-details-view"
+      restoreFocusRef={restoreFocusRef}
+      footer={
+        <div className="hp-form-actions edit-entry-actions">
+          {saved && <TrashDeleteButton label={`Delete ${food.name}`} onClick={() => onDelete(food)} />}
+          <span className="edit-entry-spacer" />
+          {changed && (
+            <button type="button" className="secondary-btn" onClick={() => onSaveTags(food, draft)}>
+              Save tags
             </button>
-          </div>
-        </div>
-        <div className="sheet-actions">
-          <button type="button" className="primary-btn" onClick={onClose}>
-            Close
+          )}
+          <button type="button" className="primary-btn" onClick={() => onLogAgain(food)}>
+            <Repeat2 size={16} aria-hidden="true" /> Log again
           </button>
         </div>
+      }
+    >
+      <p className="muted small">{food.servingSize ? `Per ${food.servingSize}` : 'Per serving'}</p>
+
+      <dl className="food-facts">
+        {NUTRIENT_FIELDS.filter((f) => food.per[f.key] != null).map((f) => (
+          <div key={f.key}>
+            <dt>{f.label}</dt>
+            <dd>
+              {food.per[f.key]} <span className="unit">{f.unit}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="edit-entry-form">
+        <TagFields value={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
       </div>
-    </div>
+    </FullScreenView>
   );
 };

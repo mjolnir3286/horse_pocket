@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, and the tag color picker is the shared `ColorSelect`.
+- Deleting a note or a tag shows an Undo toast with a slim countdown bar. Undo puts the note back where it was, or the tag back with its links on the notes that had it.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `bleat-shell-v16` to `bleat-shell-v17`.
+
 ## [0.2.3] - 2026-12-21
 
 ### Fixed

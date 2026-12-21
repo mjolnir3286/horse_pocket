@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { History, ListTodo, Menu } from 'lucide-react';
+import { History, ListTodo } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -16,7 +17,7 @@ import {
   FloatingAddButton,
   HeaderSearch,
   StartupScreen,
-  TabBar,
+  Toast,
   acknowledgeLegalNotice,
   addDeletedAlertIds,
   mergeAlerts,
@@ -33,6 +34,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   type AlertsRange,
   type AppDatabase,
   type FloatingPosition,
@@ -49,6 +51,16 @@ import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from
 import { STALL_ACHIEVEMENTS, achievementsFor, type StallAchievementEvent } from './lib/achievements';
 import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StallAlert } from './lib/alerts';
 import { RANGES, autoColor, dateString, formatListed, historyList, timeString, upcomingList, type Parts, type Range, type StallEvent } from './lib/events';
+import {
+  captureDeletedEvent,
+  captureRemovedAlerts,
+  forgetRemovedAlertIds,
+  restoreDeletedEvent,
+  restoreEventAlerts,
+  restoreEventDeletedIds,
+  restoreRemovedAlerts,
+  type DeletedEvent,
+} from './lib/undo';
 import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
 
@@ -126,8 +138,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
@@ -140,12 +151,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const updateData = useCallback(
@@ -374,18 +379,51 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     showToast(form.mode === 'edit' ? 'Event saved.' : 'Event added.');
   };
 
+  /** Deletes an event, from the edit form or a History row, with an Undo toast that brings back its prior state. */
+  const deleteEventById = (id: string) => {
+    const deleted = captureDeletedEvent(data, id, alertItemsRef.current, deletedIdsRef.current);
+    updateData((current) => ({ ...current, events: current.events.filter((e) => e.id !== id) }));
+    if (deleted) showToast('Removed event.', { action: { label: 'Undo', onAction: () => undoDeleteEvent(deleted) } });
+    else showToast('Removed event.');
+  };
+
+  const undoDeleteEvent = (deleted: DeletedEvent) => {
+    updateData((current) => restoreDeletedEvent(current, deleted));
+    const alerts = restoreEventAlerts(alertItemsRef.current, deleted);
+    if (alerts.length !== alertItemsRef.current.length) saveAlertItems(alerts);
+    const ids = restoreEventDeletedIds(deletedIdsRef.current, deleted);
+    if (ids.length !== deletedIdsRef.current.length) {
+      deletedIdsRef.current = ids;
+      saveDeletedAlertIds(ids);
+    }
+  };
+
   const deleteForm = () => {
     if (!form) return;
-    const id = form.initial.id;
-    updateData((current) => ({ ...current, events: current.events.filter((e) => e.id !== id) }));
+    deleteEventById(form.initial.id);
     setForm(null);
-    showToast('Removed event.');
   };
 
   /** Deletes a past event from its History row (past events can't be opened for editing). */
-  const deleteEvent = (event: StallEvent) => {
-    updateData((current) => ({ ...current, events: current.events.filter((e) => e.id !== event.id) }));
-    showToast('Removed event.');
+  const deleteEvent = (event: StallEvent) => deleteEventById(event.id);
+
+  /** Deletes one alert, or every read alert with Clear read, with an Undo toast. */
+  const removeAlerts = (ids: ReadonlySet<string>, message: string) => {
+    const removed = captureRemovedAlerts(alertItemsRef.current, ids);
+    if (removed.alerts.length === 0) return;
+    rememberDeleted(removed.alerts.map((a) => a.item.id));
+    saveAlertItems(alertItemsRef.current.filter((a) => !ids.has(a.id)));
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          saveAlertItems(restoreRemovedAlerts(alertItemsRef.current, removed));
+          const kept = forgetRemovedAlertIds(deletedIdsRef.current, removed);
+          deletedIdsRef.current = kept;
+          saveDeletedAlertIds(kept);
+        },
+      },
+    });
   };
 
   const upcoming = useMemo(() => upcomingList(data.events, openedAt, range, query), [data.events, openedAt, range, query]);
@@ -393,51 +431,36 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="stall-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-            <div className="header-actions">
-              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
-            </div>
-          </div>
-        </header>
-        {/* Search sits in the header on both Upcoming and History (#404). tabKey is fixed so switching tabs keeps the search text. */}
-        <div className="header-below">
-          <HeaderSearch
-            tabKey="stall"
-            mode="local"
-            value={query}
-            onValueChange={(value) => {
-              setQuery(value);
-              award({ type: 'search', query: value });
-            }}
-            placeholder="Search"
-            label="Search events"
-          />
-        </div>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
-      </div>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={`${import.meta.env.BASE_URL}favicon.svg`}
+        iconClassName="stall-mark"
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        actions={<HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />}
+        headerBelow={
+          <>
+            {/* Search sits in the header on both Upcoming and History (#404). tabKey is fixed so switching tabs keeps the search text. */}
+            <HeaderSearch
+              tabKey="stall"
+              mode="local"
+              value={query}
+              onValueChange={(value) => {
+                setQuery(value);
+                award({ type: 'search', query: value });
+              }}
+              placeholder="Search"
+              label="Search events"
+            />
+          </>
+        }
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={setTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'upcoming' ? (
@@ -520,19 +543,15 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         onEnableNotifications={() => void handleRequestNotifications()}
         onMarkAllRead={() => setAlertsRead(null, true)}
         onMarkAllUnread={() => setAlertsRead(null, false)}
-        onClearRead={() => {
-          rememberDeleted(alertItemsRef.current.filter((a) => a.read).map((a) => a.id));
-          saveAlertItems(alertItemsRef.current.filter((a) => !a.read));
-        }}
+        onClearRead={() =>
+          removeAlerts(new Set(alertItemsRef.current.filter((a) => a.read).map((a) => a.id)), 'Cleared read alerts.')
+        }
         onOpenItem={openAlertItem}
         onToggleRead={(id) => {
           const a = alertItemsRef.current.find((x) => x.id === id);
           if (a) setAlertsRead(new Set([id]), !a.read);
         }}
-        onDelete={(id) => {
-          rememberDeleted([id]);
-          saveAlertItems(alertItemsRef.current.filter((a) => a.id !== id));
-        }}
+        onDelete={(id) => removeAlerts(new Set([id]), 'Deleted alert.')}
         restoreFocusRef={menuButtonRef}
       />
 
@@ -586,11 +605,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
       <AchievementToast achievements={achievements} />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 

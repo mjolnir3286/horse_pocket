@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, and the event color picker is the shared `ColorSelect`.
+- Deleting an event (from the edit form or a History row), deleting an alert, and Clear read alerts show an Undo toast with a slim countdown bar. Undo puts the event back with its alerts, or the alerts back and lets checks list them again.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `stall-shell-v25` to `stall-shell-v26`.
+
 ## [0.5.4] - 2026-12-21
 
 - Add event and Edit event pick the event color with a compact color dropdown like Bleat's tag color picker, instead of a row of color circles. The colors are the same.

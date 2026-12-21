@@ -31,6 +31,8 @@ export * from './components/DieIcon.tsx';
 export * from './components/TrashDeleteButton.tsx';
 export * from './progress.ts';
 export * from './components/ProgressRing.tsx';
+export * from './components/HeaderIconButton.tsx';
 export * from './components/HeaderAlertsButton.tsx';
+export * from './components/MarkerButtons.tsx';
 export * from './components/AlertsSheet.tsx';
 export * from './hooks/useCameraAccess.ts';

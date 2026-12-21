@@ -1463,8 +1463,9 @@ summary:focus-visible {
   }
 }
 
-/* ---------- Header bell and Alerts sheet (#330) ---------- */
-.header-alerts-btn {
+/* ---------- Header bell and Alerts sheet (#330); HeaderIconButton uses the same slot (0.26.0) ---------- */
+.header-alerts-btn,
+.header-icon-btn {
   position: relative;
   width: 38px;
   height: 38px;
@@ -1480,7 +1481,8 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 
-.header-alerts-btn:hover {
+.header-alerts-btn:hover,
+.header-icon-btn:hover {
   background: var(--subtle-fill);
 }
 
@@ -1490,7 +1492,8 @@ summary:focus-visible {
   opacity: 0.55;
 }
 
-.header-alerts-badge {
+.header-alerts-badge,
+.header-icon-badge {
   position: absolute;
   top: 2px;
   right: 0;
@@ -1627,4 +1630,49 @@ summary:focus-visible {
 
 .alerts-row .row-delete {
   margin-left: 0;
+}
+
+/* ---------- Round marker buttons (0.26.0, #386): CheckMarkerButton and BookmarkMarkerButton ----------
+   Like Loft's Finished/Readlist and Couch's Watched/Watchlist markers: 36px to see, 44px to tap. */
+.marker-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.marker-btn::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.marker-btn:hover {
+  background: var(--subtle-fill);
+}
+
+.marker-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.bookmark-marker-btn.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.check-marker-btn.is-on {
+  background: var(--success-soft, var(--accent-soft));
+  border-color: var(--success);
+  color: var(--success);
 }

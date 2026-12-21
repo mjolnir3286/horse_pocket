@@ -20,6 +20,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.26.0] - 2026-12-20
+
+### Added
+- `CheckMarkerButton` and `BookmarkMarkerButton` (#386): the round check (finished, watched, read) and bookmark (saved) markers, promoted from Loft's Finished and Readlist buttons and Couch's Watched and Watchlist buttons (noted on #108). `.marker-btn` with `.check-marker-btn` or `.bookmark-marker-btn`, and `.is-on` when set. The check gets heavier when on, and the bookmark switches to `BookmarkCheck`. Taps stop at the button, so they don't open a parent row. Sift uses them first; Loft and Couch keep their own copies until they upgrade.
+- `HeaderIconButton` (#386): a top-right header icon button in the Alerts bell's slot, size, hover, and count badge (`.header-icon-btn`, `.header-icon-badge`). `HeaderAlertsButton` is now built on it, with the same markup and classes as before. Sift uses it for Bookmarks.
+
 ## [0.25.2] - 2026-12-19
 
 ### Added

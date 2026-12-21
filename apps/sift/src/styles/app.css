@@ -471,13 +471,28 @@
 
 /* ---------- Read: chapter ---------- */
 
+/* The reader's top bar (back, chapter title, Search, Mark read, Bookmark) stays pinned right below the sticky
+   app header on phones, and below the header and tab row on wider screens. Solid page color so verse text
+   scrolling underneath doesn't show through; it spans the full content width. */
 .reader-bar {
+  position: sticky;
+  top: calc(57px + env(safe-area-inset-top));
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 0 -4px 8px;
-  padding: 4px;
+  margin: -6px -16px 8px;
+  padding: 4px 12px;
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .reader-bar {
+    top: calc(100px + env(safe-area-inset-top));
+    margin: -8px -18px 8px;
+    padding: 4px 14px;
+  }
 }
 
 .reader-title {
@@ -506,7 +521,8 @@
   cursor: pointer;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  scroll-margin-top: 140px;
+  scroll-margin-top: calc(118px + env(safe-area-inset-top));
+  scroll-margin-bottom: calc(var(--nav-height) + var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
 }
 
 .verse[class*='hl-'] {
@@ -652,6 +668,11 @@
 }
 
 @media (min-width: 768px) {
+  .verse {
+    scroll-margin-top: calc(160px + env(safe-area-inset-top));
+    scroll-margin-bottom: calc(var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
+  }
+
   .verse-actions {
     bottom: calc(env(safe-area-inset-bottom) + var(--chapter-nav-height) + 8px);
   }

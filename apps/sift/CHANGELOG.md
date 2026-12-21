@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The previous/next chapter navigation is now a slim bar pinned to the bottom of the screen, just above the
   tab bar on phones, instead of sitting at the end of the chapter text. Marking a chapter read stays in the
   reader's top bar with the chapter title.
+- The reader's top bar (back arrow, chapter title, Search, Mark read and Bookmark) now stays pinned below the
+  app header while scrolling a chapter, so Mark read is always reachable.
 
 ### Fixed
 

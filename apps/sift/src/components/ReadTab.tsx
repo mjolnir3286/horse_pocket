@@ -373,10 +373,6 @@ function Reader({
         <button type="button" className="round-nav-btn" disabled={!prev} onClick={() => go(prev)} aria-label={prev ? `Previous: ${bookById(prev.bookId)!.name} ${prev.chapter}` : 'Previous chapter'}>
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
-        <span className="chapter-nav-mark">
-          <CheckMarkerButton on={isRead} onToggle={() => setChapterRead(book.id, chapter, !isRead)} label={isRead ? `Mark ${title} as unread` : `Mark ${title} as read`} />
-          <span className="muted small">{isRead ? 'Read' : 'Mark read'}</span>
-        </span>
         <button type="button" className="round-nav-btn" disabled={!next} onClick={() => go(next)} aria-label={next ? `Next: ${bookById(next.bookId)!.name} ${next.chapter}` : 'Next chapter'}>
           <ChevronRight size={20} aria-hidden="true" />
         </button>

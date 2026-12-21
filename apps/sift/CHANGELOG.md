@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The chapter navigation (previous/next chapter and Mark read) is now a slim bar pinned to the bottom of the
-  screen, just above the tab bar on phones, instead of sitting at the end of the chapter text.
+- The previous/next chapter navigation is now a slim bar pinned to the bottom of the screen, just above the
+  tab bar on phones, instead of sitting at the end of the chapter text. Marking a chapter read stays in the
+  reader's top bar with the chapter title.
 
 ### Fixed
 

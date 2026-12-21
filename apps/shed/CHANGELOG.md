@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- Food details, Edit food, Journal entry, Plan food (Add saved food), and the Add food and Add to journal forms are full-screen views with a pinned top-left `←` and their action buttons pinned at the bottom. Food details no longer has a bottom Close button.
+- The + button's Add chooser is a popup with a pinned top-right circle `X`, and its Cancel button is gone.
+- Service worker shell cache `shed-shell-v43` to `shed-shell-v44`.
+
 ## [0.16.4] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

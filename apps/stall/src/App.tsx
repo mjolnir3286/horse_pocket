@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { History, ListTodo, Menu, Search } from 'lucide-react';
+import { History, ListTodo, Menu } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -382,26 +382,14 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     showToast('Removed event.');
   };
 
+  /** Deletes a past event from its History row (past events can't be opened for editing). */
+  const deleteEvent = (event: StallEvent) => {
+    updateData((current) => ({ ...current, events: current.events.filter((e) => e.id !== event.id) }));
+    showToast('Removed event.');
+  };
+
   const upcoming = useMemo(() => upcomingList(data.events, openedAt, range, query), [data.events, openedAt, range, query]);
   const history = useMemo(() => historyList(data.events, openedAt, query), [data.events, openedAt, query]);
-
-  const searchBox = (
-    <label className="search-box">
-      <Search size={16} aria-hidden="true" />
-      <input
-        className="text-field"
-        type="search"
-        placeholder="Search"
-        aria-label="Search events"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          award({ type: 'search', query: e.target.value });
-        }}
-      />
-    </label>
-  );
-
 
   return (
     <div className="app-shell">
@@ -434,9 +422,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
             </div>
           </div>
         </header>
-        {/* History search sits in the header like the other apps (part of #247). Hidden on Upcoming, which keeps its in-body search.
-            Kept mounted so a remount cannot miss a tab change. tabKey is fixed so switching tabs keeps the search text, as before. */}
-        <div className="header-below" hidden={tab !== 'history'}>
+        {/* Search sits in the header on both Upcoming and History (#404). tabKey is fixed so switching tabs keeps the search text. */}
+        <div className="header-below">
           <HeaderSearch
             tabKey="stall"
             mode="local"
@@ -474,7 +461,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
                   </button>
                 ))}
               </div>
-              {searchBox}
             </div>
             <EventList
               items={upcoming}
@@ -499,7 +485,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               openedAt={openedAt}
               highlightDueSoon={false}
               showCalendar={false}
-              onEdit={openEdit}
+              onDelete={deleteEvent}
               onCopy={openCopy}
             />
           </section>

@@ -127,23 +127,6 @@
   color: var(--accent-contrast, #fff);
 }
 
-.search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-box svg {
-  position: absolute;
-  left: 10px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-box .text-field {
-  padding-left: 32px;
-}
-
 .event-list {
   display: flex;
   flex-direction: column;
@@ -182,6 +165,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.event-main-static {
+  cursor: default;
 }
 
 .event-title {
@@ -368,27 +355,6 @@
   align-items: center;
   gap: 6px;
 }
-
-/* ---------- Pinned sheet header and form buttons ---------- */
-
-/* The X lives in the shared ModalSheet header; Stall pins that header to the top of its own sheets.
-   The sheet's top padding moves into the header so the pinned header covers the full top edge. */
-.event-sheet,
-.calendar-sheet {
-  padding-top: 0;
-}
-
-.event-sheet .sheet-header,
-.calendar-sheet .sheet-header {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  margin: 0 -18px 12px;
-  padding: 18px 18px 10px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
-}
-
 
 /* "All day" checkbox: sized like the shared menu's password checkbox. */
 .check-row {

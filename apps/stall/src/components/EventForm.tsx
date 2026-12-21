@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import {
   COLORS,
   FREQS,
@@ -39,6 +39,7 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
   const [allDay, setAllDay] = useState(initial.time === '');
   const [error, setError] = useState<string | null>(null);
   const listId = useId();
+  const formId = useId();
   const set = <K extends keyof StallEvent>(key: K, value: StallEvent[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const freq: Freq = draft.repeat?.freq ?? 'monthly';
   const [intervalText, setIntervalText] = useState(() => intervalFieldText(draft.repeat?.interval ?? 1));
@@ -72,17 +73,26 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
   };
 
   return (
-    <ModalSheet
+    <FullScreenView
       open
       onClose={onClose}
       kicker="Stall"
       title={mode === 'edit' ? 'Edit event' : 'Add event'}
-      closeLabel="Close"
-      dismiss="cancel"
-      showDismissButton={false}
-      className="event-sheet"
+      className="event-view"
+      footer={
+        <div className="hp-form-actions">
+          {mode === 'edit' && onDelete && <TrashDeleteButton label="Delete event" onClick={onDelete} />}
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="primary-btn">
+            {mode === 'edit' ? 'Save' : 'Add event'}
+          </button>
+        </div>
+      }
     >
-      <form className="event-form" onSubmit={submit} noValidate>
+      <form id={formId} className="event-form" onSubmit={submit} noValidate>
         <label className="form-field">
           <span>Title</span>
           <input
@@ -190,17 +200,7 @@ export function EventForm({ mode, initial, events, onSave, onDelete, onClose }: 
             {error}
           </p>
         )}
-        <div className="hp-form-actions">
-          {mode === 'edit' && onDelete && <TrashDeleteButton label="Delete event" onClick={onDelete} />}
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary-btn">
-            {mode === 'edit' ? 'Save' : 'Add event'}
-          </button>
-        </div>
       </form>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

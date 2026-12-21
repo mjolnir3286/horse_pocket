@@ -1,6 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Repeat2 } from 'lucide-react';
-import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { applyEdit, formFromEntry, type EditForm } from '../lib/editEntry';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
@@ -24,13 +24,10 @@ interface EditEntryModalProps {
 
 /** Edits one logged food in place. The log keeps totals, so the values here are what was eaten. */
 export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, onClose, tags, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const formId = useId();
   const [form, setForm] = useState<EditForm>(() => formFromEntry(entry));
   const [error, setError] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState<FoodTags | null>(tags ?? null);
-
-  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const patch = (next: Partial<EditForm>) => {
     setForm((f) => ({ ...f, ...next }));
@@ -50,26 +47,30 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        className="modal-sheet edit-entry-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-header">
-          <div>
-            <p className="sheet-kicker">Logged {formatDay(entry.date, today)}</p>
-            <h2 id={titleId} className="sheet-title">
-              Edit food
-            </h2>
-          </div>
+    <FullScreenView
+      open
+      onClose={onClose}
+      kicker={`Logged ${formatDay(entry.date, today)}`}
+      title="Edit food"
+      className="edit-entry-view"
+      restoreFocusRef={restoreFocusRef}
+      footer={
+        <div className="hp-form-actions">
+          <TrashDeleteButton label={`Delete ${entry.name}`} onClick={() => onDelete(entry)} />
+          <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
+            <Repeat2 size={16} aria-hidden="true" /> Log again
+          </button>
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="primary-btn">
+            Save
+          </button>
         </div>
-
-        <form className="edit-entry-form" onSubmit={submit} noValidate>
+      }
+    >
+        <form id={formId} className="edit-entry-form" onSubmit={submit} noValidate>
           <label className="field">
             <span className="field-label">Food name</span>
             <input className="input" value={form.name} autoComplete="off" onChange={(e) => patch({ name: e.target.value })} />
@@ -127,21 +128,7 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
             </p>
           )}
 
-          <div className="hp-form-actions">
-            <TrashDeleteButton label={`Delete ${entry.name}`} onClick={() => onDelete(entry)} />
-            <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
-              <Repeat2 size={16} aria-hidden="true" /> Log again
-            </button>
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="primary-btn">
-              Save
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+    </FullScreenView>
   );
 };

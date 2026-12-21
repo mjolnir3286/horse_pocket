@@ -112,14 +112,18 @@ interface AddViewProps {
   /** The day to start on. Defaults to today. */
   initialDate?: string;
   onAdd: (payload: AddPayload) => void;
-  onCancel: () => void;
-  /** Tells the sheet around this form when the full-screen camera is open, so only one focus trap is live. */
-  onCameraOpenChange?: (open: boolean, returnFocusTo: HTMLElement | null) => void;
+  /** `id` of the form, so the full-screen view's pinned Add button can submit it (#404). */
+  formId?: string;
+  /** Tells the full-screen view which meal the pinned Add button names. */
+  onMealLabelChange?: (label: string) => void;
+  /** Whether the full-screen camera is open (owned by the view around this form). */
+  cameraOpen?: boolean;
+  onCameraOpenChange?: (open: boolean) => void;
   /** Achievements (#128). */
   onEarn?: (id: string) => void;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, onCancel, onCameraOpenChange, onEarn }) => {
+export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, formId, onMealLabelChange, cameraOpen = false, onCameraOpenChange, onEarn }) => {
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
   const startTags = initial ? resolveTags(initial.food, firstMeals) : null;
   const [meal, setMeal] = useState<Meal>(initial?.meal ?? defaultMeal);
@@ -140,11 +144,14 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   /** The barcode of an unmatched lookup (neither the saved foods nor USDA had it) in this flow; a code scanned in this flow and found nowhere else. A ref, so a lookup that finishes later still sees it. Clear, loadFood, a new lookup, and a lookup that finds a food forget it. */
   const scannedRef = useRef<string | null>(null);
   const takePhotoRef = useRef<HTMLButtonElement | null>(null);
-  const [cameraOpen, setCameraOpenState] = useState(false);
   const setCameraOpen = (open: boolean) => {
-    setCameraOpenState(open);
-    onCameraOpenChange?.(open, takePhotoRef.current);
+    onCameraOpenChange?.(open);
   };
+  const mealLabel = MEALS.find((m) => m.key === meal)?.label ?? '';
+  useEffect(() => {
+    onMealLabelChange?.(mealLabel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mealLabel]);
   const [captureIssue, setCaptureIssue] = useState<ScanIssue | null>(null);
   const [tipDismissed, setTipDismissed] = useState(false);
 
@@ -368,7 +375,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
       )}
 
       <section className="card form-card" aria-labelledby="food-title">
-        <form onSubmit={submit} noValidate>
+        <form id={formId} onSubmit={submit} noValidate>
           <div className="card-head">
             <h3 id="food-title" className="card-title">
               <PencilLine size={16} aria-hidden="true" /> {foodId ? 'Saved food' : 'Food details'}
@@ -628,15 +635,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             </p>
           )}
 
-          <div className="hp-form-actions">
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={onCancel}>
-              Cancel
-            </button>
-            <button type="submit" className="primary-btn">
-              Add to {MEALS.find((m) => m.key === meal)?.label}
-            </button>
-          </div>
         </form>
       </section>
     </div>

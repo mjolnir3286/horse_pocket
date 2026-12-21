@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The event form is a full-screen view with a pinned top-left `←` and Delete / Cancel / Save (or Cancel / Add event) pinned at the bottom.
+- The Add to calendar sheet uses the pinned top-right circle `X`, and its bottom Close button is gone.
+- Search is the shared header search bar on both Upcoming and History.
+- Past events on History can no longer be opened for editing. Each History row has a trash icon to delete the event.
+- Removed Stall's own sheet header pinning CSS, which the shared components now handle.
+- Service worker shell cache `stall-shell-v23` to `stall-shell-v24`.
+
 ## [0.5.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

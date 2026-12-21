@@ -29,6 +29,8 @@ test('the food name is the search: search on tap or Enter, never while typing (#
 test('Cancel on Add to journal goes back to the choice; Cancel on Add food closes (#260)', () => {
   const src = read('../components/AddSheet.tsx');
   assert.match(src, /onStep\(\{ step: 'journal', back: true \}\)/);
-  assert.match(src, /onCancel=\{flow\.back \? \(\) => onStep\(\{ step: 'choose' \}\) : onClose\}/);
-  assert.match(src, /onCancel=\{onClose\}\n/);
+  assert.match(src, /const cancelJournal = flow\.back \? \(\) => onStep\(\{ step: 'choose' \}\) : onClose;/);
+  assert.match(src, /onCancel=\{cancelJournal\}/);
+  // Cancel on Add food is pinned in the full-screen view's footer and closes the flow.
+  assert.match(src, /className="secondary-btn" onClick=\{onClose\}>\n\s*Cancel/);
 });

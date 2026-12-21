@@ -1,6 +1,6 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Repeat2 } from 'lucide-react';
-import { TrashDeleteButton, useFocusTrap } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
 import { newId } from '../lib/storage';
 import { formatDay } from '../lib/dates';
@@ -20,12 +20,9 @@ interface JournalEntryModalProps {
 
 /** Shows and edits one journal entry, including its exact date and time. */
 export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const formId = useId();
   const [form, setForm] = useState<JournalForm>(() => formFromJournalEntry(entry));
   const [error, setError] = useState<string | null>(null);
-
-  useFocusTrap(true, dialogRef, onClose, dialogRef, restoreFocusRef);
 
   const patch = (next: Partial<JournalForm>) => {
     setForm((f) => ({ ...f, ...next }));
@@ -43,48 +40,38 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        ref={dialogRef}
-        className="modal-sheet edit-entry-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-header">
-          <div>
-            <p className="sheet-kicker">{formatDay(entry.date, today)}</p>
-            <h2 id={titleId} className="sheet-title">
-              Journal entry
-            </h2>
-            {note && <p className="muted small journal-note">{note}</p>}
-          </div>
+    <FullScreenView
+      open
+      onClose={onClose}
+      kicker={formatDay(entry.date, today)}
+      title="Journal entry"
+      className="edit-entry-view"
+      restoreFocusRef={restoreFocusRef}
+      footer={
+        <div className="hp-form-actions">
+          <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
+          <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
+            <Repeat2 size={16} aria-hidden="true" /> Log again
+          </button>
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="primary-btn">
+            Save
+          </button>
         </div>
-
-        <form className="edit-entry-form" onSubmit={submit} noValidate>
+      }
+    >
+      {note && <p className="muted small journal-note">{note}</p>}
+        <form id={formId} className="edit-entry-form" onSubmit={submit} noValidate>
           <JournalFields form={form} onChange={patch} />
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
-          <div className="hp-form-actions">
-            <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
-            <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
-              <Repeat2 size={16} aria-hidden="true" /> Log again
-            </button>
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className="primary-btn">
-              Save
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+    </FullScreenView>
   );
 };

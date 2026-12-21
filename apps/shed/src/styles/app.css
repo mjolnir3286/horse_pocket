@@ -463,7 +463,8 @@
   background: var(--subtle-fill);
 }
 
-.edit-entry-sheet,
+.edit-entry-view .hp-fs-body,
+.food-details-view .hp-fs-body,
 .edit-entry-form {
   display: flex;
   flex-direction: column;
@@ -1033,7 +1034,7 @@ select.input {
   margin: 8px 0 0;
 }
 
-.plan-modal-sheet {
+.plan-food-view .hp-fs-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1851,11 +1852,4 @@ select.input {
 
 .lookup-more-error {
   margin-top: 8px;
-}
-
-/* Keep sticky form actions aligned inside cards within AddSheet. */
-.add-sheet .card .hp-form-actions {
-  margin: 12px -14px -14px;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-  border-radius: 0 0 var(--radius) var(--radius);
 }

@@ -50,6 +50,8 @@ import {
   bookProgress,
   dataFields,
   highlightId,
+  lastReadAfterMark,
+  lastReadAfterOpen,
   sanitizeData,
   setBookRead,
   toggleKey,
@@ -218,32 +220,36 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const translationLabel = TRANSLATIONS.find((t) => t.id === (bible?.id ?? data.translation))?.label ?? '';
 
   // ---------- Read navigation ----------
-  const showReadView = useCallback(
-    (view: ReadView) => {
+  /** Opens a Read view. Chapters opened directly in Read move "Continue reading"; jumps from elsewhere don't. */
+  const openReadView = useCallback(
+    (view: ReadView, via: 'read' | 'jump') => {
       setReadView(view);
       if (view.kind === 'chapter') {
-        updateData((d) =>
-          d.lastRead?.bookId === view.bookId && d.lastRead.chapter === view.chapter ? d : { ...d, lastRead: { bookId: view.bookId, chapter: view.chapter } }
-        );
+        updateData((d) => {
+          const lastRead = lastReadAfterOpen(d.lastRead, view, via);
+          return lastRead === d.lastRead ? d : { ...d, lastRead };
+        });
       }
     },
     [updateData]
   );
 
-  /** Opens a reference in Read, scrolled to its verse with a short pulse. */
+  const showReadView = useCallback((view: ReadView) => openReadView(view, 'read'), [openReadView]);
+
+  /** Opens a reference in Read from another place (a jump), scrolled to its verse with a short pulse. */
   const openRef = useCallback(
     (ref: Ref) => {
       setTab('read');
-      showReadView({ kind: 'chapter', bookId: ref.bookId, chapter: ref.chapter, focus: ref.verse, nonce: Date.now() });
+      openReadView({ kind: 'chapter', bookId: ref.bookId, chapter: ref.chapter, focus: ref.verse, nonce: Date.now() }, 'jump');
     },
-    [showReadView]
+    [openReadView]
   );
 
   const readSet = useMemo(() => new Set(data.read), [data.read]);
 
   const setChapterRead = (bookId: string, chapter: number, on: boolean) => {
     const next = toggleKey(dataRef.current.read, chapterKey(bookId, chapter), on);
-    updateData((d) => ({ ...d, read: next }));
+    updateData((d) => ({ ...d, read: next, lastRead: lastReadAfterMark(d.lastRead, next, on, { bookId, chapter }) }));
     if (on) {
       const p = bookProgress(new Set(next), bookId);
       award({ type: 'chapter-read', bookDone: p.done === p.total });
@@ -251,7 +257,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   const markBook = (bookId: string, on: boolean) => {
-    updateData((d) => ({ ...d, read: setBookRead(d.read, bookId, on) }));
+    updateData((d) => {
+      const read = setBookRead(d.read, bookId, on);
+      return { ...d, read, lastRead: lastReadAfterMark(d.lastRead, read, on, { bookId }) };
+    });
     if (on) award({ type: 'chapter-read', bookDone: true });
   };
 

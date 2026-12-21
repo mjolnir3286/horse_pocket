@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Continue reading keeps your reading spot: opening a chapter from Daily Bread, Timeline, Bookmarks, Search or Notes
+  no longer moves it. Only chapters opened in Read (contents, Continue reading, previous/next) set it, and marking
+  that chapter read (or its whole book) moves it on to the next unread chapter. Service worker shell cache
+  `sift-shell-v2` to `sift-shell-v3`.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

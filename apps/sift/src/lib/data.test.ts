@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EMPTY_DATA, bookProgress, highlightId, sanitizeData, sanitizeNote, sanitizeRef, setBookRead, toggleKey } from './data.ts';
+import { EMPTY_DATA, bookProgress, highlightId, lastReadAfterMark, lastReadAfterOpen, nextUnreadAfter, sanitizeData, sanitizeNote, sanitizeRef, setBookRead, toggleKey } from './data.ts';
+import { BOOKS, TOTAL_CHAPTERS } from './books.ts';
 import { SIFT_ACHIEVEMENTS, achievementsFor } from './achievements.ts';
 
 test('sanitizeData refuses non-objects and fills missing fields', () => {
@@ -74,4 +75,72 @@ test('achievements: every id earned exists, hints are short, and none start with
     const text = JSON.stringify(a);
     assert.doesNotMatch(text, /"You /);
   }
+});
+
+// ---------- Continue reading ----------
+
+const at = (bookId: string, chapter: number) => ({ bookId, chapter });
+const keys = (...ks: string[]) => new Set(ks);
+
+test('nextUnreadAfter moves to the next chapter and skips chapters already read', () => {
+  assert.deepEqual(nextUnreadAfter(keys('EXO.14'), at('EXO', 14)), at('EXO', 15));
+  assert.deepEqual(nextUnreadAfter(keys('EXO.14', 'EXO.15', 'EXO.16'), at('EXO', 14)), at('EXO', 17));
+});
+
+test('nextUnreadAfter crosses book boundaries', () => {
+  const ruth = BOOKS.find((b) => b.id === 'RUT')!;
+  assert.deepEqual(nextUnreadAfter(keys(`RUT.${ruth.chapters}`), at('RUT', ruth.chapters)), at('1SA', 1));
+  // The end of Malachi leads into Matthew.
+  assert.deepEqual(nextUnreadAfter(keys('MAL.4'), at('MAL', 4)), at('MAT', 1));
+  // Jude's last chapter leads into Revelation.
+  const jude = BOOKS.find((b) => b.id === 'JUD')!;
+  assert.deepEqual(nextUnreadAfter(keys(`JUD.${jude.chapters}`), at('JUD', jude.chapters)), at('REV', 1));
+});
+
+test('nextUnreadAfter wraps to the first earlier unread chapter at Revelation 22', () => {
+  assert.deepEqual(nextUnreadAfter(keys('REV.22'), at('REV', 22)), at('GEN', 1));
+  assert.deepEqual(nextUnreadAfter(keys('REV.22', 'GEN.1', 'GEN.2'), at('REV', 22)), at('GEN', 3));
+  // Later chapters read, earlier ones partly read: still wraps to the earliest unread.
+  assert.deepEqual(nextUnreadAfter(keys('GEN.2', 'REV.21', 'REV.22'), at('REV', 21)), at('GEN', 1));
+});
+
+test('nextUnreadAfter returns null when every chapter is read, or the chapter is not real', () => {
+  const all = new Set(BOOKS.flatMap((b) => Array.from({ length: b.chapters }, (_, i) => `${b.id}.${i + 1}`)));
+  assert.equal(all.size, TOTAL_CHAPTERS);
+  assert.equal(TOTAL_CHAPTERS, 1189);
+  assert.equal(nextUnreadAfter(all, at('REV', 22)), null);
+  assert.equal(nextUnreadAfter(all, at('GEN', 1)), null);
+  assert.equal(nextUnreadAfter(keys(), at('GEN', 51)), null);
+  assert.equal(nextUnreadAfter(keys(), at('XXX', 1)), null);
+});
+
+test('opening a chapter directly in Read moves Continue reading; jumps leave it alone', () => {
+  const spot = at('EXO', 14);
+  const php4 = at('PHP', 4);
+  assert.deepEqual(lastReadAfterOpen(spot, php4, 'read'), php4);
+  assert.deepEqual(lastReadAfterOpen(null, php4, 'read'), php4);
+  assert.equal(lastReadAfterOpen(spot, php4, 'jump'), spot);
+  assert.equal(lastReadAfterOpen(null, php4, 'jump'), null);
+  // Opening the same chapter again keeps the stored spot as it is.
+  assert.equal(lastReadAfterOpen(spot, at('EXO', 14), 'read'), spot);
+});
+
+test('marking the Continue reading chapter read moves it on; other marks leave it', () => {
+  const spot = at('EXO', 14);
+  assert.deepEqual(lastReadAfterMark(spot, ['EXO.14'], true, spot), at('EXO', 15));
+  // Marking a different chapter or book read doesn't move it, even if the spot was already read.
+  assert.equal(lastReadAfterMark(spot, ['EXO.14', 'PHP.4'], true, at('PHP', 4)), spot);
+  assert.equal(lastReadAfterMark(spot, ['EXO.14', 'GEN.1'], true, { bookId: 'GEN' }), spot);
+  // Marking the spot's whole book read moves it past the book.
+  const exo = BOOKS.find((b) => b.id === 'EXO')!;
+  const exoRead = Array.from({ length: exo.chapters }, (_, i) => `EXO.${i + 1}`);
+  assert.deepEqual(lastReadAfterMark(spot, exoRead, true, { bookId: 'EXO' }), at('LEV', 1));
+  // Marking unread never moves it, and neither does having no spot yet.
+  assert.equal(lastReadAfterMark(spot, [], false, spot), spot);
+  assert.equal(lastReadAfterMark(null, ['EXO.14'], true, spot), null);
+});
+
+test('marking the last unread chapter read leaves Continue reading where it is', () => {
+  const all = BOOKS.flatMap((b) => Array.from({ length: b.chapters }, (_, i) => `${b.id}.${i + 1}`));
+  assert.deepEqual(lastReadAfterMark(at('REV', 22), all, true, at('REV', 22)), at('REV', 22));
 });

@@ -289,3 +289,21 @@ export function loadBible(id: TranslationId, base: string, fetcher: typeof fetch
   }
   return p;
 }
+
+/** Matthew 6:9–13, the Lord's Prayer, shown as a quick reference at the bottom of Daily Bread. */
+export const LORDS_PRAYER_REF: Ref = { bookId: 'MAT', chapter: 6, verse: 9, verseEnd: 13 };
+
+/**
+ * The Lord's Prayer from the loaded translation. Verse 9 begins with an introduction ("Pray like this:" in WEB,
+ * "After this manner therefore pray ye:" in KJV) and WEB wraps the prayer in quotation marks, so the text is cut
+ * to start at "Our Father" and any leftover closing quotation marks are removed from the end.
+ */
+export function lordsPrayerText(bible: BibleText): string {
+  const text = verseText(bible, LORDS_PRAYER_REF);
+  const start = text.indexOf('Our Father');
+  if (start < 0) return '';
+  return text
+    .slice(start)
+    .replace(/[\s'"\u2018\u2019\u201c\u201d]+$/u, '')
+    .trim();
+}

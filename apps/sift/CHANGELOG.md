@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Daily Bread ends with a small, quiet Lord's Prayer reference (Matthew 6:9–13) in the selected translation, below the
+  daily verse and figure. Tapping its reference opens Matthew 6:9 in Read without moving Continue reading. Service
+  worker shell cache `sift-shell-v3` to `sift-shell-v4`.
+
 ## [0.1.1] - 2026-12-20
 
 ### Changed

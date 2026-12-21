@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOOKS, TOTAL_CHAPTERS, findBook, stepChapter } from './books.ts';
-import { formatRef, highlightParts, parseReference, searchBible, validateBible, verseText, type BibleText, type TranslationId } from './bible.ts';
+import {
+  LORDS_PRAYER_REF,
+  formatRef,
+  highlightParts,
+  lordsPrayerText,
+  parseReference,
+  searchBible,
+  validateBible,
+  verseText,
+  type BibleText,
+  type TranslationId,
+} from './bible.ts';
 
 // The full text of both translations, as the app loads it (public/data/<id>.json, built by scripts/bible.mjs).
 const load = (id: TranslationId): BibleText => {
@@ -106,4 +117,22 @@ test('highlight parts mark each match and trim long text around the first one', 
   assert.equal(long[0].text, '…');
   assert.ok(long.some((p) => p.match && p.text === 'needle'));
   assert.ok(long.map((p) => p.text).join('').length < 100);
+});
+
+test("the Lord's Prayer starts at \"Our Father\" and drops the introduction and quotation marks in WEB and KJV", () => {
+  assert.equal(formatRef(LORDS_PRAYER_REF), 'Matthew 6:9–13');
+  assert.ok(verseText(web, LORDS_PRAYER_REF).startsWith('Pray like this:'));
+  assert.ok(verseText(kjv, LORDS_PRAYER_REF).startsWith('After this manner therefore pray ye:'));
+  assert.equal(
+    lordsPrayerText(web),
+    'Our Father in heaven, may your name be kept holy. Let your Kingdom come. Let your will be done on earth as it is in heaven. ' +
+      'Give us today our daily bread. Forgive us our debts, as we also forgive our debtors. Bring us not into temptation, ' +
+      'but deliver us from the evil one. For yours is the Kingdom, the power, and the glory forever. Amen.'
+  );
+  assert.equal(
+    lordsPrayerText(kjv),
+    'Our Father which art in heaven, Hallowed be thy name. Thy kingdom come. Thy will be done in earth, as it is in heaven. ' +
+      'Give us this day our daily bread. And forgive us our debts, as we forgive our debtors. And lead us not into temptation, ' +
+      'but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen.'
+  );
 });

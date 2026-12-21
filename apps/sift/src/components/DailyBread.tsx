@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react';
-import { formatRef, verseText, type BibleText, type Ref } from '../lib/bible';
+import { LORDS_PRAYER_REF, formatRef, lordsPrayerText, verseText, type BibleText, type Ref } from '../lib/bible';
 import { dailyVerse } from '../lib/daily';
 import { figureById } from '../lib/figures';
 import { RefChip } from './RefChip';
@@ -19,6 +19,7 @@ export function DailyBread({ day, bible, failed, onRetry, translationLabel, onOp
   const daily = dailyVerse(day);
   const figure = figureById(daily.figure);
   const text = bible ? verseText(bible, daily.reference) : '';
+  const prayer = bible ? lordsPrayerText(bible) : '';
   const [y, m, d] = day.split('-').map(Number);
   const dateLabel = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   return (
@@ -63,6 +64,24 @@ export function DailyBread({ day, bible, failed, onRetry, translationLabel, onOp
             ))}
           </div>
         </article>
+      )}
+      {bible && prayer && (
+        <section className="lords-prayer" aria-labelledby="lords-prayer-title">
+          <div className="lords-prayer-head">
+            <h3 id="lords-prayer-title" className="lords-prayer-title">
+              The Lord's Prayer
+            </h3>
+            <button
+              type="button"
+              className="lords-prayer-ref"
+              onClick={() => onOpen(LORDS_PRAYER_REF)}
+              aria-label={`Open ${formatRef(LORDS_PRAYER_REF)}`}
+            >
+              {formatRef(LORDS_PRAYER_REF)}
+            </button>
+          </div>
+          <p className="lords-prayer-text">{prayer}</p>
+        </section>
       )}
     </section>
   );

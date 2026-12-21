@@ -697,6 +697,19 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </div>
         </header>
 
+        {/* Right after the header, before the tab bar, so the header's bottom divider is hidden while the search bar shows. */}
+        {showListSearch && (
+          <div className="header-below">
+            <HeaderSearch
+              tabKey={tab}
+              mode="local"
+              value={listSearch}
+              onValueChange={setListSearch}
+              placeholder={tab === 'quiz' ? 'Search quizzes' : tab === 'banks' ? 'Search banks' : 'Search results'}
+            />
+          </div>
+        )}
+
         {!session && (
           <TabBar
             tabs={TABS}
@@ -711,18 +724,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             }}
             swipe={isPhone}
           />
-        )}
-
-        {showListSearch && (
-          <div className="header-below">
-            <HeaderSearch
-              tabKey={tab}
-              mode="local"
-              value={listSearch}
-              onValueChange={setListSearch}
-              placeholder={tab === 'quiz' ? 'Search quizzes' : tab === 'banks' ? 'Search banks' : 'Search results'}
-            />
-          </div>
         )}
       </div>
 

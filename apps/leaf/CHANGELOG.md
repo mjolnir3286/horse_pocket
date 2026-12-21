@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The header's bottom divider no longer shows above the Quiz, Banks, and Results header search bars.
+- Service worker shell cache `leaf-shell-v9` to `leaf-shell-v10`.
+
 ## [0.1.3] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.27.0 (#404).

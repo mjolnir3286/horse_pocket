@@ -471,13 +471,28 @@
 
 /* ---------- Read: chapter ---------- */
 
+/* The reader's top bar (back, chapter title, Search, Mark read, Bookmark) stays pinned right below the sticky
+   app header on phones, and below the header and tab row on wider screens. Solid page color so verse text
+   scrolling underneath doesn't show through; it spans the full content width. */
 .reader-bar {
+  position: sticky;
+  top: calc(57px + env(safe-area-inset-top));
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 0 -4px 8px;
-  padding: 4px;
+  margin: -6px -16px 8px;
+  padding: 4px 12px;
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .reader-bar {
+    top: calc(100px + env(safe-area-inset-top));
+    margin: -8px -18px 8px;
+    padding: 4px 14px;
+  }
 }
 
 .reader-title {
@@ -506,7 +521,8 @@
   cursor: pointer;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  scroll-margin-top: 140px;
+  scroll-margin-top: calc(118px + env(safe-area-inset-top));
+  scroll-margin-bottom: calc(var(--nav-height) + var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
 }
 
 .verse[class*='hl-'] {
@@ -563,31 +579,53 @@
   }
 }
 
+/* Previous / next chapter: a slim bar pinned to the bottom of the screen, just above the tab bar on phones
+   and at the bottom edge on wider screens (where the tab bar is under the header). */
+:root {
+  --chapter-nav-height: 36px;
+}
+
 .chapter-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 24px;
+  height: var(--chapter-nav-height);
+  padding: 0 max(8px, calc((100% - 960px) / 2 + 8px));
+  border-top: 1px solid var(--border);
+  background: var(--nav-bg);
+  backdrop-filter: blur(14px);
 }
 
-.chapter-nav-mark {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+@media (min-width: 768px) {
+  .chapter-nav {
+    bottom: 0;
+    height: calc(var(--chapter-nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 
 .round-nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--bg-card);
+  width: 56px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
+}
+
+.round-nav-btn:hover {
+  background: var(--subtle-fill);
 }
 
 .round-nav-btn:disabled {
@@ -598,8 +636,8 @@
 .verse-actions {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
-  z-index: 20;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--chapter-nav-height) + 8px);
+  z-index: 36;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -624,8 +662,20 @@
   margin-right: auto;
 }
 
+/* Room so the last verse and the verse actions scroll clear of the pinned chapter bar. */
 .reader {
-  padding-bottom: 96px;
+  padding-bottom: calc(96px + var(--chapter-nav-height));
+}
+
+@media (min-width: 768px) {
+  .verse {
+    scroll-margin-top: calc(160px + env(safe-area-inset-top));
+    scroll-margin-bottom: calc(var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
+  }
+
+  .verse-actions {
+    bottom: calc(env(safe-area-inset-bottom) + var(--chapter-nav-height) + 8px);
+  }
 }
 
 /* ---------- Search ---------- */

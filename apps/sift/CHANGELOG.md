@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The previous/next chapter navigation is now a slim bar pinned to the bottom of the screen, just above the
+  tab bar on phones, instead of sitting at the end of the chapter text. Marking a chapter read stays in the
+  reader's top bar with the chapter title.
+- The reader's top bar (back arrow, chapter title, Search, Mark read and Bookmark) now stays pinned below the
+  app header while scrolling a chapter, so Mark read is always reachable.
+
+### Fixed
+
+- Continue reading keeps your reading spot: opening a chapter from Daily Bread, Timeline, Bookmarks, Search or Notes
+  no longer moves it. Only chapters opened in Read (contents, Continue reading, previous/next) set it, and marking
+  that chapter read (or its whole book) moves it on to the next unread chapter. Service worker shell cache
+  `sift-shell-v2` to `sift-shell-v3`.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

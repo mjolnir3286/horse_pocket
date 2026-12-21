@@ -9,7 +9,7 @@
  * - the shared `achievements` store, which stays out of backups.
  * Reset app data deletes the whole database.
  */
-import { bookById, parseChapterKey } from './books.ts';
+import { BOOKS, bookById, chapterKey, parseChapterKey } from './books.ts';
 import { DEFAULT_TRANSLATION, isTranslationId, type Ref, type TranslationId } from './bible.ts';
 
 export const FIELDS_STORE = 'fields';
@@ -201,4 +201,56 @@ export function setBookRead(read: readonly string[], bookId: string, on: boolean
 export function toggleKey(keys: readonly string[], key: string, on: boolean): string[] {
   const rest = keys.filter((k) => k !== key);
   return on ? [...rest, key] : rest;
+}
+
+// ---------- Continue reading ----------
+
+/** Every chapter in canonical order, Genesis 1 to Revelation 22. */
+const CHAPTER_ORDER: readonly LastRead[] = BOOKS.flatMap((b) => Array.from({ length: b.chapters }, (_, i) => ({ bookId: b.id, chapter: i + 1 })));
+
+/**
+ * Where "Continue reading" moves after `from` is marked read: the next unread chapter after it in canonical
+ * order. If every later chapter is read, the first unread chapter from Genesis 1. Null when every chapter is read
+ * (or `from` isn't a real chapter), so the caller leaves `lastRead` as it is.
+ */
+export function nextUnreadAfter(read: ReadonlySet<string>, from: LastRead): LastRead | null {
+  const at = CHAPTER_ORDER.findIndex((c) => c.bookId === from.bookId && c.chapter === from.chapter);
+  if (at < 0) return null;
+  const n = CHAPTER_ORDER.length;
+  for (let step = 1; step <= n; step++) {
+    const c = CHAPTER_ORDER[(at + step) % n];
+    if (!read.has(chapterKey(c.bookId, c.chapter))) return { bookId: c.bookId, chapter: c.chapter };
+  }
+  return null;
+}
+
+const sameChapter = (a: LastRead | null, b: LastRead) => a !== null && a.bookId === b.bookId && a.chapter === b.chapter;
+
+/**
+ * `lastRead` after a chapter is opened. Chapters opened directly in Read (contents, Continue reading,
+ * previous/next) become the new spot; jumps from elsewhere (Daily Bread, Timeline, Bookmarks, Search, Notes)
+ * leave it alone.
+ */
+export function lastReadAfterOpen(lastRead: LastRead | null, chapter: LastRead, via: 'read' | 'jump'): LastRead | null {
+  if (via === 'jump' || sameChapter(lastRead, chapter)) return lastRead;
+  return { bookId: chapter.bookId, chapter: chapter.chapter };
+}
+
+/**
+ * `lastRead` after chapters were marked read or unread. When the spot itself is marked read (in the reader or
+ * contents, or by marking its whole book read) and is now read, it moves on with `nextUnreadAfter`; otherwise, and
+ * when every chapter is read, it stays.
+ */
+export function lastReadAfterMark(
+  lastRead: LastRead | null,
+  read: readonly string[],
+  on: boolean,
+  /** The chapter marked, or the book marked when `chapter` is left out. */
+  marked: { bookId: string; chapter?: number }
+): LastRead | null {
+  if (!lastRead || !on) return lastRead;
+  if (marked.bookId !== lastRead.bookId || (marked.chapter !== undefined && marked.chapter !== lastRead.chapter)) return lastRead;
+  const done = new Set(read);
+  if (!done.has(chapterKey(lastRead.bookId, lastRead.chapter))) return lastRead;
+  return nextUnreadAfter(done, lastRead) ?? lastRead;
 }

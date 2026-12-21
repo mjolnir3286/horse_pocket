@@ -13,3 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Daily Bread, Read (progress, chapter pages, highlights, bookmarks, notes, search), Timeline (Events and Lineage) and
   Notes tabs; the full WEB and KJV texts, with the translation chosen in the menu. Service worker caches
   `sift-shell-v1` and `sift-data-v1`.
+
+### Changed
+
+- New app icon: a vertical half loaf of bread and a vertical half fish, split long-ways and separated by a clear vertical line, with small wheat stalks along the bottom, in amber in the clipped-corner frame. `favicon.svg` follows the device's light or dark mode, and the 192/512 and maskable PNG icons are rendered from it. Service worker shell cache `sift-shell-v1` to `sift-shell-v2`.

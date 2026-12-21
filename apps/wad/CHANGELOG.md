@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The Add chooser and the Import sheet are popups with the pinned top-right circle `X`. The Add chooser no longer has a bottom Close button.
+- Service worker shell cache `wad-shell-v32` to `wad-shell-v33`.
+
 ## [0.7.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

@@ -131,7 +131,7 @@ export default function ImportSheet({ data, onClose, onImport, kicker }: Props) 
   const reviewing = parsed !== null;
 
   return (
-    <ModalSheet open onClose={onClose} kicker={kicker} title="Import" showDismissButton={false} className="import-sheet">
+    <ModalSheet open onClose={onClose} kicker={kicker} title="Import" showDismissButton={false} dismissStyle="x" className="import-sheet">
       {!reviewing ? (
         <>
           <div className="seg import-modes" role="group" aria-label="What to import">

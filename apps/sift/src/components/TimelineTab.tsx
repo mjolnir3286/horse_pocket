@@ -59,7 +59,7 @@ export function TimelineTab({ onOpen, onViewEvent, onViewFigure }: Props) {
         />
       )}
 
-      <ModalSheet open={event !== null} onClose={() => setEvent(null)} kicker={event?.era.title ?? ''} title={event?.event.title ?? ''} className="title-card-sheet">
+      <ModalSheet open={event !== null} onClose={() => setEvent(null)} kicker={event?.era.title ?? ''} title={event?.event.title ?? ''} className="title-card-sheet" dismissStyle="x">
         {event && (
           <div className="title-card">
             <div className="title-card-emblem">
@@ -85,7 +85,7 @@ export function TimelineTab({ onOpen, onViewEvent, onViewFigure }: Props) {
         )}
       </ModalSheet>
 
-      <ModalSheet open={figure !== null} onClose={() => setFigure(null)} kicker={figure?.era ?? ''} title={figure?.name ?? ''} className="title-card-sheet">
+      <ModalSheet open={figure !== null} onClose={() => setFigure(null)} kicker={figure?.era ?? ''} title={figure?.name ?? ''} className="title-card-sheet" dismissStyle="x">
         {figure && <FigureCard figure={figure} onPick={setFigure} onOpen={openRef} />}
       </ModalSheet>
     </section>

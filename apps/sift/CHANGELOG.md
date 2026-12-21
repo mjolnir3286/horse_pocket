@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The reader's `←` arrow now returns to where the chapter was opened from (Daily Bread, Read, Timeline, Notes, or Bookmarks) instead of always going to the Read contents. Back does the same.
+- Timeline event and People cards are popups with the pinned top-right circle `X`.
+- Bookmarks is a full-screen view with the pinned `←` arrow, a search bar, and a sort menu (Newest first, Oldest first, Bible order).
+- The Read tab has the shared header search bar for searching the Bible. The search icon stays in the reader's top bar.
+- The note editor is a full-screen view with the pinned `←` arrow and Delete / Cancel / Save pinned at the bottom.
+- Service worker shell cache `sift-shell-v4` to `sift-shell-v5`.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

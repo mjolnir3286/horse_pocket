@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Check, Lock, Star } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
+import { FullScreenView } from '@hp/shared';
 import { LEVELS } from '../lib/levels';
 import { isUnlocked, type LevelProgress } from '../lib/data';
 
@@ -25,7 +25,7 @@ export function Stars({ count, size = 16 }: { count: number; size?: number }) {
 
 export function LevelsSheet({ open, onClose, progress, currentId, onPick, restoreFocusRef }: Props) {
   return (
-    <ModalSheet open={open} onClose={onClose} kicker="Challenge" title="Levels" restoreFocusRef={restoreFocusRef}>
+    <FullScreenView open={open} onClose={onClose} kicker="Challenge" title="Levels" restoreFocusRef={restoreFocusRef}>
       <ol className="level-list">
         {LEVELS.map((level, i) => {
           const unlocked = isUnlocked(progress, i);
@@ -55,6 +55,6 @@ export function LevelsSheet({ open, onClose, progress, currentId, onPick, restor
           );
         })}
       </ol>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

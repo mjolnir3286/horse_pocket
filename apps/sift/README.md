@@ -1,7 +1,7 @@
 # Sift
 
 Sift is an offline Bible study app served at `/sift/`. Built from [`templates/app`](../../templates/app) on
-`@hp/shared` 0.26.0 (#386). User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+`@hp/shared` 0.27.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
 npm ci
@@ -29,7 +29,7 @@ npm run bible   # regenerate public/data/*.json from eBible.org (not needed for 
 - **Notes:** standalone and verse-linked notes plus highlights, searchable from the header, with All / With notes /
   Highlights, color and book filters. Add with the floating button.
 
-Bookmarks open from the header (`HeaderIconButton` with a count badge). Search opens from Read or Ctrl/Cmd+Shift+F:
+Bookmarks open from the header (`HeaderIconButton` with a count badge). Since #404, Bookmarks is a shared `FullScreenView` with a search bar and a sort menu (Newest first, Oldest first, Bible order), the Read contents have the shared `HeaderSearch` bar in the header (results replace the contents while it has text), and the reader's `←` arrow and Back return to where the chapter was opened from (Daily Bread, Read, Timeline, Notes, or Bookmarks). The note editor is a `FullScreenView` with pinned Delete / Cancel / Save, and the Timeline event and People cards are `ModalSheet` popups with `dismissStyle="x"`. Search from the reader, or Ctrl/Cmd+Shift+F from anywhere, opens the search sheet:
 `parseReference` handles references like `John 3:16`, `1 Cor 13` and `Ps 23:1-4`; keywords and quoted phrases match
 at word starts with All / OT / NT / This book scopes (`searchBible`, up to 200 hits).
 

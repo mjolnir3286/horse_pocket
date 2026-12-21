@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- Levels and Creations are full-screen views with the pinned top-left `←` arrow.
+- Save creation, Start over, and the level result are popups with the pinned top-right circle `X`.
+- Service worker shell cache `pffft-shell-v4` to `pffft-shell-v5`.
+
 ## [0.1.3] - 2026-12-19
 
 ### Changed

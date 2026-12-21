@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from 'react';
 import { ArrowLeft, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Eraser, NotebookPen, Search, X } from 'lucide-react';
 import { BookmarkMarkerButton, CheckMarkerButton, FilterChips } from '@hp/shared';
+import { SearchResults } from './SearchSheet';
 import { BOOKS, TOTAL_CHAPTERS, bookById, chapterKey, stepChapter, type BookDef } from '../lib/books';
 import { chapterVerses, formatRef, type BibleText, type Ref } from '../lib/bible';
 import { HIGHLIGHT_COLORS, bookProgress, type Bookmark as SavedBookmark, type Highlight, type HighlightColor, type LastRead, type Note } from '../lib/data';
@@ -28,6 +29,12 @@ interface Props extends ReadActions {
   bookmarks: readonly SavedBookmark[];
   highlights: readonly Highlight[];
   notes: readonly Note[];
+  /** The Read tab's header search text (#404). While it isn't empty, the contents show search results. */
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
+  onSearched: (query: string) => void;
+  /** The reader's `←` arrow: returns to where the chapter was opened from (#404). */
+  onBack: () => void;
 }
 
 export function ReadTab(props: Props) {
@@ -47,7 +54,7 @@ export function ReadTab(props: Props) {
       </section>
     );
   }
-  if (view.kind === 'chapter' && bookById(view.bookId)) return <Reader {...props} view={view} />;
+  if (view.kind === 'chapter' && bookById(view.bookId)) return <Reader {...props} view={view} onBack={props.onBack} />;
   return <Contents {...props} />;
 }
 
@@ -55,10 +62,48 @@ export function ReadTab(props: Props) {
 
 type TapMode = 'open' | 'mark';
 
-function Contents({ read, lastRead, setView, setChapterRead, setBookRead, openSearch }: Props) {
+function Contents({ bible, read, lastRead, setView, setChapterRead, setBookRead, searchQuery, onSearchQueryChange, onSearched }: Props) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [mode, setMode] = useState<TapMode>('open');
-  const total = read.size;
+  return (
+    <section className="view read-toc" aria-labelledby="read-title">
+      <h2 id="read-title" className="view-title">
+        Read
+      </h2>
+
+      {searchQuery.trim() ? (
+        <SearchResults
+          bible={bible}
+          text={searchQuery}
+          onTextChange={onSearchQueryChange}
+          currentBookId={null}
+          onOpen={(ref) => setView({ kind: 'chapter', bookId: ref.bookId, chapter: ref.chapter, focus: ref.verse, nonce: Date.now() })}
+          onSearched={onSearched}
+          showInput={false}
+        />
+      ) : (
+        <ContentsList read={read} lastRead={lastRead} setView={setView} setChapterRead={setChapterRead} setBookRead={setBookRead} open={open} setOpen={setOpen} mode={mode} setMode={setMode} />
+      )}
+    </section>
+  );
+}
+
+function ContentsList({
+  read,
+  lastRead,
+  setView,
+  setChapterRead,
+  setBookRead,
+  open,
+  setOpen,
+  mode,
+  setMode,
+}: Pick<Props, 'read' | 'lastRead' | 'setView' | 'setChapterRead' | 'setBookRead'> & {
+  open: ReadonlySet<string>;
+  setOpen: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  mode: TapMode;
+  setMode: (mode: TapMode) => void;
+}) {
   const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -66,19 +111,11 @@ function Contents({ read, lastRead, setView, setChapterRead, setBookRead, openSe
       else next.add(id);
       return next;
     });
+  const total = read.size;
   const last = lastRead ? bookById(lastRead.bookId) : undefined;
 
   return (
-    <section className="view read-toc" aria-labelledby="read-title">
-      <div className="view-title-row">
-        <h2 id="read-title" className="view-title">
-          Read
-        </h2>
-        <button type="button" className="ghost-btn icon-btn" aria-label="Search the Bible" title="Search (Ctrl+Shift+F)" onClick={openSearch}>
-          <Search size={18} aria-hidden="true" />
-        </button>
-      </div>
-
+    <>
       <div className="card continue-card">
         {last && lastRead ? (
           <button type="button" className="continue-btn" onClick={() => setView({ kind: 'chapter', bookId: last.id, chapter: lastRead.chapter })}>
@@ -126,7 +163,7 @@ function Contents({ read, lastRead, setView, setChapterRead, setBookRead, openSe
           </ul>
         </div>
       ))}
-    </section>
+    </>
   );
 }
 
@@ -212,7 +249,8 @@ function Reader({
   setHighlight,
   addNote,
   openSearch,
-}: Props & { view: Extract<ReadView, { kind: 'chapter' }> }) {
+  onBack,
+}: Props & { view: Extract<ReadView, { kind: 'chapter' }>; onBack: () => void }) {
   const book = bookById(view.bookId)!;
   const { chapter } = view;
   const verses = bible ? chapterVerses(bible, book.id, chapter) : null;
@@ -308,7 +346,7 @@ function Reader({
   return (
     <section className="view reader" aria-labelledby="reader-title">
       <div className="reader-bar">
-        <button type="button" className="ghost-btn icon-btn reader-back" aria-label="Back to contents" title="Contents" onClick={() => setView({ kind: 'toc' })}>
+        <button type="button" className="ghost-btn icon-btn reader-back" aria-label="Back" title="Back" onClick={onBack}>
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <h2 id="reader-title" className="reader-title">

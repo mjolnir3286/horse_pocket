@@ -1,6 +1,6 @@
 # Tencryption
 
-Cipher puzzle game served at `/tencryption/`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.25.2 (#20).
+Cipher puzzle game served at `/tencryption/`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.27.0 (#20).
 User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
@@ -15,7 +15,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell: header (app icon, sound toggle), Files (campaign and Bonus files) / Daily / Notebook tabs, the seed sheet, the "What you just did" sheet, the title reveal, side menu (Replay intro), Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell: header (app icon, sound toggle), Files (campaign and Bonus files) / Daily / Notebook tabs, the seed sheet, the "What you just did" sheet, the title reveal, side menu (Replay intro), Help, About, legal notice, backup and Reset. Since #404, the seed sheet and the "What you just did" sheet are `ModalSheet` popups with `dismissStyle="x"`. |
 | `src/components/Intro.tsx` | Opening animation: HORSE POCKET feeds through the machine and comes out as TENCRYPTION. Skip/Continue; reduced motion shows the result at once. |
 | `src/components/AnyPuzzle.tsx` | Picks the screen for a puzzle's kind. Keyed by puzzle so state starts fresh. |
 | `src/components/PuzzleView.tsx` | Strip puzzles (files 1–6 and their dailies): brief, intercept strip, machine part, Toolbox (`StripTools`), free hints, solved card. |

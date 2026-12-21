@@ -457,6 +457,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         intro="Type a friend’s seed to play the same files, or pick a random one. A new seed starts the files over; your notebook and dailies stay."
         dismiss="cancel"
         showDismissButton={false}
+        dismissStyle="x"
       >
         <form
           onSubmit={(e) => {
@@ -516,6 +517,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onClose={() => setExplain(null)}
         kicker="What you just did"
         title={explain ? EXPLAINERS[explain].title : ''}
+        dismissStyle="x"
       >
         {explain && EXPLAINERS[explain].paragraphs.map((p, i) => <p key={i}>{p}</p>)}
       </ModalSheet>

@@ -89,6 +89,20 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* The sheet itself never scrolls: the note body scrolls inside, so the bottom button bar stays put
+     and a swipe past the end doesn't carry on into the Notes tab behind. */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.modal-backdrop:has(> .note-sheet) {
+  overscroll-behavior: contain;
+}
+
+/* Note form: the form fills the sheet and scrolls, keeping Cancel and Save pinned below it. */
+.note-sheet > .note-form {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @media (max-width: 639px) {
@@ -544,16 +558,26 @@
 }
 
 /* ---------- Reading a note, with Markdown rendered (#336) ---------- */
+/* Reading a note: only the note text scrolls; Delete, Close, and Edit stay pinned at the bottom. */
 .note-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.note-view-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.note-view-actions {
-  margin-top: auto;
+.modal-sheet .note-view-actions {
+  flex: 0 0 auto;
 }
 
 .md {

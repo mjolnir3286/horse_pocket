@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The roll card uses the shared `FullScreenView` with the icon-only pinned top-left `←` arrow. Back closes it.
+- Spinner: the Edit button is a pencil icon beside Spin, and the header Edit button is gone.
+- Edit the wheel is a full-screen view with a single-line Saved lists dropdown that fills the list name and entries, and a pinned bottom bar with Save list, Delete, and Clear entries icon buttons plus Done.
+- Service worker shell cache `turn-shell-v23` to `turn-shell-v24`.
+
 ## [0.7.1] - 2026-12-20
 
 ### Fixed

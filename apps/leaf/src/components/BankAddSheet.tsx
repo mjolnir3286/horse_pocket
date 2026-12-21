@@ -11,7 +11,7 @@ interface Props {
 /** Chooser behind the Banks tab + button: create an empty bank or import one. */
 export default function BankAddSheet({ open, onClose, onNewBank, onImport }: Props) {
   return (
-    <ModalSheet open={open} onClose={onClose} kicker="Banks" title="Add bank" dismiss="close">
+    <ModalSheet open={open} onClose={onClose} kicker="Banks" title="Add bank" dismissStyle="x">
       <div className="chooser-list">
         <button type="button" className="chooser-option" onClick={onNewBank}>
           <strong>New bank</strong>

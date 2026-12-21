@@ -17,8 +17,8 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | Shell from the template: header with Install, tabs, side menu, Help, About, legal notice, backup and Reset. Holds the dice group, last results and the roll card (memory only). |
 | `src/components/TabletopView.tsx` | Die cards with + and −, the count badge, the summary bar, and the Shake to roll switch. |
-| `src/components/RollCard.tsx`, `RolledDie.tsx`, `DieShape.tsx` | The full-screen roll card, the tumble, and the flat SVG dice. |
-| `src/components/SpinnerView.tsx`, `Wheel.tsx`, `EditListSheet.tsx` | The wheel, Spin, and the Edit sheet (shared `ModalSheet`). |
+| `src/components/RollCard.tsx`, `RolledDie.tsx`, `DieShape.tsx` | The roll card (shared `FullScreenView` with the pinned `←` arrow), the tumble, and the flat SVG dice. |
+| `src/components/SpinnerView.tsx`, `Wheel.tsx`, `EditListSheet.tsx` | The wheel, Spin with the pencil Edit button beside it, and the Edit the wheel full-screen view (shared `FullScreenView`). |
 | `src/hooks/useShake.ts` | `devicemotion` listener for Shake to roll. |
 | `src/lib/` | Pure rules with tests: `dice.ts`, `stats.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
 
@@ -53,8 +53,8 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
   2 to 5 entries repeat round-robin to at least 6 slices; each entry keeps one color (`colors.ts`). The spin takes
   4.2 s and eases out. A changed list resets the wheel. A swipe across the wheel (at least 24 px, `swipeSpinDirection`) spins it in the swipe's direction; `touch-action: none` on the wheel keeps the swipe from scrolling the page. The disc sits in `.wheel-clip`, which clips the rotated square SVG so it can't widen the page and push the phone tab bar off screen.
 - **Starter lists (#246):** when nothing is saved yet (first visit or after Reset), `starterData()` in `data.ts` supplies the wheel and lists: **Foods** (Pizza, Burgers, Pasta, Wings, Tacos, Sushi) on the wheel, and **Foods** and **Odds/Evens** (Odd, Even) in Saved lists. They are ordinary saved lists. Saved data is never replaced by them.
-- **Edit sheet:** **Done** (the sheet's bottom button) is disabled until the wheel has at least 2 entries; the header X still closes it. Saved lists (load, rename, delete with a confirm), entry fields with up to 5 suggestions from
-  recent entries and saved lists, and Save list (a matching name replaces that list; up to 50 lists).
+- **Edit the wheel (#404):** a shared `FullScreenView` with the pinned `←` arrow. A single-line **Saved lists** dropdown fills the list name and entries when a list is picked, followed by the list name field and entry fields with up to 5 suggestions from recent entries and saved lists. The pinned bottom bar has icon buttons for **Save list** (a matching name replaces that list; up to 50 lists; saving a picked list under a changed name renames it), **Delete** (the picked saved list, one tap like other Horse Pocket deletes; off until a saved list is picked), and **Clear entries**, plus the text **Done** button. **Done** is disabled until the wheel has at least 2 entries; the `←` arrow still closes the view.
+- **Roll card (#404):** the shared `FullScreenView`; the `←` arrow is disabled mid-roll, and Back or Escape closes the card.
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
   landing where `navigator.vibrate` exists, only when the menu setting **Vibrate when a roll or
   spin lands** is on (`buzz(enabled)` in `buzz.ts`). The setting is in the side menu (`extraItems`), off by default.

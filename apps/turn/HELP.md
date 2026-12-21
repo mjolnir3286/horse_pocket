@@ -17,7 +17,7 @@ Expand the sections below for help with how to use this app.
 - [Vibrate] **Shake to roll**: Turn it on at the top of Tabletop. A shake rolls the open die, or your group when no die is open. It turns off when you leave the app.
 - **Vibration**: Off by default. Turn on **Vibrate when a roll or spin lands** in the menu.
 - **Starter lists**: On a first visit, the wheel shows Foods, and Saved lists has Foods and Odds/Evens.
-- **Saved lists**: In Edit, Save list keeps the entries under a name. Choose a saved list to load it, or rename or delete it there.
+- **Saved lists**: In Edit, the Save list button keeps the entries under the list name. Pick a saved list from the dropdown to load it. To rename it, change the list name and save. The Delete button deletes the picked saved list.
 - **Up to 12 entries**: Short lists repeat around the wheel. Every entry still has the same chance.
 - **Install**: Use Install in the menu, or Add to Home screen.
 

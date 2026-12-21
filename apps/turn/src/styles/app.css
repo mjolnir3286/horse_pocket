@@ -302,30 +302,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Roll card ---------- */
+/* ---------- Roll card (shared FullScreenView, #404) ---------- */
 
-.roll-card {
+.roll-view {
   --turn-roll-ms: 1500ms;
-  position: fixed;
-  inset: 0;
-  z-index: 75;
+}
+
+/* The dice area grows to fill the scrolling body between the pinned top bar and the result. */
+.roll-view .hp-fs-body {
   display: flex;
   flex-direction: column;
-  padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
-  background: var(--bg);
-  outline: none;
-}
-
-.roll-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.roll-card-title {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 750;
+  max-width: 792px;
 }
 
 .roll-card-dice {
@@ -718,11 +705,23 @@
   font-size: 1rem;
 }
 
-/* ---------- Edit sheet ---------- */
-
-.edit-sheet .sheet-header {
-  margin-bottom: 12px;
+/* Spin with the pencil Edit button beside it (#404). */
+.spin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
+
+.spin-edit-btn {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+}
+
+/* ---------- Edit the wheel (shared FullScreenView, #404) ---------- */
 
 .edit-section {
   display: flex;
@@ -739,7 +738,6 @@
   font-size: 0.95rem;
 }
 
-.saved-lists,
 .entry-fields {
   display: flex;
   flex-direction: column;
@@ -749,43 +747,6 @@
   list-style: none;
 }
 
-.saved-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.saved-list-load {
-  display: flex;
-  flex: 1;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.saved-list-load:hover {
-  background: var(--subtle-fill);
-}
-
-.saved-list-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 650;
-}
-
-.saved-list-rename,
-.saved-list-confirm,
-.save-row,
 .entry-row {
   display: flex;
   flex: 1;
@@ -794,14 +755,8 @@
   min-width: 0;
 }
 
-.saved-list-confirm span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.save-row .primary-btn {
-  flex-shrink: 0;
+.saved-lists-select {
+  appearance: auto;
 }
 
 .suggestions {

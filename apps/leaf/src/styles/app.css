@@ -766,3 +766,46 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+
+/* ---------- Quiz and flashcard sessions: pinned top back arrow and bottom nav (#404) ---------- */
+/* The session fills the screen below the header, so the nav bar sits at the bottom even on short questions. */
+.session-view {
+  min-height: calc(100dvh - 50px - env(safe-area-inset-top) - 14px);
+  /* Room for the fixed nav bar. */
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+.session-view .session-top {
+  position: sticky;
+  /* Just under the pinned app header (about 50px plus the safe area). */
+  top: calc(50px + env(safe-area-inset-top));
+  z-index: 5;
+  margin: -6px -16px 0;
+  padding: 4px 16px;
+  background: var(--bg);
+}
+
+.session-back {
+  margin-left: -8px;
+}
+
+.session-view .session-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Bank detail (shared FullScreenView, #404) ---------- */
+.bank-detail-body {
+  padding-bottom: 72px;
+}
+
+/* The + button sits above the bank detail view, but below sheets (70). */
+.app-shell.bank-detail-open .hp-fab-area {
+  z-index: 69;
+}

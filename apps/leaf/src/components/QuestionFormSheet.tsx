@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Check, Plus, X } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import {
   CHOICE_MAX,
   EXPLANATION_MAX,
@@ -52,6 +52,7 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
 
   const promptId = useId();
   const explanationId = useId();
+  const formId = useId();
 
   const isTf = type === 'true-false';
   const choices = isTf ? ['True', 'False'] : listChoices;
@@ -197,15 +198,39 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
   });
 
   return (
-    <ModalSheet
+    <FullScreenView
       open={open}
       onClose={onClose}
       kicker={bankName}
       title={isEditing ? 'Edit question' : 'Add question'}
-      dismiss="cancel"
-      showDismissButton={false}
+      className="question-form-view"
+      footer={
+        <div className="hp-form-actions">
+          {isEditing && onDelete && (
+            <TrashDeleteButton
+              label="Delete question"
+              onClick={() => {
+                onDelete(initial.id);
+                onClose();
+              }}
+            />
+          )}
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          {!isEditing && (
+            <button type="button" className="secondary-btn" onClick={() => submit(true)}>
+              Save &amp; add
+            </button>
+          )}
+          <button type="submit" form={formId} className="primary-btn">
+            Save
+          </button>
+        </div>
+      }
     >
-      <form className="leaf-form" onSubmit={handleSubmit}>
+      <form id={formId} className="leaf-form" onSubmit={handleSubmit}>
         <div className="segmented" role="group" aria-label="Question type">
           {QUESTION_TYPES.map((opt) => (
             <button
@@ -332,30 +357,7 @@ export default function QuestionFormSheet({ open, bankName, initial, onClose, on
           </p>
         )}
 
-        <div className="hp-form-actions">
-          {isEditing && onDelete && (
-            <TrashDeleteButton
-              label="Delete question"
-              onClick={() => {
-                onDelete(initial.id);
-                onClose();
-              }}
-            />
-          )}
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
-          </button>
-          {!isEditing && (
-            <button type="button" className="secondary-btn" onClick={() => submit(true)}>
-              Save &amp; add
-            </button>
-          )}
-          <button type="submit" className="primary-btn">
-            Save
-          </button>
-        </div>
       </form>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

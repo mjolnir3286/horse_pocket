@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   BookOpenCheck,
   ClipboardList,
   FileDown,
@@ -18,7 +17,9 @@ import {
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
+  EmptyMatches,
   FloatingAddButton,
+  FullScreenView,
   HeaderSearch,
   HelpSheet,
   LegalNotice,
@@ -27,6 +28,7 @@ import {
   SideMenu,
   StartupScreen,
   TabBar,
+  useBackToClose,
   TrashDeleteButton,
   acknowledgeLegalNotice,
   createAchievements,
@@ -158,6 +160,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [data, setData] = useState<AppData>(initialData);
   const [selectedBankId, setSelectedBankId] = useState<string | null>(null);
   const [bankSearch, setBankSearch] = useState('');
+  // Header search text for the Quiz, Banks, and Results lists. Not saved; HeaderSearch clears it when the tab changes.
+  const [listSearch, setListSearch] = useState('');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
 
   const [session, setSession] = useState<ActiveSession | null>(null);
@@ -607,7 +611,42 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     });
   }, [selectedBank, bankSearch, flaggedOnly]);
 
-  const showFab = !session && (tab === 'quiz' || tab === 'banks');
+  // Android Back leaves an active quiz or flashcard session and returns to the list (#404).
+  useBackToClose(session !== null, () => setSession(null));
+
+  const listQuery = listSearch.trim().toLowerCase();
+  const visibleQuizzes = data.quizzes.filter((quiz) => {
+    if (!listQuery) return true;
+    const bankNames = quiz.bankIds.map((id) => data.banks.find((b) => b.id === id)?.name ?? '');
+    return [quiz.name, ...bankNames].some((text) => text.toLowerCase().includes(listQuery));
+  });
+  const visibleBanks = data.banks.filter(
+    (bank) =>
+      !listQuery ||
+      bank.name.toLowerCase().includes(listQuery) ||
+      bank.questions.some(
+        (q) =>
+          q.prompt.toLowerCase().includes(listQuery) ||
+          q.choices.some((c) => c.toLowerCase().includes(listQuery)) ||
+          q.explanation.toLowerCase().includes(listQuery)
+      )
+  );
+  const visibleResults = data.results.filter((res) => !listQuery || res.quizName.toLowerCase().includes(listQuery));
+  const listCount = tab === 'quiz' ? data.quizzes.length : tab === 'banks' ? data.banks.length : data.results.length;
+  // The header search shows on the Quiz, Banks, and Results lists, not on empty lists, an open bank, or a session.
+  const showListSearch = !session && !(tab === 'banks' && selectedBank) && listCount > 0;
+  const bankDetailOpen = !session && tab === 'banks' && selectedBank !== null;
+
+  const closeBankDetail = () => {
+    setSelectedBankId(null);
+    setBankSearch('');
+    setFlaggedOnly(false);
+  };
+
+  // The bank detail is a full-screen view (z-index 68) over the + button (35), so the + is raised above it,
+  // and hidden while a sheet or the question editor is open on top of the bank.
+  const showFab =
+    !session && (tab === 'quiz' || tab === 'banks') && !(bankDetailOpen && (questionFormOpen || importOpen || bankFormOpen));
   const fabLabel =
     tab === 'quiz' ? 'New quiz' : selectedBank ? 'Add question' : 'New bank';
 
@@ -630,7 +669,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   return (
-    <div className="app-shell">
+    <div className={'app-shell' + (bankDetailOpen ? ' bank-detail-open' : '')}>
       <div className="top-chrome">
         <header className="app-header">
           <div className="header-row">
@@ -674,14 +713,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           />
         )}
 
-        {!session && tab === 'banks' && selectedBank && (
+        {showListSearch && (
           <div className="header-below">
             <HeaderSearch
-              tabKey={`bank-${selectedBank.id}`}
+              tabKey={tab}
               mode="local"
-              value={bankSearch}
-              onValueChange={setBankSearch}
-              placeholder={`Search ${selectedBank.name}`}
+              value={listSearch}
+              onValueChange={setListSearch}
+              placeholder={tab === 'quiz' ? 'Search quizzes' : tab === 'banks' ? 'Search banks' : 'Search results'}
             />
           </div>
         )}
@@ -737,8 +776,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 <p>No saved quizzes yet. Tap + to build a quiz from your banks.</p>
               </div>
             ) : (
+              listQuery && visibleQuizzes.length === 0 ? (
+                <EmptyMatches listName="Quiz" />
+              ) : (
               <div className="item-list">
-                {data.quizzes.map((quiz) => {
+                {visibleQuizzes.map((quiz) => {
                   const qs = resolveQuizQuestions(quiz, data.banks);
                   const bankNames = quiz.bankIds
                     .map((id) => data.banks.find((b) => b.id === id)?.name)
@@ -804,111 +846,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   );
                 })}
               </div>
+              )
             )}
           </section>
         ) : tab === 'banks' ? (
-          selectedBank ? (
-            <section className="view" aria-labelledby="bank-detail-title">
-              <div className="bank-detail-head">
-                <button
-                  type="button"
-                  className="ghost-btn back-btn"
-                  onClick={() => {
-                    setSelectedBankId(null);
-                    setBankSearch('');
-                    setFlaggedOnly(false);
-                  }}
-                >
-                  <ArrowLeft size={18} aria-hidden="true" /> Banks
-                </button>
-                <div className="row-actions">
-                  <button
-                    type="button"
-                    className="secondary-btn small-btn"
-                    onClick={() => setImportOpen(true)}
-                  >
-                    <FileUp size={15} aria-hidden="true" /> Import
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-btn small-btn"
-                    onClick={() => exportBank(selectedBank)}
-                  >
-                    <FileDown size={15} aria-hidden="true" /> Export
-                  </button>
-                </div>
-              </div>
-
-              <h2 id="bank-detail-title" className="view-title">
-                {selectedBank.name}
-              </h2>
-
-              <div className="filter-row">
-                <button
-                  type="button"
-                  className={`chip-btn ${!flaggedOnly ? 'is-active' : ''}`}
-                  aria-pressed={!flaggedOnly}
-                  onClick={() => setFlaggedOnly(false)}
-                >
-                  All ({selectedBank.questions.length})
-                </button>
-                <button
-                  type="button"
-                  className={`chip-btn ${flaggedOnly ? 'is-active' : ''}`}
-                  aria-pressed={flaggedOnly}
-                  onClick={() => setFlaggedOnly(true)}
-                >
-                  <Flag size={14} aria-hidden="true" /> Flagged (
-                  {selectedBank.questions.filter((q) => q.flagged).length})
-                </button>
-              </div>
-
-              {visibleBankQuestions.length === 0 ? (
-                <div className="card empty-card">
-                  <p className="muted">
-                    {selectedBank.questions.length === 0
-                      ? 'No questions yet. Tap + to add one, or use Import.'
-                      : 'No questions match that filter.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="item-list">
-                  {visibleBankQuestions.map((q) => (
-                    <article key={q.id} className="card question-row-card">
-                      <button
-                        type="button"
-                        className="card-main-btn"
-                        onClick={() => {
-                          setEditingQuestion(q);
-                          setQuestionFormOpen(true);
-                        }}
-                      >
-                        <span className="question-row-prompt">{q.prompt}</span>
-                        <span className="small muted">
-                          {typeLabel(q.type)} · {q.choices.length} choices
-                        </span>
-                      </button>
-                      <div className="question-row-trail">
-                        <button
-                          type="button"
-                          className={'ghost-btn icon-btn flag-btn question-flag-btn' + (q.flagged ? ' is-flagged' : '')}
-                          aria-label={q.flagged ? 'Unflag question' : 'Flag question for review'}
-                          aria-pressed={Boolean(q.flagged)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleFlag(q.id);
-                          }}
-                        >
-                          <Flag size={16} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          ) : (
-            <section className="view" aria-labelledby="banks-title">
+          <section className="view" aria-labelledby="banks-title">
               <h2 id="banks-title" className="view-title">
                 Banks
               </h2>
@@ -918,8 +860,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   <p className="muted">No banks yet. Tap + to create or import a bank.</p>
                 </div>
               ) : (
+                listQuery && visibleBanks.length === 0 ? (
+                  <EmptyMatches listName="Banks" />
+                ) : (
                 <div className="item-list">
-                  {data.banks.map((bank) => {
+                  {visibleBanks.map((bank) => {
                     const flaggedCount = bank.questions.filter((q) => q.flagged).length;
                     return (
                       <article key={bank.id} className="card item-card">
@@ -961,9 +906,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                     );
                   })}
                 </div>
+                )
               )}
             </section>
-          )
         ) : (
           <section className="view" aria-labelledby="results-title">
             <h2 id="results-title" className="view-title">
@@ -976,8 +921,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 </p>
               </div>
             ) : (
+              listQuery && visibleResults.length === 0 ? (
+                <EmptyMatches listName="Results" />
+              ) : (
               <div className="item-list">
-                {data.results.map((res) => {
+                {visibleResults.map((res) => {
                   const band = scoreBand(res.scorePercent);
                   const quiz = data.quizzes.find((q) => q.id === res.quizId);
                   return (
@@ -1022,6 +970,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   );
                 })}
               </div>
+              )
             )}
           </section>
         )}
@@ -1034,6 +983,109 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           onPositionChange={handleFabMove}
           onPress={handleFabPress}
         />
+      )}
+
+      {bankDetailOpen && selectedBank && (
+        <FullScreenView
+          open
+          onClose={closeBankDetail}
+          kicker="Question bank"
+          title={selectedBank.name}
+          className="bank-detail-view"
+          headerActions={
+            <div className="row-actions">
+              <button
+                type="button"
+                className="secondary-btn small-btn"
+                onClick={() => setImportOpen(true)}
+              >
+                <FileUp size={15} aria-hidden="true" /> Import
+              </button>
+              <button
+                type="button"
+                className="secondary-btn small-btn"
+                onClick={() => exportBank(selectedBank)}
+              >
+                <FileDown size={15} aria-hidden="true" /> Export
+              </button>
+            </div>
+          }
+        >
+          <div className="view bank-detail-body">
+            {selectedBank.questions.length > 0 && (
+              <HeaderSearch
+                tabKey={`bank-${selectedBank.id}`}
+                mode="local"
+                value={bankSearch}
+                onValueChange={setBankSearch}
+                placeholder={`Search ${selectedBank.name}`}
+              />
+            )}
+            <div className="filter-row">
+              <button
+                type="button"
+                className={`chip-btn ${!flaggedOnly ? 'is-active' : ''}`}
+                aria-pressed={!flaggedOnly}
+                onClick={() => setFlaggedOnly(false)}
+              >
+                All ({selectedBank.questions.length})
+              </button>
+              <button
+                type="button"
+                className={`chip-btn ${flaggedOnly ? 'is-active' : ''}`}
+                aria-pressed={flaggedOnly}
+                onClick={() => setFlaggedOnly(true)}
+              >
+                <Flag size={14} aria-hidden="true" /> Flagged (
+                {selectedBank.questions.filter((q) => q.flagged).length})
+              </button>
+            </div>
+
+            {visibleBankQuestions.length === 0 ? (
+              <div className="card empty-card">
+                <p className="muted">
+                  {selectedBank.questions.length === 0
+                    ? 'No questions yet. Tap + to add one, or use Import.'
+                    : 'No questions match that filter.'}
+                </p>
+              </div>
+            ) : (
+              <div className="item-list">
+                {visibleBankQuestions.map((q) => (
+                  <article key={q.id} className="card question-row-card">
+                    <button
+                      type="button"
+                      className="card-main-btn"
+                      onClick={() => {
+                        setEditingQuestion(q);
+                        setQuestionFormOpen(true);
+                      }}
+                    >
+                      <span className="question-row-prompt">{q.prompt}</span>
+                      <span className="small muted">
+                        {typeLabel(q.type)} · {q.choices.length} choices
+                      </span>
+                    </button>
+                    <div className="question-row-trail">
+                      <button
+                        type="button"
+                        className={'ghost-btn icon-btn flag-btn question-flag-btn' + (q.flagged ? ' is-flagged' : '')}
+                        aria-label={q.flagged ? 'Unflag question' : 'Flag question for review'}
+                        aria-pressed={Boolean(q.flagged)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleFlag(q.id);
+                        }}
+                      >
+                        <Flag size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </FullScreenView>
       )}
 
       {startQuizTarget && (
@@ -1082,8 +1134,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onClose={() => setBankFormOpen(false)}
         kicker="Banks"
         title={editingBank ? 'Rename bank' : 'New bank'}
-        dismiss="cancel"
-        showDismissButton={false}
+        dismissStyle="x"
       >
         <form className="leaf-form" onSubmit={saveBankName}>
           <label className="field-label" htmlFor="bank-name-input">

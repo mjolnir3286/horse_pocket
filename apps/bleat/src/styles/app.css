@@ -85,39 +85,6 @@
   min-height: 0;
 }
 
-.note-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  /* The sheet itself never scrolls: the note body scrolls inside, so the bottom button bar stays put
-     and a swipe past the end doesn't carry on into the Notes tab behind. */
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-.modal-backdrop:has(> .note-sheet) {
-  overscroll-behavior: contain;
-}
-
-/* Note form: the form fills the sheet and scrolls, keeping Cancel and Save pinned below it. */
-.note-sheet > .note-form {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-@media (max-width: 639px) {
-  .modal-backdrop:has(> .note-sheet) {
-    align-items: stretch;
-  }
-
-  .note-sheet {
-    max-height: none;
-    height: 100dvh;
-    border-radius: 0;
-    padding-top: calc(14px + env(safe-area-inset-top));
-  }
-}
-
 .note-text-field {
   flex: 1;
 }
@@ -192,10 +159,6 @@
   display: grid;
   gap: 8px;
   margin-bottom: 12px;
-}
-
-.tag-add .tag-new {
-  margin-top: 0;
 }
 
 .tag-new {
@@ -300,53 +263,96 @@
   text-align: center;
 }
 
-/* ---------- Tags sheet ---------- */
+/* ---------- Tags sheet: one compact line per tag (name, color selector, count, trash) ---------- */
 .tag-list {
   list-style: none;
   margin: 0 0 12px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
 .tag-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
-.tag-row-main {
+.tag-line {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.tag-line > .hp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tag-add-btn {
+  flex-shrink: 0;
+}
+
+.tag-count {
+  flex-shrink: 0;
+  min-width: 1.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .tag-row p {
   margin: 0;
 }
 
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* Color selector: a native select with the chosen color shown as a dot over its left side. */
+.tag-color {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
 }
 
-.swatch {
-  width: 28px;
-  height: 28px;
+.tag-color-dot {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
   border-radius: 50%;
-  border: 2px solid transparent;
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
-  background: var(--subtle-fill);
-  cursor: pointer;
+  pointer-events: none;
 }
 
-.swatch.active {
-  border-color: var(--text);
-  box-shadow: 0 0 0 2px var(--bg-elevated) inset;
+.tag-color-dot.none {
+  border: 2px dashed var(--text-muted);
+}
+
+.tag-color-select {
+  width: 60px;
+  min-height: 40px;
+  padding: 0 22px 0 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background-color: var(--bg-elevated);
+  color: transparent;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.tag-color-select option {
+  color: var(--text);
+}
+
+.tag-color-select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- Voice tab ---------- */
@@ -558,26 +564,10 @@
 }
 
 /* ---------- Reading a note, with Markdown rendered (#336) ---------- */
-/* Reading a note: only the note text scrolls; Delete, Close, and Edit stay pinned at the bottom. */
-.note-view {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
 .note-view-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.modal-sheet .note-view-actions {
-  flex: 0 0 auto;
 }
 
 .md {

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { useSyncExternalStore } from 'react';
 import { Bold, Code, IndentDecrease, IndentIncrease, List, ListChecks, ListOrdered, Mic, Plus, Square, TriangleAlert } from 'lucide-react';
-import { ModalSheet, ProgressRing, TrashDeleteButton, newId, progressOf } from '@hp/shared';
+import { FullScreenView, ProgressRing, TrashDeleteButton, newId, progressOf } from '@hp/shared';
 import { TAG_NAME_MAX, TEXT_MAX, TITLE_MAX, findTagByName, firstLine, type Note, type Tag } from '../lib/data';
 import { appendDictation } from '../lib/dictation';
 import { continueListOnEnter, indentLines, outdentLines, toggleBold, toggleCode, toggleLineFormat, type Edit } from '../lib/format';
@@ -31,7 +31,7 @@ interface NoteFormProps {
 }
 
 /**
- * Add or edit a note: full screen on phones, with Shed's form buttons. The title is optional: the first line
+ * Add or edit a note: a full-screen view on every size, with Shed's form buttons. The title is optional: the first line
  * is the title until the user sets one. Tags can be picked or created here, but not renamed or deleted.
  * The mic button dictates straight into the note field (#329).
  * A slim formatting bar sits under the note field (#336): checklists, lists, bold, indent and code.
@@ -154,9 +154,28 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, 
   const micLabel = listening ? 'Stop dictating' : 'Dictate into this note';
 
   return (
-    // The shared sheet; the form has its own Cancel, as in Shed. Full screen on phones (app.css).
-    <ModalSheet open onClose={() => void cancel()} kicker={note ? 'Edit' : 'New'} title="Note" className="note-sheet" dismiss="cancel" showDismissButton={false} restoreFocusRef={restoreFocusRef}>
-        <form className="note-form" onSubmit={(e) => void submit(e)} noValidate>
+    // The shared full-screen view (#404): pinned back arrow on top, pinned Delete / Cancel / Save below.
+    <FullScreenView
+      open
+      onClose={() => void cancel()}
+      kicker={note ? 'Edit' : 'New'}
+      title="Note"
+      className="note-screen note-form-screen"
+      restoreFocusRef={restoreFocusRef}
+      footer={
+        <div className="hp-form-actions">
+          {note && onDelete && <TrashDeleteButton label="Delete note" onClick={() => remove(note)} />}
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={() => void cancel()}>
+            Cancel
+          </button>
+          <button type="submit" form={fieldId} className="primary-btn">
+            Save
+          </button>
+        </div>
+      }
+    >
+      <form id={fieldId} className="note-form" onSubmit={(e) => void submit(e)} noValidate>
           <label className="hp-field">
             <span className="hp-field-label">Title</span>
             <input
@@ -285,18 +304,8 @@ export function NoteForm({ note, initial, tags, micAvailable, onSave, onDelete, 
             </div>
           </fieldset>
 
-          <div className="hp-form-actions">
-            {note && onDelete && <TrashDeleteButton label="Delete note" onClick={() => remove(note)} />}
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={() => void cancel()}>
-              Cancel
-            </button>
-            <button type="submit" className="primary-btn">
-              Save
-            </button>
-          </div>
-        </form>
-    </ModalSheet>
+      </form>
+    </FullScreenView>
   );
 }
 

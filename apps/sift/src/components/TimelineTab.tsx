@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FilterChips, ModalSheet } from '@hp/shared';
+import { EmptyMatches, FilterChips, ModalSheet } from '@hp/shared';
 import { bookById } from '../lib/books';
 import { parseReference, type Ref } from '../lib/bible';
 import { childrenOf, figureById, type Figure } from '../lib/figures';
@@ -13,13 +13,15 @@ type Mode = 'events' | 'lineage';
 type Testament = 'all' | 'OT' | 'NT';
 
 interface Props {
+  /** The Timeline tab's header search text. Filters Events (and Lineage people) as you type. */
+  query: string;
   onOpen: (ref: Ref) => void;
   onViewEvent: () => void;
   onViewFigure: () => void;
 }
 
 /** Timeline: Events (eras along a spine) or Lineage (generations of names). Eras start collapsed. */
-export function TimelineTab({ onOpen, onViewEvent, onViewFigure }: Props) {
+export function TimelineTab({ query, onOpen, onViewEvent, onViewFigure }: Props) {
   const [mode, setMode] = useState<Mode>('events');
   const [event, setEvent] = useState<{ era: Era; event: TimelineEvent } | null>(null);
   const [figure, setFigure] = useState<Figure | null>(null);
@@ -45,6 +47,7 @@ export function TimelineTab({ onOpen, onViewEvent, onViewFigure }: Props) {
 
       {mode === 'events' ? (
         <EventsView
+          filter={query}
           onPick={(era, ev) => {
             setEvent({ era, event: ev });
             onViewEvent();
@@ -52,6 +55,7 @@ export function TimelineTab({ onOpen, onViewEvent, onViewFigure }: Props) {
         />
       ) : (
         <LineageView
+          filter={query}
           onPick={(f) => {
             setFigure(f);
             onViewFigure();
@@ -106,9 +110,8 @@ function matchesFilter(ev: TimelineEvent, filter: string): boolean {
   });
 }
 
-function EventsView({ onPick }: { onPick: (era: Era, ev: TimelineEvent) => void }) {
+function EventsView({ filter, onPick }: { filter: string; onPick: (era: Era, ev: TimelineEvent) => void }) {
   const [testament, setTestament] = useState<Testament>('all');
-  const [filter, setFilter] = useState('');
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const filtering = filter.trim() !== '';
 
@@ -132,14 +135,6 @@ function EventsView({ onPick }: { onPick: (era: Era, ev: TimelineEvent) => void 
           ]}
           value={testament}
           onChange={setTestament}
-        />
-        <input
-          className="hp-input timeline-filter"
-          type="search"
-          placeholder="Person or book"
-          aria-label="Filter by person or book"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
         />
       </div>
       {eras.length === 0 && <p className="hp-list-empty">No events match.</p>}
@@ -197,13 +192,24 @@ function EventsView({ onPick }: { onPick: (era: Era, ev: TimelineEvent) => void 
 
 // ---------- Lineage ----------
 
-function LineageView({ onPick }: { onPick: (f: Figure) => void }) {
+function LineageView({ filter, onPick }: { filter: string; onPick: (f: Figure) => void }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const q = filter.trim().toLowerCase();
+  const filtering = q !== '';
+  const matches = (id: string) => !filtering || !!figureById(id)?.name.toLowerCase().includes(q);
+  // While filtering, each group shows only the people whose names match, and groups with none are hidden.
+  const groups = LINEAGE.map((group) => ({
+    group,
+    lanes: group.lanes.map((lane) => ({ ...lane, ids: lane.ids.filter(matches) })).filter((lane) => lane.ids.length > 0),
+  })).filter((g) => g.lanes.length > 0);
   return (
+    <>
+      {filtering && groups.length === 0 && <EmptyMatches listName="People" />}
     <ol className="spine lineage">
-      {LINEAGE.map((group) => {
-        const expanded = open.has(group.id);
-        const count = new Set(group.lanes.flatMap((l) => l.ids)).size;
+      {groups.map(({ group, lanes }) => {
+        // While filtering, matching groups open on their own so the matches show.
+        const expanded = filtering || open.has(group.id);
+        const count = new Set(lanes.flatMap((l) => l.ids)).size;
         return (
           <li key={group.id} className={`spine-era${expanded ? ' is-open' : ''}`}>
             <button
@@ -229,7 +235,7 @@ function LineageView({ onPick }: { onPick: (f: Figure) => void }) {
             </button>
             {expanded && (
               <div className="lineage-lanes">
-                {group.lanes.map((lane, li) => (
+                {lanes.map((lane, li) => (
                   <div key={li} className={`lane lane-${lane.kind}`}>
                     {lane.label && <p className="lane-label muted small">{lane.label}</p>}
                     {laneRows(lane).map((row, ri) => (
@@ -252,6 +258,7 @@ function LineageView({ onPick }: { onPick: (f: Figure) => void }) {
         );
       })}
     </ol>
+    </>
   );
 }
 

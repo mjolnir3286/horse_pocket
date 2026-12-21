@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T12:07:00.889Z",
+  "generatedAt": "2026-12-21T12:08:06.853Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-20T12:07:00.889Z",
+    "fetchedAt": "2026-12-21T12:08:06.853Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-20T12:07:00.889Z",
+    "fetchedAt": "2026-12-21T12:08:06.853Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -895,6 +895,40 @@
         "series": null
       },
       {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
+      },
+      {
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
+        "authors": [
+          {
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
+          }
+        ],
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL527464W",
         "title": "Think and Grow Rich",
         "authors": [
@@ -933,40 +967,6 @@
         "series": null
       },
       {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
-      },
-      {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
-        "authors": [
-          {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
-          }
-        ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL2629977W",
         "title": "The 7 Habits of Highly Effective People",
         "authors": [
@@ -978,44 +978,6 @@
         "year": 1989,
         "coverId": 10079937,
         "editionKey": "OL28136651M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
-        "authors": [
-          {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
-          }
-        ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1043,16 +1005,16 @@
         "series": null
       },
       {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
         "authors": [
           {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
           }
         ],
-        "year": 2016,
-        "coverId": 8231990,
+        "year": 1988,
+        "coverId": 7414780,
         "editionKey": null,
         "isbn": null,
         "formats": [
@@ -1081,6 +1043,25 @@
         "series": "Dune"
       },
       {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
         "key": "/works/OL38128674W",
         "title": "Lights Out",
         "authors": [
@@ -1098,17 +1079,17 @@
         "series": "Into Darkness"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL2964000A",
+            "name": "Mark Manson"
           }
         ],
         "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "coverId": 8231990,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1140,21 +1121,17 @@
         "series": null
       },
       {
-        "key": "/works/OL1037811W",
-        "title": "Wings of Fire",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL101656A",
-            "name": "A. P. J. Abdul Kalam"
-          },
-          {
-            "key": "OL3189755A",
-            "name": "Arun Tiwari"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 1999,
-        "coverId": 9153819,
-        "editionKey": "OL155884M",
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1163,36 +1140,55 @@
         "series": null
       },
       {
-        "key": "/works/OL492640W",
-        "title": "The Battle of the Labyrinth",
+        "key": "/works/OL27297240W",
+        "title": "Hunting Adeline",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
           }
         ],
-        "year": 2005,
-        "coverId": 6274739,
+        "year": 2021,
+        "coverId": 14614757,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
+        "key": "/works/OL1168083W",
+        "title": "1984",
         "authors": [
           {
-            "key": "OL21594A",
-            "name": "Jane Austen"
+            "key": "OL118077A",
+            "name": "George Orwell"
           }
         ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"

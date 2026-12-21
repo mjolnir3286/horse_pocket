@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { BellPlus, Check, CheckCheck, MailOpen, RefreshCw } from 'lucide-react';
-import { ModalSheet } from './ModalSheet.tsx';
+import { FullScreenView } from './FullScreenView.tsx';
 import { TrashDeleteButton } from './TrashDeleteButton.tsx';
 import { SortSelect } from './SortSelect.tsx';
 import { alertsRangeOptions, type AlertsDirection, type AlertsRange } from '../../core/alertsRange.ts';
@@ -41,8 +41,8 @@ export interface AlertsSheetProps {
 
 /**
  * The shared Alerts sheet (#330): range dropdown, compact icon toolbar, and alert rows with a
- * read/unread toggle and the trailing red trash icon. Bottom `Close`, no `X`. The title, toolbar,
- * and `Close` stay pinned; only the alerts list scrolls (`alerts-body`, in `chrome.css`).
+ * read/unread toggle and the trailing red trash icon. Since #404 it is a full-screen view: the top bar
+ * (back arrow and title) and the toolbar stay pinned; only the alerts list scrolls (`alerts-body`, in `chrome.css`).
  */
 export function AlertsSheet({
   open,
@@ -68,7 +68,7 @@ export function AlertsSheet({
   const hasUnread = items.some((item) => !item.read);
   const hasRead = items.some((item) => item.read);
   return (
-    <ModalSheet open={open} onClose={onClose} kicker={appName} title="Alerts" className="alerts-sheet" restoreFocusRef={restoreFocusRef}>
+    <FullScreenView open={open} onClose={onClose} kicker={appName} title="Alerts" backLabel="Close alerts" className="alerts-sheet" restoreFocusRef={restoreFocusRef}>
       <div className="alerts-toolbar">
         <SortSelect options={alertsRangeOptions(direction)} value={range} onChange={onRangeChange} label="Range" compact={false} />
         <div className="alerts-tools">
@@ -142,6 +142,6 @@ export function AlertsSheet({
           </ul>
         )}
       </div>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

@@ -31,7 +31,7 @@ It uses `@hp/shared` through a pinned snapshot
 - The shared floating add button (`FloatingAddButton`, as in Shed) as the app's Add action. Press and hold,
   then drag, to move it; the spot is saved under `<app>_add_button_v1` in localStorage (not backed up, cleared by Reset).
   `.app-main` gets bottom padding so the button doesn't cover content. See `src/lib/addButton.ts`.
-- Shared layout/text helpers (`.view`, `.view-title`, `.card`, `.pill-btn`, `.muted`, `.small`, `.visually-hidden`), pinned bottom form actions (`.hp-form-actions` inside `ModalSheet`), and red trash icon deletes (`TrashDeleteButton`) from `@hp/shared`. See [`docs/ux-patterns.md`](../../docs/ux-patterns.md) for UX guidelines.
+- Shared layout/text helpers (`.view`, `.view-title`, `.card`, `.pill-btn`, `.muted`, `.small`, `.visually-hidden`), pinned headers and bottom form actions (`.hp-form-actions` inside `ModalSheet`, plus `FullScreenView` for full-screen views), and red trash icon deletes (`TrashDeleteButton`) from `@hp/shared`. See [`docs/ux-patterns.md`](../../docs/ux-patterns.md) for UX guidelines.
 - An app config test (`src/lib/app.test.ts`) that checks the shared pin, base path, service worker prefix and CSP.
 - A placeholder note field and two empty tabs. Delete them.
 

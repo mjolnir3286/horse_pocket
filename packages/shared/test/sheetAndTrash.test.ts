@@ -75,3 +75,17 @@ test('chrome.css colors the trash button with the danger token and keeps row del
   assert.match(css, /\.trash-delete-btn \{\s*color: var\(--danger-text\);/);
   assert.match(css, /\.row-delete \{\s*margin-left: auto;/);
 });
+
+test('ModalSheet dismissStyle="x" renders a pinned top-right circle X and no bottom Close (#404)', () => {
+  const html = sheet({ dismissStyle: 'x', closeLabel: 'Close about' });
+  assert.equal((html.match(/<button/g) ?? []).length, 1);
+  assert.match(html, /<button type="button" class="sheet-close-x" aria-label="Close about"/);
+  assert.match(html, /lucide-x/);
+  assert.doesNotMatch(html, /sheet-actions/);
+  assert.match(sheet({ dismissStyle: 'x', closeLabel: undefined }), /aria-label="Close"/);
+});
+
+test('ModalSheet wraps intro and content in the scrolling .sheet-body, after the pinned header (#404)', () => {
+  const html = sheet({ intro: 'Lead' });
+  assert.match(html, /<\/div><div class="sheet-body"><p id="[^"]+" class="sheet-intro">Lead<\/p>Body<\/div><div class="sheet-actions">/);
+});

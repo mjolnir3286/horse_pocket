@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { ModalSheet } from './ModalSheet.tsx';
+import { FullScreenView } from './FullScreenView.tsx';
 
 export const DEFAULT_HELP_INTRO = 'Expand the sections below for help with how to use this app.';
 
@@ -33,7 +33,7 @@ export interface HelpSheetProps {
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-/** Help dialog: an accordion where one section is open at a time. */
+/** Help: a full-screen view with a pinned top-left back arrow and an accordion where one section is open at a time (#404). */
 export function HelpSheet({
   open,
   onClose,
@@ -63,17 +63,16 @@ export function HelpSheet({
   );
 
   return (
-    <ModalSheet
+    <FullScreenView
       open={open}
       onClose={onClose}
       kicker="Help"
       title={appName}
-      closeLabel="Close help"
-      intro={introContent}
+      backLabel="Close help"
       className="help-sheet"
       restoreFocusRef={restoreFocusRef}
-      closeButtonText="Got it"
     >
+      {introContent ? <p className="sheet-intro">{introContent}</p> : null}
       <div className="help-accordion">
         {sections.map((section, i) => {
           const expanded = openIndex === i;
@@ -111,6 +110,6 @@ export function HelpSheet({
           );
         })}
       </div>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

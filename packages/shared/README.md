@@ -596,3 +596,29 @@ at the row's trailing edge (`margin-left: auto`).
   Loft's `Markers.tsx` and Couch's watched and watchlist buttons are the originals; they can switch to these when they upgrade.
 - `HeaderIconButton`: `icon`, `label`, `onClick`, optional `badge` count. Same slot and look as the Alerts bell; put it in `.header-actions`.
   `HeaderAlertsButton` renders through it with its old classes, so apps with alerts look the same.
+
+## Overlay primitives: pinned sheets, full-screen views, scroll lock, and Back (#404)
+
+Guidelines for overlays, meant to be applied with judgment rather than as rigid rules.
+
+- `ModalSheet` is the popup card. Its header stays pinned at the top, the intro and content scroll in
+  `.sheet-body`, and the bottom bar stays pinned at the bottom: the default `Close`/`Cancel` button, or the
+  content's own `.hp-form-actions`. While a sheet is open the page behind can't scroll, and Android/browser
+  Back closes it.
+  - Read-only and detail popup cards generally suit `dismissStyle="x"`: a pinned top-right circle `X`
+    (`aria-label` from `closeLabel`, otherwise "Close") instead of the bottom button. Escape, a backdrop tap,
+    and Back still close it.
+  - Form and confirm popups generally keep their pinned bottom buttons (`Cancel`/`Save`, and so on).
+  - The default `dismissStyle="bottom"` keeps existing sheets as they were.
+- `FullScreenView` is a full-screen dialog: a pinned top bar with an icon-only ← back arrow
+  (`backLabel`, default "Back"), the title, an optional `kicker`, and optional `headerActions` on the right;
+  a scrolling body; and an optional pinned `footer` for `Cancel`/`Save`, `Delete`/`Cancel`/`Save`, or icon
+  buttons with `Done`. `backDisabled` disables the arrow. Scroll lock and Back handling are built in.
+  Shared Help, Achievements, and Alerts use it; About stays a popup card with the circle `X`.
+- `useBodyScrollLock(active)` locks page scroll while `active` with the `position: fixed` approach from
+  Bleat (#405) and restores the scroll position afterwards. It is ref-counted, so nested overlays keep the
+  page locked until the last one closes. `ModalSheet`, `FullScreenView`, `SideMenu`, and `CameraScanner` use it.
+- `useBackToClose(active, onClose)` adds a tagged history entry while `active`, so Back closes the overlay
+  instead of leaving the page. Overlays stack: Back closes the topmost one only. Closing with a button,
+  Escape, or a backdrop tap removes the overlay's entry. `onClose` is kept in a ref, so inline callbacks are fine.
+  Main tabs don't add entries, so Back there stays normal browser Back.

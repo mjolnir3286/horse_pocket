@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.27.0 (#404).
 - Levels and Creations are full-screen views with the pinned top-left `←` arrow.
 - Save creation, Start over, and the level result are popups with the pinned top-right circle `X`.

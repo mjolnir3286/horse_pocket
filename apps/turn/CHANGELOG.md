@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-21
+
 ### Changed
 
 - Upgraded `@hp/shared` to 0.27.0 (#404).

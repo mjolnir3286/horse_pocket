@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.27.0 (#404).
 - The reader's `←` arrow now returns to where the chapter was opened from (Daily Bread, Read, Timeline, Notes, or Bookmarks) instead of always going to the Read contents. Back does the same.
 - Timeline event and People cards are popups with the pinned top-right circle `X`.

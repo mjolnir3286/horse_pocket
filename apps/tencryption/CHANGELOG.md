@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.27.0 (#404).
 - Change seed and "What you just did" are popups with the pinned top-right circle `X`.
 - The intro and the title reveal lock scrolling behind them, and Back leaves them like Skip or Continue.

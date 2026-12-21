@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.27.0 (#404).
 - An opened question bank is a full-screen view with the pinned top-left `←` arrow, Import and Export in the top bar, and its search.
 - Quiz and flashcard sessions stay inside the tab, with an icon-only `←` arrow pinned at the top and Previous / Next (Finish) pinned at the bottom. Back leaves the session and returns to the list.

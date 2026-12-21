@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-21
+
 ### Fixed
 - Android's Back button now closes the Tags sheet, the voice discard question, Help, About, and Achievements, instead of leaving Bleat.
 

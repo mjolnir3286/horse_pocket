@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20f] - 2026-12-20
+
+Portal 0.12.0, Sift 0.1.0. Sift, the new offline Bible study app, joins Horse Pocket with its half loaf and half fish icon and a Portal tile.
+
 - **Sift (#386):** New app: Sift, an offline Bible study app at `/sift/` with the full WEB and KJV texts, Daily Bread, reading progress, highlights, bookmarks, notes, search and a Timeline of events and lineage, plus a Portal tile. Shared 0.26.0 adds `CheckMarkerButton`, `BookmarkMarkerButton` and `HeaderIconButton`.
 
 ## [batch-2026-12-20e] - 2026-12-20

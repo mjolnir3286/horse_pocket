@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 ### Added
 
 - First version of Sift, an offline Bible study app, built from `templates/app` on `@hp/shared` 0.26.0 (#386).

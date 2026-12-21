@@ -14,6 +14,8 @@ import {
 } from '../../core/frameAnalysis.ts';
 import type { ScanHints, ScanThresholds } from '../../core/frameAnalysis.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock.ts';
+import { useBackToClose } from '../hooks/useBackToClose.ts';
 
 export type CameraProblem = 'denied' | 'none' | 'busy' | 'other';
 
@@ -160,14 +162,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
   useFocusTrap(true, dialogRef, onClose, closeRef, restoreFocusRef);
 
-  // Lock page scroll behind the camera.
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  // Lock page scroll behind the camera, and let Back close it (#404).
+  useBodyScrollLock(true);
+  useBackToClose(true, onClose);
 
   // Start the rear camera; stop every track when the dialog closes.
   useEffect(() => {

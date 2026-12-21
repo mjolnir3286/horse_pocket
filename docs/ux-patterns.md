@@ -42,8 +42,14 @@ purpose are welcome when noted in the PR.
 
 ## Sheets and forms
 
-- Use `ModalSheet` from `@hp/shared`. Sheets do not show a close `X`.
-- **Read-only sheets** (Help, About, details): use one bottom `Close` button.
+- Use `ModalSheet` from `@hp/shared` for popup cards and `FullScreenView` for full-screen views (#404).
+  Both keep the page behind from scrolling and let Android/browser Back close them; nested overlays close one at a time.
+- **Popup cards**: the header stays pinned at the top and the bottom actions stay pinned, so neither needs scrolling.
+  Read-only and detail cards (About, title or book cards) generally use the pinned top-right circle `X`
+  (`dismissStyle="x"`). Short forms and confirms keep their pinned bottom buttons.
+- **Full-screen views** (Help, Achievements, Alerts, longer editors): pinned top bar with an icon-only `←`
+  back arrow and title, a scrolling body, and an optional pinned bottom bar (`Cancel` / `Save`, and so on).
+- **Read-only sheets** without `dismissStyle="x"` keep one bottom `Close` button.
 - **Form sheets**: put `Cancel` (left) and `Save` / `Add` (right) side by side inside
   `.hp-form-actions` (with `TrashDeleteButton` on the far left and `.hp-form-spacer` in
   between when editing). Inside `.modal-sheet`, `.hp-form-actions` stays pinned to the bottom

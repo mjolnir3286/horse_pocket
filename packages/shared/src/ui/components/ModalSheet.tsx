@@ -1,8 +1,14 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
+import { X } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock.ts';
+import { useBackToClose } from '../hooks/useBackToClose.ts';
 
 /** What the sheet's bottom back-out button is for. */
 export type SheetDismiss = 'close' | 'cancel';
+
+/** Where the sheet's back-out control sits: the bottom button (default) or a pinned top-right circle X. */
+export type SheetDismissStyle = 'x' | 'bottom';
 
 export interface ModalSheetProps {
   open: boolean;
@@ -16,8 +22,8 @@ export interface ModalSheetProps {
    */
   titleAside?: ReactNode;
   /**
-   * @deprecated Since 0.16.0 the sheet has no close X, so this label is not rendered. It is still
-   * accepted so apps on the old API keep compiling. The bottom button's visible text is its name.
+   * Accessible name of the pinned circle X when `dismissStyle="x"` (defaults to "Close"). With the
+   * default bottom button this label is not rendered; the button's visible text is its name.
    */
   closeLabel?: string;
   /** Short lead-in paragraph, also used as the dialog description. */
@@ -27,23 +33,29 @@ export interface ModalSheetProps {
   children: ReactNode;
   /**
    * Bottom back-out button: `'close'` for sheets that don't save anything (Help, About, details),
-   * `'cancel'` for forms that save. Defaults to `'close'`. Sheets have no close X (0.16.0, #264).
+   * `'cancel'` for forms that save. Defaults to `'close'`.
    */
   dismiss?: SheetDismiss;
-  /** Text of the bottom button. Overrides `dismiss` ("Close" or "Cancel"), for example Help's "Got it". */
+  /** Text of the bottom button. Overrides `dismiss` ("Close" or "Cancel"), for example "Got it". */
   closeButtonText?: string;
   /**
    * Set `false` when the sheet's own content already has its Cancel (or Close) button, so the sheet
-   * shows only one back-out control. Escape and a backdrop tap still close the sheet.
+   * shows only one back-out control. Escape, a backdrop tap, and Back still close the sheet.
    */
   showDismissButton?: boolean;
   /** Set `true` to disable the bottom button, for example Turn's Done with fewer than 2 entries. */
   dismissDisabled?: boolean;
+  /**
+   * `'x'` shows a pinned top-right circle X in the header and leaves out the bottom button, for
+   * read-only and detail popup cards (#404). Defaults to `'bottom'`, the pinned bottom button.
+   */
+  dismissStyle?: SheetDismissStyle;
 }
 
 /**
- * The standard bottom-sheet dialog used by Help and About. No close X: one bottom Close (read-only)
- * or Cancel (forms) button backs out, next to any buttons the content adds.
+ * The standard bottom-sheet dialog (popup card). The header stays pinned at the top, the intro and
+ * content scroll in `.sheet-body`, and the bottom button or the content's `.hp-form-actions` stays
+ * pinned at the bottom. While open, the page behind can't scroll and Back closes the sheet (#404).
  */
 export function ModalSheet({
   open,
@@ -51,6 +63,7 @@ export function ModalSheet({
   kicker,
   title,
   titleAside,
+  closeLabel,
   intro,
   className,
   restoreFocusRef,
@@ -59,16 +72,21 @@ export function ModalSheet({
   closeButtonText,
   showDismissButton = true,
   dismissDisabled = false,
+  dismissStyle = 'bottom',
 }: ModalSheetProps) {
   const titleId = useId();
   const descId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   // The sheet itself takes focus on open, so opening never scrolls down to the bottom button.
   useFocusTrap(open, dialogRef, onClose, dialogRef, restoreFocusRef);
+  useBodyScrollLock(open);
+  useBackToClose(open, onClose);
 
   if (!open) return null;
 
   const buttonText = closeButtonText ?? (dismiss === 'cancel' ? 'Cancel' : 'Close');
+  const circleX = dismissStyle === 'x';
+  const showBottomButton = showDismissButton && !circleX;
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
@@ -98,14 +116,21 @@ export function ModalSheet({
               </h2>
             )}
           </div>
+          {circleX ? (
+            <button type="button" className="sheet-close-x" aria-label={closeLabel || 'Close'} title={closeLabel || 'Close'} onClick={onClose}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
-        {intro ? (
-          <p id={descId} className="sheet-intro">
-            {intro}
-          </p>
-        ) : null}
-        {children}
-        {showDismissButton ? (
+        <div className="sheet-body">
+          {intro ? (
+            <p id={descId} className="sheet-intro">
+              {intro}
+            </p>
+          ) : null}
+          {children}
+        </div>
+        {showBottomButton ? (
           <div className="sheet-actions">
             <button
               type="button"

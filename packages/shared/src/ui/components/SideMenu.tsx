@@ -21,6 +21,8 @@ import {
   showSharePasswordNote,
 } from '../../web/shareFile.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock.ts';
+import { useBackToClose } from '../hooks/useBackToClose.ts';
 
 /** A backup file ready to save or share, waiting in the Export chooser. */
 interface PreparedExport {
@@ -155,6 +157,8 @@ export function SideMenu({
   }, [open]);
 
   useFocusTrap(open, panelRef, onClose, closeRef, restoreFocusRef);
+  useBodyScrollLock(open);
+  useBackToClose(open, onClose);
 
   useEffect(() => {
     if (!open) {

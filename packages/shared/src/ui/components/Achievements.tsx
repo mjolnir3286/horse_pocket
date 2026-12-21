@@ -2,7 +2,7 @@ import { useEffect, useId, type RefObject } from 'react';
 import { Lock, Trophy } from 'lucide-react';
 import type { Achievements } from '../../core/achievements.ts';
 import { useAchievements } from '../hooks/useAchievements.ts';
-import { ModalSheet } from './ModalSheet.tsx';
+import { FullScreenView } from './FullScreenView.tsx';
 
 const TOAST_MS = 4000;
 
@@ -81,15 +81,16 @@ export function AchievementsScreen({ achievements, open, onClose, restoreFocusRe
   const total = achievements.list.length;
   const count = achievements.list.filter((d) => earned[d.id]).length;
   return (
-    <ModalSheet
+    <FullScreenView
       open={open}
       onClose={onClose}
       kicker={kicker}
       title="Achievements"
-      closeLabel="Close achievements"
-      intro={`${count} of ${total} earned. Each one unlocks the first time you try a feature. Nothing leaves this device.`}
+      backLabel="Close achievements"
+      className="achievements-sheet"
       restoreFocusRef={restoreFocusRef}
     >
+      <p className="sheet-intro">{`${count} of ${total} earned. Each one unlocks the first time you try a feature. Nothing leaves this device.`}</p>
       <ul className="achievements-list">
         {achievements.list.map((def) => {
           const date = earned[def.id];
@@ -114,6 +115,6 @@ export function AchievementsScreen({ achievements, open, onClose, restoreFocusRe
         })}
       </ul>
       <AchievementToastToggle achievements={achievements} />
-    </ModalSheet>
+    </FullScreenView>
   );
 }

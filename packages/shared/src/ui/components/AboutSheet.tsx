@@ -64,6 +64,7 @@ export function AboutSheet({
       intro={description}
       className="about-sheet"
       restoreFocusRef={restoreFocusRef}
+      dismissStyle="x"
     >
       <p className="about-made-by">
         Made by{' '}

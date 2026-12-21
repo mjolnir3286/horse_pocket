@@ -4,7 +4,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../../packages/shared', import.meta.url));
@@ -44,8 +44,14 @@ export async function startBrowser(fixture: string): Promise<Browser> {
   // 127.0.0.1 requests below reach whatever holds the IPv4 port and fail with "fetch failed".
   const chrome: ChildProcess = spawn(chromePath()!, ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
   const server: Server = createServer((req, res) => {
-    const path = (req.url || '/').split('?')[0];
-    const f = join(out, path === '/' ? 'index.html' : path);
+    const rootDir = resolve(out);
+    const reqPath = (req.url || '/').split('?')[0].replace(/^\/+/, '') || 'index.html';
+    const f = resolve(rootDir, reqPath);
+    if (!f.startsWith(rootDir + sep)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
     try {
       const body = readFileSync(f);
       res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' });

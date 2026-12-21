@@ -86,6 +86,11 @@
       "site": "tencryption"
     },
     {
+      "name": "sift",
+      "path": "apps/sift",
+      "site": "sift"
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

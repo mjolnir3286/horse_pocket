@@ -588,3 +588,11 @@ at the row's trailing edge (`margin-left: auto`).
   `alertsWindowEdge`, `isInAlertsWindow`.
 - **Notifications** (`web/notifications.ts`): `getNotificationPermission`,
   `requestNotificationPermission`, `dispatchLocalNotification`, shared by the apps with alerts.
+
+## 0.26.0: round markers and header icon button (#386)
+
+- `CheckMarkerButton` / `BookmarkMarkerButton`: round 36px markers (44px tap area) for read, watched, or finished, and for saved.
+  Props: `on`, `onToggle`, `label` (required, icon-only), optional `title` and `className`. They stop the click from reaching a parent row.
+  Loft's `Markers.tsx` and Couch's watched and watchlist buttons are the originals; they can switch to these when they upgrade.
+- `HeaderIconButton`: `icon`, `label`, `onClick`, optional `badge` count. Same slot and look as the Alerts bell; put it in `.header-actions`.
+  `HeaderAlertsButton` renders through it with its old classes, so apps with alerts look the same.

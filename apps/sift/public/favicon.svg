@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    svg {
+      --outline: #b45309;
+      --fill: #fef3c7;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --outline: #f5b544;
+        --fill: #2b2010;
+      }
+    }
+    .outline { fill: var(--outline); }
+    .fill { fill: var(--fill); }
+  </style>
+  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
+  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+  <!-- Sieve: rim, mesh bowl, and grains falling through -->
+  <rect class="outline" x="13" y="18" width="38" height="4" rx="2"/>
+  <path class="outline" d="M16 24 H48 A16 12 0 0 1 16 24 Z"/>
+  <circle class="fill" cx="24" cy="27" r="1.6"/>
+  <circle class="fill" cx="32" cy="27" r="1.6"/>
+  <circle class="fill" cx="40" cy="27" r="1.6"/>
+  <circle class="fill" cx="28" cy="31" r="1.6"/>
+  <circle class="fill" cx="36" cy="31" r="1.6"/>
+  <ellipse class="outline" cx="27" cy="42" rx="1.6" ry="2.4"/>
+  <ellipse class="outline" cx="34" cy="46" rx="1.6" ry="2.4"/>
+  <ellipse class="outline" cx="30" cy="50" rx="1.6" ry="2.4"/>
+</svg>

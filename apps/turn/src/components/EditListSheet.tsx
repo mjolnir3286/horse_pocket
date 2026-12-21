@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
-import { Check, ListPlus, Pencil, X } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { Eraser, ListPlus, Save } from 'lucide-react';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { ENTRY_MAX_LENGTH, NAME_MAX_LENGTH, cleanEntries, suggestEntries, type AppData, type SavedList } from '../lib/data';
 import { MAX_ENTRIES, MIN_ENTRIES } from '../lib/spinner';
 
@@ -15,7 +15,7 @@ export interface EditListSheetProps {
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-/** Edit (#158): saved lists, the entries on the wheel with suggestions, and Save list. */
+/** Edit (#158): a full-screen view (#404) with a Saved lists dropdown, a list name, the entries on the wheel, and a pinned bottom bar. */
 export function EditListSheet(props: EditListSheetProps) {
   if (!props.open) return null;
   return <EditListBody {...props} />;
@@ -25,13 +25,13 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
   // The fields, blanks included. The wheel gets the cleaned list on every change.
   const [drafts, setDrafts] = useState<string[]>(() => (data.wheel.length < MAX_ENTRIES ? [...data.wheel, ''] : [...data.wheel]));
   const [focused, setFocused] = useState<number | null>(null);
-  const [loadedName, setLoadedName] = useState('');
+  // The saved list picked in the dropdown, if any. Delete removes it.
+  const [selectedId, setSelectedId] = useState('');
   const [saveName, setSaveName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
 
   const entries = cleanEntries(drafts);
+  const selected = data.lists.find((list) => list.id === selectedId) ?? null;
   const update = (next: string[]) => {
     setDrafts(next);
     setMessage(null);
@@ -42,118 +42,126 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
     if (drafts.length >= MAX_ENTRIES) return;
     setDrafts([...drafts, '']);
     setFocused(drafts.length);
-    window.requestAnimationFrame(() => document.getElementById(`entry-${drafts.length}`)?.focus());
+    window.requestAnimationFrame(() => document.getElementById('entry-' + drafts.length)?.focus());
   };
   const removeField = (i: number) => {
     const next = drafts.filter((_, j) => j !== i);
     update(next.length === 0 ? [''] : next);
   };
+  /** Picking a saved list fills the list name and the entries. */
+  const pick = (id: string) => {
+    setSelectedId(id);
+    const list = data.lists.find((l) => l.id === id);
+    if (!list) return;
+    load(list);
+  };
   const load = (list: SavedList) => {
     update(list.entries.length < MAX_ENTRIES ? [...list.entries, ''] : [...list.entries]);
-    setLoadedName(list.name);
     setSaveName(list.name);
-    setMessage(`Loaded “${list.name}”.`);
+    setMessage('Loaded “' + list.name + '”.');
   };
   const save = () => {
     if (entries.length < MIN_ENTRIES) {
-      setMessage(`Add at least ${MIN_ENTRIES} entries first.`);
+      setMessage('Add at least ' + MIN_ENTRIES + ' entries first.');
       return;
     }
-    const error = onSaveList(saveName || loadedName, entries);
-    setMessage(error ?? `Saved “${(saveName || loadedName).trim()}”.`);
+    const name = saveName || selected?.name || '';
+    // A picked list whose name changed is renamed, so editing the name doesn't leave a duplicate behind.
+    if (selected && name.trim() && name.trim() !== selected.name) {
+      const error = onRenameList(selected.id, name);
+      if (error) {
+        setMessage(error);
+        return;
+      }
+    }
+    const error = onSaveList(name, entries);
+    setMessage(error ?? 'Saved “' + name.trim() + '”.');
+  };
+  const deleteSelected = () => {
+    if (!selected) return;
+    onDeleteList(selected.id);
+    setSelectedId('');
+    setMessage('Deleted “' + selected.name + '”.');
+  };
+  const clearEntries = () => {
+    update(['']);
+    setFocused(null);
   };
 
   const suggestions = focused !== null ? suggestEntries(drafts[focused] ?? '', data, entries) : [];
 
   // Done stays off until the wheel has at least 2 entries (#246).
   const canFinish = entries.length >= MIN_ENTRIES;
-
+  const canSave = entries.length >= MIN_ENTRIES && (saveName.trim() !== '' || selected !== null);
 
   return (
-    <ModalSheet
+    <FullScreenView
       open
       onClose={onClose}
       kicker="Spinner"
       title="Edit the wheel"
-      closeLabel="Close"
-      closeButtonText="Done"
-      dismissDisabled={!canFinish}
-      className="edit-sheet"
+      className="edit-view"
       restoreFocusRef={restoreFocusRef}
+      footer={
+        <div className="hp-form-actions edit-footer">
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label="Save list"
+            title="Save list"
+            disabled={!canSave}
+            onClick={save}
+          >
+            <Save size={18} aria-hidden="true" />
+          </button>
+          <TrashDeleteButton
+            label={selected ? 'Delete ' + selected.name : 'Delete saved list'}
+            disabled={!selected}
+            onClick={deleteSelected}
+          />
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label="Clear entries"
+            title="Clear entries"
+            disabled={entries.length === 0 && drafts.every((d) => d === '')}
+            onClick={clearEntries}
+          >
+            <Eraser size={18} aria-hidden="true" />
+          </button>
+          <span className="hp-form-spacer" />
+          <button type="button" className="primary-btn" disabled={!canFinish} onClick={onClose}>
+            Done
+          </button>
+        </div>
+      }
     >
-      <section className="edit-section" aria-labelledby="saved-lists-title">
-        <h3 id="saved-lists-title" className="edit-heading">
-          Saved lists
-        </h3>
-        {data.lists.length === 0 ? (
-          <p className="muted small">No saved lists yet.</p>
-        ) : (
-          <ul className="saved-lists">
-            {data.lists.map((list) => (
-              <li key={list.id} className="saved-list">
-                {renaming?.id === list.id ? (
-                  <form
-                    className="saved-list-rename"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const error = onRenameList(list.id, renaming.name);
-                      if (error) setMessage(error);
-                      else setRenaming(null);
-                    }}
-                  >
-                    <input
-                      className="text-field"
-                      aria-label={`New name for ${list.name}`}
-                      value={renaming.name}
-                      maxLength={NAME_MAX_LENGTH}
-                      autoFocus
-                      onChange={(e) => setRenaming({ id: list.id, name: e.target.value })}
-                    />
-                    <button type="submit" className="secondary-btn icon-btn" aria-label="Save name">
-                      <Check size={16} aria-hidden="true" />
-                    </button>
-                    <button type="button" className="secondary-btn icon-btn" aria-label="Cancel rename" onClick={() => setRenaming(null)}>
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </form>
-                ) : deleting === list.id ? (
-                  <div className="saved-list-confirm">
-                    <span>Delete “{list.name}”?</span>
-                    <button
-                      type="button"
-                      className="danger-btn"
-                      onClick={() => {
-                        onDeleteList(list.id);
-                        setDeleting(null);
-                      }}
-                    >
-                      Delete
-                    </button>
-                    <button type="button" className="secondary-btn" onClick={() => setDeleting(null)}>
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button type="button" className="saved-list-load" onClick={() => load(list)}>
-                      <span className="saved-list-name">{list.name}</span>
-                      <span className="muted small">{list.entries.length} entries</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-btn icon-btn"
-                      aria-label={`Rename ${list.name}`}
-                      onClick={() => setRenaming({ id: list.id, name: list.name })}
-                    >
-                      <Pencil size={15} aria-hidden="true" />
-                    </button>
-                    <TrashDeleteButton className="row-delete" label={`Delete ${list.name}`} onClick={() => setDeleting(list.id)} />
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+      <section className="edit-section" aria-label="Saved lists">
+        <select
+          className="text-field saved-lists-select"
+          aria-label="Saved lists"
+          value={selected ? selected.id : ''}
+          disabled={data.lists.length === 0}
+          onChange={(e) => pick(e.target.value)}
+        >
+          <option value="">{data.lists.length === 0 ? 'No saved lists yet' : 'Saved lists'}</option>
+          {data.lists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name} ({list.entries.length})
+            </option>
+          ))}
+        </select>
+        <input
+          className="text-field"
+          aria-label="List name"
+          placeholder="List name"
+          value={saveName}
+          maxLength={NAME_MAX_LENGTH}
+          onChange={(e) => {
+            setSaveName(e.target.value);
+            setMessage(null);
+          }}
+        />
       </section>
 
       <section className="edit-section" aria-labelledby="entries-title">
@@ -165,9 +173,9 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
             <li key={i} className="entry-field">
               <div className="entry-row">
                 <input
-                  id={`entry-${i}`}
+                  id={'entry-' + i}
                   className="text-field"
-                  aria-label={`Entry ${i + 1}`}
+                  aria-label={'Entry ' + (i + 1)}
                   value={text}
                   maxLength={ENTRY_MAX_LENGTH}
                   autoComplete="off"
@@ -178,10 +186,10 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
                     if (e.key !== 'Enter') return;
                     e.preventDefault();
                     if (i === drafts.length - 1) addField();
-                    else document.getElementById(`entry-${i + 1}`)?.focus();
+                    else document.getElementById('entry-' + (i + 1))?.focus();
                   }}
                 />
-                <TrashDeleteButton label={`Remove entry ${i + 1}`} onClick={() => removeField(i)} />
+                <TrashDeleteButton label={'Remove entry ' + (i + 1)} onClick={() => removeField(i)} />
               </div>
               {focused === i && suggestions.length > 0 && (
                 <div className="suggestions" aria-label="Suggestions">
@@ -208,35 +216,10 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
             Add entry
           </button>
         )}
-      </section>
-
-      <section className="edit-section" aria-labelledby="save-title">
-        <h3 id="save-title" className="edit-heading">
-          Save list
-        </h3>
-        <form
-          className="save-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save();
-          }}
-        >
-          <input
-            className="text-field"
-            aria-label="List name"
-            placeholder="List name"
-            value={saveName}
-            maxLength={NAME_MAX_LENGTH}
-            onChange={(e) => setSaveName(e.target.value)}
-          />
-          <button type="submit" className="primary-btn">
-            Save list
-          </button>
-        </form>
         <p className="muted small edit-message" aria-live="polite">
           {message ?? '\u00a0'}
         </p>
       </section>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

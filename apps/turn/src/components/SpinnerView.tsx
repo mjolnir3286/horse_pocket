@@ -29,7 +29,7 @@ interface Spin {
 
 const AT_REST: Spin = { rotation: 0, spinning: false, entry: null, slice: null };
 
-/** Spinner (#158): only the wheel, Spin, and a small Edit button. */
+/** Spinner (#158): only the wheel, Spin, and a pencil Edit button beside Spin (#404). */
 export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }: SpinnerViewProps) {
   const [spin, setSpin] = useState<Spin>(AT_REST);
   const [landed, setLanded] = useState(false);
@@ -74,15 +74,9 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
 
   return (
     <section className="view spinner" aria-labelledby="spinner-title">
-      <div className="view-head">
-        <h2 id="spinner-title" className="view-title">
-          Spinner
-        </h2>
-        <button type="button" className="secondary-btn pill-btn" onClick={onEdit} disabled={spin.spinning}>
-          <Pencil size={13} aria-hidden="true" />
-          Edit
-        </button>
-      </div>
+      <h2 id="spinner-title" className="view-title">
+        Spinner
+      </h2>
 
       <Wheel
         entries={entries}
@@ -100,9 +94,22 @@ export function SpinnerView({ entries, reducedMotion, onEdit, onSpun, vibrate }:
         {winner ? <strong>{winner}</strong> : '\u00a0'}
       </p>
 
-      <button type="button" className="primary-btn spin-btn" onClick={() => start()} disabled={!ready || spin.spinning}>
-        Spin
-      </button>
+      {/* Edit is a pencil icon beside Spin (#404), so the wheel gets the room the old header button took. */}
+      <div className="spin-actions">
+        <button type="button" className="primary-btn spin-btn" onClick={() => start()} disabled={!ready || spin.spinning}>
+          Spin
+        </button>
+        <button
+          type="button"
+          className="secondary-btn icon-btn spin-edit-btn"
+          aria-label="Edit spinner"
+          title="Edit spinner"
+          onClick={onEdit}
+          disabled={spin.spinning}
+        >
+          <Pencil size={18} aria-hidden="true" />
+        </button>
+      </div>
     </section>
   );
 }

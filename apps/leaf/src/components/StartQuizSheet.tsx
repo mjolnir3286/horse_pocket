@@ -35,8 +35,7 @@ export default function StartQuizSheet({ open, quiz, questionCount, onClose, onS
       onClose={onClose}
       kicker={`${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`}
       title={quiz.name}
-      dismiss="cancel"
-      showDismissButton={false}
+      dismissStyle="x"
     >
       <div className="leaf-form">
         <div className="mode-grid" role="radiogroup" aria-label="Quiz mode">

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- An opened question bank is a full-screen view with the pinned top-left `←` arrow, Import and Export in the top bar, and its search.
+- Quiz and flashcard sessions stay inside the tab, with an icon-only `←` arrow pinned at the top and Previous / Next (Finish) pinned at the bottom. Back leaves the session and returns to the list.
+- The question editor and quiz editor are full-screen views with the pinned `←` arrow and Cancel / Save pinned at the bottom.
+- Start quiz, the bank name dialog, Import, and the New quiz and Add bank choosers are popups with the pinned top-right circle `X`.
+- The shared header search is on the Quiz, Banks, and Results lists, hidden while a list is empty or a session is open.
+- Service worker shell cache `leaf-shell-v8` to `leaf-shell-v9`.
+
 ## [0.1.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

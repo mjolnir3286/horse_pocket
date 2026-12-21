@@ -77,8 +77,7 @@ export default function ImportBankSheet({ open, banks, defaultBankId, onClose, o
       onClose={onClose}
       kicker="Banks"
       title="Import"
-      dismiss="cancel"
-      showDismissButton={false}
+      dismissStyle="x"
     >
       <form className="leaf-form" onSubmit={handleSubmit}>
         <div className="import-tools">

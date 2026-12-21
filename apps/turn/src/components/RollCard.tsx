@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { randomIndex, useFocusTrap } from '@hp/shared';
+import { FullScreenView, randomIndex } from '@hp/shared';
 import { FLICKER_END_MS, ROLL_MS, flickerTimes } from '../lib/animation';
 import { criticalOf, expandGroup, formatGroup, formatGroupResult, rollDie, rollGroup, type DieKind, type DieRoll, type GroupCounts } from '../lib/dice';
 import { buzz } from '../lib/buzz';
@@ -68,7 +67,6 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   // d2 Heads/Tails (#338): off when the card opens, and gone with it when the card closes, like Stats.
   const [headsTails, setHeadsTails] = useState(false);
   const timers = useRef<number[]>([]);
-  const cardRef = useRef<HTMLDivElement>(null);
   const diceRef = useRef<HTMLElement>(null);
   // Yacht mode on the d6 (#367): off when the card opens, and gone with it when the card closes, like the d2 switches.
   const isD6 = target.kind === 'single' && target.die === 'd6';
@@ -83,17 +81,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   const [heldAtRoll, setHeldAtRoll] = useState<boolean[]>(FRESH_TURN.held);
   const yachtActive = isD6 && yachtOn;
   const busy = phase === 'rolling' || phase === 'settling';
-  // Escape closes the card, but not mid-roll. A stable handler keeps the focus trap from re-running.
-  const busyRef = useRef(false);
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    busyRef.current = busy;
-    closeRef.current = onClose;
-  });
-  const closeIfIdle = useCallback(() => {
-    if (!busyRef.current) closeRef.current();
-  }, []);
-  useFocusTrap(true, cardRef, closeIfIdle, diceRef);
+  // FullScreenView traps focus, locks background scroll, and lets Escape or Back close the card (#404).
 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
@@ -167,13 +155,15 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   const animate = !reducedMotion;
 
   return (
-    <div ref={cardRef} className="roll-card" role="dialog" aria-modal="true" aria-label={`Roll ${title}`} tabIndex={-1}>
-      <div className="roll-card-header">
-        <button type="button" className="secondary-btn roll-card-back" onClick={onClose} disabled={busy}>
-          <ArrowLeft size={18} aria-hidden="true" />
-          Back
-        </button>
-        <h2 className="roll-card-title">{title}</h2>
+    <FullScreenView
+      open
+      onClose={onClose}
+      title={title}
+      backDisabled={busy}
+      className="roll-view"
+      headerActions={
+        isD6 || isD2 ? (
+          <>
         {isD6 && (
           <div className="roll-card-d2-switches">
             <label className="switch-row">
@@ -224,7 +214,10 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
             </label>
           </div>
         )}
-      </div>
+          </>
+        ) : undefined
+      }
+    >
       {yachtActive ? (
         <YachtDice
           areaRef={diceRef}
@@ -285,7 +278,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           </p>
         )}
       </div>
-    </div>
+    </FullScreenView>
   );
 }
 

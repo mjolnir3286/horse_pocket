@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import {
   NAME_MAX,
   newId,
@@ -40,6 +40,7 @@ export default function QuizFormSheet({ open, banks, initial, questionStats, onC
 
   const nameId = useId();
   const countId = useId();
+  const formId = useId();
 
   const availableQuestions = useMemo(() => questionsInBanks(bankIds, banks), [bankIds, banks]);
   const maxAvailable = availableQuestions.length;
@@ -126,15 +127,34 @@ export default function QuizFormSheet({ open, banks, initial, questionStats, onC
   };
 
   return (
-    <ModalSheet
+    <FullScreenView
       open={open}
       onClose={onClose}
       kicker={isEditing ? 'Quiz' : 'New'}
       title={isEditing ? 'Edit quiz' : 'New quiz'}
-      dismiss="cancel"
-      showDismissButton={false}
+      className="quiz-form-view"
+      footer={
+        <div className="hp-form-actions">
+          {isEditing && onDelete && (
+            <TrashDeleteButton
+              label="Delete quiz"
+              onClick={() => {
+                onDelete(initial.id);
+                onClose();
+              }}
+            />
+          )}
+          <span className="hp-form-spacer" />
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className="primary-btn">
+            Save
+          </button>
+        </div>
+      }
     >
-      <form className="leaf-form" onSubmit={handleSubmit}>
+      <form id={formId} className="leaf-form" onSubmit={handleSubmit}>
         <label className="field-label" htmlFor={nameId}>
           Name
         </label>
@@ -257,25 +277,7 @@ export default function QuizFormSheet({ open, banks, initial, questionStats, onC
           </p>
         )}
 
-        <div className="hp-form-actions">
-          {isEditing && onDelete && (
-            <TrashDeleteButton
-              label="Delete quiz"
-              onClick={() => {
-                onDelete(initial.id);
-                onClose();
-              }}
-            />
-          )}
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary-btn">
-            Save
-          </button>
-        </div>
       </form>
-    </ModalSheet>
+    </FullScreenView>
   );
 }

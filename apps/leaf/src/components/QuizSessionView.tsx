@@ -72,9 +72,9 @@ export default function QuizSessionView({
 
   if (!current) {
     return (
-      <section className="view">
-        <button type="button" className="ghost-btn back-btn" onClick={onExit}>
-          <ArrowLeft size={18} aria-hidden="true" /> Back
+      <section className="view session-view">
+        <button type="button" className="ghost-btn icon-btn session-back" onClick={onExit} aria-label="Back" title="Back">
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <p className="muted">No questions available for this quiz.</p>
       </section>
@@ -94,10 +94,10 @@ export default function QuizSessionView({
   if (finished) {
     const band = scoreBand(summary.scorePercent);
     return (
-      <section className="view" aria-labelledby="session-results-title">
+      <section className="view session-view" aria-labelledby="session-results-title">
         <div className="session-top">
-          <button type="button" className="ghost-btn back-btn" onClick={onExit}>
-            <ArrowLeft size={18} aria-hidden="true" /> Done
+          <button type="button" className="ghost-btn icon-btn session-back" onClick={onExit} aria-label="Back to quizzes" title="Back to quizzes">
+            <ArrowLeft size={20} aria-hidden="true" />
           </button>
           <span className="mode-pill">{mode === 'exam' ? 'Exam' : 'Study'}</span>
         </div>
@@ -219,10 +219,10 @@ export default function QuizSessionView({
     mode === 'exam' && sessionQuestions.every((sq) => Boolean(lockedExam[sq.question.id]));
 
   return (
-    <section className="view" aria-labelledby="session-q-title">
+    <section className="view session-view" aria-labelledby="session-q-title">
       <div className="session-top">
-        <button type="button" className="ghost-btn back-btn" onClick={onExit}>
-          <ArrowLeft size={18} aria-hidden="true" /> Exit
+        <button type="button" className="ghost-btn icon-btn session-back" onClick={onExit} aria-label="Exit to quizzes" title="Exit to quizzes">
+          <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <span className="session-progress small muted">
           {index + 1} / {total}

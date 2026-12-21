@@ -83,7 +83,7 @@ export default function AutoQuizSheet({ open, banks, questionStats, onClose, onC
 
   if (kind === null) {
     return (
-      <ModalSheet open={open} onClose={onClose} kicker="Quiz" title="New quiz" dismiss="close">
+      <ModalSheet open={open} onClose={onClose} kicker="Quiz" title="New quiz" dismissStyle="x">
         <div className="chooser-list">
           <button type="button" className="chooser-option" onClick={() => setKind('most-missed')}>
             <strong>Auto: Most Missed</strong>
@@ -108,8 +108,7 @@ export default function AutoQuizSheet({ open, banks, questionStats, onClose, onC
       onClose={onClose}
       kicker="New quiz"
       title={kind === 'most-missed' ? 'Auto: Most Missed' : 'Auto: Random'}
-      dismiss="cancel"
-      showDismissButton={false}
+      dismissStyle="x"
     >
       <form className="leaf-form" onSubmit={handleSubmit}>
         <span className="field-label">Banks</span>

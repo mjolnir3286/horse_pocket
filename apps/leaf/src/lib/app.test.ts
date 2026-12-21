@@ -21,3 +21,22 @@ test('HELP.md mentions JSON, avoids upload wording, and does not mention achieve
   assert.ok(!/\bupload/i.test(help));
   assert.ok(!/\bachievement/i.test(help));
 });
+
+test('Leaf uses shared full-screen views, circle X popups, pinned session nav, and list search (#404)', () => {
+  for (const f of ['src/components/QuestionFormSheet.tsx', 'src/components/QuizFormSheet.tsx']) {
+    assert.match(read(f), /<FullScreenView/);
+    assert.match(read(f), /footer=/);
+  }
+  for (const f of ['src/components/StartQuizSheet.tsx', 'src/components/ImportBankSheet.tsx', 'src/components/AutoQuizSheet.tsx', 'src/components/BankAddSheet.tsx', 'src/App.tsx']) {
+    assert.doesNotMatch(read(f), /dismiss="/);
+  }
+  const app = read('src/App.tsx');
+  assert.match(app, /className="bank-detail-view"/);
+  assert.match(app, /useBackToClose\(session !== null/);
+  assert.match(app, /showListSearch &&/);
+  for (const f of ['src/components/QuizSessionView.tsx', 'src/components/FlashcardsView.tsx']) {
+    assert.doesNotMatch(read(f), /back-btn/);
+  }
+  assert.match(read('src/styles/app.css'), /\.session-view \.session-nav \{\s*position: fixed/);
+  assert.match(read('package.json'), /published\/0\.27\.0/);
+});

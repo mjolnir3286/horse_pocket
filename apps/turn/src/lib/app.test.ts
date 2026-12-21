@@ -48,3 +48,19 @@ test('the menu uses the full install name and shared data wording (#160, #240)',
   assert.match(app, /installName=\{SITE\.fullName\}/);
   assert.doesNotMatch(app, /dataNote=/);
 });
+
+test('Turn uses shared full-screen views and the Spinner Edit pencil beside Spin (#404)', () => {
+  const roll = read('../../src/components/RollCard.tsx');
+  assert.match(roll, /<FullScreenView/);
+  assert.doesNotMatch(roll, /← Back|>\s*Back\s*</);
+  const spinner = read('../../src/components/SpinnerView.tsx');
+  assert.match(spinner, /aria-label="Edit spinner"/);
+  assert.doesNotMatch(spinner, /view-head/);
+  const edit = read('../../src/components/EditListSheet.tsx');
+  assert.match(edit, /<FullScreenView/);
+  assert.match(edit, /<select/);
+  assert.match(edit, /footer=/);
+  assert.match(edit, /aria-label="Clear entries"/);
+  assert.doesNotMatch(edit, /ModalSheet/);
+  assert.match(read('../../package.json'), /published\/0\.27\.0/);
+});

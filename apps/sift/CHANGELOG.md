@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - Daily Bread ends with a small, quiet Lord's Prayer reference (Matthew 6:9–13) in the selected translation, below the

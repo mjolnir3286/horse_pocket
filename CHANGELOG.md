@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-20h] - 2026-12-20
+
+Sift 0.2.0. Daily Bread ends with a small Lord's Prayer reference (Matthew 6:9–13) in the selected translation, and tapping its reference opens Matthew 6:9 in Read.
+
 ## [batch-2026-12-20g] - 2026-12-20
 
 Sift 0.1.1. Sift keeps your Continue reading spot when you jump to a chapter elsewhere, and the reader's top bar and a slim previous/next bar at the bottom stay pinned while you read.

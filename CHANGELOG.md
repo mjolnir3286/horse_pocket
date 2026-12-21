@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-21b] - 2026-12-21
+
+Shed 0.16.6, Stall 0.5.4, Sift 0.2.2. Sift Timeline uses the shared header search bar, Stall event color is a compact picker like Bleat's tag color picker, and Shed's + > Journal keeps the journal type choice in the short popup card before opening the entry form full-screen.
+
 ## [batch-2026-12-21] - 2026-12-21
 
 Couch 0.11.1, Wad 0.7.3, Shed 0.16.5, Loft 0.10.3, Turn 0.7.2, Stall 0.5.3, Bleat 0.2.3, Leaf 0.1.3, Pffft 0.1.4, Tencryption 0.2.3, Sift 0.2.1. All 11 apps move to shared 0.27.0, with pinned popup and full-screen controls, Back closing open views, and background scroll locked behind them. Bleat notes lock the page behind them and pin Close, and Couch reads TVmaze summaries without stripping HTML with a regular expression.

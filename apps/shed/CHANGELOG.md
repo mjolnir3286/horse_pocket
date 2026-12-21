@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.6] - 2026-12-21
+
 - + > Journal keeps the Medication / Thoughts / Note choice in the short popup card with the pinned circle X, and only the journal entry form opens full-screen. From that form, `←`, Cancel, and Back return to the type choice, and Back on the type choice returns to the Add choices (the X closes).
 - Service worker shell cache `shed-shell-v44` to `shed-shell-v45`.
 

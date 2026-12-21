@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-21
+
 - Add event and Edit event pick the event color with a compact color dropdown like Bleat's tag color picker, instead of a row of color circles. The colors are the same.
 - Service worker shell cache `stall-shell-v24` to `stall-shell-v25`.
 

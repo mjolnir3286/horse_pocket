@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Sift gets a Portal tile from its own `portal.json` and `favicon.svg`, and the "What is Horse Pocket?" FAQ names it (#386).
 
+### Changed
+- The Sift tile uses Sift's new icon, a vertical half loaf of bread and half fish with small wheat stalks along the bottom.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

@@ -204,3 +204,39 @@ export async function getLatestAiredEpisode(tvmazeId: number): Promise<TvmazeEpi
     return ep;
   });
 }
+
+const SUMMARY_STORE = 'couch_tvmaze_summaries_v1';
+
+/** Plain text of a TVmaze summary (TVmaze sends it as a small HTML paragraph). */
+export function summaryText(html: string | null | undefined): string {
+  if (!html) return '';
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+}
+
+/**
+ * A TVmaze-only show's summary, for the Synopsis section of cards without a TMDB match.
+ * Loaded only when Synopsis is expanded (#404). Cached 24 hours.
+ */
+export async function getTvmazeSummary(tvmazeId: number): Promise<string> {
+  const key = String(tvmazeId);
+  const cached = cacheGet<string>('local', SUMMARY_STORE, key);
+  if (cached !== undefined) return cached;
+  return dedupe(`summary:${key}`, async () => {
+    const again = cacheGet<string>('local', SUMMARY_STORE, key);
+    if (again !== undefined) return again;
+    const res = await fetch(`${TVMAZE}/shows/${tvmazeId}`);
+    if (!res.ok) throw new Error(`TVmaze HTTP ${res.status}`);
+    const s = (await res.json()) as { summary?: string | null };
+    const text = summaryText(s.summary);
+    cacheSet('local', SUMMARY_STORE, key, text, LOOKUP_TTL_MS);
+    return text;
+  });
+}

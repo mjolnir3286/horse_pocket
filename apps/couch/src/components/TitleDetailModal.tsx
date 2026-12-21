@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BellRing, Bookmark, Check, CheckCircle2, Circle, ExternalLink } from 'lucide-react';
-import { getWatchOptions, posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { BellRing, Bookmark, Check, CheckCircle2, ChevronDown, Circle, ExternalLink } from 'lucide-react';
+import { ModalSheet } from '@hp/shared';
+import { getTitleOverview, getWatchOptions, posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
+import { getTvmazeSummary, type TvmazeEpisode } from '../services/tvmaze';
 import type { FollowedTitle } from '../services/follows';
-import type { TvmazeEpisode } from '../services/tvmaze';
 import { isTitleWatched, type WatchedEntry } from '../services/watched';
 import { EpisodesSection } from './EpisodesSection';
 import { WatchOptionsFull } from './WatchOptions';
@@ -42,6 +43,68 @@ function formatDate(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/** Collapsed-by-default section header, the same chevron toggle as Seasons & episodes (#404). */
+const DetailSectionToggle: React.FC<{ label: string; open: boolean; panelId: string; onToggle: () => void }> = ({ label, open, panelId, onToggle }) => (
+  <button type="button" className="episodes-head" aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+    <span className="detail-section-label" style={{ margin: 0 }}>
+      {label}
+    </span>
+    <ChevronDown size={14} className={`episodes-chevron ${open ? 'open' : ''}`} aria-hidden="true" />
+  </button>
+);
+
+/**
+ * Synopsis (#404): collapsed by default. When the card was opened from a list that doesn't carry the
+ * overview (Upcoming, Watchlist), the overview loads the first time the section is expanded.
+ */
+const SynopsisSection: React.FC<{ item: DetailItem; tvmazeId: number | null }> = ({ item, tvmazeId }) => {
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const [fetched, setFetched] = useState<string | null | undefined>(undefined);
+  const known = item.overview?.trim() ?? '';
+
+  useEffect(() => {
+    setOpen(false);
+    setFetched(undefined);
+  }, [item]);
+
+  useEffect(() => {
+    if (!open || known || fetched !== undefined) return;
+    let cancelled = false;
+    const load = item.tmdbless
+      ? tvmazeId != null
+        ? getTvmazeSummary(tvmazeId)
+        : Promise.resolve('')
+      : getTitleOverview(item.mediaType, item.id);
+    load.then((text) => !cancelled && setFetched(text)).catch(() => !cancelled && setFetched(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, known, fetched, item, tvmazeId]);
+
+  const text = known || (fetched ?? '');
+  return (
+    <section className="episodes-section" aria-label={`Synopsis of ${item.title}`}>
+      <DetailSectionToggle label="Synopsis" open={open} panelId={panelId} onToggle={() => setOpen((o) => !o)} />
+      {open && (
+        <div id={panelId}>
+          {known || fetched !== undefined ? (
+            fetched === null && !known ? (
+              <p className="muted small">Synopsis is unavailable right now.</p>
+            ) : text ? (
+              <p className="detail-overview">{text}</p>
+            ) : (
+              <p className="muted small">No synopsis available.</p>
+            )
+          ) : (
+            <p className="muted small">Loading synopsis…</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
 export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   item,
   follow,
@@ -61,24 +124,32 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   isTitleWatchedMark,
   onToggleWatchedTitle,
 }) => {
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const whereId = useId();
   const [options, setOptions] = useState<WatchOptions | null | undefined>(undefined);
+  const [whereOpen, setWhereOpen] = useState(false);
+  const [seasonsOpened, setSeasonsOpened] = useState(false);
   const [caughtUp, setCaughtUp] = useState<boolean | null>(null);
 
   useEffect(() => {
     setCaughtUp(null);
+    setWhereOpen(false);
+    setSeasonsOpened(false);
+    setOptions(undefined);
     // Opening a title from More like this swaps the sheet's content: start at the top.
-    sheetRef.current?.scrollTo?.({ top: 0 });
+    bodyRef.current?.closest('.sheet-body')?.scrollTo?.({ top: 0 });
   }, [item]);
 
+  // Where to watch loads only once its section (or Seasons & episodes, which falls back to the
+  // show's options) is expanded, so opening a card makes no where-to-watch request (#404).
+  const needOptions = whereOpen || seasonsOpened;
   useEffect(() => {
-    if (!item) return;
+    if (!item || !needOptions) return;
     if (item.tmdbless) {
       setOptions(null);
       return;
     }
     const ctrl = new AbortController();
-    setOptions(undefined);
     getWatchOptions(item.mediaType, item.id, ctrl.signal)
       .then((o) => {
         setOptions(o);
@@ -88,16 +159,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
         if (!ctrl.signal.aborted) setOptions(null);
       });
     return () => ctrl.abort();
-  }, [item]);
-
-  useEffect(() => {
-    if (!item) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [item, onClose]);
+  }, [item, needOptions]);
 
   if (!item) return null;
   const poster = posterUrl(item.posterPath, 'w342');
@@ -105,136 +167,139 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   const status = follow?.lastStatus;
   const watched = item.mediaType === 'tv' ? (caughtUp ?? isTitleWatched(watchedEntry)) : isTitleWatched(watchedEntry);
   const tvmazeId = item.tvmazeId ?? follow?.tvmazeId ?? watchedEntry?.tvmazeId ?? null;
+  // Shows on the user's list keep the TVmaze caught-up check, so the Watched button stays accurate.
+  const onList = isFollowed || Boolean(watchedEntry);
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div ref={sheetRef} className="modal-sheet" role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.stopPropagation()}>
-        <div className="detail-head">
-          <div className="detail-identity">
-            <div className="poster-tile detail-poster">
-              {poster ? <img src={poster} alt="" /> : <span>{item.title.slice(0, 2).toUpperCase()}</span>}
-            </div>
-            <div>
-              <h2 className="detail-title">{item.title}</h2>
-              <div className="muted small">
-                {item.mediaType === 'tv' ? 'TV show' : 'Movie'}
-                {item.year ? ` • ${item.year}` : ''}
-              </div>
-            </div>
+    <ModalSheet
+      open
+      onClose={onClose}
+      kicker={item.mediaType === 'tv' ? 'TV show' : 'Movie'}
+      title={item.title}
+      dismissStyle="x"
+      className="title-detail"
+    >
+      <div ref={bodyRef} className="detail-head">
+        <div className="detail-identity">
+          <div className="poster-tile detail-poster">
+            {poster ? <img src={poster} alt="" /> : <span>{item.title.slice(0, 2).toUpperCase()}</span>}
           </div>
-        </div>
-
-        {item.overview && <p className="detail-overview">{item.overview}</p>}
-
-        {item.mediaType === 'tv' && isFollowed && (
-          <div className="panel compact-panel">
-            {follow?.untracked ? (
-              <span className="muted small">Episode alerts aren’t available: no TVmaze match for this show.</span>
-            ) : status ? (
-              <div className="small">
-                <div>
-                  Next episode:{' '}
-                  <strong>
-                    {status.next
-                      ? `S${status.next.season}E${status.next.number ?? '?'} • ${formatDate(status.next.airdate)}`
-                      : 'none scheduled'}
-                  </strong>
-                </div>
-                {status.previous && (
-                  <div className="muted">
-                    Latest: S{status.previous.season}E{status.previous.number ?? '?'} “{status.previous.name}” •{' '}
-                    {formatDate(status.previous.airdate)}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <span className="muted small">Episode info loads on the next check.</span>
-            )}
-          </div>
-        )}
-
-        <div className="detail-section-label">Where to watch (US)</div>
-        {item.tmdbless ? (
-          <p className="muted small">
-            {item.platformName ? `Announced for ${item.platformName}. ` : ''}Full where-to-watch needs a TMDB match; search it in Discover.
-          </p>
-        ) : (
-          <WatchOptionsFull options={options} />
-        )}
-        {safeHttpUrl(options?.link) && (
-          <a className="fineprint-link" href={safeHttpUrl(options?.link) ?? undefined} target="_blank" rel="noopener noreferrer">
-            More options on TMDB <ExternalLink size={11} />
-          </a>
-        )}
-        <p className="fineprint">Where-to-watch data by JustWatch, via TMDB. Availability can change.</p>
-
-        {/* Top cast (#50): between the synopsis and Seasons & episodes. Right before Seasons & episodes, so it
-            follows the next-episode panel and Where to watch, which sit between the synopsis and that section. */}
-        <TopCastSection key={'cast-' + item.mediaType + '-' + item.id} item={item} tvmazeId={tvmazeId} />
-
-        {item.mediaType === 'tv' && (
-          <EpisodesSection
-            key={`${item.mediaType}-${item.id}-${tvmazeId ?? 'x'}`}
-            title={item.title}
-            tmdbId={item.tmdbless ? null : item.id}
-            tvmazeId={tvmazeId}
-            entry={watchedEntry}
-            showOptions={options}
-            onTvmazeResolved={(id) => onTvmazeResolved?.(item, id)}
-            onSetEpisodes={(eps, w) => onSetEpisodes(item, eps, w)}
-            onEpisodeChecked={onEpisodeChecked}
-            onCaughtUp={setCaughtUp}
-          />
-        )}
-
-        {!item.tmdbless && onSelectTitle && onToggleFollowTitle && onToggleWatchedTitle && (
-          <MoreLikeThis
-            mediaType={item.mediaType}
-            id={item.id}
-            title={item.title}
-            isHidden={isTitleHidden ?? (() => false)}
-            isFollowed={isTitleFollowed ?? (() => false)}
-            isWatched={isTitleWatchedMark ?? (() => false)}
-            onToggleFollow={onToggleFollowTitle}
-            onToggleWatched={onToggleWatchedTitle}
-            onSelect={onSelectTitle}
-            onOpened={onSimilarOpened}
-          />
-        )}
-
-        <div className="detail-actions">
-          <button type="button" className="primary-btn" onClick={() => onToggleFollow(item)}>
-            {isFollowed ? (
-              <>
-                <Check size={16} /> Watchlisted
-              </>
-            ) : item.mediaType === 'tv' ? (
-              <>
-                <BellRing size={16} /> Add to Watchlist
-              </>
-            ) : (
-              <>
-                <Bookmark size={16} /> Add to Watchlist
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            className={`secondary-btn watched-action ${watched ? 'is-watched' : ''}`}
-            aria-pressed={watched}
-            aria-label={watched ? 'Unmark watched' : item.mediaType === 'tv' ? 'Mark show watched' : 'Mark watched'}
-            onClick={() => onToggleWatched(item, watched)}
-            title={item.mediaType === 'tv' && !watched ? 'Marks every aired episode watched and adds the show to your Watchlist' : undefined}
-          >
-            {watched ? <CheckCircle2 size={16} /> : <Circle size={16} />} Watched
-          </button>
-        </div>
-        <div className="sheet-actions">
-          <button type="button" className="primary-btn" onClick={onClose}>
-            Close
-          </button>
+          {item.year && <div className="muted small">{item.year}</div>}
         </div>
       </div>
-    </div>
+
+      {item.mediaType === 'tv' && isFollowed && (
+        <div className="panel compact-panel">
+          {follow?.untracked ? (
+            <span className="muted small">Episode alerts aren’t available: no TVmaze match for this show.</span>
+          ) : status ? (
+            <div className="small">
+              <div>
+                Next episode:{' '}
+                <strong>
+                  {status.next
+                    ? `S${status.next.season}E${status.next.number ?? '?'} • ${formatDate(status.next.airdate)}`
+                    : 'none scheduled'}
+                </strong>
+              </div>
+              {status.previous && (
+                <div className="muted">
+                  Latest: S{status.previous.season}E{status.previous.number ?? '?'} “{status.previous.name}” •{' '}
+                  {formatDate(status.previous.airdate)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <span className="muted small">Episode info loads on the next check.</span>
+          )}
+        </div>
+      )}
+
+      <SynopsisSection key={'synopsis-' + item.mediaType + '-' + item.id} item={item} tvmazeId={tvmazeId} />
+
+      <section className="episodes-section" aria-label={`Where to watch ${item.title}`}>
+        <DetailSectionToggle label="Where to watch (US)" open={whereOpen} panelId={whereId} onToggle={() => setWhereOpen((o) => !o)} />
+        {whereOpen && (
+          <div id={whereId}>
+            {item.tmdbless ? (
+              <p className="muted small">
+                {item.platformName ? `Announced for ${item.platformName}. ` : ''}Full where-to-watch needs a TMDB match; search it in Discover.
+              </p>
+            ) : (
+              <WatchOptionsFull options={options} />
+            )}
+            {safeHttpUrl(options?.link) && (
+              <a className="fineprint-link" href={safeHttpUrl(options?.link) ?? undefined} target="_blank" rel="noopener noreferrer">
+                More options on TMDB <ExternalLink size={11} />
+              </a>
+            )}
+            <p className="fineprint">Where-to-watch data by JustWatch, via TMDB. Availability can change.</p>
+          </div>
+        )}
+      </section>
+
+      {/* Top cast (#50): the header always shows; the cast loads when it is expanded (#404). */}
+      <TopCastSection key={'cast-' + item.mediaType + '-' + item.id} item={item} tvmazeId={tvmazeId} />
+
+      {item.mediaType === 'tv' && (
+        <EpisodesSection
+          key={`${item.mediaType}-${item.id}-${tvmazeId ?? 'x'}`}
+          title={item.title}
+          tmdbId={item.tmdbless ? null : item.id}
+          tvmazeId={tvmazeId}
+          entry={watchedEntry}
+          showOptions={options}
+          preloadEpisodes={onList}
+          onExpanded={() => setSeasonsOpened(true)}
+          onTvmazeResolved={(id) => onTvmazeResolved?.(item, id)}
+          onSetEpisodes={(eps, w) => onSetEpisodes(item, eps, w)}
+          onEpisodeChecked={onEpisodeChecked}
+          onCaughtUp={setCaughtUp}
+        />
+      )}
+
+      {!item.tmdbless && onSelectTitle && onToggleFollowTitle && onToggleWatchedTitle && (
+        <MoreLikeThis
+          mediaType={item.mediaType}
+          id={item.id}
+          title={item.title}
+          isHidden={isTitleHidden ?? (() => false)}
+          isFollowed={isTitleFollowed ?? (() => false)}
+          isWatched={isTitleWatchedMark ?? (() => false)}
+          onToggleFollow={onToggleFollowTitle}
+          onToggleWatched={onToggleWatchedTitle}
+          onSelect={onSelectTitle}
+          onOpened={onSimilarOpened}
+        />
+      )}
+
+      <div className="hp-form-actions detail-actions">
+        <button type="button" className="primary-btn" onClick={() => onToggleFollow(item)}>
+          {isFollowed ? (
+            <>
+              <Check size={16} /> Watchlisted
+            </>
+          ) : item.mediaType === 'tv' ? (
+            <>
+              <BellRing size={16} /> Add to Watchlist
+            </>
+          ) : (
+            <>
+              <Bookmark size={16} /> Add to Watchlist
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className={`secondary-btn watched-action ${watched ? 'is-watched' : ''}`}
+          aria-pressed={watched}
+          aria-label={watched ? 'Unmark watched' : item.mediaType === 'tv' ? 'Mark show watched' : 'Mark watched'}
+          onClick={() => onToggleWatched(item, watched)}
+          title={item.mediaType === 'tv' && !watched ? 'Marks every aired episode watched and adds the show to your Watchlist' : undefined}
+        >
+          {watched ? <CheckCircle2 size={16} /> : <Circle size={16} />} Watched
+        </button>
+      </div>
+    </ModalSheet>
   );
 };

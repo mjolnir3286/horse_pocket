@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { BookmarkCheck, Bookmark, CheckCircle2, ChevronRight, Circle, Copy, UserCheck, UserPlus } from 'lucide-react';
+import { BookmarkCheck, Bookmark, CheckCircle2, ChevronDown, Circle, Copy, UserCheck, UserPlus } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import { hasPersonalData, type Book, type FollowedAuthor, type LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
@@ -32,23 +32,34 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
   const [workError, setWorkError] = useState<string | null>(null);
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [descOpen, setDescOpen] = useState(false);
+  const [workLoaded, setWorkLoaded] = useState(false);
+  const descId = useId();
   const notesId = useId();
   const key = book?.key ?? '';
 
   useEffect(() => {
     setNotes(saved?.notes ?? '');
     setConfirmRemove(false);
+    setDescOpen(false);
     // Only reset when a different book opens (key changes).
   }, [key]);
 
   useEffect(() => {
     setWork(null);
     setWorkError(null);
+    setWorkLoaded(false);
     const url = workUrl(key);
-    if (!url) return;
+    if (!url) {
+      setWorkLoaded(true);
+      return;
+    }
     const ctrl = new AbortController();
     getJson(url, TTL.work, parseWork, ctrl.signal)
-      .then(setWork)
+      .then((w) => {
+        setWork(w);
+        setWorkLoaded(true);
+      })
       .catch((e: unknown) => {
         if (!isAbort(e)) setWorkError(errorMessage(e));
       });
@@ -87,6 +98,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
         </button>
       }
       closeLabel="Close book details"
+      dismissStyle="x"
       className="book-detail"
       restoreFocusRef={restoreFocusRef}
     >
@@ -123,16 +135,26 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
         </div>
       </div>
 
-      {work?.description ? (
-        <details className="detail-description">
-          <summary>
-            <ChevronRight size={16} aria-hidden="true" className="detail-description-chevron" />
-            Description
-          </summary>
-          <p className="detail-overview">{work.description}</p>
-        </details>
-      ) : null}
-      {workError && <p className="muted tiny">{workError}</p>}
+      {/* Description: collapsed by default, header always shown, like Synopsis on Couch's title card (#404). */}
+      <section className="detail-description">
+        <button type="button" className="detail-description-toggle" aria-expanded={descOpen} aria-controls={descId} onClick={() => setDescOpen((o) => !o)}>
+          <span>Description</span>
+          <ChevronDown size={14} aria-hidden="true" className={"detail-description-chevron" + (descOpen ? " open" : "")} />
+        </button>
+        {descOpen && (
+          <div id={descId}>
+            {workError ? (
+              <p className="muted tiny">{workError}</p>
+            ) : !workLoaded ? (
+              <p className="muted small">Loading description…</p>
+            ) : work?.description ? (
+              <p className="detail-overview">{work.description}</p>
+            ) : (
+              <p className="muted small">No description available.</p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Rating and notes show once the book is Finished. Unmarking Finished only hides them; saved values stay. */}
       {saved?.finished && (
@@ -167,7 +189,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
       {confirmRemove && saved ? (
         <div className="confirm-panel" role="group" aria-label="Remove from Readlist">
           <p className="small">Remove this book from your Readlist? Its rating and notes will be deleted.</p>
-          <div className="detail-actions">
+          <div className="hp-form-actions detail-actions">
             <button
               type="button"
               className="danger-btn"
@@ -184,7 +206,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
           </div>
         </div>
       ) : (
-        <div className="detail-actions">
+        <div className="hp-form-actions detail-actions">
           <button
             type="button"
             className={`primary-btn readlist-action ${saved ? 'is-on' : ''}`}

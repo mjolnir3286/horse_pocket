@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The title card is the shared `ModalSheet` with the pinned top-right circle `X`, and the bottom Close button is gone. Watchlist and Watched stay pinned at the bottom. The title sits in the pinned header with the poster below it.
+- Synopsis, Where to watch, Top cast, Seasons & episodes (TV), and More like this are all collapsed-by-default headers with the same chevron, shown as soon as the card opens. Where to watch, Top cast, and Seasons & episodes load only when expanded. Cards opened from Upcoming or Watchlist load the synopsis when Synopsis is expanded, so every tab shows the same card. Shows on your list still check TVmaze for caught up when the card opens.
+- The welcome card uses the shared `ModalSheet`, dropping its copied focus-trap code. Service worker shell cache `couch-shell-v55` to `couch-shell-v56`.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

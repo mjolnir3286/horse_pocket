@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.27.0 (#404).
+- The book card and the author books sheet use the pinned top-right circle `X`, and their bottom Close button is gone. On the book card, Readlist and Finished stay pinned at the bottom, and Description is a collapsed-by-default header that always shows, like Synopsis on Couch's title card.
+- The Remove question keeps Remove and Keep pinned at the bottom. Service worker shell cache `loft-shell-v29` to `loft-shell-v30`.
+
 ## [0.10.2] - 2026-12-19
 
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.

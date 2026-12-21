@@ -17,6 +17,13 @@ interface EpisodesSectionProps {
   /** Called when one episode's own checkbox is ticked. */
   onEpisodeChecked?: () => void;
   onCaughtUp?: (caughtUp: boolean) => void;
+  /**
+   * Load the TVmaze episode list while collapsed, for the caught-up check on the Watched button.
+   * Set for shows on the user's list; other shows load episodes only when expanded (#404).
+   */
+  preloadEpisodes?: boolean;
+  /** Called the first time the section is expanded, so the card can load the show's where-to-watch. */
+  onExpanded?: () => void;
 }
 
 function formatDate(iso: string | null): string {
@@ -36,6 +43,8 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   onSetEpisodes,
   onEpisodeChecked,
   onCaughtUp,
+  preloadEpisodes = false,
+  onExpanded,
 }) => {
   const [tvmazeId, setTvmazeId] = useState<number | null | undefined>(initialTvmazeId ?? undefined);
   const [episodes, setEpisodes] = useState<TvmazeEpisode[] | null | undefined>(undefined);
@@ -44,7 +53,11 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   const [tmdbSeasons, setTmdbSeasons] = useState<TmdbSeason[] | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
 
+  // Nothing loads while the section is collapsed, except the TVmaze list for shows on the user's list (#404).
+  const active = open || preloadEpisodes;
+
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
     if (initialTvmazeId != null) {
       setTvmazeId(initialTvmazeId);
@@ -63,9 +76,10 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [tmdbId, initialTvmazeId]);
+  }, [active, tmdbId, initialTvmazeId]);
 
   useEffect(() => {
+    if (!active) return;
     if (tvmazeId == null) {
       setEpisodes(tvmazeId === null ? null : undefined);
       return;
@@ -78,7 +92,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [tvmazeId]);
+  }, [active, tvmazeId]);
 
   const seasons = useMemo(() => {
     const map = new Map<number, TvmazeEpisode[]>();
@@ -98,7 +112,9 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     setSeason((firstOpen ?? latestAired ?? seasons[0])[0]);
   }, [seasons]);
 
+  // TMDB seasons load only once the section is expanded (#404).
   useEffect(() => {
+    if (!open) return;
     if (tmdbId == null) {
       setTmdbSeasons(null);
       return;
@@ -111,7 +127,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [tmdbId]);
+  }, [open, tmdbId]);
 
   useEffect(() => {
     if (!onCaughtUp) return;
@@ -130,7 +146,9 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
       ? null
       : tmdbSeasons != null && tmdbSeasons.some((s) => s.seasonNumber === season && s.episodeCount === current.length);
 
+  // Per-season where-to-watch loads only while the section is expanded (#404).
   useEffect(() => {
+    if (!open) return;
     if (season == null || tmdbId == null || countsAgree === false) {
       setSeasonOptions(null);
       return;
@@ -145,13 +163,21 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
       .then((o) => setSeasonOptions(o))
       .catch(() => !ctrl.signal.aborted && setSeasonOptions(null));
     return () => ctrl.abort();
-  }, [tmdbId, season, countsAgree]);
+  }, [open, tmdbId, season, countsAgree]);
 
   const seasonHasOwn = countsAgree === true && seasonOptions ? hasAnyWatchOption(seasonOptions) : false;
 
   return (
     <section className="episodes-section" aria-label={`Seasons and episodes of ${title}`}>
-      <button type="button" className="episodes-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        className="episodes-head"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) onExpanded?.();
+          setOpen((o) => !o);
+        }}
+      >
         <span className="detail-section-label" style={{ margin: 0 }}>
           Seasons &amp; episodes
         </span>

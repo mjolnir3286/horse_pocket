@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-22
+
 ### Changed
 
 - The build can also target `turn.horsepocket.com` (subdomain pilot, #228). The app at `/turn/` works as before.

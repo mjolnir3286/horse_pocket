@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-22
+
 ### Changed
 
 - The build can also target `founding.horsepocket.com` (subdomain pilot, #228). The app at `/founding/` works as before.

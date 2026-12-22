@@ -1,8 +1,10 @@
 import { useState, type RefObject } from 'react';
 import { Eraser, ListPlus, Save } from 'lucide-react';
-import { FullScreenView, TrashDeleteButton } from '@hp/shared';
+import { FullScreenView, TrashDeleteButton, type ToastOptions } from '@hp/shared';
 import { ENTRY_MAX_LENGTH, NAME_MAX_LENGTH, cleanEntries, suggestEntries, type AppData, type SavedList } from '../lib/data';
 import { MAX_ENTRIES, MIN_ENTRIES } from '../lib/spinner';
+
+type ShowToast = (message: string, options?: ToastOptions) => void;
 
 export interface EditListSheetProps {
   open: boolean;
@@ -12,6 +14,10 @@ export interface EditListSheetProps {
   onSaveList: (name: string, entries: string[]) => string | null;
   onRenameList: (id: string, name: string) => string | null;
   onDeleteList: (id: string) => void;
+  /** Called after a saved list is deleted, so the app can offer Undo. */
+  onDeletedList?: (id: string) => void;
+  /** The app's toast, used for the Undo toast on Clear entries. */
+  showToast?: ShowToast;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
@@ -21,7 +27,7 @@ export function EditListSheet(props: EditListSheetProps) {
   return <EditListBody {...props} />;
 }
 
-function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, onDeleteList, restoreFocusRef }: EditListSheetProps) {
+function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, onDeleteList, onDeletedList, showToast, restoreFocusRef }: EditListSheetProps) {
   // The fields, blanks included. The wheel gets the cleaned list on every change.
   const [drafts, setDrafts] = useState<string[]>(() => (data.wheel.length < MAX_ENTRIES ? [...data.wheel, ''] : [...data.wheel]));
   const [focused, setFocused] = useState<number | null>(null);
@@ -81,11 +87,23 @@ function EditListBody({ onClose, data, onWheelChange, onSaveList, onRenameList, 
     if (!selected) return;
     onDeleteList(selected.id);
     setSelectedId('');
-    setMessage('Deleted “' + selected.name + '”.');
+    setMessage(null);
+    onDeletedList?.(selected.id);
   };
   const clearEntries = () => {
+    const before = { drafts, wheel: data.wheel };
     update(['']);
     setFocused(null);
+    // The shared toast sits above full-screen views, so the app's toast shows over this one.
+    showToast?.('Cleared entries.', {
+        action: {
+          label: 'Undo',
+          onAction: () => {
+            setDrafts(before.drafts);
+            onWheelChange(before.wheel);
+          },
+        },
+      });
   };
 
   const suggestions = focused !== null ? suggestEntries(drafts[focused] ?? '', data, entries) : [];

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu as MenuIcon, CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Sparkles, Stamp, Volume2, VolumeX } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Sparkles, Stamp, Volume2, VolumeX } from 'lucide-react';
 import {
   AboutSheet,
+  AppChrome,
   HelpSheet,
   LegalNotice,
   ModalSheet,
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
   acknowledgeLegalNotice,
   createResetPlan,
   discussionsCategoryUrl,
@@ -18,6 +19,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   type AppDatabase,
   type TabDef,
   type ValidBackup,
@@ -104,8 +106,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [explain, setExplain] = useState<CipherKind | null>(null);
   const [introOpen, setIntroOpen] = useState(!initialData.introSeen);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
@@ -119,12 +120,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     const check = () => setToday(localDateKey(new Date()));
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const updateData = useCallback(
@@ -213,45 +208,32 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <MenuIcon size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-            <div className="header-actions">
-              <button
-                type="button"
-                className="menu-btn"
-                aria-label="Sound"
-                aria-pressed={data.sound}
-                onClick={() => updateData({ ...data, sound: !data.sound })}
-              >
-                {data.sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-        </header>
-        <TabBar tabs={TABS} active={tab} onChange={(t) => { setTab(t); endReplay(); }} swipe={isPhone} />
-      </div>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={import.meta.env.BASE_URL + 'favicon.svg'}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        actions={
+          <button
+            type="button"
+            className="menu-btn"
+            aria-label="Sound"
+            aria-pressed={data.sound}
+            onClick={() => updateData({ ...data, sound: !data.sound })}
+          >
+            {data.sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+          </button>
+        }
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={(t) => {
+          setTab(t);
+          endReplay();
+        }}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'files' &&
@@ -261,6 +243,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 <ChevronLeft size={17} aria-hidden="true" /> Files
               </button>
               <AnyPuzzle
+                showToast={showToast}
                 key={filesKey + ':' + replayCount(filesKey)}
                 puzzle={filesPuzzle}
                 kicker={'File ' + level + ' · ' + formatSeed(data.seed)}
@@ -294,6 +277,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                 <ChevronLeft size={17} aria-hidden="true" /> Files
               </button>
               <AnyPuzzle
+                showToast={showToast}
                 key={bonusKey + ':' + replayCount(bonusKey)}
                 puzzle={bonusFile}
                 kicker={'Bonus · ' + formatSeed(data.seed)}
@@ -377,6 +361,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'daily' && (
           <div className="view">
             <AnyPuzzle
+              showToast={showToast}
               key={dailyKey + ':' + replayCount(dailyKey)}
               puzzle={daily}
               kicker={'Daily · ' + dateLabel(today)}
@@ -577,11 +562,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {acknowledged && introOpen && (
         <Intro

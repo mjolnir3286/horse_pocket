@@ -27,9 +27,11 @@ interface Props {
   total: number;
   /** Id of a row just added from the + button, so its name field gets focus. */
   focusId?: string | null;
+  /** Called when a row's delete button is tapped, before the row is removed. */
+  onDelete?: (id: string) => void;
 }
 
-export default function IncomeView({ rows, onChange, display, onDisplayChange, total, focusId }: Props) {
+export default function IncomeView({ rows, onChange, display, onDisplayChange, total, focusId, onDelete }: Props) {
   // A row added from the + button: put the cursor in its name field so typing can start right away.
   useEffect(() => {
     if (!focusId) return;
@@ -123,7 +125,10 @@ export default function IncomeView({ rows, onChange, display, onDisplayChange, t
               <TrashDeleteButton
                 className="row-delete"
                 label={`Delete income source ${i + 1}`}
-                onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
+                onClick={() => {
+                  onDelete?.(row.id);
+                  onChange(rows.filter((r) => r.id !== row.id));
+                }}
               />
             </div>
           );

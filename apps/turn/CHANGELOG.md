@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header and tab bar use the shared `AppChrome`.
+- Deleting a saved list, Clear entries in the wheel editor, and Clear on the dice group show Undo toasts with a slim countdown bar. Undo puts the list back where it was, the entries back as they were (blank fields included), or the dice and the group's Last total back.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `turn-shell-v24` to `turn-shell-v25`.
+
 ## [0.7.2] - 2026-12-21
 
 ### Changed

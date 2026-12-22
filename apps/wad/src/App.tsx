@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Landmark, Menu, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { Landmark, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -11,7 +12,7 @@ import {
   discussionsCategoryUrl,
   LegalNotice,
   SideMenu,
-  TabBar,
+  Toast,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -23,6 +24,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   SaveFailureBanner,
   StartupScreen,
   type AppDatabase,
@@ -40,6 +42,7 @@ import {
   PER_LABELS,
   sanitizeData,
   MAX_ROWS,
+  emptyPlan,
   newId,
   newIncomeRow,
   type AppData,
@@ -55,6 +58,7 @@ import ExpensesView from './components/ExpensesView';
 import PlanView from './components/PlanView';
 import ImportSheet from './components/ImportSheet';
 import AddChooserSheet, { type AddTab } from './components/AddChooserSheet';
+import { captureRow, restoreCalculator, restoreRowAt, type PlanCalculator } from './lib/undo';
 
 const CHOOSER_KICKERS: Record<AddTab, string> = { income: 'Income', taxes: 'Taxes', expenses: 'Expenses' };
 
@@ -160,20 +164,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [focusRow, setFocusRow] = useState<{ tab: AddTab; id: string } | null>(null);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const updateData = useCallback((changes: Partial<AppData>) => {
@@ -286,6 +283,53 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const focusIdFor = (t: AddTab) => (focusRow?.tab === t ? focusRow.id : null);
 
+  // Deleting a row shows an Undo toast that puts it back where it was, with Undo working on the latest data.
+  const undoAction = (onAction: () => void) => ({ action: { label: 'Undo', onAction } });
+
+  const deleteIncome = (id: string) => {
+    const deleted = captureRow(data.incomeRows, id);
+    if (!deleted) return;
+    showToast(
+      'Deleted income.',
+      undoAction(() => setData((current) => ({ ...current, incomeRows: restoreRowAt(current.incomeRows, deleted.item, deleted.index) })))
+    );
+  };
+  const deleteTax = (id: string) => {
+    const deleted = captureRow(data.taxes, id);
+    if (!deleted) return;
+    showToast(
+      'Deleted tax.',
+      undoAction(() => setData((current) => ({ ...current, taxes: restoreRowAt(current.taxes, deleted.item, deleted.index) })))
+    );
+  };
+  const deleteExpense = (id: string) => {
+    const deleted = captureRow(data.expenses, id);
+    if (!deleted) return;
+    showToast(
+      'Deleted expense.',
+      undoAction(() => setData((current) => ({ ...current, expenses: restoreRowAt(current.expenses, deleted.item, deleted.index) })))
+    );
+  };
+
+  const PLAN_NAMES: Record<PlanCalculator, string> = {
+    savingsGoal: 'Savings goal',
+    compoundInterest: 'Compound interest',
+    investmentReturn: 'Investment return',
+  };
+
+  // Clearing a Plan calculator shows an Undo toast that puts its values back.
+  const clearCalculator = (key: PlanCalculator) => {
+    const before = data.plan[key];
+    // Nothing entered: clearing changes nothing, so no toast.
+    if (JSON.stringify(before) === JSON.stringify(emptyPlan()[key])) return;
+    showToast('Cleared ' + PLAN_NAMES[key] + '.', {
+      action: {
+        label: 'Undo',
+        onAction: () => setData((current) => ({ ...current, plan: restoreCalculator(current.plan, key, before) })),
+      },
+    });
+  };
+
   const handleInstall = async () => {
     const result = await install();
     if (result.outcome !== 'accepted') showToast(result.message);
@@ -293,33 +337,15 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="wad-mark" src={`${import.meta.env.BASE_URL}wad-icon.png`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-        <div className="header-below">
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={import.meta.env.BASE_URL + 'wad-icon.png'}
+        iconClassName="wad-mark"
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        headerBelow={
           <dl className="summary" aria-label="Budget summary">
             <div className="summary-net">
               <dt className="muted small">Net income / {PER_LABELS[data.timeframe]}</dt>
@@ -338,9 +364,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <dd className="amount-negative">{formatCurrency(expenses)}</dd>
             </div>
           </dl>
-        </div>
-        <TabBar tabs={tabs} active={tab} onChange={setTab} swipe={isPhone} />
-      </div>
+        }
+        tabs={tabs}
+        activeTab={tab}
+        onTabChange={setTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'income' && (
@@ -351,6 +380,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             onDisplayChange={changeDisplay}
             total={income}
             focusId={focusIdFor('income')}
+            onDelete={deleteIncome}
           />
         )}
         {tab === 'taxes' && (
@@ -362,6 +392,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             income={income}
             total={taxes}
             focusId={focusIdFor('taxes')}
+            onDelete={deleteTax}
           />
         )}
         {tab === 'expenses' && (
@@ -372,9 +403,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             onDisplayChange={changeDisplay}
             total={expenses}
             focusId={focusIdFor('expenses')}
+            onDelete={deleteExpense}
           />
         )}
-        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => editSection('plan', { plan })} />}
+        {tab === 'plan' && <PlanView plan={data.plan} onChange={(plan) => editSection('plan', { plan })} onClear={clearCalculator} />}
       </main>
 
       {addTab && (
@@ -469,11 +501,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       />
       <AchievementToast achievements={achievements} />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {!acknowledged && (
         <LegalNotice

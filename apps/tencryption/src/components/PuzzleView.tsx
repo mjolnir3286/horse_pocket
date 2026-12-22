@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import type { ToastOptions } from '@hp/shared';
 import { ALPHABET, applyGuess, caesarDecrypt, letterPositions, lettersByFrequency, vigenereDecrypt } from '../lib/cipher';
 import { hintsFor } from '../lib/hints';
 import {
@@ -45,6 +46,8 @@ export interface PuzzleViewProps<P = StripPuzzle> {
   next?: ReactNode;
   /** Starts the puzzle over for this visit, without changing saved progress. */
   onReplay?: () => void;
+  /** The app's toast, used for the Undo toast on Clear all. */
+  showToast?: (message: string, options?: ToastOptions) => void;
 }
 
 function fullGuess(p: SubstitutionPuzzle): Record<string, string> {
@@ -72,7 +75,7 @@ export function StripTools({ cipher, counter }: { cipher: string; counter?: Reac
  * Toolbox, free hints, and the solved card. Give it a new key when the puzzle changes so its state
  * starts fresh.
  */
-export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay }: PuzzleViewProps) {
+export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, onSolve, onExplain, next, onReplay, showToast }: PuzzleViewProps) {
   const isSwap = puzzle.kind === 'substitution' || puzzle.kind === 'frequency';
   const locked = new Set(isSwap ? puzzle.givens : []);
   const letters = isSwap
@@ -244,9 +247,19 @@ export function PuzzleView({ puzzle, kicker, title, brief, solvedBefore, sound, 
           onClearAll={() => {
             primeSound();
             clack(sound);
+            const before = { guess, cursor };
             const fresh = givenGuess(p);
             setGuess(fresh);
             setCursor(nextOpenInMessage(p.cipher, fresh, locked, -1));
+            showToast?.('Cleared all guesses.', {
+              action: {
+                label: 'Undo',
+                onAction: () => {
+                  setGuess(before.guess);
+                  setCursor(before.cursor);
+                },
+              },
+            });
           }}
           onAssign={(plain) => {
             if (!selected || locked.has(selected)) return;

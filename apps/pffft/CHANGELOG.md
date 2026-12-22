@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header uses the shared `AppChrome`. Pffft! has no tab bar.
+- Deleting a saved creation shows an Undo toast with a slim countdown bar that puts it back where it was.
+- Clear balloons shows an Undo toast that puts the cleared balloons back in the mode (and Challenge level) they were cleared from.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `pffft-shell-v5` to `pffft-shell-v6`.
+
 ## [0.1.4] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.27.0 (#404).

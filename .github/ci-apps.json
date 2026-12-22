@@ -25,20 +25,25 @@
       "path": "apps/couch",
       "site": "couch",
       "extraInputs": [
-        "packages/shared/src"
+        "packages/shared/src",
+        "scripts/cloudflare"
       ]
     },
     {
       "name": "wad",
       "path": "apps/wad",
-      "site": "wad"
+      "site": "wad",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "shed",
       "path": "apps/shed",
       "site": "shed",
       "extraInputs": [
-        "packages/shared/src"
+        "packages/shared/src",
+        "scripts/cloudflare"
       ]
     },
     {
@@ -46,7 +51,8 @@
       "path": "apps/loft",
       "site": "loft",
       "extraInputs": [
-        "packages/shared/src"
+        "packages/shared/src",
+        "scripts/cloudflare"
       ]
     },
     {
@@ -60,7 +66,10 @@
     {
       "name": "stall",
       "path": "apps/stall",
-      "site": "stall"
+      "site": "stall",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "bleat",
@@ -71,32 +80,50 @@
         "keyFiles": [
           "models.lock.json"
         ]
-      }
+      },
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "leaf",
       "path": "apps/leaf",
-      "site": "leaf"
+      "site": "leaf",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "pffft",
       "path": "apps/pffft",
-      "site": "pffft"
+      "site": "pffft",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "tencryption",
       "path": "apps/tencryption",
-      "site": "tencryption"
+      "site": "tencryption",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "sift",
       "path": "apps/sift",
-      "site": "sift"
+      "site": "sift",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "stable",
       "path": "apps/stable",
-      "site": "stable"
+      "site": "stable",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "founding",

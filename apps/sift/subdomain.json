@@ -1,0 +1,16 @@
+{
+  "appId": "sift",
+  "appName": "Sift",
+  "appUrl": "https://sift.horsepocket.com/",
+  "dbName": "sift_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "bookmarks",
+    "highlights",
+    "notes",
+    "achievements"
+  ],
+  "localStoragePrefix": "sift_"
+}

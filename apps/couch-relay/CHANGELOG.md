@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Origin allowlist also accepts `https://couch.horsepocket.com`, `https://shed.horsepocket.com`, and `https://loft.horsepocket.com` for the subdomain move (#228). Additive: existing origins are unchanged. Needs a deploy, with Kale's approval, before Couch, Shed, or Loft run on their subdomains.
+
 ### Added
 
 - `GET /tmdb/upcoming-movies` for Couch's Upcoming tab (#173). Additive: existing routes are unchanged. Takes no parameters and asks TMDB `/discover/movie` for US theatrical releases (`region=US`, `with_release_type=3`, `sort_by=popularity.desc`) from today to 6 months out. Cached 6 hours; errors are never cached. Same Origin allowlist, CORS, and rate limit as the other routes. Needs a deploy, with Kale's approval, before Couch can show movies.

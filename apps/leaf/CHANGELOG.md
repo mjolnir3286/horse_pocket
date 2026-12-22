@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `leaf.horsepocket.com` (subdomain move, #228). The app at `/leaf/` works as before.
+
 ## [0.1.6] - 2026-12-21
 
 ### Changed

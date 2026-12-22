@@ -1,0 +1,15 @@
+{
+  "appId": "stable",
+  "appName": "Stable",
+  "appUrl": "https://stable.horsepocket.com/",
+  "dbName": "stable_data",
+  "dbVersion": 2,
+  "stores": [
+    "_meta",
+    "people",
+    "settings",
+    "alert_items",
+    "achievements"
+  ],
+  "localStoragePrefix": "stable_"
+}

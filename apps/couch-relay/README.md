@@ -18,9 +18,9 @@ later deploys.
 
 | App | Origins | Paths | Secret |
 | --- | --- | --- | --- |
-| Couch | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/tmdb/...` | `TMDB_TOKEN` |
-| Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
-| Loft | same | `/openlibrary/...` (#259) | none |
+| Couch | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io`, `https://couch.horsepocket.com` | `/tmdb/...` | `TMDB_TOKEN` |
+| Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io`, `https://shed.horsepocket.com` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
+| Loft | same, plus `https://loft.horsepocket.com` | `/openlibrary/...` (#259) | none |
 | Couch | same | `/tvmaze/...` (#259) | none |
 
 The origin allowlist is one list shared by all routes today, so both rows are the same. CORS and the rate
@@ -30,7 +30,8 @@ limit are shared too. If an app ever needs its own origins, split them per route
 
 - **Methods:** `GET` (and `OPTIONS` for CORS preflight). Everything else gets `405`.
 - **Origins:** exact match only, no wildcards: `https://mjolnir3286.github.io` (kept during the
-  domain move), `https://horsepocket.com`, and `https://www.horsepocket.com`. `http://localhost:*` and
+  domain move), `https://horsepocket.com`, `https://www.horsepocket.com`, and the app subdomains
+  `https://couch.horsepocket.com`, `https://shed.horsepocket.com`, and `https://loft.horsepocket.com` (#228). `http://localhost:*` and
   `http://127.0.0.1:*` are allowed only when the `ALLOW_LOCAL_ORIGINS` var is `"true"`, which is off
   by default and in production (for local dev: `npx wrangler dev --var ALLOW_LOCAL_ORIGINS:true`).
   Any other origin, or no `Origin` header, gets `403`.

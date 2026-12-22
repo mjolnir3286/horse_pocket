@@ -1,0 +1,14 @@
+{
+  "appId": "bleat",
+  "appName": "Bleat",
+  "appUrl": "https://bleat.horsepocket.com/",
+  "dbName": "bleat_data",
+  "dbVersion": 2,
+  "stores": [
+    "_meta",
+    "notes",
+    "tags",
+    "achievements"
+  ],
+  "localStoragePrefix": "bleat_"
+}

@@ -432,8 +432,15 @@ describe('/usda errors, secret, and fences', () => {
     assert.equal(upstream.length, 0);
   });
 
-  it('allows the three production origins with CORS headers', async () => {
-    for (const origin of ['https://mjolnir3286.github.io', 'https://horsepocket.com', 'https://www.horsepocket.com']) {
+  it('allows the production origins, including the app subdomains, with CORS headers', async () => {
+    for (const origin of [
+      'https://mjolnir3286.github.io',
+      'https://horsepocket.com',
+      'https://www.horsepocket.com',
+      'https://couch.horsepocket.com',
+      'https://shed.horsepocket.com',
+      'https://loft.horsepocket.com',
+    ]) {
       const res = await run('/usda/search?q=oat', { origin });
       assert.equal(res.status, 200);
       assert.equal(res.headers.get('Access-Control-Allow-Origin'), origin);

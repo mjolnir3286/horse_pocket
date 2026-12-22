@@ -1,0 +1,17 @@
+{
+  "appId": "wad",
+  "appName": "Wad",
+  "appUrl": "https://wad.horsepocket.com/",
+  "dbName": "wad_data",
+  "dbVersion": 3,
+  "stores": [
+    "_meta",
+    "data",
+    "income",
+    "taxes",
+    "expenses",
+    "fields",
+    "achievements"
+  ],
+  "localStoragePrefix": "wad_"
+}

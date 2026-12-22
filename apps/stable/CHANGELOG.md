@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `stable.horsepocket.com` (subdomain move, #228). The app at `/stable/` works as before.
+
 ## [0.2.5] - 2026-12-22
 
 ### Changed

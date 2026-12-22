@@ -1,7 +1,7 @@
 name: Deploy to Cloudflare Pages
 
-# Subdomain pilot (#228): founding.horsepocket.com and turn.horsepocket.com. GitHub Pages
-# (deploy.yml) still publishes horsepocket.com; its /founding/ and /turn/ are bridge pages to these sites.
+# Subdomain move (#228): each app at <app>.horsepocket.com. GitHub Pages (deploy.yml) still
+# publishes horsepocket.com; its /founding/ and /turn/ are bridge pages to these sites.
 #
 # Runs only on a push to main. The deploy job uses the cloudflare-pages environment, which is
 # limited to main and waits for a required reviewer. Its secrets reach only the two steps that
@@ -9,11 +9,22 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [main]
-    # Only when something that goes into these two sites changed, so other publishes don't ask
+    # Only when something that goes into these sites changed, so other publishes don't ask
     # for an approval.
     paths:
+      - 'apps/bleat/**'
+      - 'apps/couch/**'
       - 'apps/founding/**'
+      - 'apps/leaf/**'
+      - 'apps/loft/**'
+      - 'apps/pffft/**'
+      - 'apps/shed/**'
+      - 'apps/sift/**'
+      - 'apps/stable/**'
+      - 'apps/stall/**'
+      - 'apps/tencryption/**'
       - 'apps/turn/**'
+      - 'apps/wad/**'
       - 'packages/shared/published/**'
       - 'scripts/cloudflare/**'
       - '.github/workflows/app-build.yml'
@@ -45,7 +56,7 @@ jobs:
     needs: check
     strategy:
       matrix:
-        name: [founding, turn]
+        name: [bleat, couch, founding, leaf, loft, pffft, shed, sift, stable, stall, tencryption, turn, wad]
     uses: ./.github/workflows/app-build.yml
     with:
       app-path: apps/${{ matrix.name }}
@@ -64,16 +75,71 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: Download bleat
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-bleat
+          path: cloudflare/bleat
+      - name: Download couch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-couch
+          path: cloudflare/couch
       - name: Download founding
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-founding
           path: cloudflare/founding
+      - name: Download leaf
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-leaf
+          path: cloudflare/leaf
+      - name: Download loft
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-loft
+          path: cloudflare/loft
+      - name: Download pffft
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-pffft
+          path: cloudflare/pffft
+      - name: Download shed
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-shed
+          path: cloudflare/shed
+      - name: Download sift
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-sift
+          path: cloudflare/sift
+      - name: Download stable
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-stable
+          path: cloudflare/stable
+      - name: Download stall
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-stall
+          path: cloudflare/stall
+      - name: Download tencryption
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-tencryption
+          path: cloudflare/tencryption
       - name: Download turn
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-turn
           path: cloudflare/turn
+      - name: Download wad
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-wad
+          path: cloudflare/wad
       # Installed before any step that has the token.
       - name: Install Wrangler
         run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler" wrangler@4.176.0
@@ -83,13 +149,35 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           export WRANGLER="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+          node scripts/cloudflare/ensure-project.mjs hp-bleat
+          node scripts/cloudflare/ensure-project.mjs hp-couch
           node scripts/cloudflare/ensure-project.mjs hp-founding
+          node scripts/cloudflare/ensure-project.mjs hp-leaf
+          node scripts/cloudflare/ensure-project.mjs hp-loft
+          node scripts/cloudflare/ensure-project.mjs hp-pffft
+          node scripts/cloudflare/ensure-project.mjs hp-shed
+          node scripts/cloudflare/ensure-project.mjs hp-sift
+          node scripts/cloudflare/ensure-project.mjs hp-stable
+          node scripts/cloudflare/ensure-project.mjs hp-stall
+          node scripts/cloudflare/ensure-project.mjs hp-tencryption
           node scripts/cloudflare/ensure-project.mjs hp-turn
+          node scripts/cloudflare/ensure-project.mjs hp-wad
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+          "$wrangler" pages deploy cloudflare/bleat --project-name=hp-bleat --branch=main
+          "$wrangler" pages deploy cloudflare/couch --project-name=hp-couch --branch=main
           "$wrangler" pages deploy cloudflare/founding --project-name=hp-founding --branch=main
+          "$wrangler" pages deploy cloudflare/leaf --project-name=hp-leaf --branch=main
+          "$wrangler" pages deploy cloudflare/loft --project-name=hp-loft --branch=main
+          "$wrangler" pages deploy cloudflare/pffft --project-name=hp-pffft --branch=main
+          "$wrangler" pages deploy cloudflare/shed --project-name=hp-shed --branch=main
+          "$wrangler" pages deploy cloudflare/sift --project-name=hp-sift --branch=main
+          "$wrangler" pages deploy cloudflare/stable --project-name=hp-stable --branch=main
+          "$wrangler" pages deploy cloudflare/stall --project-name=hp-stall --branch=main
+          "$wrangler" pages deploy cloudflare/tencryption --project-name=hp-tencryption --branch=main
           "$wrangler" pages deploy cloudflare/turn --project-name=hp-turn --branch=main
+          "$wrangler" pages deploy cloudflare/wad --project-name=hp-wad --branch=main

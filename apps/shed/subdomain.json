@@ -1,0 +1,20 @@
+{
+  "appId": "shed",
+  "appName": "Shed",
+  "appUrl": "https://shed.horsepocket.com/",
+  "dbName": "shed_data",
+  "dbVersion": 2,
+  "stores": [
+    "_meta",
+    "profile",
+    "foods",
+    "log",
+    "plan",
+    "water_days",
+    "water_settings",
+    "journal",
+    "journal_filter",
+    "achievements"
+  ],
+  "localStoragePrefix": "shed_"
+}

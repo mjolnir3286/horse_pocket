@@ -73,7 +73,7 @@ The relay is deployed separately with `npx wrangler deploy` from `apps/couch-rel
 
 ### Cloudflare Pages subdomain pilot (#228)
 
-Founding and Turn are also built for `founding.horsepocket.com` and `turn.horsepocket.com`. `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them, builds each with `HP_SUBDOMAIN=1`, and deploys to the `hp-founding` and `hp-turn` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token.
+Every app is also built for its own subdomain, `<app>.horsepocket.com`. `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them, builds each with `HP_SUBDOMAIN=1`, and deploys to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token.
 
 On GitHub Pages, `deploy.yml` runs `scripts/cloudflare/bridge.mjs` after assembling the site: `/founding/` and `/turn/` ship a one-time bridge page (from `scripts/cloudflare/bridge/`) in place of the app, keeping the icons and manifest. The bridge moves saved data to the subdomain and never deletes the old copy. Its Export uses `BACKUP_LAYOUT` in `bridge.mjs`, so update that when an app's stores or data version change. To roll back, remove the `bridge.mjs` step from `deploy.yml`.
 

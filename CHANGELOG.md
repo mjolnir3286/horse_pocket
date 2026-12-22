@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Cloudflare Pages subdomain builds for the other 11 apps (#228, stage 1): Bleat, Couch, Leaf, Loft, Pffft!, Shed, Sift, Stable, Stall, Tencryption, and Wad build for `<app>.horsepocket.com` with `HP_SUBDOMAIN=1`, and `deploy-cloudflare-pages.yml` deploys all 13 apps after approval. Their GitHub Pages paths are unchanged. Couch's custom service worker is rewritten for the subdomain build, and the relay allows the Couch, Shed, and Loft subdomains (needs a relay deploy). See `docs/cloudflare-pages.md`.
+
 ## [batch-2026-12-22h] - 2026-12-22
 
 Replace GitHub Pages /founding/ and /turn/ with one-time on-device migration bridge pages and update /migrate wording

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-22
+
 ### Changed
 
 - Relationship to me, the Connection relationship box, and Add field / Add date use their own suggestion list instead of the browser's `<datalist>`, which some Android browsers showed as a dead arrow or blank pills above the keyboard. Suggestions open on focus or typing, filter as you type, and close on selection, blur or Escape.

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Removed styles that duplicated `@hp/shared`; nothing looks different.
+- Service worker shell cache `bleat-shell-v19` to `bleat-shell-v20`.
+
 ## [0.2.6] - 2026-12-21
 
 ### Changed

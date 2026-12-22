@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Removed styles that duplicated `@hp/shared`; nothing looks different.
+- Service worker shell cache `stall-shell-v27` to `stall-shell-v28`.
+
 ## [0.5.6] - 2026-12-21
 
 ### Changed

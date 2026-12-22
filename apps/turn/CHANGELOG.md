@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Removed styles that duplicated `@hp/shared`; nothing looks different.
+- Service worker shell cache `turn-shell-v26` to `turn-shell-v27`.
+
 ## [0.7.4] - 2026-12-21
 
 ### Changed

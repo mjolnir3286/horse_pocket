@@ -155,12 +155,6 @@
   gap: 6px;
 }
 
-.tag-add {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .tag-new {
   display: flex;
   gap: 8px;
@@ -261,48 +255,6 @@
 .empty-note {
   margin: 24px 0;
   text-align: center;
-}
-
-/* ---------- Tags sheet: one compact line per tag (name, color selector, count, trash) ---------- */
-.tag-list {
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tag-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tag-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tag-line > .hp-input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.tag-add-btn {
-  flex-shrink: 0;
-}
-
-.tag-count {
-  flex-shrink: 0;
-  min-width: 1.5em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.tag-row p {
-  margin: 0;
 }
 
 /* ---------- Voice tab ---------- */

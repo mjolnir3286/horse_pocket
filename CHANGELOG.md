@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-21g] - 2026-12-21
+
+Stable 0.2.1. Stable's Connections graph fills the screen, with floating tag filters, zoom and link controls.
+
 ## [batch-2026-12-21f] - 2026-12-21
 
 Bleat 0.2.5, Stable 0.2.0. Shared 0.29.0 adds the shared item manager for tags, custom fields and custom dates. Bleat uses it for Tags, and Stable gains managed tags, custom fields and dates, a full-screen Edit person, Me in the Connections graph, merge-adding .vcf re-imports, and a wrought-iron arch icon.

@@ -1,5 +1,5 @@
 /* Couch Service Worker: static assets, upcoming JSON, and relay/TVmaze/image caching. */
-const SHELL_CACHE = 'couch-shell-v59';
+const SHELL_CACHE = 'couch-shell-v60';
 const RELAY_CACHE = 'couch-relay-v1';
 // TVmaze responses only; the Upcoming file has its own cache so it is never evicted by TVmaze calls.
 const DATA_CACHE = 'couch-data-v2';
@@ -198,3 +198,12 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = sameScopeUrl(event.notification.data && event.notification.data.url);
   event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return undefined;
+    })
+  );
+});

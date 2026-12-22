@@ -16,7 +16,7 @@ import { hasUnsafeKeys, isPlainRecord } from './safety.ts';
  *
  * `version` is the file format version. Each section's `version` is that app's
  * own data version, which the app checks and migrates. Older per-app files
- * (`{ "app": "shed", "version": 1, "exportedAt": ..., ...fields }`) still read.
+ * (`{ "app": "shed", "version": 1, "exportedAt": ..., ...fields }`) are not read.
  */
 export const BACKUP_FORMAT = 'horse-pocket-backup';
 export const BACKUP_FORMAT_VERSION = 1;

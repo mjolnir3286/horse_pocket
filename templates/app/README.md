@@ -1,7 +1,7 @@
 # My App
 
 Short technical description of My App, served at `/my-app/`. Built from [`templates/app`](../../templates/app)
-on `@hp/shared` 0.19.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
+on `@hp/shared` 0.29.1. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh
 npm ci

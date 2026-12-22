@@ -1,7 +1,7 @@
 # `@hp/shared`
 
 Code the Horse Pocket apps (Couch, Wad, Shed, and later ones) pull in at build
-time. It is modules only, not an app. The portal does not use it.
+time. It is modules only, not an app. The portal uses only the legal notice, from 0.1.0.
 
 ## Layout
 
@@ -21,7 +21,7 @@ storage keys, data shape, and extra CSS tokens.
 Pin a snapshot in the app's `package.json`:
 
 ```json
-"@hp/shared": "file:../../packages/shared/published/0.8.0"
+"@hp/shared": "file:../../packages/shared/published/0.29.1"
 ```
 
 That is the latest snapshot. Apps already in the repo stay on the version they pin

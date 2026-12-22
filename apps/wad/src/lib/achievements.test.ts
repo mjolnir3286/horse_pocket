@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 // By path: the package entry also loads React, which these Node tests don't need.
-import { createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.15.0/src/core/achievements.ts';
+import { createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.1/src/core/achievements.ts';
 import {
   ACHIEVEMENTS_CHECKED_BY_EDIT,
   BUDGET_BOSS_ENTRIES,

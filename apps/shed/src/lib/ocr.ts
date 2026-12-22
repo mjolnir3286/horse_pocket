@@ -5,8 +5,7 @@
  * and served from this site, so scanning never calls a third-party server.
  * Loaded only on first scan.
  */
-import { createOcrReader, type OcrProgress } from '@hp/shared';
-import { absoluteAssetUrl } from './baseUrl';
+import { absoluteAssetUrl, createOcrReader, type OcrProgress } from '@hp/shared';
 
 export type { OcrProgress };
 
@@ -22,7 +21,7 @@ const STATUS_TEXT: Record<string, string> = {
 const reader = createOcrReader({
   app: 'shed',
   loadTesseract: () => import('tesseract.js'),
-  absoluteAssetUrl,
+  absoluteAssetUrl: (path) => absoluteAssetUrl(import.meta.env.BASE_URL, path),
   statusText: STATUS_TEXT,
   parameters: ({ PSM }) => ({
     tessedit_pageseg_mode: PSM.SINGLE_BLOCK,

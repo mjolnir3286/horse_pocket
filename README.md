@@ -24,8 +24,9 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Stable** | Keep the people in your life close: details, dates, check-ins, connections, and notes | [Open](https://horsepocket.com/stable/) |
 | **Founding** | The U.S. founding documents offline: a daily passage, reading progress, highlights, notes, and a timeline | [Open](https://horsepocket.com/founding/) |
 
-Couch uses one free Cloudflare Worker (`apps/couch-relay`) so its TMDB token
-never ships in the public site. Everything else is a static GitHub Pages app.
+One free Cloudflare Worker (`apps/couch-relay`) serves Couch, Shed, and Loft, so
+API keys such as the TMDB token never ship in the public site. The apps
+themselves are static and served by GitHub Pages.
 
 ## Principles
 
@@ -39,7 +40,7 @@ never ships in the public site. Everything else is a static GitHub Pages app.
 
 - `apps/portal/` — portal hub (`/`)
 - `apps/couch/` — Couch PWA (`/couch/`), plus the daily TVmaze collector in `apps/couch/collector/`
-- `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads
+- `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of API reads for Couch, Shed, and Loft
 - `apps/shed/` — Shed PWA (`/shed/`)
 - `apps/wad/` — Wad PWA (`/wad/`)
 - `apps/loft/` — Loft PWA (`/loft/`)
@@ -115,15 +116,14 @@ Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base.
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [License](LICENSE) (MIT) and [third-party notices](NOTICE)
 - [Security policy](SECURITY.md)
-- Legal pages (on the live site, after the next approved publish): [Terms of Use](https://horsepocket.com/terms/), [Privacy Policy](https://horsepocket.com/privacy/)
+- Legal pages: [Terms of Use](https://horsepocket.com/terms/), [Privacy Policy](https://horsepocket.com/privacy/)
 - [AGENTS.md](AGENTS.md) and [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md) — project workflow and design patterns
 - [docs/auditor.md](docs/auditor.md) and [docs/team-lead.md](docs/team-lead.md) — role playbooks; [docs/rollback.md](docs/rollback.md) — how to roll back a published batch
 
 ## Roadmap
 
-Open issues that shape upcoming work include the shared export format (#52),
-import menu (#53), QR device transfer (#54), a preview stage for contributions
-(#55), the contribution scaffold (#56), and statement import for Wad (#59).
+Open work is tracked in the
+[GitHub issues](https://github.com/mjolnir3286/horse_pocket/issues).
 
 ## How to credit this project
 

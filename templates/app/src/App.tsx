@@ -161,7 +161,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <label htmlFor="note">Example note (saved on this device; delete this when you add real data)</label>
               <textarea
                 id="note"
-                className="field"
+                className="hp-input note-input"
                 maxLength={NOTE_MAX_LENGTH}
                 value={data.note}
                 onChange={(e) => updateData({ note: e.target.value })}
@@ -207,7 +207,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           }}
         >
           <textarea
-            className="field"
+            className="hp-input note-input"
             placeholder="Write something…"
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}

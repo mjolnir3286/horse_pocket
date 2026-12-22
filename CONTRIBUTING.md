@@ -24,11 +24,10 @@ Every app, and every contribution, should stay true to these:
   Keep wording short and plain. Reuse the existing chrome and theme tokens.
 - **Shared scaffold.** New UI chrome, storage helpers, and new apps should use
   [`packages/shared`](packages/shared) and follow [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md).
-  A documented starter template will come later (#23, #56), after more of
-  the scaffold and the Wad rebuild have landed.
+  Start a new app from the template in [`templates/app`](templates/app).
 - **Shared export format.** When you add or change saved data, keep it
-  compatible with the project's backup pattern, and with the shared Horse
-  Pocket export format as it lands (#52).
+  compatible with the shared Horse Pocket
+  export format.
 
 The repository owner has final say on what ships to the live site or a later
 store listing.
@@ -51,7 +50,7 @@ This repo uses a trunk-style flow with a staging branch:
 | Branch | Role |
 | --- | --- |
 | `main` | Live site. Published once per approved release batch, by fast-forward from `next`. Never force-push. |
-| `next` | Staging. Finished, standalone work lands here, and CI runs on every push (#34, #71). A hosted preview is planned (#55). |
+| `next` | Staging. Finished, standalone work lands here, and CI runs on every push (#34, #71). |
 | Short-lived feature branches | Your work. Branch off the latest `origin/next`. |
 | `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
 
@@ -98,7 +97,7 @@ fix(couch): keep shows visible until episodes load (#9)
 docs(repo): add the contribution guide (#47, #56)
 ```
 
-Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `pffft`, `tencryption`, `sift`, `stable`, `founding`, `shared`, `relay`, `ci`,
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `bleat`, `leaf`, `pffft`, `tencryption`, `sift`, `stable`, `founding`, `shared`, `relay`, `ci`,
 `repo`. Use `repo` for repository-wide docs and tooling.
 
 Keep commits focused. History before this guide was more informal; new work
@@ -119,7 +118,7 @@ should follow this format.
   comments, and the repository owner approves what is merged and published.
 - Squash merge, using a Conventional Commits subject.
 - Check your local production build before asking for review. (There is no
-  hosted `next` preview yet; see #55.)
+  hosted `next` preview.)
 - Do not merge your own pull request, and do not push to `main`.
 
 If a pull request changes user-visible UI, include screenshots at 360px and
@@ -211,10 +210,9 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
 
 - Add tests for logic you change or add (parsers, storage, sorting, and other
   non-visual rules).
-- Run `npm test` in each app that has a test script (Couch, Shed, Wad, Loft, Turn, and Stall).
+- Run `npm test` in each app you touch. Every app, including the portal, has tests.
 - Run `npm run build` in every app you touch.
-- The portal does not have automated tests yet; add them when you introduce
-  new logic, and treat manual light/dark and width checks as required.
+- Treat manual light/dark and width checks as required.
 - CI builds and tests only the apps whose folder or pinned `@hp/shared` snapshot changed
   (see "CI and deploy per app" in [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md)). The required check
   "Build and test apps" still reports on every pull request into `next`. The deploy builds any
@@ -232,7 +230,8 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
   that app's Content-Security-Policy only after it is approved. Test the
   built site for CSP violations.
 - Keep `localStorage` keys and Cache Storage names prefixed per app
-  (`couch_`, `wad_`, `shed_`, `loft_`, `turn_`, `stall_`, and matching cache prefixes). Never call
+  (`bleat_`, `couch_`, `founding_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
+  `stable_`, `stall_`, `tencryption_`, `turn_`, `wad_`, `portal_`, and matching cache prefixes). Never call
   `localStorage.clear()` or delete every cache. New keys must be covered by
   **Reset app data** and by backup export/import.
 - Report vulnerabilities privately, as described in

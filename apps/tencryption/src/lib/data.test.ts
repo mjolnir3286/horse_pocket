@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.25.2/src/core/backup/format.ts';
-import { createResetPlan } from '../../../../packages/shared/published/0.25.2/src/core/reset.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.29.1/src/core/backup/format.ts';
+import { createResetPlan } from '../../../../packages/shared/published/0.29.1/src/core/reset.ts';
 import { DATA_VERSION, EMPTY_DATA, isLevelOpen, isRevealUnlocked, markBonusDone, markDailyDone, markSolved, sanitizeData, startRun } from './data.ts';
 
 test('sanitizeData keeps known fields only and fixes bad values', () => {

@@ -10,15 +10,15 @@ import type { AchievementDef } from '@hp/shared';
 import type { LibraryItem } from './books.ts';
 
 export const LOFT_ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'book-hunt', name: 'Book Hunt', hint: 'You searched for books in Discover.' },
-  { id: 'on-the-list', name: 'On the List', hint: 'You added a book to your Readlist.' },
-  { id: 'page-turner', name: 'Page Turner', hint: 'You finished a book.' },
-  { id: 'scan-and-shelve', name: 'Scan & Shelve', hint: 'You added a book by scanning its barcode.' },
-  { id: 'followed', name: 'Followed!', hint: 'You followed an author.' },
-  { id: 'five-stars', name: 'Five Stars', hint: 'You rated a book.' },
-  { id: 'margin-notes', name: 'Margin Notes', hint: 'You saved a note on a book.' },
-  { id: 'whats-next', name: "What's Next", hint: 'You opened Read Next.' },
-  { id: 'bookworm', name: 'Bookworm', hint: 'You finished 10 books.' },
+  { id: 'book-hunt', name: 'Book Hunt', hint: 'Searched for books in Discover.' },
+  { id: 'on-the-list', name: 'On the List', hint: 'Added a book to your Readlist.' },
+  { id: 'page-turner', name: 'Page Turner', hint: 'Finished a book.' },
+  { id: 'scan-and-shelve', name: 'Scan & Shelve', hint: 'Added a book by scanning its barcode.' },
+  { id: 'followed', name: 'Followed!', hint: 'Followed an author.' },
+  { id: 'five-stars', name: 'Five Stars', hint: 'Rated a book.' },
+  { id: 'margin-notes', name: 'Margin Notes', hint: 'Saved a note on a book.' },
+  { id: 'whats-next', name: "What's Next", hint: 'Opened Read Next.' },
+  { id: 'bookworm', name: 'Bookworm', hint: 'Finished 10 books.' },
 ];
 
 /** Bookworm: this many finished books. */

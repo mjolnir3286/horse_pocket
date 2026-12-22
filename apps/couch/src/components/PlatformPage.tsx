@@ -4,9 +4,8 @@ import type { PlatformId, StreamingPlatform } from '../types/streaming';
 import { PLATFORM_GROUPS } from '../data/platforms';
 import { useMyServices } from '../services/myServices';
 import { getPopularOnProvider, logoUrl, peekPopularOnProvider, type TmdbTitle } from '../services/tmdb';
-import { EmptyMatches, itemMatchesQuery } from '@hp/shared';
+import { EmptyMatches, itemMatchesQuery, safeHttpUrl } from '@hp/shared';
 import { WatchedButton } from './WatchedButton';
-import { safeHttpUrl } from '../lib/safeUrl';
 
 interface PlatformPageProps {
   platforms: StreamingPlatform[];

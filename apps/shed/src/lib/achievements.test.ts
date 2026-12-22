@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.15.0/src/core/achievements.ts';
-import { openAppDatabase } from '../../../../packages/shared/published/0.15.0/src/core/appDatabase.ts';
+import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.1/src/core/achievements.ts';
+import { openAppDatabase } from '../../../../packages/shared/published/0.29.1/src/core/appDatabase.ts';
 import {
   ACH,
   ACHIEVEMENTS_STORE_NAME,
@@ -150,6 +150,7 @@ test('upgrading Shed from database version 1 to 2 adds the achievements store an
     assert.deepEqual([...rec.stores.get(STORES.log)!.keys()], ['l1', 'l2']);
     for (const s of Object.values(STORES)) assert.ok(rec.stores.has(s), s);
     assert.ok(db.stores.includes(ACHIEVEMENTS_STORE));
+    db.close(); // closes the cross-tab channel so Node can exit
   } finally {
     delete (globalThis as { indexedDB?: unknown }).indexedDB;
   }
@@ -158,7 +159,7 @@ test('upgrading Shed from database version 1 to 2 adds the achievements store an
 test('a fresh install at version 2 gets every store, achievements included', async () => {
   const dbs = installFakeIndexedDb({ name: 'other', version: 1, stores: {} });
   try {
-    await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION });
+    (await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION })).close();
     const rec = dbs.get('shed_data')!;
     for (const s of STORE_NAMES) assert.ok(rec.stores.has(s), s);
   } finally {

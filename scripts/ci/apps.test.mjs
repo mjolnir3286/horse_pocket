@@ -13,10 +13,10 @@ const manifest = loadManifest(path.join(root, '.github/ci-apps.json'));
 const pkg = (shared) => JSON.stringify({ dependencies: { '@hp/shared': `file:../../packages/shared/published/${shared}`, react: '^19.0.0' } });
 const files = {
   'apps/portal/package.json': pkg('0.1.0'),
-  'apps/couch/package.json': pkg('0.10.0'),
-  'apps/wad/package.json': pkg('0.10.0'),
-  'apps/shed/package.json': pkg('0.9.0'),
-  'apps/loft/package.json': pkg('0.10.0'),
+  'apps/couch/package.json': pkg('0.29.1'),
+  'apps/wad/package.json': pkg('0.29.1'),
+  'apps/shed/package.json': pkg('0.28.0'),
+  'apps/loft/package.json': pkg('0.29.1'),
   'apps/couch-relay/package.json': JSON.stringify({ scripts: { test: 'node --test' } }),
 };
 const read = (p) => {
@@ -27,7 +27,7 @@ const names = (changed) => affectedApps(manifest, changed, read).map((a) => a.na
 
 test('pinnedPaths resolves file: dependencies and ignores registry ones', () => {
   const couch = manifest.apps.find((a) => a.name === 'couch');
-  assert.deepEqual(pinnedPaths(couch, read), ['packages/shared/published/0.10.0']);
+  assert.deepEqual(pinnedPaths(couch, read), ['packages/shared/published/0.29.1']);
   const relay = manifest.apps.find((a) => a.name === 'couch-relay');
   assert.deepEqual(pinnedPaths(relay, read), []);
   assert.deepEqual(pinnedPaths(couch, () => { throw new Error('x'); }), []);
@@ -40,13 +40,13 @@ test('a change inside one app only affects that app', () => {
 });
 
 test('a pinned shared snapshot affects exactly the apps that pin it', () => {
-  assert.deepEqual(names(['packages/shared/published/0.10.0/src/index.ts']).sort(), ['couch', 'loft', 'wad']);
-  assert.deepEqual(names(['packages/shared/published/0.9.0/package.json']), ['shed']);
+  assert.deepEqual(names(['packages/shared/published/0.29.1/src/index.ts']).sort(), ['couch', 'loft', 'wad']);
+  assert.deepEqual(names(['packages/shared/published/0.28.0/package.json']), ['shed']);
   assert.deepEqual(names(['packages/shared/published/0.1.0/package.json']), ['portal']);
 });
 
 test('shared source, an unpinned snapshot, docs, and the template affect no app', () => {
-  assert.deepEqual(names(['packages/shared/published/0.11.0/package.json']), []);
+  assert.deepEqual(names(['packages/shared/published/0.29.0/package.json']), []);
   assert.deepEqual(names(['README.md', 'docs/BOT_GUIDE.md', 'CHANGELOG.md', 'templates/app/src/App.tsx']), []);
   assert.deepEqual(names([]), []);
 });
@@ -81,13 +81,13 @@ test('live shared source affects the apps whose tests import it, and no others',
 });
 
 test('cache key follows the app, its pinned snapshot, and the global inputs', () => {
-  const hashes = { 'apps/couch': 'a1', 'packages/shared/published/0.10.0': 'b1', '.github/workflows/app-build.yml': 'c1' };
+  const hashes = { 'apps/couch': 'a1', 'packages/shared/published/0.29.1': 'b1', '.github/workflows/app-build.yml': 'c1' };
   const key = (h) => cacheKey(manifest, manifest.apps.find((a) => a.name === 'couch'), read, (p) => h[p] ?? 'g');
   const base = key(hashes);
   assert.equal(base, key({ ...hashes }));
   assert.match(base, /^hp-app-couch-[0-9a-f]{20}$/);
   assert.notEqual(base, key({ ...hashes, 'apps/couch': 'a2' }));
-  assert.notEqual(base, key({ ...hashes, 'packages/shared/published/0.10.0': 'b2' }));
+  assert.notEqual(base, key({ ...hashes, 'packages/shared/published/0.29.1': 'b2' }));
   assert.notEqual(base, key({ ...hashes, '.github/workflows/app-build.yml': 'c2' }));
   assert.equal(base, key({ ...hashes, 'apps/wad': 'zzz' }));
 });

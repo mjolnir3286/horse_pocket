@@ -5,8 +5,8 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.10.0/src/core/backup/format.ts';
-import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.10.0/src/core/backup/safety.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.29.1/src/core/backup/format.ts';
+import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.29.1/src/core/backup/safety.ts';
 import { DATA_VERSION, backupVersionError, cleanLibrary, readLoftData } from './books.ts';
 import { sanitizeView } from './views.ts';
 

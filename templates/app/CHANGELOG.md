@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The example text areas use the shared `hp-input` form class, the `any` icons are transparent outside the frame like `favicon.svg` and the other apps, and the README names the pinned `@hp/shared` version.
 - Upgraded `@hp/shared` to 0.29.1, so the side menu's Reset confirm bar says "All your data will be cleared. Are you sure?", and dropped the `resetDescription` it no longer shows.
 - Upgraded `@hp/shared` to 0.29.0, which adds the `ItemManagerSheet` for managing tags, custom fields, and custom dates.
 - Upgraded `@hp/shared` to 0.28.0 and moved the header and tab bar to the shared `AppChrome` and toasts to the shared `Toast` / `useToast` (#417, #419).

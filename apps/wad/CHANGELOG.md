@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Removed styles that duplicated `@hp/shared`; nothing looks different.
+- Service worker shell cache `wad-shell-v35` to `wad-shell-v36`.
+
 ## [0.7.5] - 2026-12-21
 
 ### Changed

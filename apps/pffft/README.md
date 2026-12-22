@@ -1,6 +1,6 @@
 # Pffft!
 
-Balloon-twisting game, served at `/pffft/` (#337). Built from [`templates/app`](../../templates/app)
+Balloon-twisting game, served at `pffft.horsepocket.com` (#337). Built from [`templates/app`](../../templates/app)
 on `@hp/shared` 0.27.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh

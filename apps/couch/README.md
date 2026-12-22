@@ -1,6 +1,6 @@
 # Couch
 
-Where to watch and new-episode alerts, as a PWA served at `/couch/`. For people, see `HELP.md` (in-app Help) and the About sheet; this file is for developers.
+Where to watch and new-episode alerts, as a PWA served at `couch.horsepocket.com`. For people, see `HELP.md` (in-app Help) and the About sheet; this file is for developers.
 
 ```sh
 npm ci

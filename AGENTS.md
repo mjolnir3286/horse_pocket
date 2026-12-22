@@ -1,7 +1,8 @@
 # Horse Pocket agent guide
 
 Horse Pocket is Kale G.'s personal set of small, free, local-only web apps,
-served on GitHub Pages. There are no user accounts. This file is the short
+The portal is served on GitHub Pages, and each app on Cloudflare Pages at
+`<app>.horsepocket.com`. There are no user accounts. This file is the short
 team guide: who does what, how we branch, and how we ship.
 
 See also:
@@ -12,8 +13,10 @@ See also:
   patterns, how builds deploy.
 - [docs/ux-patterns.md](docs/ux-patterns.md): shared UX pattern guidelines across apps. The [README](README.md) has the live site and
   local build commands.
-- [`.github/workflows/`](.github/workflows/): `deploy.yml` publishes on a push
-  to `main`; `collect.yml` runs Couch's daily Upcoming collector.
+- [`.github/workflows/`](.github/workflows/): `deploy.yml` publishes the portal
+  site on GitHub Pages on a push to `main`; `deploy-cloudflare-pages.yml`
+  deploys the apps to Cloudflare Pages; `collect.yml` runs Couch's daily
+  Upcoming collector.
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
 - Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
   [docs/auditor.md](docs/auditor.md).
@@ -25,22 +28,22 @@ See also:
 
 ## Apps
 
-| App | Path on disk | URL path |
+| App | Path on disk | Live at |
 | --- | --- | --- |
-| Portal | `apps/portal/` | `/` |
-| Couch | `apps/couch/` | `/couch/` |
-| Wad | `apps/wad/` | `/wad/` |
-| Shed | `apps/shed/` | `/shed/` |
-| Loft | `apps/loft/` | `/loft/` |
-| Turn | `apps/turn/` | `/turn/` |
-| Stall | `apps/stall/` | `/stall/` |
-| Bleat | `apps/bleat/` | `/bleat/` |
-| Leaf | `apps/leaf/` | `/leaf/` |
-| Pffft! | `apps/pffft/` | `/pffft/` |
-| Tencryption | `apps/tencryption/` | `/tencryption/` |
-| Sift | `apps/sift/` | `/sift/` |
-| Stable | `apps/stable/` | `/stable/` |
-| Founding | `apps/founding/` | `/founding/` |
+| Portal | `apps/portal/` | `horsepocket.com` |
+| Couch | `apps/couch/` | `couch.horsepocket.com` |
+| Wad | `apps/wad/` | `wad.horsepocket.com` |
+| Shed | `apps/shed/` | `shed.horsepocket.com` |
+| Loft | `apps/loft/` | `loft.horsepocket.com` |
+| Turn | `apps/turn/` | `turn.horsepocket.com` |
+| Stall | `apps/stall/` | `stall.horsepocket.com` |
+| Bleat | `apps/bleat/` | `bleat.horsepocket.com` |
+| Leaf | `apps/leaf/` | `leaf.horsepocket.com` |
+| Pffft! | `apps/pffft/` | `pffft.horsepocket.com` |
+| Tencryption | `apps/tencryption/` | `tencryption.horsepocket.com` |
+| Sift | `apps/sift/` | `sift.horsepocket.com` |
+| Stable | `apps/stable/` | `stable.horsepocket.com` |
+| Founding | `apps/founding/` | `founding.horsepocket.com` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in

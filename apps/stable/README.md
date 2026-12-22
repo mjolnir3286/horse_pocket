@@ -1,6 +1,6 @@
 # Stable
 
-Stable is an on-device notebook for the people in your life, served at `/stable/`. Built from
+Stable is an on-device notebook for the people in your life, served at `stable.horsepocket.com`. Built from
 [`templates/app`](../../templates/app) on `@hp/shared` 0.28.0 (#387). User docs are `HELP.md` and About
 (`src/config/site.ts`); this file is for developers.
 

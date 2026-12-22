@@ -3,7 +3,7 @@
 A Couch-style book app: find books, keep a Readlist with a Finished marker (like Couch's Watchlist
 and Watched), follow authors, and see recent and newly listed books. Built from `templates/app` on
 `@hp/shared` 0.4.0 and now on 0.29.1, using its header search, sort menu, filter chips, and local achievements. Served at
-`/loft/` and linked from the portal. Scope: issues #19 and #108.
+`loft.horsepocket.com` and linked from the portal. Scope: issues #19 and #108.
 
 - Data: Open Library's public JSON APIs, called through the Horse Pocket relay at `https://relay.horsepocket.com/openlibrary/...` (no key, no account, #259; covers stay direct from `covers.openlibrary.org`), about one
   request per second, cached, and abortable. Pacing is per tab: each open Loft tab keeps its own queue, so two tabs can send about two requests per second together. The cache is capped at about 500 KB, oldest entries first. Covers by numeric cover id from `covers.openlibrary.org` (many redirect to archive.org / `*.us.archive.org`; those hosts are in `img-src` only).

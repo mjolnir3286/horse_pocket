@@ -1,7 +1,7 @@
 name: Deploy to Cloudflare Pages
 
-# Subdomain move (#228): each app at <app>.horsepocket.com. GitHub Pages (deploy.yml) still
-# publishes horsepocket.com; its /founding/ and /turn/ are bridge pages to these sites.
+# Subdomain move (#228): each app at <app>.horsepocket.com on Cloudflare Pages. GitHub Pages
+# (deploy.yml) still publishes horsepocket.com; its /<app>/ paths are temporary bridge pages to these sites.
 #
 # Runs only on a push to main. The deploy job uses the cloudflare-pages environment, which is
 # limited to main and waits for a required reviewer. Its secrets reach only the two steps that

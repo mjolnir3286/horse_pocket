@@ -1,6 +1,6 @@
 # Stall
 
-A list of things coming up, one-off or repeating, with "Add to calendar", at `/stall/` (#156). Built from
+A list of things coming up, one-off or repeating, with "Add to calendar", at `stall.horsepocket.com` (#156). Built from
 [`templates/app`](../../templates/app) on `@hp/shared` 0.18.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh

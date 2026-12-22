@@ -1,6 +1,6 @@
 # Sift
 
-Sift is an offline Bible study app served at `/sift/`. Built from [`templates/app`](../../templates/app) on
+Sift is an offline Bible study app served at `sift.horsepocket.com`. Built from [`templates/app`](../../templates/app) on
 `@hp/shared` 0.27.0. User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh

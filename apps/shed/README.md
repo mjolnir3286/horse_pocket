@@ -1,6 +1,6 @@
 # Shed
 
-Scan nutrition labels and log calories against a daily target, served at `/shed/`. Built from
+Scan nutrition labels and log calories against a daily target, served at `shed.horsepocket.com`. Built from
 [`templates/app`](../../templates/app) on `@hp/shared`. User docs are `HELP.md` and About
 (`src/config/site.ts`); this file is for developers.
 

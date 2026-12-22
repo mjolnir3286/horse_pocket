@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, Compass, Menu, UserRound } from 'lucide-react';
+import { BookMarked, CalendarClock, Compass, UserRound } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
+  ConfirmSheet,
   AlertsSheet,
   HeaderAlertsButton,
   AchievementToast,
@@ -13,11 +15,11 @@ import {
   HelpSheet,
   discussionsCategoryUrl,
   LegalNotice,
-  ModalSheet,
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
+  useToast,
   acknowledgeLegalNotice,
   addDeletedAlertIds,
   mergeAlerts,
@@ -78,6 +80,15 @@ import {
   type LoftAlert,
 } from './lib/alerts';
 import { loadAddButton, saveAddButton } from './lib/addButton';
+import {
+  captureFollowedAuthor,
+  captureReadlistBook,
+  captureRemovedAlerts,
+  forgetRemovedAlertIds,
+  restoreFollowedAuthor,
+  restoreReadlistBook,
+  restoreRemovedAlerts,
+} from './lib/undo';
 import { AddBookSheet } from './components/AddBookSheet';
 import { AuthorsView, type AuthorSearch } from './components/AuthorsView';
 import { BookDetail } from './components/BookDetail';
@@ -212,8 +223,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
@@ -237,11 +247,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     };
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
 
   const saveLibrary = setLibrary;
   const saveFollows = setFollows;
@@ -334,15 +339,25 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
    * first unless `confirmed` (the book card asks inline).
    */
   const toggleReadlist = useCallback(
-    (book: Book, confirmed = false) => {
+    (book: Book, confirmed = false, askFirst = false) => {
       const had = byKey.get(book.key);
-      if (had && hasPersonalData(had) && !confirmed) {
+      if (had && (hasPersonalData(had) || askFirst) && !confirmed) {
         setConfirmRemove(had);
         return;
       }
-      saveLibrary(setOnReadlist(library, book, !had));
-      if (!had) award({ type: 'readlist-add' });
-      showToast(had ? `Removed “${book.title}” from your Readlist.` : `Added “${book.title}” to your Readlist.`);
+      if (had) {
+        // No rating or notes (or the confirm was accepted): remove it, with an Undo toast that puts it back where it was.
+        const removed = captureReadlistBook(library, book.key);
+        saveLibrary(setOnReadlist(library, book, false));
+        showToast(
+          `Removed “${book.title}” from your Readlist.`,
+          removed ? { action: { label: 'Undo', onAction: () => setLibrary((current) => restoreReadlistBook(current, removed)) } } : undefined
+        );
+        return;
+      }
+      saveLibrary(setOnReadlist(library, book, true));
+      award({ type: 'readlist-add' });
+      showToast(`Added “${book.title}” to your Readlist.`);
     },
     [award, byKey, library, saveLibrary, showToast]
   );
@@ -382,11 +397,20 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     setFollowedOnly(true);
     setAuthorSearch(null);
   }, []);
+  /** Unfollows an author, with an Undo toast that puts the author back where they were. */
+  const unfollowAuthor = (key: string) => {
+    const removed = captureFollowedAuthor(follows, key);
+    if (!removed) return;
+    saveFollows(follows.filter((f) => f.key !== key));
+    showToast(`Unfollowed ${removed.item.name}.`, {
+      action: { label: 'Undo', onAction: () => setFollows((current) => restoreFollowedAuthor(current, removed)) },
+    });
+  };
+
   const toggleFollow = useCallback(
     (a: { key: string; name: string }) => {
       if (follows.some((f) => f.key === a.key)) {
-        saveFollows(follows.filter((f) => f.key !== a.key));
-        showToast(`Unfollowed ${a.name}.`);
+        unfollowAuthor(a.key);
       } else {
         saveFollows(followAuthor(follows, a));
         award({ type: 'author-followed' });
@@ -458,6 +482,25 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     if (changed && range !== 'off') void runAlertCheck(false);
   };
 
+  /** Deletes one alert, or every read alert with Clear read, with an Undo toast. */
+  const removeAlerts = (ids: ReadonlySet<string>, message: string) => {
+    const removed = captureRemovedAlerts(alertsRef.current, ids);
+    if (removed.alerts.length === 0) return;
+    rememberDeleted(removed.alerts.map((a) => a.item.id));
+    setAlerts((prev) => prev.filter((a) => !ids.has(a.id)));
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setAlerts((prev) => restoreRemovedAlerts(prev, removed));
+          const kept = forgetRemovedAlertIds(deletedIdsRef.current, removed);
+          deletedIdsRef.current = kept;
+          writeDeletedAlertIds(kept);
+        },
+      },
+    });
+  };
+
   /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
   const rememberDeleted = (ids: readonly string[]) => {
     deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
@@ -516,36 +559,17 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <BrandMark />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-            <div className="header-actions">
-              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
-            </div>
-          </div>
-        </header>
-        <div className="header-below">
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        brandMark={<BrandMark />}
+        iconClassName="brand-mark"
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        actions={<HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />}
+        headerBelow={
+          <>
           <HeaderSearch
             tabKey={tab}
             mode={tab === 'discover' || authorSearchOnline ? 'online' : 'local'}
@@ -572,9 +596,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             }
             busy={authorSearchOnline ? authorBusy : discoverBusy}
           />
-        </div>
-        <TabBar tabs={tabs} active={tab} onChange={changeTab} swipe={isPhone} />
-      </div>
+          </>
+        }
+        tabs={tabs}
+        activeTab={tab}
+        onTabChange={changeTab}
+        swipe={isPhone}
+      />
+
 
       <main className="app-main">
         {tab === 'upcoming' && (
@@ -643,7 +672,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             onOpen={openBook}
             onMarkSeen={(authorKey, workKey) => saveFollows(follows.map((f) => (f.key === authorKey ? { ...f, seenLatestKey: workKey } : f)))}
             onToggleFollow={toggleFollow}
-            onUnfollow={(key) => saveFollows(follows.filter((f) => f.key !== key))}
+            onUnfollow={unfollowAuthor}
           />
         )}
       </main>
@@ -671,19 +700,13 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         onEnableNotifications={() => void handleRequestNotifications()}
         onMarkAllRead={() => setAlertsRead(null, true)}
         onMarkAllUnread={() => setAlertsRead(null, false)}
-        onClearRead={() => {
-          rememberDeleted(alerts.filter((a) => a.read).map((a) => a.id));
-          setAlerts((prev) => prev.filter((a) => !a.read));
-        }}
+        onClearRead={() => removeAlerts(new Set(alertsRef.current.filter((a) => a.read).map((a) => a.id)), 'Cleared read alerts.')}
         onOpenItem={openAlertItem}
         onToggleRead={(id) => {
           const a = alerts.find((x) => x.id === id);
           if (a) setAlertsRead(id, !a.read);
         }}
-        onDelete={(id) => {
-          rememberDeleted([id]);
-          setAlerts((prev) => prev.filter((a) => a.id !== id));
-        }}
+        onDelete={(id) => removeAlerts(new Set([id]), 'Deleted alert.')}
         restoreFocusRef={menuButtonRef}
       />
 
@@ -733,35 +756,18 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           }}
         />
       )}
-      {confirmRemove && (
-        <ModalSheet
-          open
-          onClose={() => setConfirmRemove(null)}
-          kicker="Readlist"
-          title={`Remove “${confirmRemove.title}”?`}
-          closeLabel="Keep the book"
-          intro="Removing it from your Readlist deletes your rating and notes for it."
-          className="confirm-sheet"
-          showDismissButton={false}
-        >
-          <div className="hp-form-actions detail-actions">
-            <button
-              type="button"
-              className="danger-btn"
-              onClick={() => {
-                const book = confirmRemove;
-                setConfirmRemove(null);
-                toggleReadlist(book, true);
-              }}
-            >
-              Remove
-            </button>
-            <button type="button" className="secondary-btn" onClick={() => setConfirmRemove(null)}>
-              Keep
-            </button>
-          </div>
-        </ModalSheet>
-      )}
+      <ConfirmSheet
+        open={confirmRemove !== null}
+        title={confirmRemove ? `Remove “${confirmRemove.title}”?` : ''}
+        body="Removing it from your Readlist deletes your rating and notes for it."
+        confirmLabel="Remove"
+        onCancel={() => setConfirmRemove(null)}
+        onConfirm={() => {
+          const book = confirmRemove;
+          setConfirmRemove(null);
+          if (book) toggleReadlist(book, true);
+        }}
+      />
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
 
@@ -808,11 +814,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
       <AchievementToast achievements={achievements} />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
 

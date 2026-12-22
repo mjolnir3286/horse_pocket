@@ -11,8 +11,8 @@ interface Props {
   saved?: LibraryItem;
   follows: readonly FollowedAuthor[];
   onClose: () => void;
-  /** `confirmed` is true once the person agreed to lose the rating and notes. */
-  onToggleReadlist: (book: Book, confirmed?: boolean) => void;
+  /** `confirmed` is true once the person agreed to lose the rating and notes. `askFirst` asks even when notes are typed but not saved yet. */
+  onToggleReadlist: (book: Book, confirmed?: boolean, askFirst?: boolean) => void;
   onToggleFinished: (book: Book) => void;
   onUpdate: (key: string, patch: { rating?: number | null; notes?: string }) => void;
   onToggleFollow: (author: { key: string; name: string }) => void;
@@ -31,7 +31,6 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
   const [work, setWork] = useState<WorkDetails | null>(null);
   const [workError, setWorkError] = useState<string | null>(null);
   const [notes, setNotes] = useState(saved?.notes ?? '');
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
   const [workLoaded, setWorkLoaded] = useState(false);
   const descId = useId();
@@ -40,7 +39,6 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
 
   useEffect(() => {
     setNotes(saved?.notes ?? '');
-    setConfirmRemove(false);
     setDescOpen(false);
     // Only reset when a different book opens (key changes).
   }, [key]);
@@ -186,35 +184,17 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
         </>
       )}
 
-      {confirmRemove && saved ? (
-        <div className="confirm-panel" role="group" aria-label="Remove from Readlist">
-          <p className="small">Remove this book from your Readlist? Its rating and notes will be deleted.</p>
-          <div className="hp-form-actions detail-actions">
-            <button
-              type="button"
-              className="danger-btn"
-              onClick={() => {
-                setConfirmRemove(false);
-                onToggleReadlist(book, true);
-              }}
-            >
-              Remove
-            </button>
-            <button type="button" className="secondary-btn" onClick={() => setConfirmRemove(false)}>
-              Keep
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="hp-form-actions detail-actions">
+      <div className="hp-form-actions detail-actions">
           <button
             type="button"
             className={`primary-btn readlist-action ${saved ? 'is-on' : ''}`}
             aria-pressed={!!saved}
             onClick={() => {
               // Notes typed but not yet saved count too.
-              if (saved && (hasPersonalData(saved) || notes.trim() !== '')) setConfirmRemove(true);
-              else onToggleReadlist(book, true);
+              if (saved && (hasPersonalData(saved) || notes.trim() !== '')) {
+                saveNotes();
+                onToggleReadlist(book, false, true);
+              } else onToggleReadlist(book, true);
             }}
           >
             {saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
@@ -229,8 +209,7 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
           >
             {saved?.finished ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />} Finished
           </button>
-        </div>
-      )}
+      </div>
     </ModalSheet>
   );
 }

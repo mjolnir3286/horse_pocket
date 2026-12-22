@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, the Quiz, Banks and Results search bars, and the tab bar use the shared `AppChrome`, so the header divider still hides above the search bar on each tab.
+- Deleting a bank or a quiz asks first with the shared toast-style confirm bar (circle X and check).
+- Deleting a question or a result shows an Undo toast with a slim countdown bar. Undo puts the question back in its bank, its quizzes and its stats, or the result back where it was.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `leaf-shell-v10` to `leaf-shell-v11`.
+
 ## [0.1.4] - 2026-12-21
 
 - The header's bottom divider no longer shows above the Quiz, Banks, and Results header search bars.

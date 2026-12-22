@@ -6,7 +6,6 @@ import {
   FileUp,
   Flag,
   Library,
-  Menu,
   Pencil,
   RotateCcw,
   Shuffle,
@@ -14,6 +13,8 @@ import {
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
+  ConfirmSheet,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -27,7 +28,8 @@ import {
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
+  useToast,
   useBackToClose,
   TrashDeleteButton,
   acknowledgeLegalNotice,
@@ -49,6 +51,7 @@ import {
 import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { loadAddButton, saveAddButton } from './lib/addButton';
+import { captureDeletedQuestion, captureDeletedResult, restoreDeletedQuestion, restoreDeletedResult } from './lib/undo';
 import { LEAF_ACHIEVEMENTS } from './lib/achievements';
 import { serializeBankJson, slugifyFilename, type SkippedQuestion } from './lib/bankJson';
 import {
@@ -186,9 +189,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [fabPosition, setFabPosition] = useState<FloatingPosition | null>(loadAddButton);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
+  /** A bank or quiz waiting for the delete confirm. */
+  const [confirmDelete, setConfirmDelete] = useState<{ kind: 'bank' | 'quiz'; id: string; name: string } | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
@@ -202,16 +205,23 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
 
   const updateData = useCallback(
     (next: AppData) => {
       setData(next);
       void database.saveFields(DATA_STORE, { ...next });
+    },
+    [database]
+  );
+
+  /** Changes the latest data (used by Undo, so edits made while the toast showed aren't lost) and saves it. */
+  const changeData = useCallback(
+    (change: (current: AppData) => AppData) => {
+      setData((current) => {
+        const next = change(current);
+        void database.saveFields(DATA_STORE, { ...next });
+        return next;
+      });
     },
     [database]
   );
@@ -333,6 +343,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const deleteQuestion = (questionId: string) => {
     if (!selectedBank) return;
+    const deleted = captureDeletedQuestion(data, selectedBank.id, questionId);
     const now = new Date().toISOString();
     const nextBanks = data.banks.map((b) =>
       b.id === selectedBank.id
@@ -346,7 +357,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     const nextStats = { ...data.questionStats };
     delete nextStats[questionId];
     updateData({ ...data, banks: nextBanks, quizzes: nextQuizzes, questionStats: nextStats });
-    showToast('Question deleted.');
+    showToast(
+      'Question deleted.',
+      deleted ? { action: { label: 'Undo', onAction: () => changeData((current) => restoreDeletedQuestion(current, deleted)) } } : undefined
+    );
   };
 
   // ---------- Import / Export ----------
@@ -554,7 +568,20 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   const deleteResult = (resultId: string) => {
+    const deleted = captureDeletedResult(data, resultId);
     updateData({ ...data, results: data.results.filter((r) => r.id !== resultId) });
+    if (deleted) {
+      showToast('Result deleted.', { action: { label: 'Undo', onAction: () => changeData((current) => restoreDeletedResult(current, deleted)) } });
+    }
+  };
+
+  const askDeleteBank = (bankId: string) => {
+    const bank = data.banks.find((b) => b.id === bankId);
+    if (bank) setConfirmDelete({ kind: 'bank', id: bank.id, name: bank.name });
+  };
+  const askDeleteQuiz = (quizId: string) => {
+    const quiz = data.quizzes.find((q) => q.id === quizId);
+    if (quiz) setConfirmDelete({ kind: 'quiz', id: quiz.id, name: quiz.name });
   };
 
   // ---------- Backup / Menu ----------
@@ -670,62 +697,40 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   return (
     <div className={'app-shell' + (bankDetailOpen ? ' bank-detail-open' : '')}>
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={`${import.meta.env.BASE_URL}favicon.svg`}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        headerBelow={
+          showListSearch ? (
+            <>
+              <HeaderSearch
+                tabKey={tab}
+                mode="local"
+                value={listSearch}
+                onValueChange={setListSearch}
+                placeholder={tab === 'quiz' ? 'Search quizzes' : tab === 'banks' ? 'Search banks' : 'Search results'}
+              />
+            </>
+          ) : undefined
+        }
+        hideTabs={!!session}
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={(next) => {
+          setTab(next);
+          if (next !== 'banks') {
+            setSelectedBankId(null);
+            setBankSearch('');
+            setFlaggedOnly(false);
+          }
+        }}
+        swipe={isPhone}
+      />
 
-        {/* Right after the header, before the tab bar, so the header's bottom divider is hidden while the search bar shows. */}
-        {showListSearch && (
-          <div className="header-below">
-            <HeaderSearch
-              tabKey={tab}
-              mode="local"
-              value={listSearch}
-              onValueChange={setListSearch}
-              placeholder={tab === 'quiz' ? 'Search quizzes' : tab === 'banks' ? 'Search banks' : 'Search results'}
-            />
-          </div>
-        )}
-
-        {!session && (
-          <TabBar
-            tabs={TABS}
-            active={tab}
-            onChange={(next) => {
-              setTab(next);
-              if (next !== 'banks') {
-                setSelectedBankId(null);
-                setBankSearch('');
-                setFlaggedOnly(false);
-              }
-            }}
-            swipe={isPhone}
-          />
-        )}
-      </div>
 
       <main className="app-main">
         {session ? (
@@ -840,7 +845,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                         <TrashDeleteButton
                           className="row-delete"
                           label={`Delete ${quiz.name}`}
-                          onClick={() => deleteQuiz(quiz.id)}
+                          onClick={() => askDeleteQuiz(quiz.id)}
                         />
                       </div>
                     </article>
@@ -900,7 +905,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                           <TrashDeleteButton
                             className="row-delete"
                             label={`Delete ${bank.name}`}
-                            onClick={() => deleteBank(bank.id)}
+                            onClick={() => askDeleteBank(bank.id)}
                           />
                         </div>
                       </article>
@@ -1126,7 +1131,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           questionStats={data.questionStats}
           onClose={() => setQuizFormOpen(false)}
           onSave={saveQuiz}
-          onDelete={deleteQuiz}
+          onDelete={askDeleteQuiz}
         />
       )}
 
@@ -1155,8 +1160,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <TrashDeleteButton
                 label={`Delete ${editingBank.name}`}
                 onClick={() => {
-                  deleteBank(editingBank.id);
                   setBankFormOpen(false);
+                  askDeleteBank(editingBank.id);
                 }}
               />
             )}
@@ -1271,11 +1276,21 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
       <AchievementToast achievements={achievements} />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
+
+      <ConfirmSheet
+        open={confirmDelete !== null}
+        title={confirmDelete ? `Delete “${confirmDelete.name}”?` : ''}
+        body={confirmDelete?.kind === 'bank' ? 'Deleting it also removes its questions.' : undefined}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          const target = confirmDelete;
+          setConfirmDelete(null);
+          if (!target) return;
+          if (target.kind === 'bank') deleteBank(target.id);
+          else deleteQuiz(target.id);
+        }}
+      />
 
       {!acknowledged && (
         <LegalNotice

@@ -117,7 +117,6 @@
   display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 0.66rem; font-weight: 700;
   background: var(--accent); color: var(--accent-on); vertical-align: 2px;
 }
-.confirm-inline { display: inline-flex; gap: 4px; }
 .danger-text { color: var(--danger-text); }
 
 .text-btn {
@@ -168,9 +167,6 @@
 .detail-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .readlist-action.is-on { background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
 .finished-action.is-on { border-color: var(--success); color: var(--success); }
-.confirm-panel { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
-.confirm-panel p { margin: 0; }
-.confirm-panel .detail-actions { margin-top: 10px; }
 .rating-row { display: flex; align-items: center; gap: 2px; }
 .star-btn {
   width: 36px; height: 36px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--border-strong);
@@ -212,7 +208,6 @@
 .shelf-option.is-on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .shelf-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .form-error { color: var(--danger-text); font-size: 0.8rem; margin: 4px 0 0; }
-.confirm-sheet .detail-actions { margin-top: 4px; }
 /* Readlist / Finished (and the Remove / Keep question) stay pinned at the bottom of the book card (#404). */
 .modal-sheet .hp-form-actions.detail-actions { justify-content: flex-start; }
 .modal-sheet .hp-form-actions.detail-actions .readlist-action { flex: 1; justify-content: center; }

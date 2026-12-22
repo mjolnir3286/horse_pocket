@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, keeping Couch's mark and alerts bell.
+- Removing a Watchlist item (from a card, the title card, the Watchlist trash, or an Upcoming lead) shows an Undo toast with a slim countdown bar that puts the item back where it was. Watched marks are stored apart from the Watchlist and stay as they were.
+- Deleting an alert and Clear read alerts show Undo toasts. Undo puts the alerts back and lets checks list them again.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `couch-shell-v57` to `couch-shell-v58`.
+
 ## [0.11.1] - 2026-12-21
 
 ### Changed

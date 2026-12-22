@@ -33,10 +33,10 @@ test('Leaf uses shared full-screen views, circle X popups, pinned session nav, a
   const app = read('src/App.tsx');
   assert.match(app, /className="bank-detail-view"/);
   assert.match(app, /useBackToClose\(session !== null/);
-  assert.match(app, /showListSearch &&/);
+  assert.match(app, /showListSearch \? \(/);
   for (const f of ['src/components/QuizSessionView.tsx', 'src/components/FlashcardsView.tsx']) {
     assert.doesNotMatch(read(f), /back-btn/);
   }
   assert.match(read('src/styles/app.css'), /\.session-view \.session-nav \{\s*position: fixed/);
-  assert.match(read('package.json'), /published\/0\.27\.0/);
+  assert.match(read('package.json'), /published\/0\.28\.0/);
 });

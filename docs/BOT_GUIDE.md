@@ -5,6 +5,11 @@ https://horsepocket.com/. Apps are static and client-side,
 with no user accounts. Follow this guide when you work here, and update it
 when the patterns change.
 
+Task checklists for scaffolding a new app (`new-horse-pocket-app`) and for
+icons and service worker cache bumps (`pwa-icons-and-cache`) live under
+[`.github/skills/`](../.github/skills/). This guide and
+[AGENTS.md](../AGENTS.md) remain the source of truth; the skills point back here.
+
 ## Layout
 
 - `apps/portal/` — hub at `/` (Vite 8). Tiles are built at build time from each app's `portal.json` and `public/favicon.svg` (#341), sorted alphabetically by `name` by default, with pencil Edit-mode drag-to-reorder, Normal/Compact tile sizes, Reset, and a pinned bottom Save bar saved in `portal_layout_v1` (#333); `src/apps.ts` collects them and keeps the Portal's own text in `PORTAL_META`.

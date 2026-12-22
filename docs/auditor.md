@@ -13,6 +13,11 @@ Layout, design, and deploy mechanics are in [BOT_GUIDE.md](BOT_GUIDE.md). Do
 not put secrets, tokens, personal emails, or internal agent identifiers in
 this file, in issues, or in pull requests.
 
+Task checklists for PR reviews and audits (`pr-review-and-audit`) and release
+batches (`release-batch`) live under
+[`.github/skills/`](../.github/skills/). This playbook and
+[AGENTS.md](../AGENTS.md) remain the source of truth; the skills point back here.
+
 ## What the auditor does
 
 - Audits cohesion, security, attribution and licenses, and process.

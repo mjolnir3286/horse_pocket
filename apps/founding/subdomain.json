@@ -1,0 +1,16 @@
+{
+  "appId": "founding",
+  "appName": "Founding",
+  "appUrl": "https://founding.horsepocket.com/",
+  "dbName": "founding_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "bookmarks",
+    "highlights",
+    "notes",
+    "achievements"
+  ],
+  "localStoragePrefix": "founding_"
+}

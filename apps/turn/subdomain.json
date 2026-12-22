@@ -1,0 +1,15 @@
+{
+  "appId": "turn",
+  "appName": "Turn",
+  "appUrl": "https://turn.horsepocket.com/",
+  "dbName": "turn_data",
+  "dbVersion": 3,
+  "stores": [
+    "_meta",
+    "data",
+    "lists",
+    "fields",
+    "achievements"
+  ],
+  "localStoragePrefix": "turn_"
+}

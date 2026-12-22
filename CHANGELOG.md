@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- Cloudflare Pages subdomain pilot for Founding and Turn, stage 1 (#228): `HP_SUBDOMAIN=1` builds each app for `founding.horsepocket.com` and `turn.horsepocket.com` with a `/migrate` receiver for moving saved data, and `deploy-cloudflare-pages.yml` deploys them after approval. The apps at `horsepocket.com/founding/` and `/turn/` are unchanged.
+
 ## [batch-2026-12-22f] - 2026-12-22
 
 Bleat 0.2.7, Couch 0.11.4, Loft 0.10.6, Shed 0.16.9, Stall 0.5.7, Turn 0.7.5, Wad 0.7.6. Restore Couch and Loft service workers, fix repo docs and cohesion audit findings, prune unused shared snapshots, and add Copilot instructions and agent skills

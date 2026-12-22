@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `@hp/shared` to 0.29.1, so the side menu's Reset confirm bar says "All your data will be cleared. Are you sure?", and dropped the `resetDescription` it no longer shows.
+- Service worker shell cache `stable-shell-v3` to `stable-shell-v4`.
+
 ## [0.2.1] - 2026-12-21
 
 ### Changed

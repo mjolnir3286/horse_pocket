@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `@hp/shared` to 0.29.1, so the side menu's Reset confirm bar says "All your data will be cleared. Are you sure?", and dropped the `resetDescription` it no longer shows.
+- Service worker shell cache `tencryption-shell-v9` to `tencryption-shell-v10`.
+
 ## [0.2.4] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, sound button and tab bar use the shared `AppChrome`.

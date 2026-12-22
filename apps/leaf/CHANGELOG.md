@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `@hp/shared` to 0.29.1, so the side menu's Reset confirm bar says "All your data will be cleared. Are you sure?", and dropped the `resetDescription` it no longer shows.
+- Service worker shell cache `leaf-shell-v11` to `leaf-shell-v12`.
+
 ## [0.1.5] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, the Quiz, Banks and Results search bars, and the tab bar use the shared `AppChrome`, so the header divider still hides above the search bar on each tab.

@@ -397,7 +397,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </label>
           </>
         }
-        resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />

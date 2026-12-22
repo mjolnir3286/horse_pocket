@@ -796,7 +796,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         onInstall={() => void handleInstall()}
         installName={SITE.fullName}
         installed={installed}
-        resetDescription={`This erases your ${SITE.name} Readlist, followed authors, sort choices, and saved Open Library results on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />

@@ -662,7 +662,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             }}
           />
         }
-        resetDescription={`This erases your profile, saved foods, meal plans, log, water, journal, and add button position in ${SITE.name} on this device, then reloads.`}
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
       />

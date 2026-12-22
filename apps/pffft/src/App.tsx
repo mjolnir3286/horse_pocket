@@ -554,7 +554,6 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
         onInstall={() => void handleInstall()}
         installed={installed}
         extraItems={menuItems}
-        resetDescription={'This erases your ' + SITE.name + ' data on this device, then reloads.'}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />

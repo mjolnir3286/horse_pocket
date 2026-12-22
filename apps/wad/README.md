@@ -1,6 +1,6 @@
 # Wad
 
-A take-home budget, paycheck and savings planner, served at `/wad/`. Built from
+A take-home budget, paycheck and savings planner, served at `wad.horsepocket.com`. Built from
 [`templates/app`](../../templates/app) on `@hp/shared`. User docs are `HELP.md` and About
 (`src/config/site.ts`); this file is for developers.
 

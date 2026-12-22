@@ -1,6 +1,6 @@
 # Bleat
 
-Notes you type or speak, served at `/bleat/`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.20.0
+Notes you type or speak, served at `bleat.horsepocket.com`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.20.0
 (#154). Voice is turned into text on the device with Whisper tiny.en and Silero VAD; audio is never saved or sent.
 User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 

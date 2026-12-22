@@ -10,23 +10,30 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | App | What it does | Live link |
 | --- | --- | --- |
 | **Portal** | Hub for every Horse Pocket app | [Open](https://horsepocket.com/) |
-| **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://horsepocket.com/couch/) |
-| **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://horsepocket.com/shed/) |
-| **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://horsepocket.com/wad/) |
-| **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://horsepocket.com/loft/) |
-| **Turn** | Roll tabletop dice and spin a wheel of your own choices, with fair results | [Open](https://horsepocket.com/turn/) |
-| **Stall** | Keep a list of things coming up, one-off or repeating, and add them to your calendar | [Open](https://horsepocket.com/stall/) |
-| **Bleat** | Notes you type or speak; voice turns into text on your device | [Open](https://horsepocket.com/bleat/) |
-| **Leaf** | Quizzes and flashcards from your own question banks | [Open](https://horsepocket.com/leaf/) |
-| **Pffft!** | A balloon-twisting game: blow up balloons and twist them into animals and shapes | [Open](https://horsepocket.com/pffft/) |
-| **Tencryption** | A cipher puzzle game: crack intercepted messages and build a cipher machine one part at a time | [Open](https://horsepocket.com/tencryption/) |
-| **Sift** | Read and study the Bible offline: daily verse, reading progress, highlights, notes, and a timeline | [Open](https://horsepocket.com/sift/) |
-| **Stable** | Keep the people in your life close: details, dates, check-ins, connections, and notes | [Open](https://horsepocket.com/stable/) |
-| **Founding** | The U.S. founding documents offline: a daily passage, reading progress, highlights, notes, and a timeline | [Open](https://horsepocket.com/founding/) |
+| **Couch** | Find where movies and shows stream, follow titles, and track upcoming episodes | [Open](https://couch.horsepocket.com/) |
+| **Shed** | Scan nutrition labels on your device and log calories against a daily target | [Open](https://shed.horsepocket.com/) |
+| **Wad** | Plan take-home pay, expenses, and savings goals, with local backup and restore | [Open](https://wad.horsepocket.com/) |
+| **Loft** | Find books, keep a Readlist, follow authors, and see new releases | [Open](https://loft.horsepocket.com/) |
+| **Turn** | Roll tabletop dice and spin a wheel of your own choices, with fair results | [Open](https://turn.horsepocket.com/) |
+| **Stall** | Keep a list of things coming up, one-off or repeating, and add them to your calendar | [Open](https://stall.horsepocket.com/) |
+| **Bleat** | Notes you type or speak; voice turns into text on your device | [Open](https://bleat.horsepocket.com/) |
+| **Leaf** | Quizzes and flashcards from your own question banks | [Open](https://leaf.horsepocket.com/) |
+| **Pffft!** | A balloon-twisting game: blow up balloons and twist them into animals and shapes | [Open](https://pffft.horsepocket.com/) |
+| **Tencryption** | A cipher puzzle game: crack intercepted messages and build a cipher machine one part at a time | [Open](https://tencryption.horsepocket.com/) |
+| **Sift** | Read and study the Bible offline: daily verse, reading progress, highlights, notes, and a timeline | [Open](https://sift.horsepocket.com/) |
+| **Stable** | Keep the people in your life close: details, dates, check-ins, connections, and notes | [Open](https://stable.horsepocket.com/) |
+| **Founding** | The U.S. founding documents offline: a daily passage, reading progress, highlights, notes, and a timeline | [Open](https://founding.horsepocket.com/) |
 
 One free Cloudflare Worker (`apps/couch-relay`) serves Couch, Shed, and Loft, so
-API keys such as the TMDB token never ship in the public site. The apps
-themselves are static and served by GitHub Pages.
+API keys such as the TMDB token never ship in the public site. It runs on
+Cloudflare Workers at [relay.horsepocket.com](https://relay.horsepocket.com).
+
+## Hosting
+
+The portal ([horsepocket.com](https://horsepocket.com/)) is hosted on GitHub Pages.
+All 13 apps are hosted on Cloudflare Pages, each on its own subdomain
+(`<app>.horsepocket.com`). The old `horsepocket.com/<app>/` paths on GitHub Pages
+temporarily serve one-time bridge pages that move saved data to the subdomain.
 
 ## Principles
 
@@ -39,22 +46,23 @@ themselves are static and served by GitHub Pages.
 ## Repository layout
 
 - `apps/portal/` — portal hub (`/`)
-- `apps/couch/` — Couch PWA (`/couch/`), plus the daily TVmaze collector in `apps/couch/collector/`
+- `apps/couch/` — Couch PWA (`couch.horsepocket.com`), plus the daily TVmaze collector in `apps/couch/collector/`
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of API reads for Couch, Shed, and Loft
-- `apps/shed/` — Shed PWA (`/shed/`)
-- `apps/wad/` — Wad PWA (`/wad/`)
-- `apps/loft/` — Loft PWA (`/loft/`)
-- `apps/turn/` — Turn PWA (`/turn/`)
-- `apps/stall/` — Stall PWA (`/stall/`)
-- `apps/bleat/` — Bleat PWA (`/bleat/`)
-- `apps/leaf/` — Leaf PWA (`/leaf/`)
-- `apps/pffft/` — Pffft! PWA (`/pffft/`)
-- `apps/tencryption/` — Tencryption PWA (`/tencryption/`)
-- `apps/sift/` — Sift PWA (`/sift/`)
-- `apps/stable/` — Stable PWA (`/stable/`)
-- `apps/founding/` — Founding PWA (`/founding/`)
+- `apps/shed/` — Shed PWA (`shed.horsepocket.com`)
+- `apps/wad/` — Wad PWA (`wad.horsepocket.com`)
+- `apps/loft/` — Loft PWA (`loft.horsepocket.com`)
+- `apps/turn/` — Turn PWA (`turn.horsepocket.com`)
+- `apps/stall/` — Stall PWA (`stall.horsepocket.com`)
+- `apps/bleat/` — Bleat PWA (`bleat.horsepocket.com`)
+- `apps/leaf/` — Leaf PWA (`leaf.horsepocket.com`)
+- `apps/pffft/` — Pffft! PWA (`pffft.horsepocket.com`)
+- `apps/tencryption/` — Tencryption PWA (`tencryption.horsepocket.com`)
+- `apps/sift/` — Sift PWA (`sift.horsepocket.com`)
+- `apps/stable/` — Stable PWA (`stable.horsepocket.com`)
+- `apps/founding/` — Founding PWA (`founding.horsepocket.com`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
-- `.github/workflows/deploy.yml` — builds every app (reusing unchanged ones) and publishes one GitHub Pages site
+- `.github/workflows/deploy.yml` — builds the portal and every app (reusing unchanged ones) and publishes the GitHub Pages site at `horsepocket.com` (the portal, plus the temporary bridge pages at `/<app>/`)
+- `.github/workflows/deploy-cloudflare-pages.yml` — builds each app for its subdomain and deploys it to Cloudflare Pages at `<app>.horsepocket.com`
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
 

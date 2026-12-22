@@ -1,6 +1,6 @@
 # Founding (developer notes)
 
-Founding is an offline reader for the U.S. founding documents, served at `/founding/`. It is laid out like
+Founding is an offline reader for the U.S. founding documents, served at `founding.horsepocket.com`. It is laid out like
 Sift: Daily, Read, Timeline and Notes tabs, Bookmarks in the header, and the same reader, highlights, notes,
 search and Back behavior, built on `@hp/shared` 0.29.1. User-facing help is in [`HELP.md`](HELP.md).
 

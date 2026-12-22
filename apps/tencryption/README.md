@@ -1,6 +1,6 @@
 # Tencryption
 
-Cipher puzzle game served at `/tencryption/`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.27.0 (#20).
+Cipher puzzle game served at `tencryption.horsepocket.com`. Built from [`templates/app`](../../templates/app) on `@hp/shared` 0.27.0 (#20).
 User docs are `HELP.md` and About (`src/config/site.ts`); this file is for developers.
 
 ```sh

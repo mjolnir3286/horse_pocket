@@ -19,6 +19,9 @@ See also:
   [docs/auditor.md](docs/auditor.md).
 - [docs/principles.md](docs/principles.md): how Kale tends to decide. Read it
   to settle anything the rules leave open.
+- [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and
+  [`.github/skills/`](.github/skills/): the same rules as repo-wide Copilot
+  instructions and task skills, which point back to these docs.
 
 ## Apps
 

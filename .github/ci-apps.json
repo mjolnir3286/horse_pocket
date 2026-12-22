@@ -52,7 +52,10 @@
     {
       "name": "turn",
       "path": "apps/turn",
-      "site": "turn"
+      "site": "turn",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "stall",
@@ -98,7 +101,10 @@
     {
       "name": "founding",
       "path": "apps/founding",
-      "site": "founding"
+      "site": "founding",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
     },
     {
       "name": "couch-relay",

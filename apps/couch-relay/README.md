@@ -5,7 +5,7 @@ Central, without putting the TMDB token or the USDA key in the public site. It a
 Library and Couch's TVmaze JSON lookups along (#259), so those services see the relay instead of each user.
 
 ```
-Couch (GitHub Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-relay (Cloudflare)
+Couch (Cloudflare Pages) ──GET /tmdb/search/multi?query=dune──▶ couch-relay (Cloudflare)
                                                              │ adds Authorization: Bearer <TMDB_TOKEN>
                                                              ▼
                                                         api.themoviedb.org/3

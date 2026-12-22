@@ -4,10 +4,9 @@ How Horse Pocket apps are built and deployed for their own subdomains, `<app>.ho
 and how saved data moves there from `horsepocket.com/<app>/` (#228). These are guidelines rather
 than fixed rules: follow the intent, and adjust small details when an app needs it.
 
-Founding and Turn were the first apps on subdomains. The other 11 apps
-(`bleat`, `couch`, `leaf`, `loft`, `pffft`, `shed`, `sift`, `stable`, `stall`,
-`tencryption`, `wad`) got subdomain builds in stage 1 of their rollout, and their GitHub Pages
-paths become bridges in stage 2.
+All 13 apps are live on their subdomains, `<app>.horsepocket.com`. Their GitHub Pages paths,
+`horsepocket.com/<app>/`, serve temporary bridge pages that move saved data to the subdomain
+until the bridges are retired.
 
 ## Subdomain builds
 

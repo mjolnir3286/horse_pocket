@@ -98,7 +98,7 @@ fix(couch): keep shows visible until episodes load (#9)
 docs(repo): add the contribution guide (#47, #56)
 ```
 
-Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `pffft`, `tencryption`, `sift`, `shared`, `relay`, `ci`,
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `pffft`, `tencryption`, `sift`, `stable`, `shared`, `relay`, `ci`,
 `repo`. Use `repo` for repository-wide docs and tooling.
 
 Keep commits focused. History before this guide was more informal; new work

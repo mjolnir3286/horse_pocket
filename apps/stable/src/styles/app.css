@@ -1,0 +1,661 @@
+/*
+ * Stable's own styles. Colors, layout helpers (.view, .view-title, .card, .pill-btn, .muted, .small,
+ * .visually-hidden), and the app chrome come from @hp/shared (imported in main.tsx).
+ *
+ * Pastel mint and lavender accent, matching the ranch-arch icon. Dark mode (the default tokens) uses
+ * luminous pastels with dark text on accent fills; light mode uses deeper mint and lavender so text,
+ * borders and buttons keep WCAG AA contrast on white.
+ */
+:root {
+  --accent: #86e0c0;
+  --accent-soft: rgba(134, 224, 192, 0.16);
+  --accent-bright: #a7f0d5;
+  --accent-on: #0b2a20;
+  --toast-border: rgba(134, 224, 192, 0.5);
+  --lavender: #c4b5fd;
+  --lavender-soft: rgba(196, 181, 253, 0.16);
+  --lavender-text: #d6cbff;
+  --mint-text: #a7f0d5;
+  --due-soft: rgba(245, 158, 11, 0.16);
+  --due-text: #fcd34d;
+  --avatar-ink: #1f2430;
+  --avatar-mint: #bdebd9;
+  --avatar-lavender: #d9cffb;
+  --avatar-sky: #c4e0f7;
+  --avatar-peach: #fbd5bf;
+  --avatar-rose: #f7c6d4;
+  --avatar-butter: #f3e3a2;
+  --graph-line: rgba(196, 181, 253, 0.55);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #1f7a5a;
+    --accent-soft: rgba(31, 122, 90, 0.12);
+    --accent-bright: #17614a;
+    --accent-on: #ffffff;
+    --toast-border: rgba(31, 122, 90, 0.35);
+    --lavender: #6b4fc8;
+    --lavender-soft: rgba(107, 79, 200, 0.1);
+    --lavender-text: #5b3fb5;
+    --mint-text: #17614a;
+    --due-soft: rgba(217, 119, 6, 0.12);
+    --due-text: #92400e;
+    --graph-line: rgba(107, 79, 200, 0.45);
+  }
+}
+
+/* Keep the last row of content clear of the floating add button. */
+.app-main {
+  padding-bottom: 72px;
+}
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.app-mark,
+.stable-mark {
+  flex-shrink: 0;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+/* ---------- Avatars ---------- */
+.avatar {
+  --av: var(--avatar-mint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--av);
+  color: var(--avatar-ink);
+  font-weight: 750;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.avatar-sm {
+  width: 34px;
+  height: 34px;
+  font-size: 0.8rem;
+}
+
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 1.35rem;
+}
+
+.avatar-mint { --av: var(--avatar-mint); }
+.avatar-lavender { --av: var(--avatar-lavender); }
+.avatar-sky { --av: var(--avatar-sky); }
+.avatar-peach { --av: var(--avatar-peach); }
+.avatar-rose { --av: var(--avatar-rose); }
+.avatar-butter { --av: var(--avatar-butter); }
+
+/* ---------- Tags and pills ---------- */
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--lavender-soft);
+  color: var(--lavender-text);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--mint-text);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.date-pill.is-due {
+  background: var(--due-soft);
+  color: var(--due-text);
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--mint-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* ---------- People list ---------- */
+.people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person-row {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.person-row:hover {
+  border-color: var(--border-strong);
+}
+
+.person-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.person-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.person-row-name {
+  font-weight: 700;
+}
+
+.empty-start {
+  align-items: flex-start;
+}
+
+.empty-start p {
+  margin: 0;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Title card ---------- */
+.card-title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.person-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 14px;
+}
+
+.person-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.person-role {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.person-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.person-section-icon {
+  display: inline-flex;
+  color: var(--lavender);
+}
+
+.person-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person-section-body[hidden] {
+  display: none;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 30%) 1fr;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.info-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding-top: 1px;
+}
+
+.info-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact-link {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--mint-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.contact-link svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.contact-link.plain {
+  color: inherit;
+  font-weight: 400;
+}
+
+.section-action {
+  align-self: flex-start;
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.link-list,
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-list:empty,
+.note-list:empty {
+  display: none;
+}
+
+.link-row,
+.note-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-open,
+.note-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-open {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 10px;
+}
+
+.link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.link-name {
+  font-weight: 650;
+}
+
+.note-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.note-text {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.note-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-add .secondary-btn {
+  align-self: flex-end;
+}
+
+.note-kind {
+  display: flex;
+  gap: 8px;
+}
+
+.note-kind .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.note-edit {
+  margin-top: 10px;
+  resize: vertical;
+}
+
+/* ---------- Forms ---------- */
+.person-form,
+.link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-grid.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-section-title {
+  margin: 8px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+  font-weight: 750;
+  color: var(--lavender-text);
+}
+
+.tag-choices.wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.tag-new {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.contact-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contact-row {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.add-row-btn {
+  align-self: flex-start;
+}
+
+.custom-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.custom-date-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.date-field-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr 1fr;
+  gap: 6px;
+}
+
+.link-preview {
+  margin: 0;
+}
+
+/* ---------- Connections graph ---------- */
+.graph-wrap {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: min(70vh, 720px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.graph-edge line {
+  stroke: var(--graph-line);
+  stroke-width: 2.5;
+}
+
+.graph-edge.is-dim {
+  opacity: 0.15;
+}
+
+.graph-edge-label {
+  fill: var(--lavender-text);
+  font-size: 13px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+.graph-node circle {
+  fill: var(--av);
+  stroke: var(--bg-card);
+  stroke-width: 3;
+}
+
+.graph-node.is-selected circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.graph-node.is-dim {
+  opacity: 0.25;
+}
+
+.graph-initials {
+  fill: var(--avatar-ink);
+  font-size: 16px;
+  font-weight: 750;
+  pointer-events: none;
+}
+
+.graph-name {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.graph-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.graph-bar {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.graph-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Import ---------- */
+.import-pick,
+.import-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.import-pick p,
+.import-review p {
+  margin: 0;
+}
+
+.import-review {
+  margin-top: 16px;
+}
+
+.import-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  cursor: pointer;
+}
+
+.import-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.import-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph {
+    cursor: default;
+  }
+}

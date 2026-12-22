@@ -20,6 +20,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.29.1] - 2026-12-21
+
+### Changed
+- `SideMenu`: the `Reset app data` confirm bar now says "All your data will be cleared. Are you sure?" in every app, under the "Reset <app>?" title. The app's `resetDescription` and the extra sentences about the terms, backups, and other apps are no longer shown, so the text fits the compact bar. `resetDescription` is now optional and ignored, so apps that still pass it keep typechecking and can drop it.
+
 ## [0.29.0] - 2026-12-21
 
 ### Added

@@ -241,7 +241,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstall()}
         installed={installed}
-        resetDescription={`This erases your ${SITE.name} data on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />

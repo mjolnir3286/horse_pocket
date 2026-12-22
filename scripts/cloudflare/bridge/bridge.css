@@ -1,0 +1,97 @@
+/* The bridge card. Colors follow packages/shared's theme.css; light and dark follow the device. */
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  --bg: #0b0e14;
+  --bg-card: #161c2a;
+  --border: rgba(148, 163, 184, 0.14);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-bright: #818cf8;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f5;
+    --bg-card: #ffffff;
+    --border: rgba(24, 24, 27, 0.1);
+    --text: #18181b;
+    --text-muted: #52525b;
+    --accent: #4f46e5;
+    --accent-bright: #4338ca;
+  }
+}
+
+body {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 24rem;
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-card);
+  text-align: center;
+}
+
+h1 {
+  margin: 0.75rem 0;
+  font-size: 1.35rem;
+}
+
+p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+#actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+#actions:not(:empty) {
+  margin-top: 1.5rem;
+}
+
+#actions a,
+#actions button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#actions .secondary {
+  background: transparent;
+  color: var(--accent-bright);
+}
+
+#actions a:focus-visible,
+#actions button:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}

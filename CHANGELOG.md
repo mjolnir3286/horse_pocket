@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22d] - 2026-12-22
+
+Founding 0.1.0. Founding's first version is an offline reader, laid out like Sift, for the Declaration of Independence, the Constitution and Amendments, the Articles of Confederation, the Federalist and Anti-Federalist papers, other early texts, and the Code of Conduct, with a daily passage, search, highlights, bookmarks, notes, a timeline and a Founders directory.
+
 ## [batch-2026-12-22c] - 2026-12-22
 
 Stable 0.2.5. Stable's contact import reads titles and ranks into Title, from .vcf name prefixes or TITLE and from a title or rank at the start of a name.

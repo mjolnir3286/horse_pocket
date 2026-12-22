@@ -40,7 +40,7 @@ test('reads N, FN, TEL, EMAIL, ADR, BDAY, ORG, NOTE and CATEGORIES (vCard 3.0)',
     'NOTE:Likes hiking\\, tea\\nand dogs',
     'CATEGORIES:Friends,Work'
   );
-  assert.deepEqual(cardName(card), { first: 'Sam', last: 'Lee' });
+  assert.deepEqual(cardName(card), { first: 'Sam', last: 'Lee', role: '' });
   assert.deepEqual(card.tels, [
     { label: 'Mobile', value: '+1 555 0100' },
     { label: 'Work', value: '555-0101' },
@@ -71,7 +71,7 @@ test('decodes vCard 2.1 QUOTED-PRINTABLE with CHARSET=UTF-8, bare types and soft
     'END:VCARD',
   ].join('\r\n');
   const [card] = parseVcf(text);
-  assert.deepEqual(cardName(card), { first: 'Jürgen', last: 'Müller' });
+  assert.deepEqual(cardName(card), { first: 'Jürgen', last: 'Müller', role: '' });
   assert.equal(card.fn, 'Jürgen Müller');
   assert.deepEqual(card.tels, [{ label: 'Mobile', value: '555-0199' }]);
   assert.equal(card.note, 'Line one\r\nLine two'.trim());
@@ -125,10 +125,10 @@ test('one-word names are offered, as the first name with no last name', () => {
   assert.equal(skipReason(one('N:;Mom', 'FN:Mom', 'TEL:555-0100')), null);
   assert.equal(skipReason(one('N:Smith;', 'FN:Smith', 'TEL:555-0100')), null);
   assert.equal(skipReason(one('FN:Grandma', 'TEL:555-0100')), null);
-  assert.deepEqual(cardName(one('N:;Mom', 'FN:Mom')), { first: 'Mom', last: '' });
-  assert.deepEqual(cardName(one('N:Smith;', 'FN:Smith')), { first: 'Smith', last: '' });
-  assert.deepEqual(cardName(one('FN:Grandma')), { first: 'Grandma', last: '' });
-  assert.deepEqual(cardName(one('FN:Do Not Answer')), { first: 'Do', last: 'Answer' });
+  assert.deepEqual(cardName(one('N:;Mom', 'FN:Mom')), { first: 'Mom', last: '', role: '' });
+  assert.deepEqual(cardName(one('N:Smith;', 'FN:Smith')), { first: 'Smith', last: '', role: '' });
+  assert.deepEqual(cardName(one('FN:Grandma')), { first: 'Grandma', last: '', role: '' });
+  assert.deepEqual(cardName(one('FN:Do Not Answer')), { first: 'Do', last: 'Answer', role: '' });
 });
 
 test('cards with no usable name are skipped: blank, a phone number or an email', () => {
@@ -139,15 +139,15 @@ test('cards with no usable name are skipped: blank, a phone number or an email',
 });
 
 test('a two-word FN counts when N is missing or empty', () => {
-  assert.deepEqual(cardName(one('FN:Mary Jo Kim', 'EMAIL:mj@example.com')), { first: 'Mary', last: 'Kim' });
+  assert.deepEqual(cardName(one('FN:Mary Jo Kim', 'EMAIL:mj@example.com')), { first: 'Mary', last: 'Kim', role: '' });
   assert.equal(skipReason(one('N:;;;;', 'FN:Mary Kim', 'EMAIL:mj@example.com')), null);
 });
 
 test('a company name is used when N and FN have no name', () => {
-  assert.deepEqual(cardName(one('ORG:Northwind Traders', 'TEL:555-0100')), { first: 'Northwind', last: 'Traders' });
+  assert.deepEqual(cardName(one('ORG:Northwind Traders', 'TEL:555-0100')), { first: 'Northwind', last: 'Traders', role: '' });
   assert.equal(skipReason(one('ORG:Dentist', 'TEL:555-0100')), null);
   // A usable FN wins over ORG.
-  assert.deepEqual(cardName(one('FN:Sam Lee', 'ORG:Northwind Traders')), { first: 'Sam', last: 'Lee' });
+  assert.deepEqual(cardName(one('FN:Sam Lee', 'ORG:Northwind Traders')), { first: 'Sam', last: 'Lee', role: '' });
 });
 
 test('phone, email and address are optional', () => {
@@ -388,4 +388,107 @@ test('cards for the same person repeated in one file are folded together', () =>
   assert.deepEqual(fresh.ready[0].emails.map((e) => e.value), ['sam@example.com']);
   assert.equal(fresh.ready[0].birthday, '1980-05-06');
   assert.equal(fresh.duplicates, 0);
+});
+
+// ---------- Titles and ranks ----------
+
+const picked = (name: string) => pickedToCards([{ name: [name] }])[0];
+const nameOfCard = (card: RawCard) => cardName(card);
+
+test('reads the N prefix and TITLE from a .vcf card', () => {
+  const card = one('N:Smith;John;;SGT;', 'TITLE:Sergeant');
+  assert.equal(card.prefix, 'SGT');
+  assert.equal(card.title, 'Sergeant');
+  assert.deepEqual(cardName(card), { first: 'John', last: 'Smith', role: 'SGT' });
+});
+
+test('.vcf N prefix becomes the title, and TITLE is used when there is no prefix', () => {
+  assert.deepEqual(cardName(one('N:Doe;Jane;;Dr.;', 'FN:Dr. Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Dr.' });
+  assert.deepEqual(cardName(one('N:Smith;John;;;', 'TITLE:SGT')), { first: 'John', last: 'Smith', role: 'SGT' });
+  assert.deepEqual(cardName(one('N:Smith;John;;mr;', 'TITLE:SGT')), { first: 'John', last: 'Smith', role: 'Mr.' });
+  assert.deepEqual(cardName(one('FN:John Smith', 'TITLE:CPT')), { first: 'John', last: 'Smith', role: 'CPT' });
+});
+
+test('.vcf N with a rank typed into the given name', () => {
+  assert.deepEqual(cardName(one('N:Smith;SGT John;;;')), { first: 'John', last: 'Smith', role: 'SGT' });
+  assert.deepEqual(cardName(one('N:Smith;Maj. Gen. John;;;')), { first: 'John', last: 'Smith', role: 'Maj. Gen.' });
+  assert.deepEqual(cardName(one('N:Smith;SGT;;;', 'FN:SGT Smith')), { first: 'Smith', last: '', role: 'SGT' });
+  assert.deepEqual(cardName(one('N:Smith;Major;;;')), { first: 'Major', last: 'Smith', role: '' });
+  assert.deepEqual(cardName(one('N:Payne;Major;;;')), { first: 'Major', last: 'Payne', role: '' });
+  assert.deepEqual(cardName(one('N:Smith;Major John;;;')), { first: 'John', last: 'Smith', role: 'Major' });
+  assert.deepEqual(cardName(one('N:Smith;;;;')), { first: 'Smith', last: '', role: '' });
+  assert.deepEqual(cardName(one('N:Smith;;', 'FN:SGT Smith')), { first: 'Smith', last: '', role: 'SGT' });
+  // A title on the card wins, and the rank in the name is still removed.
+  assert.deepEqual(cardName(one('N:Smith;SGT John;;;', 'TITLE:SSG')), { first: 'John', last: 'Smith', role: 'SSG' });
+});
+
+test('flat names with US Army ranks', () => {
+  assert.deepEqual(nameOfCard(picked('SGT John Smith')), { first: 'John', last: 'Smith', role: 'SGT' });
+  assert.deepEqual(nameOfCard(picked('SGT Smith')), { first: 'Smith', last: '', role: 'SGT' });
+  assert.deepEqual(nameOfCard(picked('1SG Jane Doe')), { first: 'Jane', last: 'Doe', role: '1SG' });
+  assert.deepEqual(nameOfCard(picked('CW3 Robert Lee')), { first: 'Robert', last: 'Lee', role: 'CW3' });
+  assert.deepEqual(nameOfCard(picked('LTC Sarah Connor')), { first: 'Sarah', last: 'Connor', role: 'LTC' });
+  assert.deepEqual(nameOfCard(picked('Sgt. John Smith')), { first: 'John', last: 'Smith', role: 'Sgt.' });
+  assert.deepEqual(nameOfCard(picked('CPT Mary Ann Smith')), { first: 'Mary', last: 'Smith', role: 'CPT' });
+  assert.deepEqual(cardName(one('FN:PFC John Smith')), { first: 'John', last: 'Smith', role: 'PFC' });
+});
+
+test('flat names with honorifics match the Title choices', () => {
+  assert.deepEqual(nameOfCard(picked('Dr Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Dr.' });
+  assert.deepEqual(nameOfCard(picked('Dr. Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Dr.' });
+  assert.deepEqual(nameOfCard(picked('Mr. John Smith')), { first: 'John', last: 'Smith', role: 'Mr.' });
+  assert.deepEqual(nameOfCard(picked('Mr John Smith')), { first: 'John', last: 'Smith', role: 'Mr.' });
+  assert.deepEqual(nameOfCard(picked('Mrs Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Mrs.' });
+  assert.deepEqual(nameOfCard(picked('ms Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Ms.' });
+  assert.deepEqual(nameOfCard(picked('Miss Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Miss' });
+  assert.deepEqual(nameOfCard(picked('Prof. Alan Turing')), { first: 'Alan', last: 'Turing', role: 'Prof.' });
+  assert.deepEqual(nameOfCard(picked('Rev John Smith')), { first: 'John', last: 'Smith', role: 'Rev' });
+});
+
+test('flat names with two-word ranks', () => {
+  assert.deepEqual(nameOfCard(picked('Maj. Gen. John Smith')), { first: 'John', last: 'Smith', role: 'Maj. Gen.' });
+  assert.deepEqual(nameOfCard(picked('1st Sgt John Smith')), { first: 'John', last: 'Smith', role: '1st Sgt' });
+  assert.deepEqual(nameOfCard(picked('Lt Col Jane Doe')), { first: 'Jane', last: 'Doe', role: 'Lt Col' });
+  assert.deepEqual(nameOfCard(picked('Staff Sergeant John Smith')), { first: 'John', last: 'Smith', role: 'Staff Sergeant' });
+  assert.deepEqual(nameOfCard(picked('Maj Gen Smith')), { first: 'Smith', last: '', role: 'Maj Gen' });
+});
+
+test('normal names and ambiguous words are not stripped', () => {
+  assert.deepEqual(nameOfCard(picked('Mary Ann Smith')), { first: 'Mary', last: 'Smith', role: '' });
+  assert.deepEqual(nameOfCard(picked('Major Payne')), { first: 'Major', last: 'Payne', role: '' });
+  assert.deepEqual(nameOfCard(picked('Major John Smith')), { first: 'John', last: 'Smith', role: 'Major' });
+  assert.deepEqual(nameOfCard(picked('Gene Smith')), { first: 'Gene', last: 'Smith', role: '' });
+  assert.deepEqual(nameOfCard(picked('Art Garfunkel')), { first: 'Art', last: 'Garfunkel', role: '' });
+  assert.deepEqual(nameOfCard(picked('Ch Smith')), { first: 'Ch', last: 'Smith', role: '' });
+  assert.deepEqual(nameOfCard(picked('CH John Smith')), { first: 'John', last: 'Smith', role: 'CH' });
+  assert.deepEqual(nameOfCard(picked('An Nguyen')), { first: 'An', last: 'Nguyen', role: '' });
+  assert.deepEqual(nameOfCard(picked('SGT')), { first: 'SGT', last: '', role: '' });
+  assert.deepEqual(nameOfCard(picked('General Electric')), { first: 'General', last: 'Electric', role: '' });
+  assert.deepEqual(cardName(one('ORG:Major League')), { first: 'Major', last: 'League', role: '' });
+});
+
+test('a new imported person keeps the title, and updates fill a missing title without overwriting one', () => {
+  const [fresh] = previewImport(pickedToCards([{ name: ['SGT John Smith'] }]), []).ready;
+  assert.equal(fresh.role, 'SGT');
+
+  const blank = { id: 'p-john', first: 'John', last: 'Smith', role: '' };
+  const fill = previewImport(parseVcf(vcf('N:Smith;John;;SGT;')), [blank]);
+  assert.equal(fill.ready.length, 1);
+  assert.equal(fill.ready[0].merge?.role, 'SGT');
+  assert.equal(additionsSummary(fill.ready[0].merge!), 'title');
+
+  const has = previewImport(parseVcf(vcf('N:Smith;John;;SGT;')), [{ ...blank, role: 'CPT' }]);
+  assert.equal(has.ready.length, 0);
+  assert.equal(has.duplicates, 1);
+
+  const withPhone = previewImport(parseVcf(vcf('N:Smith;John;;SGT;', 'TEL:555-0100')), [{ ...blank, role: 'CPT' }]);
+  assert.equal(withPhone.ready[0].merge?.role, '');
+
+  // Repeated cards for one new person: the first title stays.
+  const repeated = previewImport(parseVcf([vcf('FN:John Smith', 'TITLE:SGT'), vcf('FN:John Smith', 'TITLE:SSG')].join('\n')), []);
+  assert.equal(repeated.ready.length, 1);
+  assert.equal(repeated.ready[0].role, 'SGT');
+  // Repeated cards for a matching person: a later card can supply the title.
+  const later = previewImport(parseVcf([vcf('FN:John Smith', 'TEL:555-0100'), vcf('FN:John Smith', 'TITLE:SGT')].join('\n')), [blank]);
+  assert.equal(later.ready[0].merge?.role, 'SGT');
 });

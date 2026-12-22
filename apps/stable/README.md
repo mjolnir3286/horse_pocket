@@ -41,7 +41,9 @@ backups, and cleared by Reset. No network calls; the CSP allows only `'self'`.
 
 A contact is offered when it has a name: one word is enough, and joke, "spam"-style or company names are kept, since
 the user picks who to bring in. The name comes from `N`, from `FN` when `N` is empty (one word becomes the first
-name), or from `ORG` when neither has a name. Phone, email and address are optional. Only cards with no usable name
+name), or from `ORG` when neither has a name. The title comes from `N`'s prefix, or `TITLE` when there's no prefix;
+otherwise a leading title or rank in the given name or display name (such as "SGT John Smith") moves into Title. An
+update fills Title only when the person has none. Phone, email and address are optional. Only cards with no usable name
 (blank, a phone number or an email) are skipped. A name already in Stable, or repeated in the file, is matched by first and last name for merge-add. Each rule has
 tests in `src/lib/vcard.test.ts`.
 

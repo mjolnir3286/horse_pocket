@@ -493,6 +493,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
             ...blankPerson(newId(), now, AVATAR_COLORS[(people.length + i) % AVATAR_COLORS.length].value),
             first: c.first,
             last: c.last,
+            role: c.role,
             tags: c.tags,
             phones: c.phones,
             emails: c.emails,
@@ -518,6 +519,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
       const merged = sanitizePerson(
         {
           ...current,
+          role: current.role || m.role,
           tags: [...current.tags, ...m.tags],
           phones: [...current.phones, ...m.phones],
           emails: [...current.emails, ...m.emails],

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Contact import reads titles and ranks. A .vcf card's name prefix, or its TITLE when there's no prefix, goes in Title. A title or rank at the start of a name, such as "SGT John Smith", "Dr. Jane Doe" or "Maj. Gen. John Smith", moves into Title instead of becoming the first name, both from a .vcf file and from phone contacts. Mr, Mrs, Ms, Miss and Dr match the Title choices. An update fills a person's Title only when it's blank. The import review shows the title before the name.
+- Service worker shell cache `stable-shell-v6` to `stable-shell-v7`.
+
 ## [0.2.4] - 2026-12-22
 
 ### Changed

@@ -5,7 +5,7 @@
  * Any contact with a name is offered: one-word, joke, "spam"-style and company names included, with or
  * without a phone, email or address. Only cards with no usable name are skipped.
  */
-import { DEFAULT_TAGS, NAME_MAX, FIELD_MAX, NOTE_MAX, isValidDate, type ContactLabel, type ContactValue } from './people.ts';
+import { DEFAULT_TAGS, NAME_MAX, ROLE_MAX, FIELD_MAX, NOTE_MAX, isValidDate, type ContactLabel, type ContactValue } from './people.ts';
 
 /** A contact as read from a file (or the browser's contact picker), before any rule runs. */
 export interface RawCard {
@@ -13,6 +13,10 @@ export interface RawCard {
   given: string;
   family: string;
   hasN: boolean;
+  /** Name prefix from N (its 4th part), such as "Dr." or "SGT". */
+  prefix: string;
+  /** TITLE, such as a rank. */
+  title: string;
   fn: string;
   org: string;
   kind: string;
@@ -35,6 +39,8 @@ export interface ImportCandidate {
   key: string;
   first: string;
   last: string;
+  /** Title or rank (Stable's Title field), from the card's prefix, TITLE, or a leading title in the name. */
+  role: string;
   phones: ContactValue[];
   emails: ContactValue[];
   address: string;
@@ -197,7 +203,7 @@ export function parseVcardDate(raw: string): string {
 }
 
 function emptyCard(): RawCard {
-  return { given: '', family: '', hasN: false, fn: '', org: '', kind: '', showAs: '', tels: [], emails: [], addresses: [], bday: '', anniversary: '', note: '', categories: [], labels: [] };
+  return { given: '', family: '', hasN: false, prefix: '', title: '', fn: '', org: '', kind: '', showAs: '', tels: [], emails: [], addresses: [], bday: '', anniversary: '', note: '', categories: [], labels: [] };
 }
 
 /** Reads every contact in a .vcf file. Lines outside BEGIN:VCARD / END:VCARD are ignored. */
@@ -232,8 +238,12 @@ export function parseVcf(text: string): RawCard[] {
         card.family = parts[0] ?? '';
         card.given = parts[1] ?? '';
         card.hasN = true;
+        card.prefix = clean(unescapeValue(parts[3] ?? '').replace(/,/g, ' '), ROLE_MAX);
         break;
       }
+      case 'TITLE':
+        card.title = clean(unescapeValue(v), ROLE_MAX);
+        break;
       case 'FN':
         card.fn = clean(unescapeValue(v), NAME_MAX * 2);
         break;
@@ -302,23 +312,118 @@ function isNamePart(s: string): boolean {
   return digits * 2 < s.length;
 }
 
-/**
- * The first and last name of a card: from N (a last name alone becomes the first name), or from FN when N is
- * missing or empty (one word is the first name, two or more give the first and last words). When neither has a
- * name, ORG is used, so a company card can come in under its company name.
- */
-export function cardName(card: RawCard): { first: string; last: string } {
-  if (card.hasN && (card.given || card.family)) {
-    return card.given ? { first: card.given, last: card.family } : { first: card.family, last: '' };
+// ---------- Titles and ranks ----------
+
+/** Honorifics and ranks that are unambiguous at the start of a name, matched ignoring case (with or without a period). */
+const TITLES = new Set(
+  (
+    'mr mrs ms miss dr mx prof rev hon sir chaplain pastor father fr rabbi imam ' +
+    // US Army
+    'pvt pv1 pv2 pfc spc cpl sgt ssg sfc msg 1sg sgm csm sma wo1 cw2 cw3 cw4 cw5 2lt 1lt cpt maj ltc col ltg gen cdt ' +
+    // Other services and common abbreviations
+    'capt lt cmdr cdr lcdr ens ltjg adm vadm radm po1 po2 po3 cpo scpo mcpo lcpl gysgt msgt 1stsgt mgysgt sgtmaj ' +
+    'ssgt tsgt smsgt cmsgt sra a1c amn ltcol briggen majgen ltgen cwo2 cwo3 cwo4 cwo5 brig'
+  ).split(' ')
+);
+
+/** Short abbreviations that are also names or words, matched only in capitals or with a period ("CH", "MG."). */
+const CAPS_TITLES = new Set('bg mg ga oc ch ab sn fn an'.split(' '));
+
+/** Rank words that are also first names ("Major Payne"), matched only when a first and last name follow. */
+const NAME_LIKE_TITLES = new Set(
+  'major general captain colonel sergeant corporal private specialist lieutenant commander admiral chief'.split(' ')
+);
+
+/** Two-word ranks, matched ignoring case and periods ("Maj. Gen.", "1st Sgt", "Staff Sergeant"). */
+const TWO_WORD_TITLES = new Set([
+  'maj gen', 'major general', 'lt gen', 'lieutenant general', 'brig gen', 'brigadier general', 'lt col', 'lieutenant colonel',
+  'lt cmdr', 'lieutenant commander', '1st sgt', 'first sergeant', 'sgt maj', 'sergeant major', 'sgt major',
+  'staff sgt', 'staff sergeant', 'master sgt', 'master sergeant', 'gunnery sgt', 'gunnery sergeant',
+  'warrant officer', 'chief warrant', 'lance cpl', 'lance corporal', 'command sergeant',
+]);
+
+/** Stable's Title dropdown choices, so an imported "Mr" or "dr." shows as the matching choice. */
+const PRESET_TITLES: Record<string, string> = { mr: 'Mr.', mrs: 'Mrs.', ms: 'Ms.', miss: 'Miss', dr: 'Dr.' };
+
+const titleKey = (word: string) => word.replace(/[.,]+$/, '').toLowerCase();
+
+/** A title as Stable stores it: dropdown choices in their preset form, anything else as written. */
+function normalizeTitle(title: string): string {
+  const t = title.replace(/\s+/g, ' ').trim().slice(0, ROLE_MAX);
+  return PRESET_TITLES[titleKey(t)] ?? t;
+}
+
+function isTitleWord(word: string, wordsAfter: number): boolean {
+  const key = titleKey(word);
+  if (!key) return false;
+  if (TITLES.has(key)) return true;
+  if (CAPS_TITLES.has(key)) {
+    const bare = word.replace(/[.,]+$/, '');
+    return bare === bare.toUpperCase() || /[.,]$/.test(word);
   }
-  const split = (text: string) => {
+  if (NAME_LIKE_TITLES.has(key)) return wordsAfter >= 2;
+  return false;
+}
+
+/**
+ * Splits a leading title or rank off a name: ["SGT", "John", "Smith"] gives { role: "SGT", rest: ["John", "Smith"] }.
+ * At least one name word must remain, so a name that is only a title stays as it is.
+ */
+function splitLeadingTitle(words: readonly string[], laterWords = 0): { role: string; rest: string[] } {
+  if (words.length + laterWords >= 3 && words.length >= 2 && TWO_WORD_TITLES.has(titleKey(words[0]) + ' ' + titleKey(words[1]))) {
+    return { role: words[0] + ' ' + words[1], rest: words.slice(2) };
+  }
+  if (words.length + laterWords >= 2 && words.length >= 1 && isTitleWord(words[0], words.length - 1 + laterWords)) {
+    return { role: words[0], rest: words.slice(1) };
+  }
+  return { role: '', rest: [...words] };
+}
+
+/** Whether every word is a title or rank, as when a given name holds only "SGT" or "Maj. Gen.". */
+function isAllTitle(words: readonly string[]): boolean {
+  if (words.length === 0) return false;
+  if (words.length === 2 && TWO_WORD_TITLES.has(titleKey(words[0]) + ' ' + titleKey(words[1]))) return true;
+  return words.length === 1 && isTitleWord(words[0], 1);
+}
+
+/**
+ * The first and last name of a card, and its title or rank: from N (a last name alone becomes the first name), or
+ * from FN when N is missing or empty (one word is the first name, two or more give the first and last words). When
+ * neither has a name, ORG is used, so a company card can come in under its company name.
+ *
+ * The title comes from N's prefix, or TITLE when there's no prefix. When neither is set, a leading title or rank
+ * at the start of the given name (N) or the display name (FN) moves into it. A title from the card is kept as the
+ * title even when the name also starts with one, and the name is still cleaned of it.
+ */
+export function cardName(card: RawCard): { first: string; last: string; role: string } {
+  const givenTitle = card.prefix || card.title;
+  if (card.hasN && (card.given || card.family)) {
+    if (!card.given) {
+      // A last name alone: read a leading title from FN ("SGT Smith") when it names the same person.
+      const fnWords = card.fn.split(/\s+/).filter(Boolean);
+      const split = splitLeadingTitle(fnWords);
+      const role = givenTitle || (split.rest.length === 1 && split.rest[0] === card.family ? split.role : '');
+      return { first: card.family, last: '', role: normalizeTitle(role) };
+    }
+    const givenWords = card.given.split(/\s+/).filter(Boolean);
+    if (card.family && isAllTitle(givenWords)) {
+      // The given name holds only a rank ("N:Smith;SGT;;;"): the last name becomes the first name.
+      return { first: card.family, last: '', role: normalizeTitle(givenTitle || givenWords.join(' ')) };
+    }
+    const split = splitLeadingTitle(givenWords, card.family ? 1 : 0);
+    return { first: split.rest.join(' '), last: card.family, role: normalizeTitle(givenTitle || split.role) };
+  }
+  const split = (text: string, titles: boolean) => {
     const words = text.split(/\s+/).filter(Boolean);
-    if (words.length < 2) return { first: words[0] ?? '', last: '' };
-    return { first: words[0], last: words[words.length - 1] };
+    const lead = titles ? splitLeadingTitle(words) : { role: '', rest: words };
+    const rest = lead.rest;
+    const role = normalizeTitle(givenTitle || lead.role);
+    if (rest.length < 2) return { first: rest[0] ?? '', last: '', role };
+    return { first: rest[0], last: rest[rest.length - 1], role };
   };
-  const fromFn = split(card.fn);
+  const fromFn = split(card.fn, true);
   if (isNamePart(fromFn.first) || isNamePart(fromFn.last) || !card.org.trim()) return fromFn;
-  return split(card.org);
+  return split(card.org, false);
 }
 
 /** Why a card is skipped, or null when it can be offered: only a card with no usable name is skipped. */
@@ -386,12 +491,13 @@ function nameKey(first: string, last: string): string {
 }
 
 function toCandidate(card: RawCard, index: number, tagNames: readonly string[]): ImportCandidate {
-  const { first, last } = cardName(card);
+  const { first, last, role } = cardName(card);
   const tags = tagNames.filter((t) => card.categories.some((c) => c.toLowerCase() === t.toLowerCase() || c.toLowerCase() === t.toLowerCase().replace(/s$/, '')));
   return {
     key: nameKey(first, last) + '#' + index,
     first: clean(first, NAME_MAX),
     last: clean(last, NAME_MAX),
+    role,
     phones: dedupePhones(card.tels).slice(0, 10),
     emails: dedupeEmails(card.emails).slice(0, 10),
     address: card.addresses[0] ?? '',
@@ -411,6 +517,7 @@ export interface ExistingPerson {
   id?: string;
   first: string;
   last: string;
+  role?: string;
   phones?: readonly ContactValue[];
   emails?: readonly ContactValue[];
   address?: string;
@@ -434,6 +541,8 @@ export interface ImportDefs {
 export interface MergeAdditions {
   /** Id of the matching person. */
   personId: string;
+  /** New title, only when the person's title is blank. */
+  role: string;
   phones: ContactValue[];
   emails: ContactValue[];
   /** New address, only when the person's address is blank. */
@@ -460,6 +569,7 @@ export interface ImportPreview {
 /** Short names of what an update adds, for the review list, such as "+2 phones, birthday". */
 export function additionsSummary(a: MergeAdditions): string {
   const parts: string[] = [];
+  if (a.role) parts.push('title');
   if (a.phones.length) parts.push(`+${a.phones.length} ${a.phones.length === 1 ? 'phone' : 'phones'}`);
   if (a.emails.length) parts.push(`+${a.emails.length} ${a.emails.length === 1 ? 'email' : 'emails'}`);
   if (a.address) parts.push('address');
@@ -507,6 +617,7 @@ function foldIntoNew(into: ImportCandidate, c: ImportCandidate): void {
       into.emails.push(e);
     }
   }
+  if (!into.role) into.role = c.role;
   if (!into.address) into.address = c.address;
   if (!into.workplace) into.workplace = c.workplace;
   if (!into.birthday) into.birthday = c.birthday;
@@ -519,7 +630,7 @@ function foldIntoNew(into: ImportCandidate, c: ImportCandidate): void {
 function mergeInto(person: ExistingPerson, c: ImportCandidate, soFar: MergeAdditions | undefined, defs: ImportDefs): MergeAdditions {
   const a: MergeAdditions = soFar
     ? { ...soFar, phones: [...soFar.phones], emails: [...soFar.emails], tags: [...soFar.tags] }
-    : { personId: person.id ?? '', phones: [], emails: [], address: '', birthday: '', workplace: '', anniversary: '', tags: [], note: '' };
+    : { personId: person.id ?? '', role: '', phones: [], emails: [], address: '', birthday: '', workplace: '', anniversary: '', tags: [], note: '' };
 
   const have = [...(person.phones ?? [])];
   const phoneKeys = new Set([...have, ...a.phones].map((p) => phoneKey(p.value) || p.value));
@@ -540,6 +651,7 @@ function mergeInto(person: ExistingPerson, c: ImportCandidate, soFar: MergeAddit
     }
   }
 
+  if (!a.role && !(person.role ?? '').trim()) a.role = c.role;
   if (!a.address && !(person.address ?? '').trim()) a.address = c.address;
   if (!a.birthday && !(person.birthday ?? '').trim()) a.birthday = c.birthday;
   if (!a.workplace && !defValue(defs.fields, person.fields, 'Workplace', (f) => f.value)) a.workplace = c.workplace;

@@ -76,7 +76,7 @@ export function ImportSheet({ preview, onImport, onClose }: Props) {
                     <input type="checkbox" checked={chosen.has(c.key)} onChange={() => toggle(c.key)} />
                     <span className="import-row-text">
                       <span className="link-name">
-                        {c.first} {c.last}
+                        {[c.role, c.first, c.last].filter(Boolean).join(' ')}
                       </span>
                       {c.merge ? (
                         <span className="import-adds small">Update · {additionsSummary(c.merge)}</span>

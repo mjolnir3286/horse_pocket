@@ -22,7 +22,7 @@ Expand the sections below for help with how to use this app.
 ## Importing contacts
 
 - [FileUp] **Import contacts**: From the + button, or on the People tab when it's empty. Choose a .vcf contacts file exported from your phone, Google Contacts or Outlook. Some Android browsers can also pick contacts straight from your phone.
-- **Who's offered**: Any contact with a name is offered, even with one name or no phone, email or address. Only contacts with no name are left out. Someone already in Stable (same first and last name) is offered as an update when the contact adds something they're missing, like a phone, email or birthday. Updates only add; nothing you already have is changed. If there's nothing new, they're left out. The same number or email listed twice comes in once. You choose who to bring in before anything is added.
+- **Who's offered**: Any contact with a name is offered, even with one name or no phone, email or address. Only contacts with no name are left out. A title or rank on the contact, or at the start of its name, goes in Title. Someone already in Stable (same first and last name) is offered as an update when the contact adds something they're missing, like a phone, email or birthday. Updates only add; nothing you already have is changed. If there's nothing new, they're left out. The same number or email listed twice comes in once. You choose who to bring in before anything is added.
 
 ## Your data
 

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22b] - 2026-12-22
+
+Stable 0.2.4. Import contacts in Stable's mini add card now opens a second step inside the same card, with From phone and Choose file, and Back returns to the first step.
+
 ## [batch-2026-12-22] - 2026-12-22
 
 Stable 0.2.3. Stable adds inline relationship suggestions, a Title dropdown, a pinned name with an edit button in Edit person, looser contact import, and a mini add card for adding or importing people.

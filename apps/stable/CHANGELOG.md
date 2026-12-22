@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-22
+
 ### Changed
 
 - Import contacts in the + button's mini add card now opens a second step inside the same card, with From phone (in browsers that can pick phone contacts) and Choose file, instead of an empty full-screen step. A Back arrow in the card header, and Back, return to Add person / Import contacts; the X, Escape and a backdrop tap close the card. Once contacts are read, the review opens. The empty People tab's Import contacts opens the card on this step.

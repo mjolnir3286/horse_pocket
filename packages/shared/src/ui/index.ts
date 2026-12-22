@@ -43,3 +43,4 @@ export * from './components/AppChrome.tsx';
 export * from './components/Toast.tsx';
 export * from './components/ConfirmSheet.tsx';
 export * from './components/ColorSelect.tsx';
+export * from './components/ItemManagerSheet.tsx';

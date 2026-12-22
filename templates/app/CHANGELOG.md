@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.29.0, which adds the `ItemManagerSheet` for managing tags, custom fields, and custom dates.
 - Upgraded `@hp/shared` to 0.28.0 and moved the header and tab bar to the shared `AppChrome` and toasts to the shared `Toast` / `useToast` (#417, #419).
 - Upgraded `@hp/shared` to 0.25.2, so Export can offer Save file or Share on devices that can share files.
 

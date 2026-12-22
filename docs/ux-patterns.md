@@ -30,6 +30,7 @@ purpose are welcome when noted in the PR.
 
 - **Add:** Use the shared draggable `FloatingAddButton` where an app adds items, and give
   `.app-main` bottom padding (`72px`) so the last row clears the button.
+- Managing a list of named items (tags, custom fields, custom dates) can use the shared `ItemManagerSheet` (0.29.0), modeled on Bleat's Edit tags sheet, from a form or the side menu.
 - **Delete:** Use the shared red trash-can icon button (`TrashDeleteButton`) for deleting
   items in both list rows (`className="row-delete"`) and edit forms, always with a clear
   accessible `label`.

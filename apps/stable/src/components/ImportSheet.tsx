@@ -92,10 +92,7 @@ export function ImportSheet({ people, tagNames, defs, onImport, onClose }: Props
   const fresh = preview ? preview.ready.length - updates : 0;
   const reasons = preview
     ? [
-        preview.skipped.name && `${preview.skipped.name} without a first and last name`,
-        preview.skipped.contact && `${preview.skipped.contact} with no phone, email or address`,
-        preview.skipped.company && `${preview.skipped.company} businesses`,
-        preview.skipped.spam && `${preview.skipped.spam} spam or junk`,
+        preview.skipped.name && `${preview.skipped.name} without a name`,
       ].filter(Boolean)
     : [];
 
@@ -124,7 +121,7 @@ export function ImportSheet({ people, tagNames, defs, onImport, onClose }: Props
       }
     >
       <div className="import-pick">
-        <p className="muted small">Pick a contacts file (.vcf) exported from your phone, Google Contacts or Outlook. People with a first and last name and a phone, email or address are offered.</p>
+        <p className="muted small">Pick a contacts file (.vcf) exported from your phone, Google Contacts or Outlook. Any contact with a name is offered, even with just one name or no phone, email or address.</p>
         <div className="empty-actions">
           <button type="button" className="secondary-btn" disabled={busy} onClick={() => fileRef.current?.click()}>
             <FileUp size={16} aria-hidden="true" />

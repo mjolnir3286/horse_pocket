@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, Contact, ListPlus, Network, Tags, Users } from 'lucide-react';
+import { CalendarPlus, ListPlus, Network, Tags, Users } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -87,6 +87,7 @@ import { PersonForm, type FormSection, type ManagerKind } from './components/Per
 import { LinkSheet } from './components/LinkSheet';
 import { NoteSheet } from './components/NoteSheet';
 import { ImportSheet } from './components/ImportSheet';
+import { AddSheet } from './components/AddSheet';
 
 type TabKey = 'people' | 'connections';
 
@@ -181,6 +182,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState<{ personId: string; note: PersonNote } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  /** The + button's mini add card (Add person or Import contacts), like Shed's. */
+  const [addChoiceOpen, setAddChoiceOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Person | null>(null);
 
   useEffect(() => {
@@ -745,7 +748,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         )}
       </main>
 
-      <FloatingAddButton label="Add person" position={fabPosition} onPositionChange={handleFabMove} onPress={openAdd} />
+      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddChoiceOpen(true)} />
 
       {cardPeople.map((person) => (
         <PersonCard
@@ -791,6 +794,20 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
       {editingNote && (
         <NoteSheet key={editingNote.note.id} note={editingNote.note} onSave={(note) => saveNote(editingNote.personId, note)} onClose={() => setEditingNote(null)} />
+      )}
+
+      {addChoiceOpen && (
+        <AddSheet
+          onAddPerson={() => {
+            setAddChoiceOpen(false);
+            openAdd();
+          }}
+          onImport={() => {
+            setAddChoiceOpen(false);
+            setImportOpen(true);
+          }}
+          onClose={() => setAddChoiceOpen(false)}
+        />
       )}
 
       {importOpen && <ImportSheet people={people} tagNames={tags} defs={{ fields: data.fields, dateFields: data.dateFields }} onImport={importChosen} onClose={() => setImportOpen(false)} />}
@@ -895,17 +912,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
             <button type="button" className="drawer-item" onClick={() => openManager('dates', true)}>
               <CalendarPlus size={17} aria-hidden="true" />
               <span>Custom dates</span>
-            </button>
-            <button
-              type="button"
-              className="drawer-item"
-              onClick={() => {
-                setMenuOpen(false);
-                setImportOpen(true);
-              }}
-            >
-              <Contact size={17} aria-hidden="true" />
-              <span>Import contacts</span>
             </button>
             <AchievementsMenuEntry
               achievements={achievements}

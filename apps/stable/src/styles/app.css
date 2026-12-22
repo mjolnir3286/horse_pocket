@@ -964,3 +964,75 @@
     cursor: default;
   }
 }
+
+/* Suggestion lists in the form open in the form's flow, under their box. */
+.suggest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.field-add,
+.connection-relation {
+  align-items: flex-start;
+}
+
+.field-add .secondary-btn,
+.connection-relation .secondary-btn {
+  min-height: 44px;
+}
+
+/* Title: the dropdown, with a compact text box beside it when Custom… is chosen. */
+.title-row {
+  display: flex;
+  gap: 8px;
+}
+
+.title-row > .hp-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.title-row:not(.custom) > select {
+  flex: 0 1 50%;
+}
+
+/* The + button's mini add card, same as Shed's. */
+.add-sheet {
+  max-width: 640px;
+}
+
+.add-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.add-choices .wide {
+  grid-column: 1 / -1;
+}
+
+.add-choice {
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.add-choice:hover {
+  border-color: var(--accent);
+}
+
+.add-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

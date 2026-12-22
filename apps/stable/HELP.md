@@ -3,7 +3,7 @@ Expand the sections below for help with how to use this app.
 ## Getting started
 
 - [Users] **People**: Everyone you add, with search and tag filters. Tap a person to open their card.
-- [Plus] **Add**: Tap the + button to add someone. Press and hold, then drag, to move it.
+- [Plus] **Add**: Tap the + button, then Add person or Import contacts. Press and hold, then drag, to move it.
 - [Network] **Connections**: A map with you in the middle and a line to each person. Lines between people show how they're linked. Tap someone to see their links. The link button in the corner links two people.
 - [Bell] **Alerts**: Birthdays, custom dates and check-ins coming up. Choose how far ahead to look in the Alerts sheet.
 
@@ -21,8 +21,8 @@ Expand the sections below for help with how to use this app.
 
 ## Importing contacts
 
-- [FileUp] **Import contacts**: In the menu, or on the People tab when it's empty. Pick a .vcf contacts file exported from your phone, Google Contacts or Outlook. Some Android browsers can also pick contacts straight from your phone.
-- **Who's offered**: People with a first and last name and a phone, email or address. Businesses and spam are left out. Someone already in Stable (same first and last name) is offered as an update when the contact adds something they're missing, like a phone, email or birthday. Updates only add; nothing you already have is changed. If there's nothing new, they're left out. The same number or email listed twice comes in once. You choose who to bring in before anything is added.
+- [FileUp] **Import contacts**: From the + button, or on the People tab when it's empty. Pick a .vcf contacts file exported from your phone, Google Contacts or Outlook. Some Android browsers can also pick contacts straight from your phone.
+- **Who's offered**: Any contact with a name is offered, even with one name or no phone, email or address. Only contacts with no name are left out. Someone already in Stable (same first and last name) is offered as an update when the contact adds something they're missing, like a phone, email or birthday. Updates only add; nothing you already have is changed. If there's nothing new, they're left out. The same number or email listed twice comes in once. You choose who to bring in before anything is added.
 
 ## Your data
 

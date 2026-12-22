@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { ColorSelect, FullScreenView, TrashDeleteButton, findItemByName, type ColorOption } from '@hp/shared';
 import {
@@ -34,9 +34,14 @@ import { Avatar } from './Avatar';
 import { DateField } from './DateField';
 import { TagDot } from './TagDot';
 
+/** Title choices. Anything else (a rank, Prof., Rev., …) goes in Custom…. */
+const TITLE_OPTIONS: readonly string[] = ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.'];
+const CUSTOM_TITLE = '__custom__';
+
 const COLOR_OPTIONS: readonly ColorOption[] = AVATAR_COLORS.map((c) => ({ value: c.value, label: c.label, color: `var(--avatar-${c.value})` }));
 
 /** Quick picks for Relationship to me. Any text works. */
+const RELATION_LABELS = RELATIONS.map((r) => r.label);
 const ME_SUGGESTIONS = ['Wife', 'Husband', 'Partner', 'Mother', 'Father', 'Daughter', 'Son', 'Sister', 'Brother', 'Grandparent', 'Cousin', 'Best friend', 'Friend', 'Coworker', 'Manager', 'Neighbor'];
 
 export type FormSection = 'details' | 'info' | 'dates' | 'connections' | 'notes';
@@ -126,39 +131,102 @@ function ManageButton({ label, onClick }: { label: string; onClick: () => void }
 }
 
 /**
+ * A text box with its own suggestion list (instead of a native <datalist>, which some Android browsers draw as a
+ * dead arrow or blank pills above the keyboard). The list opens on focus or typing, filters by what's typed, fills
+ * the box when a suggestion is tapped, and closes on selection, blur or Escape. It sits in the form's flow, so the
+ * pinned buttons never cover it.
+ */
+function SuggestInput({
+  value,
+  onChange,
+  suggestions,
+  label,
+  placeholder,
+  maxLength,
+  inputRef,
+  onEnter,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  suggestions: readonly string[];
+  label: string;
+  placeholder?: string;
+  maxLength: number;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  onEnter?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  const typed = value.trim().toLowerCase();
+  const matches = suggestions.filter((s) => s.toLowerCase().includes(typed) && s.toLowerCase() !== typed).slice(0, 8);
+  const showList = open && matches.length > 0;
+  useEffect(() => {
+    if (showList) listRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showList, matches.length]);
+  const choose = (s: string) => {
+    onChange(s);
+    setOpen(false);
+  };
+  return (
+    <div className="suggest-box">
+      <input
+        ref={inputRef}
+        className="hp-input"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-label={label}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && onEnter) {
+            e.preventDefault();
+            setOpen(false);
+            onEnter();
+          } else if (e.key === 'Escape' && showList) {
+            e.stopPropagation();
+            setOpen(false);
+          }
+        }}
+      />
+      {showList && (
+        <ul ref={listRef} id={listId} className="connection-matches suggest-list" role="listbox" aria-label={`${label} suggestions`}>
+          {matches.map((s) => (
+            <li key={s} role="option" aria-selected={false}>
+              <button type="button" className="connection-match" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}>
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
  * "Add another field" row for Info and Important Dates: type a name (existing ones are suggested) and
  * press Add. A new name becomes a custom field or date for everyone to use.
  */
 function AddFieldRow({ noun, defs, shownIds, onAdd }: { noun: string; defs: readonly FieldDef[]; shownIds: ReadonlySet<string>; onAdd: (name: string) => boolean }) {
   const [name, setName] = useState('');
-  const listId = useId();
-  const choices = defs.filter((d) => !shownIds.has(d.id));
+  const choices = defs.filter((d) => !shownIds.has(d.id)).map((d) => d.name);
   const add = () => {
     if (name.trim() && onAdd(name)) setName('');
   };
   return (
     <div className="field-add">
-      <input
-        className="hp-input"
-        list={listId}
-        value={name}
-        maxLength={NAME_MAX}
-        placeholder={`Add ${noun}`}
-        aria-label={`New ${noun} name`}
-        autoComplete="off"
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            add();
-          }
-        }}
-      />
-      <datalist id={listId}>
-        {choices.map((d) => (
-          <option key={d.id} value={d.name} />
-        ))}
-      </datalist>
+      <SuggestInput value={name} onChange={setName} suggestions={choices} label={`New ${noun} name`} placeholder={`Add ${noun}`} maxLength={NAME_MAX} onEnter={add} />
       <button type="button" className="secondary-btn" onClick={add} disabled={!name.trim()}>
         <Plus size={16} aria-hidden="true" /> Add
       </button>
@@ -178,7 +246,6 @@ function AddConnectionRow({ candidates, onAdd }: { candidates: readonly Person[]
   const relationRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const relId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = picked
@@ -254,28 +321,16 @@ function AddConnectionRow({ candidates, onAdd }: { candidates: readonly Person[]
         )}
       </div>
       <div className="connection-relation">
-        <input
-          ref={relationRef}
-          className="hp-input"
-          list={relId}
-          aria-label="Relationship"
+        <SuggestInput
+          inputRef={relationRef}
+          value={relation}
+          onChange={setRelation}
+          suggestions={RELATION_LABELS}
+          label="Relationship"
           placeholder={picked ? `${picked.first} is their…` : 'Relationship'}
           maxLength={NAME_MAX}
-          autoComplete="off"
-          value={relation}
-          onChange={(e) => setRelation(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
+          onEnter={add}
         />
-        <datalist id={relId}>
-          {RELATIONS.map((r) => (
-            <option key={r.label} value={r.label} />
-          ))}
-        </datalist>
         <button type="button" className="secondary-btn" onClick={add} disabled={!(picked ?? (matches.length === 1 ? matches[0] : null)) || !relation.trim()}>
           <Plus size={16} aria-hidden="true" /> Add
         </button>
@@ -294,6 +349,13 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
   const [addedFields, setAddedFields] = useState<string[]>([]);
   const [addedDates, setAddedDates] = useState<string[]>([]);
   const [error, setError] = useState('');
+  /** Edit mode: First and Last name stay hidden until the pencil in the header opens them. */
+  const [nameOpen, setNameOpen] = useState(false);
+  const [titleCustom, setTitleCustom] = useState(() => {
+    const role = initial.role.trim();
+    return role !== '' && !TITLE_OPTIONS.includes(role);
+  });
+  const firstRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const bodyRef = useRef<HTMLFormElement>(null);
   const set = <K extends keyof Person>(key: K, value: Person[K]) => setDraft((d) => ({ ...d, [key]: value }));
@@ -350,7 +412,7 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
     const first = draft.first.replace(/\s+/g, ' ').trim();
     if (!first) {
       setError('Add a first name.');
-      bodyRef.current?.querySelector('input')?.focus();
+      setNameOpen(true);
       return;
     }
     const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -370,13 +432,38 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
     });
   };
 
+  useEffect(() => {
+    if (error && nameOpen) firstRef.current?.focus();
+  }, [error, nameOpen]);
+
+  const openName = () => {
+    setNameOpen(true);
+    setTimeout(() => firstRef.current?.focus(), 0);
+  };
+
+  const showName = mode === 'add' || nameOpen || !!error;
   const name = fullName(initial) || 'person';
+  const liveName = fullName(draft).replace(/\s+/g, ' ').trim();
   return (
     <FullScreenView
       open
       onClose={onClose}
       kicker={mode === 'add' ? 'New' : 'Edit'}
-      title={mode === 'add' ? 'Add person' : 'Edit person'}
+      title={mode === 'add' ? 'Add person' : liveName || 'Edit person'}
+      headerActions={
+        mode === 'edit' ? (
+          <button
+            type="button"
+            className="ghost-btn icon-btn"
+            aria-label={nameOpen ? 'Hide name fields' : 'Edit name'}
+            title={nameOpen ? 'Hide name fields' : 'Edit name'}
+            aria-expanded={nameOpen}
+            onClick={() => (nameOpen ? setNameOpen(false) : openName())}
+          >
+            <Pencil size={18} aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
       className="person-form-screen"
       footer={
         <div className="hp-form-actions">
@@ -393,10 +480,12 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
     >
       <form id={formId} ref={bodyRef} className="person-form" onSubmit={submit} noValidate>
         <FormSectionBlock id="details" title="Details">
+          {showName && (
           <div className="form-grid two">
             <label className="hp-field">
               <span className="hp-field-label">First name</span>
               <input
+                ref={firstRef}
                 className="hp-input"
                 autoComplete="off"
                 maxLength={NAME_MAX}
@@ -413,15 +502,48 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
               <input className="hp-input" autoComplete="off" maxLength={NAME_MAX} value={draft.last} onChange={(e) => set('last', e.target.value)} />
             </label>
           </div>
+          )}
           {error && (
             <p className="hp-form-error" role="alert">
               {error}
             </p>
           )}
-          <label className="hp-field">
-            <span className="hp-field-label">Title</span>
-            <input className="hp-input" maxLength={ROLE_MAX} placeholder="Brother-in-law, college roommate…" value={draft.role} onChange={(e) => set('role', e.target.value)} />
-          </label>
+          <div className="hp-field">
+            <label className="hp-field-label" htmlFor={`${formId}-title`}>
+              Title
+            </label>
+            <div className={titleCustom ? 'title-row custom' : 'title-row'}>
+              <select
+                id={`${formId}-title`}
+                className="hp-input"
+                value={titleCustom ? CUSTOM_TITLE : draft.role.trim()}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTitleCustom(v === CUSTOM_TITLE);
+                  set('role', v === CUSTOM_TITLE ? '' : v);
+                }}
+              >
+                <option value="">None</option>
+                {TITLE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+                <option value={CUSTOM_TITLE}>Custom…</option>
+              </select>
+              {titleCustom && (
+                <input
+                  className="hp-input"
+                  aria-label="Custom title"
+                  placeholder="Custom title"
+                  autoComplete="off"
+                  maxLength={ROLE_MAX}
+                  value={draft.role}
+                  onChange={(e) => set('role', e.target.value)}
+                />
+              )}
+            </div>
+          </div>
           <div className="hp-field">
             <span className="hp-field-label">Phone</span>
             <ContactRows kind="phone" rows={draft.phones} onChange={(rows) => set('phones', rows)} />
@@ -492,23 +614,17 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
         </FormSectionBlock>
 
         <FormSectionBlock id="connections" title="Connections">
-          <label className="hp-field">
+          <div className="hp-field">
             <span className="hp-field-label">Relationship to me</span>
-            <input
-              className="hp-input"
-              list={`${formId}-me`}
-              maxLength={NAME_MAX}
-              placeholder="Wife, brother, best friend…"
-              autoComplete="off"
+            <SuggestInput
               value={draft.relationshipToMe}
-              onChange={(e) => set('relationshipToMe', e.target.value)}
+              onChange={(v) => set('relationshipToMe', v)}
+              suggestions={ME_SUGGESTIONS}
+              label="Relationship to me"
+              placeholder="Wife, brother, best friend…"
+              maxLength={NAME_MAX}
             />
-            <datalist id={`${formId}-me`}>
-              {ME_SUGGESTIONS.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </label>
+          </div>
           {draft.links.length > 0 && (
             <ul className="link-list form-links">
               {draft.links.map((l) => {

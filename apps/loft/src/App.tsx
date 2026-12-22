@@ -193,8 +193,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   };
   /** A book whose Readlist marker was turned off while it has a rating or notes. */
   const [confirmRemove, setConfirmRemove] = useState<LibraryItem | null>(null);
-  /** An author waiting for the unfollow confirm. */
-  const [confirmUnfollow, setConfirmUnfollow] = useState<{ key: string; name: string } | null>(null);
   /** Header search text. Not saved; HeaderSearch clears it when the tab changes. */
   const [query, setQuery] = useState('');
   const [discoverSubmitted, setDiscoverSubmitted] = useState<{ q: string; nonce: number } | null>(null);
@@ -408,15 +406,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       action: { label: 'Undo', onAction: () => setFollows((current) => restoreFollowedAuthor(current, removed)) },
     });
   };
-  const requestUnfollow = (key: string) => {
-    const follow = follows.find((f) => f.key === key);
-    if (follow) setConfirmUnfollow({ key: follow.key, name: follow.name });
-  };
 
   const toggleFollow = useCallback(
     (a: { key: string; name: string }) => {
       if (follows.some((f) => f.key === a.key)) {
-        setConfirmUnfollow({ key: a.key, name: a.name });
+        unfollowAuthor(a.key);
       } else {
         saveFollows(followAuthor(follows, a));
         award({ type: 'author-followed' });
@@ -678,7 +672,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             onOpen={openBook}
             onMarkSeen={(authorKey, workKey) => saveFollows(follows.map((f) => (f.key === authorKey ? { ...f, seenLatestKey: workKey } : f)))}
             onToggleFollow={toggleFollow}
-            onUnfollow={requestUnfollow}
+            onUnfollow={unfollowAuthor}
           />
         )}
       </main>
@@ -772,17 +766,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           const book = confirmRemove;
           setConfirmRemove(null);
           if (book) toggleReadlist(book, true);
-        }}
-      />
-      <ConfirmSheet
-        open={confirmUnfollow !== null}
-        title={confirmUnfollow ? `Unfollow ${confirmUnfollow.name}?` : ''}
-        confirmLabel="Unfollow"
-        onCancel={() => setConfirmUnfollow(null)}
-        onConfirm={() => {
-          const author = confirmUnfollow;
-          setConfirmUnfollow(null);
-          if (author) unfollowAuthor(author.key);
         }}
       />
 

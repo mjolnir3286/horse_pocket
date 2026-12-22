@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Connections graph fills the space between the header and the tab bar, with no title row or card frame. Tag filters float along the top, and zoom in, zoom out and fit-to-screen float stacked in the bottom-left corner. A round link icon button in the bottom-right corner opens Link people, replacing the Link people button. The graph is fitted and centered in the area clear of these controls.
+- Service worker shell cache `stable-shell-v2` to `stable-shell-v3`.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed

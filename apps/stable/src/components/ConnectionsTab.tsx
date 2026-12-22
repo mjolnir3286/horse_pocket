@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { Link2, Maximize2, Minus, Pencil, Plus, X } from 'lucide-react';
 import { FilterChips, ModalSheet } from '@hp/shared';
 import { ME_ID, NAME_MAX, fullName, matchesTag, meLabel, type Person } from '../lib/people';
@@ -26,6 +26,25 @@ interface View {
 
 const NODE_R = 26;
 const MIN_W = 160;
+/** Room kept clear at the top for the floating tag pills, and at the bottom for the selection bar and corner buttons. */
+const TOP_CLEAR = 52;
+const BOTTOM_CLEAR = 64;
+
+/**
+ * Fit the layout square (0..size) into a canvas of the given pixel size, centered in the area between
+ * the top and bottom overlays, keeping its proportions. The view's width is in layout units; its height
+ * follows the canvas aspect ratio.
+ */
+function fitView(size: number, width: number, height: number): View {
+  if (width <= 0 || height <= 0) return { x: 0, y: 0, w: size };
+  const top = Math.min(TOP_CLEAR, height * 0.2);
+  const bottom = Math.min(BOTTOM_CLEAR, height * 0.25);
+  const pxPerUnit = Math.min(Math.max(1, width - 24) / size, Math.max(1, height - top - bottom) / size);
+  const w = width / pxPerUnit;
+  const h = height / pxPerUnit;
+  const clearCenter = (top + (height - bottom)) / 2;
+  return { x: size / 2 - w / 2, y: size / 2 - (clearCenter / height) * h, w };
+}
 
 /**
  * How everyone is connected: the user (Me) sits in the middle with a line to each person, labeled with
@@ -47,18 +66,32 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
   const [nameDraft, setNameDraft] = useState('');
   const me = meLabel(meName);
 
-  const fit: View = { x: 0, y: 0, w: size };
-  const [view, setView] = useState<View>(fit);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const empty = shown.length === 0;
+  const [canvas, setCanvas] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => setCanvas((c) => (c.width === el.clientWidth && c.height === el.clientHeight ? c : { width: el.clientWidth, height: el.clientHeight }));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [empty]);
+  const aspect = canvas.width > 0 && canvas.height > 0 ? canvas.height / canvas.width : 1;
+  const fit = fitView(size, canvas.width, canvas.height);
+  // null means "fitted": the view follows the canvas size until the person pans or zooms.
+  const [view, setView] = useState<View | null>(null);
+  const current = view ?? fit;
   const [viewKey, setViewKey] = useState(layoutKey);
   const [selected, setSelected] = useState<string | null>(null);
   if (viewKey !== layoutKey) {
     // New layout: fit it to the screen again.
     setViewKey(layoutKey);
-    setView(fit);
+    setView(null);
     if (selected && selected !== ME_ID && !shownIds.has(selected)) setSelected(null);
   }
-
-  const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; startView: View; startDist: number; startMid: { x: number; y: number } } | null>(null);
   /** The person under the first finger, so a tap can select them (pointer capture retargets later events to the svg). */
@@ -67,16 +100,22 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
   const toSvg = (clientX: number, clientY: number, v: View) => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return { x: v.x, y: v.y };
-    return { x: v.x + ((clientX - rect.left) / rect.width) * v.w, y: v.y + ((clientY - rect.top) / rect.height) * v.w };
+    // One layout unit per pixel scale on both axes: the viewBox height follows the canvas aspect ratio.
+    const scale = v.w / rect.width;
+    return { x: v.x + (clientX - rect.left) * scale, y: v.y + (clientY - rect.top) * scale };
   };
 
   const zoomAt = (factor: number, cx: number, cy: number, from: View): View => {
-    const w = Math.min(size * 2, Math.max(MIN_W, from.w * factor));
+    const w = Math.min(Math.max(size, fit.w) * 2, Math.max(MIN_W, from.w * factor));
     const k = w / from.w;
     return { x: cx - (cx - from.x) * k, y: cy - (cy - from.y) * k, w };
   };
 
-  const zoomButton = (factor: number) => setView((v) => zoomAt(factor, v.x + v.w / 2, v.y + v.w / 2, v));
+  const zoomButton = (factor: number) =>
+    setView((prev) => {
+      const v = prev ?? fit;
+      return zoomAt(factor, v.x + v.w / 2, v.y + (v.w * aspect) / 2, v);
+    });
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (pointers.current.size === 0) tapTarget.current = (e.target as Element).closest('[data-person]')?.getAttribute('data-person') ?? null;
@@ -86,7 +125,7 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
     const mid = pts.length === 2 ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : pts[0];
     gesture.current = {
       moved: gesture.current?.moved ?? false,
-      startView: view,
+      startView: current,
       startDist: pts.length === 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
       startMid: mid,
     };
@@ -126,13 +165,13 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
       gesture.current = null;
     } else if (g) {
       const pts = [...pointers.current.values()];
-      gesture.current = { moved: true, startView: view, startDist: 0, startMid: pts[0] };
+      gesture.current = { moved: true, startView: current, startDist: 0, startMid: pts[0] };
     }
   };
 
   const onWheel = (e: ReactWheelEvent<SVGSVGElement>) => {
-    const p = toSvg(e.clientX, e.clientY, view);
-    setView(zoomAt(e.deltaY > 0 ? 1.12 : 1 / 1.12, p.x, p.y, view));
+    const p = toSvg(e.clientX, e.clientY, current);
+    setView(zoomAt(e.deltaY > 0 ? 1.12 : 1 / 1.12, p.x, p.y, current));
   };
 
   const neighbors = useMemo(() => {
@@ -146,36 +185,28 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
   }, [selected, lines]);
 
   const selectedPerson = selected ? people.find((p) => p.id === selected) : undefined;
-  const showLabels = lines.filter((l) => l.label).length <= 16 || view.w < size * 0.6;
+  const showLabels = lines.filter((l) => l.label).length <= 16 || current.w < fit.w * 0.6;
   const mePoint = positions.get(ME_ID);
 
   return (
-    <section className="view connections-view" aria-labelledby="connections-title">
-      <div className="view-head">
-        <h2 id="connections-title" className="view-title">
-          Connections
-        </h2>
-        {people.length >= 2 && (
-          <button type="button" className="secondary-btn" onClick={() => onLink(selected ?? '')}>
-            <Link2 size={16} aria-hidden="true" />
-            Link people
-          </button>
-        )}
-      </div>
-      <FilterChips label="Filter by tag" options={[{ value: '', label: 'All' }, ...tags.map((t) => ({ value: t, label: t }))]} value={tag} onChange={onTagChange} />
-
-      {people.length === 0 ? (
-        <p className="muted">Add people to see how everyone is connected.</p>
-      ) : shown.length === 0 ? (
-        <p className="hp-list-empty">No one tagged {tag} yet.</p>
-      ) : (
-        <>
-          {personLines === 0 && people.length >= 2 && <p className="muted small">No links between people here yet. Tap Link people to connect two people.</p>}
-          <div className="graph-wrap">
+    <section className="connections-view" aria-labelledby="connections-title">
+      <h2 id="connections-title" className="visually-hidden">
+        Connections
+      </h2>
+      <div className="graph-stage" ref={stageRef}>
+        {empty ? (
+          people.length === 0 ? (
+            <p className="muted graph-empty">Add people to see how everyone is connected.</p>
+          ) : (
+            <p className="hp-list-empty graph-empty">No one tagged {tag} yet.</p>
+          )
+        ) : (
+          <>
             <svg
               ref={svgRef}
               className="graph"
-              viewBox={`${view.x} ${view.y} ${view.w} ${view.w}`}
+              viewBox={`${current.x} ${current.y} ${current.w} ${current.w * aspect}`}
+              preserveAspectRatio="none"
               role="img"
               aria-label={`Connections: ${me} and ${shown.length} ${shown.length === 1 ? 'person' : 'people'}, ${personLines} ${personLines === 1 ? 'link' : 'links'} between people`}
               onPointerDown={onPointerDown}
@@ -246,18 +277,12 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
                 })}
               </g>
             </svg>
-            <div className="graph-zoom" role="group" aria-label="Zoom">
-              <button type="button" className="ghost-btn icon-btn" aria-label="Zoom in" onClick={() => zoomButton(1 / 1.3)}>
-                <Plus size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className="ghost-btn icon-btn" aria-label="Zoom out" onClick={() => zoomButton(1.3)}>
-                <Minus size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className="ghost-btn icon-btn" aria-label="Fit to screen" onClick={() => setView(fit)}>
-                <Maximize2 size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+            {personLines === 0 && people.length >= 2 && <p className="muted small graph-hint">No links between people here yet. Tap the link button to connect two people.</p>}
+          </>
+        )}
+        <div className="graph-filters">
+          <FilterChips label="Filter by tag" options={[{ value: '', label: 'All' }, ...tags.map((t) => ({ value: t, label: t }))]} value={tag} onChange={onTagChange} />
+        </div>
           {selected === ME_ID && (
             <div className="graph-bar card" role="group" aria-label={me}>
               <span className="avatar avatar-sm graph-me-avatar" aria-hidden="true">
@@ -318,8 +343,25 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink,
               </li>
             ))}
           </ul>
-        </>
-      )}
+        {!empty && (
+          <div className="graph-zoom" role="group" aria-label="Zoom">
+            <button type="button" className="graph-ctrl" aria-label="Zoom in" title="Zoom in" onClick={() => zoomButton(1 / 1.3)}>
+              <Plus size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="graph-ctrl" aria-label="Zoom out" title="Zoom out" onClick={() => zoomButton(1.3)}>
+              <Minus size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="graph-ctrl" aria-label="Fit to screen" title="Fit to screen" onClick={() => setView(null)}>
+              <Maximize2 size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {people.length >= 2 && (
+          <button type="button" className="graph-ctrl graph-link" aria-label="Link people" title="Link people" onClick={() => onLink(selected && selected !== ME_ID ? selected : '')}>
+            <Link2 size={20} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       <ModalSheet open={renaming} onClose={() => setRenaming(false)} kicker="Connections" title="Your name" dismiss="cancel" showDismissButton={false}>
         <form
           onSubmit={(e) => {

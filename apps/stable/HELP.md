@@ -4,7 +4,7 @@ Expand the sections below for help with how to use this app.
 
 - [Users] **People**: Everyone you add, with search and tag filters. Tap a person to open their card.
 - [Plus] **Add**: Tap the + button to add someone. Press and hold, then drag, to move it.
-- [Network] **Connections**: A map with you in the middle and a line to each person. Lines between people show how they're linked. Tap someone to see their links.
+- [Network] **Connections**: A map with you in the middle and a line to each person. Lines between people show how they're linked. Tap someone to see their links. The link button in the corner links two people.
 - [Bell] **Alerts**: Birthdays, custom dates and check-ins coming up. Choose how far ahead to look in the Alerts sheet.
 
 ## People

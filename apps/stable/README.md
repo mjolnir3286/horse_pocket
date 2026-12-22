@@ -20,7 +20,7 @@ npm run dev
 | `src/components/PeopleTab.tsx` | Tag filter chips (`FilterChips`), people rows, and the empty state with Add person and Import contacts. |
 | `src/components/PersonCard.tsx` | The title card: avatar, role, tag chips, the next-date pill, and Details, Dates, Connections and Notes sections that start collapsed (shared `.help-section` styles). Edit and Delete in the pinned header. |
 | `src/components/PersonForm.tsx` | Add and edit form with pinned Cancel and Save (`.hp-form-actions`), tags, `ColorSelect`, phones, emails, dates (`DateField`, year optional) and check-in cadence. |
-| `src/components/ConnectionsTab.tsx` | SVG graph with pan, pinch, wheel and button zoom, tap to highlight, a quick bar, and an off-screen list for screen readers. |
+| `src/components/ConnectionsTab.tsx` | Full-bleed SVG graph with pan, pinch, wheel and floating button zoom, floating tag filters and a floating link button, tap to highlight, a quick bar, and an off-screen list for screen readers. |
 | `src/components/LinkSheet.tsx`, `NoteSheet.tsx`, `ImportSheet.tsx` | Link two people, edit a note, and the `.vcf` / Contact Picker import review (`FullScreenView`). |
 | `src/lib/people.ts` | Person shape, relationship reciprocals, two-way links, tags, search, dates, check-ins and the card pill. |
 | `src/lib/vcard.ts` | vCard 2.1/3.0/4.0 parser (folding, quoted-printable, charset, grouped properties) and the import rules. |

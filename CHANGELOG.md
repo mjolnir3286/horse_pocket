@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- `.github/copilot-instructions.md` and Agent Skills in `.github/skills/` (new app, PR review and audit, release batch, PWA icons and cache), linked from `AGENTS.md`.
+
 ## [batch-2026-12-22e] - 2026-12-22
 
 Founding 0.1.1. Founding's app icon now uses the shared Horse Pocket clipped-corner frame and border.

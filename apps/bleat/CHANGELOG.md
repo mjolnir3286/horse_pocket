@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-22
+
 ### Changed
 
 - The build can also target `bleat.horsepocket.com` (subdomain move, #228). The app at `/bleat/` works as before.

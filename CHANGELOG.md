@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22i] - 2026-12-22
+
+Couch 0.11.5, Wad 0.7.7, Shed 0.16.10, Loft 0.10.7, Stall 0.5.8, Bleat 0.2.8, Leaf 0.1.7, Pffft 0.1.7, Tencryption 0.2.6, Sift 0.2.6, Stable 0.2.6. Cloudflare Pages subdomain builds and deploy wiring for the other 11 apps (Stage 1).
+
 ### Added
 
 - Cloudflare Pages subdomain builds for the other 11 apps (#228, stage 1): Bleat, Couch, Leaf, Loft, Pffft!, Shed, Sift, Stable, Stall, Tencryption, and Wad build for `<app>.horsepocket.com` with `HP_SUBDOMAIN=1`, and `deploy-cloudflare-pages.yml` deploys all 13 apps after approval. Their GitHub Pages paths are unchanged. Couch's custom service worker is rewritten for the subdomain build, and the relay allows the Couch, Shed, and Loft subdomains (needs a relay deploy). See `docs/cloudflare-pages.md`.

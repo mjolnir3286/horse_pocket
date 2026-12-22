@@ -1,6 +1,6 @@
 {
   "name": "sift",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "license": "MIT",
   "private": true,
   "description": "Sift: an offline Bible study app with WEB and KJV text",

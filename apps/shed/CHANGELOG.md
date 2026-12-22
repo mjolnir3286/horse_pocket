@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.10] - 2026-12-22
+
 ### Changed
 
 - The build can also target `shed.horsepocket.com` (subdomain move, #228). The app at `/shed/` works as before.

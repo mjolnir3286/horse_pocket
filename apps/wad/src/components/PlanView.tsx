@@ -3,6 +3,7 @@ import { TrashDeleteButton } from '@hp/shared';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MAX_YEARS, emptyPlan, type CompoundFreq, type ContribFreq, type PlanState } from '../lib/data';
 import { formatCurrency } from '../lib/money';
+import type { PlanCalculator } from '../lib/undo';
 import {
   compoundInterest,
   formatPeriodLabel,
@@ -65,12 +66,23 @@ function Chart({ label, children }: { label: string; children: ReactElement }) {
   );
 }
 
-function SavingsGoal({ state, onChange }: { state: PlanState['savingsGoal']; onChange: (next: PlanState['savingsGoal']) => void }) {
+function SavingsGoal({
+  state,
+  onChange,
+  onClear,
+}: {
+  state: PlanState['savingsGoal'];
+  onChange: (next: PlanState['savingsGoal']) => void;
+  onClear?: (key: PlanCalculator) => void;
+}) {
   const gradient = useId();
   const result = savingsGoal(state);
   const data = result.points.map((p) => ({ label: formatPeriodLabel(p.period, state.freq), balance: p.balance }));
   return (
-    <Calculator title="Savings goal" clearLabel="Clear Savings goal" onClear={() => onChange(emptyPlan().savingsGoal)}>
+    <Calculator title="Savings goal" clearLabel="Clear Savings goal" onClear={() => {
+      onClear?.('savingsGoal');
+      onChange(emptyPlan().savingsGoal);
+    }}>
       <div className="form-grid">
         <NumberField id="sg-goal" label="Goal amount" prefix="$" step="1" value={state.goal} onChange={(goal) => onChange({ ...state, goal })} />
         <NumberField id="sg-contribution" label="Contribution" prefix="$" step="1" value={state.contribution} onChange={(contribution) => onChange({ ...state, contribution })} />
@@ -129,10 +141,21 @@ function GrowthChart({ points, label, valueName, baseName }: { points: YearPoint
   );
 }
 
-function CompoundInterest({ state, onChange }: { state: PlanState['compoundInterest']; onChange: (next: PlanState['compoundInterest']) => void }) {
+function CompoundInterest({
+  state,
+  onChange,
+  onClear,
+}: {
+  state: PlanState['compoundInterest'];
+  onChange: (next: PlanState['compoundInterest']) => void;
+  onClear?: (key: PlanCalculator) => void;
+}) {
   const result = compoundInterest(state);
   return (
-    <Calculator title="Compound interest" clearLabel="Clear Compound interest" onClear={() => onChange(emptyPlan().compoundInterest)}>
+    <Calculator title="Compound interest" clearLabel="Clear Compound interest" onClear={() => {
+      onClear?.('compoundInterest');
+      onChange(emptyPlan().compoundInterest);
+    }}>
       <div className="form-grid">
         <NumberField id="ci-principal" label="Starting amount" prefix="$" step="1" value={state.principal} onChange={(principal) => onChange({ ...state, principal })} />
         <NumberField id="ci-rate" label="Annual rate" prefix="%" step="0.1" max={100} value={state.rate} onChange={(rate) => onChange({ ...state, rate })} />
@@ -224,10 +247,21 @@ function InvestmentChart({ points, real }: { points: InvestmentPoint[]; real: bo
   );
 }
 
-function InvestmentReturn({ state, onChange }: { state: PlanState['investmentReturn']; onChange: (next: PlanState['investmentReturn']) => void }) {
+function InvestmentReturn({
+  state,
+  onChange,
+  onClear,
+}: {
+  state: PlanState['investmentReturn'];
+  onChange: (next: PlanState['investmentReturn']) => void;
+  onClear?: (key: PlanCalculator) => void;
+}) {
   const result = investmentReturn(state);
   return (
-    <Calculator title="Investment return" clearLabel="Clear Investment return" onClear={() => onChange(emptyPlan().investmentReturn)}>
+    <Calculator title="Investment return" clearLabel="Clear Investment return" onClear={() => {
+      onClear?.('investmentReturn');
+      onChange(emptyPlan().investmentReturn);
+    }}>
       <div className="form-grid">
         <NumberField id="ir-initial" label="Initial investment" prefix="$" step="1" value={state.initial} onChange={(initial) => onChange({ ...state, initial })} />
         <NumberField id="ir-monthly" label="Monthly contribution" prefix="$" step="1" value={state.monthly} onChange={(monthly) => onChange({ ...state, monthly })} />
@@ -249,14 +283,23 @@ function InvestmentReturn({ state, onChange }: { state: PlanState['investmentRet
   );
 }
 
-export default function PlanView({ plan, onChange }: { plan: PlanState; onChange: (plan: PlanState) => void }) {
+export default function PlanView({
+  plan,
+  onChange,
+  onClear,
+}: {
+  plan: PlanState;
+  onChange: (plan: PlanState) => void;
+  /** Called when a calculator's clear button is tapped, before it is cleared, so the app can offer Undo. */
+  onClear?: (key: PlanCalculator) => void;
+}) {
   return (
     <section className="view" aria-labelledby="plan-title">
       <ViewHead id="plan-title" title="Plan" />
       <p className="muted small">These calculators work on their own. They don't change your budget.</p>
-      <SavingsGoal state={plan.savingsGoal} onChange={(savingsGoal) => onChange({ ...plan, savingsGoal })} />
-      <CompoundInterest state={plan.compoundInterest} onChange={(compoundInterest) => onChange({ ...plan, compoundInterest })} />
-      <InvestmentReturn state={plan.investmentReturn} onChange={(investmentReturn) => onChange({ ...plan, investmentReturn })} />
+      <SavingsGoal state={plan.savingsGoal} onChange={(savingsGoal) => onChange({ ...plan, savingsGoal })} onClear={onClear} />
+      <CompoundInterest state={plan.compoundInterest} onChange={(compoundInterest) => onChange({ ...plan, compoundInterest })} onClear={onClear} />
+      <InvestmentReturn state={plan.investmentReturn} onChange={(investmentReturn) => onChange({ ...plan, investmentReturn })} onClear={onClear} />
     </section>
   );
 }

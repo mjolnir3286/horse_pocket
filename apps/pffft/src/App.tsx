@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Images, ListOrdered, Menu, RotateCcw, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { Check, Images, ListOrdered, RotateCcw, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
+  AppChrome,
   AchievementToast,
   AchievementsMenuEntry,
   AchievementsScreen,
@@ -12,6 +13,7 @@ import {
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
+  Toast,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -21,6 +23,7 @@ import {
   registerServiceWorker,
   useInstallPrompt,
   useStartupLoad,
+  useToast,
   type AppDatabase,
   type ValidBackup,
 } from '@hp/shared';
@@ -51,6 +54,7 @@ import {
   type Mode,
 } from './lib/data';
 import { LEVELS, levelById } from './lib/levels';
+import { captureCreation, restoreCreationAt } from './lib/undo';
 import { COLOR_NAMES, PALETTE } from './lib/render';
 import { scoreChallenge, type ChallengeScore } from './lib/scoring';
 
@@ -103,8 +107,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
   const [result, setResult] = useState<{ score: ChallengeScore; newBest: boolean } | null>(null);
   const [counted, setCounted] = useState<{ key: string; n: number } | null>(null);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const saveTimer = useRef<number | undefined>(undefined);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const playRef = useRef<PlayAreaHandle>(null);
@@ -127,12 +130,6 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
   const levelIndex = LEVELS.indexOf(level);
   const scene = mode === 'creative' ? creativeScene : challengeScene;
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
-
   const updateData = useCallback(
     (change: (current: AppData) => AppData) => {
       const next = change(dataRef.current);
@@ -143,13 +140,29 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     [database]
   );
 
+  const creationsRef = useRef(creations);
+  useEffect(() => {
+    creationsRef.current = creations;
+  }, [creations]);
+
   const updateCreations = useCallback(
     (next: Creation[]) => {
+      creationsRef.current = next;
       setCreations(next);
       void database.saveList(CREATIONS_STORE, next, (c) => c.id);
     },
     [database]
   );
+
+  // Deleting a saved creation shows an Undo toast that puts it back where it was.
+  const deleteCreation = (id: string) => {
+    const deleted = captureCreation(creationsRef.current, id);
+    updateCreations(creationsRef.current.filter((c) => c.id !== id));
+    if (!deleted) return;
+    showToast('Deleted “' + deleted.item.name + '”.', {
+      action: { label: 'Undo', onAction: () => updateCreations(restoreCreationAt(creationsRef.current, deleted.item, deleted.index)) },
+    });
+  };
 
   // The Creative workspace saves a moment after it changes.
   const saveWorkspaceSoon = useCallback(
@@ -252,14 +265,37 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     replaceCreative(sceneFromSaved(c.scene));
   };
 
-  // Clears the balloons in the current mode and stays in it.
+  // Clears the balloons in the current mode and stays in it. An Undo toast puts the cleared balloons back.
   const clearBalloons = () => {
     playRef.current?.settlePump();
-    if (mode === 'creative') replaceCreative(emptyScene());
+    const clearedMode = mode;
+    const clearedLevel = level.id;
+    // The play area changes the scene in place, so keep a saved copy to restore.
+    const before = serializeScene(scene);
+    if (before.balloons.length === 0) return;
+    if (clearedMode === 'creative') replaceCreative(emptyScene());
     else {
       setChallengeScene(emptyScene());
       setSceneKey((k) => k + 1);
     }
+    showToast('Cleared balloons.', {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          const restored = sceneFromSaved(before);
+          if (clearedMode === 'creative') {
+            replaceCreative(restored);
+            if (dataRef.current.mode !== 'creative') updateData((d) => ({ ...d, mode: 'creative' }));
+          } else {
+            setChallengeScene(restored);
+            setSceneKey((k) => k + 1);
+            if (dataRef.current.mode !== 'challenge' || dataRef.current.levelId !== clearedLevel) {
+              updateData((d) => ({ ...d, mode: 'challenge', levelId: clearedLevel }));
+            }
+          }
+        },
+      },
+    });
   };
 
   const startOver = () => {
@@ -361,33 +397,14 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
 
   return (
     <div className="app-shell pffft-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="app-mark" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-      </div>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={import.meta.env.BASE_URL + 'favicon.svg'}
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+      />
 
       <main className="app-main play-main">
         <PlayArea
@@ -457,7 +474,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
         onClose={() => setCreationsOpen(false)}
         creations={creations}
         onOpenCreation={openCreation}
-        onDelete={(id) => updateCreations(creations.filter((c) => c.id !== id))}
+        onDelete={deleteCreation}
         restoreFocusRef={menuButtonRef}
       />
       <ResultSheet
@@ -570,11 +587,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
       />
       <AchievementToast achievements={achievements} />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {!acknowledged && (
         <LegalNotice

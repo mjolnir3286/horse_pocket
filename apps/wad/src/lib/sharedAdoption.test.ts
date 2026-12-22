@@ -52,9 +52,9 @@ test('Help says nothing about the browser and explains the badge numbers (#172, 
   assert.match(help, /Clearing app data erases them/);
 });
 
-test('About no longer needs the shared version, and the tab bar gets badges for the three lists only (#175)', () => {
+test('About no longer needs the shared version, and AppChrome gets the tab bar with badges for the three lists only (#175)', () => {
   const app = read('../../src/App.tsx');
   assert.doesNotMatch(app, /SHARED_VERSION/);
-  assert.match(app, /<TabBar tabs=\{tabs\}/);
+  assert.match(app, /<AppChrome/);
   assert.match(app, /key: 'plan', label: 'Plan', icon: TrendingUp \}/);
 });

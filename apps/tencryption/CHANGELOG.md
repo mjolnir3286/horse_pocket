@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, sound button and tab bar use the shared `AppChrome`.
+- Clear all on a substitution or frequency puzzle shows an Undo toast with a slim countdown bar that puts the cleared guesses and the selected letter back.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `tencryption-shell-v8` to `tencryption-shell-v9`.
+
 ## [0.2.3] - 2026-12-21
 
 - Upgraded `@hp/shared` to 0.27.0 (#404).

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Disc3, Menu, Vibrate } from 'lucide-react';
+import { Disc3, Vibrate } from 'lucide-react';
 import {
   AboutSheet,
+  AppChrome,
   HelpSheet,
   discussionsCategoryUrl,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
   StartupScreen,
-  TabBar,
+  Toast,
   ACHIEVEMENTS_STORE,
   AchievementToast,
   AchievementsMenuEntry,
@@ -24,6 +25,7 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
+  useToast,
   type AppDatabase,
   type TabDef,
   type ValidBackup,
@@ -54,6 +56,7 @@ import { TabletopView } from './components/TabletopView';
 import { RollCard, type RollTarget } from './components/RollCard';
 import { SpinnerView } from './components/SpinnerView';
 import { EditListSheet } from './components/EditListSheet';
+import { captureList, restoreListAt } from './lib/undo';
 
 type TabKey = 'tabletop' | 'spinner';
 
@@ -120,8 +123,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -143,12 +145,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
   const updateData = useCallback((change: (current: AppData) => AppData) => setData(change), []);
@@ -240,6 +236,22 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (result.outcome !== 'accepted') showToast(result.message);
   };
 
+  // Clearing the dice group shows an Undo toast that puts the dice back.
+  const clearDice = () => {
+    const before = { counts, lastGroup };
+    if (groupSize(before.counts) === 0) return;
+    changeGroup({});
+    showToast('Cleared dice.', {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setCounts(before.counts);
+          setLastGroup(before.lastGroup);
+        },
+      },
+    });
+  };
+
   const spinnerHandlers = {
     onWheelChange: (wheel: string[]) => {
       // The user's own edit in the wheel editor: the only change that can unlock Fully Loaded.
@@ -261,45 +273,42 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       return null;
     },
     onDeleteList: (id: string) => updateData((current) => ({ ...current, lists: deleteList(current.lists, id) })),
+    // Deleting a saved list shows an Undo toast that puts it back where it was.
+    onDeletedList: (id: string) => {
+      const deleted = captureList(data.lists, id);
+      if (!deleted) return;
+      showToast('Deleted “' + deleted.item.name + '”.', {
+        action: {
+          label: 'Undo',
+          onAction: () => updateData((current) => ({ ...current, lists: restoreListAt(current.lists, deleted.item, deleted.index) })),
+        },
+      });
+    },
+    showToast,
   };
 
   return (
     <div className="app-shell">
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <img className="turn-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-        <TabBar tabs={TABS} active={tab} onChange={setTab} swipe={isPhone} />
-      </div>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        iconSrc={import.meta.env.BASE_URL + 'favicon.svg'}
+        iconClassName="turn-mark"
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={setTab}
+        swipe={isPhone}
+      />
 
       <main className="app-main">
         {tab === 'tabletop' ? (
           <TabletopView
             counts={counts}
             onCountChange={(die, delta) => changeGroup(changeCount(counts, die, delta))}
-            onClear={() => changeGroup({})}
+            onClear={clearDice}
             onOpenDie={openDie}
             onRollGroup={rollGroupNow}
             lastByDie={lastByDie}
@@ -414,11 +423,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         restoreFocusRef={menuButtonRef}
       />
 
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
       {!acknowledged && (
         <LegalNotice

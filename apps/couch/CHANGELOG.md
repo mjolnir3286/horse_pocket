@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-22
+
 ### Fixed
 
 - The service worker file was cut off and could not install; restored, including opening Couch from a notification tap.

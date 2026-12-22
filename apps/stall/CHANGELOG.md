@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-22
+
 ### Changed
 
 - Removed styles that duplicated `@hp/shared`; nothing looks different.

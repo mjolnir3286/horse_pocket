@@ -1,6 +1,6 @@
 {
   "name": "bleat",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "license": "MIT",
   "private": true,
   "description": "Bleat: notes you type or speak, with speech-to-text on the device",

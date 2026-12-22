@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.9] - 2026-12-22
+
 ### Changed
 
 - Separate maskable icons in the web app manifest.

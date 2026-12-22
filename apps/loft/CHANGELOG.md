@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-22
+
 ### Fixed
 
 - The service worker file was cut off and could not install; restored, including offline caching.

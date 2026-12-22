@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22f] - 2026-12-22
+
+Bleat 0.2.7, Couch 0.11.4, Loft 0.10.6, Shed 0.16.9, Stall 0.5.7, Turn 0.7.5, Wad 0.7.6. Restore Couch and Loft service workers, fix repo docs and cohesion audit findings, prune unused shared snapshots, and add Copilot instructions and agent skills
+
 ### Added
 
 - `.github/copilot-instructions.md` and Agent Skills in `.github/skills/` (new app, PR review and audit, release batch, PWA icons and cache), linked from `AGENTS.md`.

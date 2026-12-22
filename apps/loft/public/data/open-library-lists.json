@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-21T12:08:06.853Z",
+  "generatedAt": "2026-12-22T12:07:34.757Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-21T12:08:06.853Z",
+    "fetchedAt": "2026-12-22T12:07:34.757Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-21T12:08:06.853Z",
+    "fetchedAt": "2026-12-22T12:07:34.757Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -838,25 +838,6 @@
         "series": null
       },
       {
-        "key": "/works/OL5735363W",
-        "title": "The Hunger Games",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2008,
-        "coverId": 12646537,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
         "key": "/works/OL82563W",
         "title": "Harry Potter and the Philosopher's Stone",
         "authors": [
@@ -874,6 +855,25 @@
         ],
         "subjects": [],
         "series": "Harry Potter"
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL21640039W",
@@ -895,23 +895,6 @@
         "series": null
       },
       {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
-      },
-      {
         "key": "/works/OL21216897W",
         "title": "Talking With Psychopaths and Savages",
         "authors": [
@@ -929,23 +912,21 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL9180803A",
+            "name": "Ana Huang"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
-        "series": null
+        "series": "Twisted"
       },
       {
         "key": "/works/OL19761410W",
@@ -967,17 +948,17 @@
         "series": null
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
         "authors": [
           {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
           }
         ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1024,6 +1005,25 @@
         "series": null
       },
       {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10079937,
+        "editionKey": "OL28136651M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL893414W",
         "title": "Dune",
         "authors": [
@@ -1043,6 +1043,23 @@
         "series": "Dune"
       },
       {
+        "key": "/works/OL38128674W",
+        "title": "Lights Out",
+        "authors": [
+          {
+            "key": "OL11132702A",
+            "name": "Navessa Allen"
+          }
+        ],
+        "year": 2024,
+        "coverId": 14641117,
+        "editionKey": "OL52222229M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Into Darkness"
+      },
+      {
         "key": "/works/OL492658W",
         "title": "The Lightning Thief",
         "authors": [
@@ -1060,23 +1077,6 @@
         ],
         "subjects": [],
         "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL38128674W",
-        "title": "Lights Out",
-        "authors": [
-          {
-            "key": "OL11132702A",
-            "name": "Navessa Allen"
-          }
-        ],
-        "year": 2024,
-        "coverId": 14641117,
-        "editionKey": "OL52222229M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Into Darkness"
       },
       {
         "key": "/works/OL17590212W",
@@ -1121,17 +1121,36 @@
         "series": null
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
           }
         ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1159,36 +1178,17 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL1168083W",
-        "title": "1984",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL118077A",
-            "name": "George Orwell"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
         "isbn": null,
         "formats": [
           "ebook"

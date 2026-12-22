@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Changed
 
 - Upgraded `@hp/shared` to 0.29.0. Tags, Custom fields and Custom dates use the shared `ItemManagerSheet`, from the side menu or right inside Edit person.

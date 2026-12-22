@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-21
+
 ### Changed
 - Upgraded `@hp/shared` to 0.29.0. Edit tags is the shared `ItemManagerSheet`, with the same renaming, colors, note counts and deleting as before.
 - Tags in the side menu opens Edit tags without going to the Notes filters.

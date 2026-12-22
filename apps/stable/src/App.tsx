@@ -54,6 +54,7 @@ import {
   TAG_MAX,
   NAME_MAX,
   allTags,
+  MAX_TAG_DEFS,
   blankPerson,
   fieldCounts,
   fullName,
@@ -479,31 +480,78 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     const now = new Date();
     // Workplace and anniversary from a contact go into the Workplace field and the Anniversary date, like older data.
     const defs = { fields: [...data.fields], dateFields: [...data.dateFields] };
-    const added: Person[] = chosen.flatMap((c, i) => {
-      const person = sanitizePerson(
+    const added: Person[] = chosen
+      .filter((c) => !c.merge)
+      .flatMap((c, i) => {
+        const person = sanitizePerson(
+          {
+            ...blankPerson(newId(), now, AVATAR_COLORS[(people.length + i) % AVATAR_COLORS.length].value),
+            first: c.first,
+            last: c.last,
+            tags: c.tags,
+            phones: c.phones,
+            emails: c.emails,
+            address: c.address,
+            workplace: c.workplace,
+            birthday: c.birthday,
+            anniversary: c.anniversary,
+            notes: c.note ? [{ id: newId(), text: c.note, at: now.toISOString() }] : [],
+          },
+          defs
+        );
+        return person ? [person] : [];
+      });
+    // Updates add only what the matching person doesn't have yet, and leave everything else as it is.
+    const before = new Map<string, Person>();
+    const after = new Map<string, Person>();
+    const tags = [...data.tags];
+    for (const c of chosen) {
+      const m = c.merge;
+      if (!m) continue;
+      const current = after.get(m.personId) ?? people.find((p) => p.id === m.personId);
+      if (!current) continue;
+      const merged = sanitizePerson(
         {
-          ...blankPerson(newId(), now, AVATAR_COLORS[(people.length + i) % AVATAR_COLORS.length].value),
-          first: c.first,
-          last: c.last,
-          tags: c.tags,
-          phones: c.phones,
-          emails: c.emails,
-          address: c.address,
-          workplace: c.workplace,
-          birthday: c.birthday,
-          anniversary: c.anniversary,
-          notes: c.note ? [{ id: newId(), text: c.note, at: now.toISOString() }] : [],
+          ...current,
+          tags: [...current.tags, ...m.tags],
+          phones: [...current.phones, ...m.phones],
+          emails: [...current.emails, ...m.emails],
+          address: current.address || m.address,
+          birthday: current.birthday || m.birthday,
+          workplace: m.workplace,
+          anniversary: m.anniversary,
+          notes: m.note ? [...current.notes, { id: newId(), text: m.note, at: now.toISOString() }] : current.notes,
         },
         defs
       );
-      return person ? [person] : [];
-    });
+      if (!merged) continue;
+      // Keep fields and dates the person already has, even if the card carried a different value.
+      merged.fields = [...current.fields, ...merged.fields.filter((f) => !current.fields.some((x) => x.fieldId === f.fieldId))];
+      merged.dates = [...current.dates, ...merged.dates.filter((d) => !current.dates.some((x) => x.fieldId === d.fieldId))];
+      for (const t of merged.tags) {
+        if (!tags.some((d) => d.name.toLowerCase() === t.toLowerCase()) && tags.length < MAX_TAG_DEFS) tags.push({ id: newId(), name: t, color: null });
+      }
+      if (!before.has(current.id)) before.set(current.id, current);
+      after.set(current.id, merged);
+    }
     const ids = new Set(added.map((p) => p.id));
-    updateData((d) => ({ ...d, fields: defs.fields, dateFields: defs.dateFields, people: [...d.people, ...added] }));
+    updateData((d) => ({
+      ...d,
+      tags,
+      fields: defs.fields,
+      dateFields: defs.dateFields,
+      people: [...d.people.map((p) => after.get(p.id) ?? p), ...added],
+    }));
     award({ type: 'imported', count: added.length, total: people.length + added.length });
     setImportOpen(false);
-    showToast(`Imported ${added.length} ${added.length === 1 ? 'person' : 'people'}.`, {
-      action: { label: 'Undo', onAction: () => updatePeople((cur) => cur.filter((p) => !ids.has(p.id))) },
+    const parts = [added.length > 0 && `Imported ${added.length} ${added.length === 1 ? 'person' : 'people'}`, after.size > 0 && `Updated ${after.size} ${after.size === 1 ? 'person' : 'people'}`].filter(
+      Boolean
+    );
+    showToast(`${parts.join('. ')}.`, {
+      action: {
+        label: 'Undo',
+        onAction: () => updatePeople((cur) => cur.filter((p) => !ids.has(p.id)).map((p) => before.get(p.id) ?? p)),
+      },
     });
   };
 
@@ -745,7 +793,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         <NoteSheet key={editingNote.note.id} note={editingNote.note} onSave={(note) => saveNote(editingNote.personId, note)} onClose={() => setEditingNote(null)} />
       )}
 
-      {importOpen && <ImportSheet people={people} tagNames={tags} onImport={importChosen} onClose={() => setImportOpen(false)} />}
+      {importOpen && <ImportSheet people={people} tagNames={tags} defs={{ fields: data.fields, dateFields: data.dateFields }} onImport={importChosen} onClose={() => setImportOpen(false)} />}
 
       {manager === 'tags' && (
         <ItemManagerSheet

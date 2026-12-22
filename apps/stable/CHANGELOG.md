@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Title card sections: Details, Info, Important dates, Connections and Notes, each with an icon-only edit button on the header line (a link icon on Connections).
 - Notes are plain notes: the Note / Gift idea switch is gone.
 - `.vcf` import keeps one entry per phone number (+15559678444 and (555) 967-8444 are the same) and per email (ignoring case).
+- `.vcf` import offers a contact who matches someone already in Stable (same first and last name) as an update when it adds missing phones, emails, address, birthday, workplace, anniversary, tags or notes. Updates never overwrite existing values, and a match with nothing new is left out. Contacts repeated in one file are combined.
 - Search also matches custom fields, custom dates and relationship to you.
 - New wrought-iron ranch arch icon: slim posts and arch rails rising into a round medallion that frames the Horse Pocket horse head.
 - Data from 0.1.0 moves forward on load and on backup import: Workplace, Favorites, Sizes and Allergies become custom fields, Anniversary and older custom dates become custom dates, and gift ideas become notes starting "Gift idea:". Backup data version 2; version 1 backups still import.

@@ -813,6 +813,10 @@
   min-width: 0;
 }
 
+.import-adds {
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .graph {
     cursor: default;

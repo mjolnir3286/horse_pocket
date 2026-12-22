@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Contact, FileUp } from 'lucide-react';
 import { FullScreenView } from '@hp/shared';
-import { parseVcf, pickedToCards, previewImport, skippedTotal, type ImportCandidate, type ImportPreview, type PickedContact, type RawCard } from '../lib/vcard';
-import type { Person } from '../lib/people';
+import { additionsSummary, parseVcf, pickedToCards, previewImport, skippedTotal, type ImportCandidate, type ImportPreview, type PickedContact, type RawCard } from '../lib/vcard';
+import type { FieldDef, Person } from '../lib/people';
 
 /** Largest .vcf file read (a phone's whole address book with photos stays well under this). */
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -23,12 +23,14 @@ interface Props {
   people: readonly Person[];
   /** Tag names a contact's groups can match. */
   tagNames: readonly string[];
+  /** Managed custom fields and dates, to see whether a matching person has a Workplace or Anniversary. */
+  defs: { fields: readonly FieldDef[]; dateFields: readonly FieldDef[] };
   onImport: (chosen: ImportCandidate[]) => void;
   onClose: () => void;
 }
 
 /** Import contacts from a .vcf file (or the phone's contact picker), review who's offered, and pick who to bring in. */
-export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
+export function ImportSheet({ people, tagNames, defs, onImport, onClose }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -42,7 +44,7 @@ export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
       setPreview(null);
       return;
     }
-    const next = previewImport(cards, people, tagNames);
+    const next = previewImport(cards, people, tagNames, defs);
     setPreview(next);
     setChosen(new Set(next.ready.map((c) => c.key)));
     setError('');
@@ -86,6 +88,8 @@ export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
 
   const count = chosen.size;
   const skipped = preview ? skippedTotal(preview) : 0;
+  const updates = preview ? preview.ready.filter((c) => c.merge).length : 0;
+  const fresh = preview ? preview.ready.length - updates : 0;
   const reasons = preview
     ? [
         preview.skipped.name && `${preview.skipped.name} without a first and last name`,
@@ -153,8 +157,9 @@ export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
       {preview && (
         <div className="import-review">
           <p className="import-counts" role="status">
-            <strong>{preview.ready.length} ready to import</strong> · {skipped} skipped
-            {preview.duplicates > 0 && <> · {preview.duplicates} already in Stable</>}
+            <strong>{fresh} new</strong>
+            {updates > 0 && <> · {updates} to update</>} · {skipped} skipped
+            {preview.duplicates > 0 && <> · {preview.duplicates} already up to date</>}
           </p>
           {reasons.length > 0 && <p className="muted small">Skipped: {reasons.join(', ')}.</p>}
           {preview.ready.length > 0 && (
@@ -177,7 +182,11 @@ export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
                         <span className="link-name">
                           {c.first} {c.last}
                         </span>
-                        <span className="muted small">{c.phones[0]?.value ?? c.emails[0]?.value ?? c.address}</span>
+                        {c.merge ? (
+                          <span className="import-adds small">Update · {additionsSummary(c.merge)}</span>
+                        ) : (
+                          <span className="muted small">{c.phones[0]?.value ?? c.emails[0]?.value ?? c.address}</span>
+                        )}
                       </span>
                     </label>
                   </li>

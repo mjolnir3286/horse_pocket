@@ -43,6 +43,8 @@ export interface ImportCandidate {
   anniversary: string;
   tags: string[];
   note: string;
+  /** Set when this row adds missing info to someone already in Stable instead of adding a person. */
+  merge?: MergeAdditions;
 }
 
 export const MAX_IMPORT_CARDS = 5000;
@@ -410,21 +412,191 @@ function toCandidate(card: RawCard, index: number, tagNames: readonly string[]):
   };
 }
 
+/**
+ * A Stable person as the import needs them: enough to spot a name match and to see which of the
+ * card's details the person doesn't have yet. `id` is only needed to apply an update.
+ */
+export interface ExistingPerson {
+  id?: string;
+  first: string;
+  last: string;
+  phones?: readonly ContactValue[];
+  emails?: readonly ContactValue[];
+  address?: string;
+  birthday?: string;
+  tags?: readonly string[];
+  fields?: readonly { fieldId: string; value: string }[];
+  dates?: readonly { fieldId: string; date: string }[];
+  notes?: readonly { text: string }[];
+}
+
+/** Managed custom fields and dates, used to find a person's Workplace field and Anniversary date. */
+export interface ImportDefs {
+  fields: readonly { id: string; name: string }[];
+  dateFields: readonly { id: string; name: string }[];
+}
+
+/**
+ * What a card matching someone already in Stable brings that the person doesn't have yet.
+ * Only these are filled in; nothing the person already has is changed.
+ */
+export interface MergeAdditions {
+  /** Id of the matching person. */
+  personId: string;
+  phones: ContactValue[];
+  emails: ContactValue[];
+  /** New address, only when the person's address is blank. */
+  address: string;
+  /** New birthday, only when the person's birthday is blank. */
+  birthday: string;
+  /** New Workplace field value, only when the person has none. */
+  workplace: string;
+  /** New Anniversary date, only when the person has none. */
+  anniversary: string;
+  tags: string[];
+  /** New note, only when none of the person's notes already says the same. */
+  note: string;
+}
+
 export interface ImportPreview {
+  /** New people and matching people with something to add, in file order. */
   ready: ImportCandidate[];
   skipped: Record<SkipReason, number>;
-  /** Already in Stable (same first and last name), or repeated in the file. */
+  /** Matching people (or repeats in the file) with nothing new to add. */
   duplicates: number;
+}
+
+/** Short names of what an update adds, for the review list, such as "+2 phones, birthday". */
+export function additionsSummary(a: MergeAdditions): string {
+  const parts: string[] = [];
+  if (a.phones.length) parts.push(`+${a.phones.length} ${a.phones.length === 1 ? 'phone' : 'phones'}`);
+  if (a.emails.length) parts.push(`+${a.emails.length} ${a.emails.length === 1 ? 'email' : 'emails'}`);
+  if (a.address) parts.push('address');
+  if (a.birthday) parts.push('birthday');
+  if (a.workplace) parts.push('workplace');
+  if (a.anniversary) parts.push('anniversary');
+  if (a.tags.length) parts.push(`+${a.tags.length} ${a.tags.length === 1 ? 'tag' : 'tags'}`);
+  if (a.note) parts.push('note');
+  return parts.join(', ');
+}
+
+const nameOf = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase();
+const noteKey = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** The value a person has for the managed field or date with this name, or empty. */
+function defValue<T extends { fieldId: string }>(
+  defs: readonly { id: string; name: string }[],
+  values: readonly T[] | undefined,
+  name: string,
+  pick: (v: T) => string
+): string {
+  const def = defs.find((d) => nameOf(d.name) === nameOf(name));
+  const hit = def ? values?.find((v) => v.fieldId === def.id) : undefined;
+  return hit ? pick(hit).trim() : '';
+}
+
+/**
+ * Folds a later card for the same new person (repeated in one file) into the earlier one: adds
+ * numbers, emails and tags it doesn't have and fills blanks. Nothing already on the candidate changes.
+ */
+function foldIntoNew(into: ImportCandidate, c: ImportCandidate): void {
+  const phoneKeys = new Set(into.phones.map((p) => phoneKey(p.value) || p.value));
+  for (const p of c.phones) {
+    const k = phoneKey(p.value) || p.value;
+    if (!phoneKeys.has(k) && into.phones.length < 10) {
+      phoneKeys.add(k);
+      into.phones.push(p);
+    }
+  }
+  const emailKeys = new Set(into.emails.map((e) => e.value.trim().toLowerCase()));
+  for (const e of c.emails) {
+    const k = e.value.trim().toLowerCase();
+    if (!emailKeys.has(k) && into.emails.length < 10) {
+      emailKeys.add(k);
+      into.emails.push(e);
+    }
+  }
+  if (!into.address) into.address = c.address;
+  if (!into.workplace) into.workplace = c.workplace;
+  if (!into.birthday) into.birthday = c.birthday;
+  if (!into.anniversary) into.anniversary = c.anniversary;
+  for (const t of c.tags) if (!into.tags.some((x) => x.toLowerCase() === t.toLowerCase())) into.tags.push(t);
+  if (c.note && !noteKey(into.note).includes(noteKey(c.note))) into.note = into.note ? into.note + '\n\n' + c.note : c.note;
+}
+
+/** Works out what a card adds to a matching person, given what earlier cards in the file already add. */
+function mergeInto(person: ExistingPerson, c: ImportCandidate, soFar: MergeAdditions | undefined, defs: ImportDefs): MergeAdditions {
+  const a: MergeAdditions = soFar
+    ? { ...soFar, phones: [...soFar.phones], emails: [...soFar.emails], tags: [...soFar.tags] }
+    : { personId: person.id ?? '', phones: [], emails: [], address: '', birthday: '', workplace: '', anniversary: '', tags: [], note: '' };
+
+  const have = [...(person.phones ?? [])];
+  const phoneKeys = new Set([...have, ...a.phones].map((p) => phoneKey(p.value) || p.value));
+  for (const p of c.phones) {
+    const k = phoneKey(p.value) || p.value;
+    if (!phoneKeys.has(k) && have.length + a.phones.length < 10) {
+      phoneKeys.add(k);
+      a.phones.push(p);
+    }
+  }
+  const haveEmails = person.emails ?? [];
+  const emailKeys = new Set([...haveEmails, ...a.emails].map((e) => e.value.trim().toLowerCase()));
+  for (const e of c.emails) {
+    const k = e.value.trim().toLowerCase();
+    if (!emailKeys.has(k) && haveEmails.length + a.emails.length < 10) {
+      emailKeys.add(k);
+      a.emails.push(e);
+    }
+  }
+
+  if (!a.address && !(person.address ?? '').trim()) a.address = c.address;
+  if (!a.birthday && !(person.birthday ?? '').trim()) a.birthday = c.birthday;
+  if (!a.workplace && !defValue(defs.fields, person.fields, 'Workplace', (f) => f.value)) a.workplace = c.workplace;
+  if (!a.anniversary && !defValue(defs.dateFields, person.dates, 'Anniversary', (d) => d.date)) a.anniversary = c.anniversary;
+
+  const tagKeys = new Set([...(person.tags ?? []), ...a.tags].map((t) => t.toLowerCase()));
+  for (const t of c.tags) {
+    if (!tagKeys.has(t.toLowerCase()) && (person.tags?.length ?? 0) + a.tags.length < 20) {
+      tagKeys.add(t.toLowerCase());
+      a.tags.push(t);
+    }
+  }
+
+  const note = c.note.trim();
+  if (note) {
+    const key = noteKey(note);
+    const present = (person.notes ?? []).some((n) => noteKey(n.text) === key) || (a.note && noteKey(a.note).includes(key));
+    if (!present) a.note = a.note ? a.note + '\n\n' + note : note;
+  }
+  return a;
+}
+
+function hasAdditions(a: MergeAdditions): boolean {
+  return additionsSummary(a) !== '';
 }
 
 /**
  * Applies the rules to a set of cards. A card whose first and last name match someone already in
- * Stable, or an earlier card in the same file, counts as a duplicate and isn't offered.
+ * Stable (ignoring case) is offered as an update when it brings something the person doesn't have
+ * yet, and counts as already up to date otherwise. Cards for the same name repeated in one file are
+ * folded into the first: into the new person, or into the update.
  */
-export function previewImport(cards: readonly RawCard[], existing: readonly { first: string; last: string }[], tagNames: readonly string[] = DEFAULT_TAGS): ImportPreview {
+export function previewImport(
+  cards: readonly RawCard[],
+  existing: readonly ExistingPerson[],
+  tagNames: readonly string[] = DEFAULT_TAGS,
+  defs: ImportDefs = { fields: [], dateFields: [] }
+): ImportPreview {
   const skipped: Record<SkipReason, number> = { name: 0, contact: 0, company: 0, spam: 0 };
-  const known = new Set(existing.map((p) => nameKey(p.first, p.last)));
+  const byName = new Map<string, ExistingPerson>();
+  for (const p of existing) {
+    const k = nameKey(p.first, p.last);
+    if (!byName.has(k)) byName.set(k, p);
+  }
   const ready: ImportCandidate[] = [];
+  const fresh = new Map<string, ImportCandidate>();
+  /** Names matching someone in Stable, with the update row offered for them (if any). */
+  const matched = new Map<string, ImportCandidate | null>();
   let duplicates = 0;
   cards.forEach((card, index) => {
     const reason = skipReason(card);
@@ -434,11 +606,33 @@ export function previewImport(cards: readonly RawCard[], existing: readonly { fi
     }
     const candidate = toCandidate(card, index, tagNames);
     const key = nameKey(candidate.first, candidate.last);
-    if (known.has(key)) {
-      duplicates++;
+    const person = byName.get(key);
+    if (person) {
+      const row = matched.get(key) ?? null;
+      const additions = mergeInto(person, candidate, row?.merge, defs);
+      if (!hasAdditions(additions)) {
+        if (!matched.has(key)) {
+          matched.set(key, null);
+          duplicates++;
+        }
+        return;
+      }
+      if (row) {
+        row.merge = additions;
+      } else {
+        if (matched.has(key)) duplicates--; // an earlier card added nothing, a later one does
+        const update: ImportCandidate = { ...candidate, merge: additions };
+        matched.set(key, update);
+        ready.push(update);
+      }
       return;
     }
-    known.add(key);
+    const earlier = fresh.get(key);
+    if (earlier) {
+      foldIntoNew(earlier, candidate);
+      return;
+    }
+    fresh.set(key, candidate);
     ready.push(candidate);
   });
   return { ready, skipped, duplicates };

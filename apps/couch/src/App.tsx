@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Film, Layers, Menu, Rss } from 'lucide-react';
+import { Bookmark, Film, Layers, Rss } from 'lucide-react';
 import {
   AboutSheet,
+  AppChrome,
   AlertsSheet,
   HeaderAlertsButton,
   AchievementToast,
@@ -31,7 +32,8 @@ import {
   useInstallPrompt,
   useMediaQuery,
   useStartupLoad,
-  TabBar,
+  Toast,
+  useToast,
   type AlertsRange,
   type NotificationSupportState,
   type TabDef,
@@ -94,6 +96,15 @@ import { safeHttpUrl } from './lib/safeUrl';
 import { setSaveReporter } from './lib/saveReport';
 import { useAutoSave } from './lib/useAutoSave';
 import { ACH, COUCH_ACHIEVEMENTS, achievementsForWatchedMark } from './lib/achievements';
+import {
+  captureRemovedAlerts,
+  captureRemovedFollows,
+  forgetRemovedAlertIds,
+  restoreRemovedAlerts,
+  restoreWatchlistFollows,
+  restoreWatchlistLeadNames,
+  type RemovedWatchlist,
+} from './lib/undo';
 import {
   LEGACY_KEY_LIST,
   STORE_NAMES,
@@ -212,7 +223,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
   const { install, installed } = useInstallPrompt(SITE.fullName);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast, dismissToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(() => !readWelcomeDismissed());
   const [helpOpen, setHelpOpen] = useState(false);
@@ -234,15 +245,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const checkingRef = useRef(false);
   const [checkRequest, setCheckRequest] = useState(0);
 
-  const showToast = (msg: string) => setToast(msg);
   const closeWelcome = useCallback(() => setWelcomeOpen(false), []);
   const closeDetail = useCallback(() => setSelected(null), []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4500);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   useAutoSave(follows, (v) => saveFollows(database, v));
   useAutoSave(alerts, (v) => saveAlerts(database, v));
@@ -443,11 +447,31 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   const followsByKey = useMemo(() => new Map(follows.map((f) => [f.key, f])), [follows]);
 
+  const followedLeadNamesRef = useRef(followedLeadNames);
+  followedLeadNamesRef.current = followedLeadNames;
+
+  /** Removes Watchlist items, with an Undo toast that puts them back where they were. */
+  const removeFromWatchlist = (title: string, removed: RemovedWatchlist) => {
+    if (removed.follows.length === 0 && removed.leadNames.length === 0) return;
+    const keys = new Set(removed.follows.map((f) => f.item.key));
+    const names = new Set(removed.leadNames.map((n) => n.item));
+    if (keys.size) setFollows((prev) => prev.filter((f) => !keys.has(f.key)));
+    if (names.size) setFollowedLeadNames((prev) => prev.filter((x) => !names.has(x)));
+    showToast(`Removed “${title}” from your Watchlist`, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setFollows((prev) => restoreWatchlistFollows(prev, removed));
+          setFollowedLeadNames((prev) => restoreWatchlistLeadNames(prev, removed));
+        },
+      },
+    });
+  };
+
   const toggleFollowTitle = async (item: TmdbTitle) => {
     const key = followKey(item.mediaType, item.id);
     if (followsByKey.has(key)) {
-      setFollows((prev) => prev.filter((f) => f.key !== key));
-      showToast(`Removed “${item.title}” from your Watchlist`);
+      removeFromWatchlist(item.title, captureRemovedFollows(followsRef.current, followedLeadNamesRef.current, (f) => f.key === key));
       return;
     }
     const entry: FollowedTitle = {
@@ -479,7 +503,11 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     }
   };
 
-  const unfollow = (key: string) => setFollows((prev) => prev.filter((f) => f.key !== key));
+  const unfollow = (key: string) => {
+    const follow = followsRef.current.find((f) => f.key === key);
+    if (!follow) return;
+    removeFromWatchlist(follow.title, captureRemovedFollows(followsRef.current, followedLeadNamesRef.current, (f) => f.key === key));
+  };
 
   const openFollow = (f: FollowedTitle) => {
     if (f.tmdbId != null) {
@@ -572,11 +600,15 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const toggleFollowLead = (lead: UpcomingReleaseLead) => {
     const norm = normalizeTitle(lead.showTitle);
     if (isLeadFollowed(lead)) {
-      setFollows((prev) =>
-        prev.filter((f) => !(lead.tvmaze?.showId != null && f.tvmazeId === lead.tvmaze.showId) && normalizeTitle(f.title) !== norm)
+      removeFromWatchlist(
+        lead.showTitle,
+        captureRemovedFollows(
+          followsRef.current,
+          followedLeadNamesRef.current,
+          (f) => (lead.tvmaze?.showId != null && f.tvmazeId === lead.tvmaze.showId) || normalizeTitle(f.title) === norm,
+          (x) => normalizeTitle(x) === norm
+        )
       );
-      setFollowedLeadNames((prev) => prev.filter((x) => normalizeTitle(x) !== norm));
-      showToast(`Removed “${lead.showTitle}” from your Watchlist`);
       return;
     }
     if (lead.tvmaze?.showId != null) {
@@ -850,6 +882,25 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     if (changed && range !== 'off') void runEpisodeCheck(false);
   };
 
+  /** Deletes one alert, or every read alert with Clear read, with an Undo toast. */
+  const removeAlerts = (ids: ReadonlySet<string>, message: string) => {
+    const removed = captureRemovedAlerts(alertsRef.current, ids);
+    if (removed.alerts.length === 0) return;
+    rememberDeleted(removed.alerts.map((a) => a.item.id));
+    setAlerts((prev) => prev.filter((a) => !ids.has(a.id)));
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setAlerts((prev) => restoreRemovedAlerts(prev, removed));
+          const kept = forgetRemovedAlertIds(deletedIdsRef.current, removed);
+          deletedIdsRef.current = kept;
+          writeDeletedAlertIds(kept);
+        },
+      },
+    });
+  };
+
   /** Deleted alerts (row trash or Clear read) are remembered so checks don't bring them back. */
   const rememberDeleted = (ids: readonly string[]) => {
     deletedIdsRef.current = addDeletedAlertIds(deletedIdsRef.current, ids);
@@ -901,43 +952,20 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   return (
     <MyServicesContext.Provider value={myServicesValue}>
     <div className="app-shell">
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
-
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-expanded={menuOpen}
-                aria-controls="couch-side-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <span className="couch-mark">
-                  <CouchMarkIcon />
-                </span>
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-            <div className="header-actions">
-              <HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />
-            </div>
-          </div>
-        </header>
-        <div className="header-below">
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        brandMark={
+          <span className="couch-mark">
+            <CouchMarkIcon />
+          </span>
+        }
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        menuId="couch-side-menu"
+        actions={<HeaderAlertsButton unreadCount={unreadAlerts} alertsOff={alertsRange === 'off'} onOpen={() => setAlertsOpen(true)} />}
+        headerBelow={
           <HeaderSearch
             tabKey={activeTab}
             mode={activeTab === 'discover' ? 'online' : 'local'}
@@ -955,10 +983,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             }
             busy={searching}
           />
-        </div>
+        }
+        tabs={tabDefs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        swipe={isPhone}
+      />
 
-        <TabBar tabs={tabDefs} active={activeTab} onChange={setActiveTab} swipe={isPhone} />
-      </div>
 
       <main className="app-main">
         {activeTab === 'discover' && (
@@ -1095,19 +1126,15 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onEnableNotifications={() => void handleRequestNotifications()}
         onMarkAllRead={() => setAlertsRead(null, true)}
         onMarkAllUnread={() => setAlertsRead(null, false)}
-        onClearRead={() => {
-          rememberDeleted(alerts.filter((a) => a.read === true).map((a) => a.id));
-          setAlerts((prev) => prev.filter((a) => a.read !== true));
-        }}
+        onClearRead={() =>
+          removeAlerts(new Set(alertsRef.current.filter((a) => a.read === true).map((a) => a.id)), 'Cleared read alerts.')
+        }
         onOpenItem={openAlertItem}
         onToggleRead={(id) => {
           const a = alerts.find((x) => x.id === id);
           if (a) setAlertsRead(id, a.read !== true);
         }}
-        onDelete={(id) => {
-          rememberDeleted([id]);
-          setAlerts((prev) => prev.filter((a) => a.id !== id));
-        }}
+        onDelete={(id) => removeAlerts(new Set([id]), 'Deleted alert.')}
         restoreFocusRef={menuButtonRef}
       />
 
@@ -1147,6 +1174,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         {...menuProps}
       />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
+      <Toast toast={toast} onDismiss={dismissToast} />
       <AchievementToast achievements={achievements} />
       <WelcomeModal
         open={welcomeOpen && acknowledged}

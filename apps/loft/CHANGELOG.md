@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, keeping Loft's mark and alerts bell.
+- Removing a Readlist book that has a rating or notes, and unfollowing an author, ask first with the shared toast-style confirm bar (circle X and check), replacing the old confirm popup and inline confirms.
+- Removing a Readlist book shows an Undo toast with a slim countdown bar that puts the book back where it was, with its rating and notes. An unfollow confirmed in the confirm bar also shows an Undo toast.
+- Deleting an alert and Clear read alerts show Undo toasts. Undo puts the alerts back and lets checks list them again.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `loft-shell-v30` to `loft-shell-v31`.
+
 ## [0.10.3] - 2026-12-21
 
 ### Changed

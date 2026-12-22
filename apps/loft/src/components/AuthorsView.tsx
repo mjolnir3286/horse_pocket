@@ -57,7 +57,6 @@ export function AuthorsView({
   onToggleFollow,
   onUnfollow,
 }: Props) {
-  const [confirm, setConfirm] = useState<string | null>(null);
   const [sheetAuthor, setSheetAuthor] = useState<FollowedAuthor | null>(null);
   const [hits, setHits] = useState<Hits>({ status: 'idle', data: [] });
   // A load that failed is tried again the next time the Authors tab is opened, not again while it stays open.
@@ -199,20 +198,9 @@ export function AuthorsView({
                         {onListCount > 0 && <span className="muted tiny">{onListCount} on your Readlist</span>}
                       </span>
                     </button>
-                    {confirm === follow.key ? (
-                      <span className="confirm-inline">
-                        <button type="button" className="text-btn danger-text" onClick={() => onUnfollow(follow.key)}>
-                          Unfollow
-                        </button>
-                        <button type="button" className="text-btn" onClick={() => setConfirm(null)}>
-                          Keep
-                        </button>
-                      </span>
-                    ) : (
-                      <button type="button" className="round-btn" aria-label={`Unfollow ${follow.name}`} title="Unfollow" onClick={() => setConfirm(follow.key)}>
-                        <UserMinus size={15} aria-hidden="true" />
-                      </button>
-                    )}
+                    <button type="button" className="round-btn" aria-label={`Unfollow ${follow.name}`} title="Unfollow" onClick={() => onUnfollow(follow.key)}>
+                      <UserMinus size={15} aria-hidden="true" />
+                    </button>
                   </div>
                 ))}
               </div>

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, keeping Shed's mark and the search bar hidden on Profile.
+- Deleting a log entry, a journal entry, a planned item, or a saved food, and removing the unlogged plan, show an Undo toast with a slim countdown bar that puts the items back where they were.
+- The side menu's Reset app data uses the shared toast-style confirm bar.
+- Service worker shell cache `shed-shell-v45` to `shed-shell-v46`.
+
 ## [0.16.6] - 2026-12-21
 
 - + > Journal keeps the Medication / Thoughts / Note choice in the short popup card with the pinned circle X, and only the journal entry form opens full-screen. From that form, `←`, Cancel, and Back return to the type choice, and Back on the type choice returns to the Add choices (the X closes).

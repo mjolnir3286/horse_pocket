@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, History, Menu, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, History, UserRound } from 'lucide-react';
 import {
   AboutSheet,
   AchievementToast,
@@ -12,8 +12,10 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  Toast,
+  useToast,
+  AppChrome,
   StartupScreen,
-  TabBar,
   acknowledgeLegalNotice,
   createAchievements,
   hasAcknowledgedLegalNotice,
@@ -66,6 +68,7 @@ import { dayKey, formatDay, startOfWeek } from './lib/dates';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
+import { captureAt, captureWhere, restoreAt, restoreManyAt } from './lib/undo';
 import { HistoryView } from './components/HistoryView';
 import { type AddPayload } from './components/AddView';
 import { AddSheet, type AddFlow } from './components/AddSheet';
@@ -184,13 +187,12 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const earnAll = useCallback((ids: readonly (string | null)[]) => ids.forEach((id) => id && achievements.earn(id)), [achievements]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [toast, setToast] = useState<string | null>(null);
+  const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const editTriggerRef = useRef<HTMLElement | null>(null);
   const [journalEditing, setJournalEditing] = useState<JournalEntry | null>(null);
   const journalTriggerRef = useRef<HTMLElement | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
 
@@ -256,11 +258,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     return () => window.clearInterval(id);
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
 
   const energy = useMemo(() => computeEnergy(profile), [profile]);
   const logIndex = useMemo(() => indexLogByDate(log), [log]);
@@ -326,9 +323,13 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   };
 
   const handleDeleteEntry = (entry: LogEntry) => {
+    const deleted = captureAt(log, entry.id);
     setLog((l) => l.filter((e) => e.id !== entry.id));
     setEditing(null);
-    showToast(`Removed ${entry.name}.`);
+    showToast(
+      `Removed ${entry.name}.`,
+      deleted ? { action: { label: 'Undo', onAction: () => setLog((l) => restoreAt(l, deleted.item, deleted.index)) } } : undefined
+    );
   };
 
   const handleSaveEdit = (updated: LogEntry, tags?: FoodTags) => {
@@ -370,8 +371,12 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   const handleDeleteFood = (food: FoodItem) => {
     setFoodDetails(null);
+    const deleted = captureAt(foods, food.id);
     setFoods((list) => list.filter((f) => f.id !== food.id));
-    showToast(`Deleted ${food.name} from saved foods. Your log and plans are unchanged.`);
+    showToast(
+      `Deleted ${food.name} from saved foods. Your log and plans are unchanged.`,
+      deleted ? { action: { label: 'Undo', onAction: () => setFoods((list) => restoreAt(list, deleted.item, deleted.index)) } } : undefined
+    );
   };
 
   const handleAddPlanItem = (item: Omit<PlanEntry, 'id' | 'createdAt'>) => {
@@ -387,8 +392,12 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   };
 
   const handleDeletePlanItem = (item: PlanEntry) => {
+    const deleted = captureAt(plan, item.id);
     setPlan((list) => list.filter((e) => e.id !== item.id));
-    showToast(`Removed ${item.name} from plan.`);
+    showToast(
+      `Removed ${item.name} from plan.`,
+      deleted ? { action: { label: 'Undo', onAction: () => setPlan((list) => restoreAt(list, deleted.item, deleted.index)) } } : undefined
+    );
   };
 
   const handleEatPlanItems = (items: PlanEntry[], targetDate: string) => {
@@ -420,8 +429,12 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   };
 
   const handleDismissPendingPlan = () => {
+    const removed = captureWhere(plan, (e) => e.date < today);
     setPlan((list) => dropPastPlans(list, today));
-    showToast('Removed the unlogged plan.');
+    showToast(
+      'Removed the unlogged plan.',
+      removed.length ? { action: { label: 'Undo', onAction: () => setPlan((list) => restoreManyAt(list, removed)) } } : undefined
+    );
   };
 
   const handleAddJournal = (entry: JournalEntry) => {
@@ -451,9 +464,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   };
 
   const handleDeleteJournal = (entry: JournalEntry) => {
+    const deleted = captureAt(journal.entries, entry.id);
     setJournal((j) => ({ ...j, entries: j.entries.filter((e) => e.id !== entry.id) }));
     setJournalEditing(null);
-    showToast('Removed journal entry.');
+    showToast(
+      'Removed journal entry.',
+      deleted
+        ? { action: { label: 'Undo', onAction: () => setJournal((j) => ({ ...j, entries: restoreAt(j.entries, deleted.item, deleted.index) })) } }
+        : undefined
+    );
   };
 
   const handleWaterAdjust = (deltaFlOz: number) => {
@@ -501,46 +520,31 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   return (
     <div className="app-shell">
       <AchievementToast achievements={achievements} />
-      {toast && (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onDismiss={dismissToast} />
 
-      <div className="top-chrome">
-        <header className="app-header">
-          <div className="header-row">
-            <div className="header-left">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className="menu-btn"
-                aria-label="Open menu"
-                aria-expanded={menuOpen}
-                aria-controls="shed-side-menu"
-                onClick={() => setMenuOpen(true)}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-              <div className="brand-identity">
-                <span className="shed-mark">
-                  <ShedMark />
-                </span>
-                <div className="brand-text">
-                  <h1 className="brand-title">{SITE.name}</h1>
-                  <span className="brand-byline">{SITE.brandLine}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-        {/* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */}
-        <div className="header-below" hidden={tab === 'profile'}>
+      <AppChrome
+        appName={SITE.name}
+        byline={SITE.brandLine}
+        brandMark={
+          <span className="shed-mark">
+            <ShedMark />
+          </span>
+        }
+        onOpenMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+        menuOpen={menuOpen}
+        menuId="shed-side-menu"
+        headerBelowHidden={tab === 'profile'}
+        headerBelow={
+          /* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */
           <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
-        </div>
+        }
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={goTab}
+        swipe={isPhone}
+      />
 
-        <TabBar tabs={TABS} active={tab} onChange={goTab} swipe={isPhone} />
-      </div>
 
       <main className="app-main">
         {tab === 'history' && (

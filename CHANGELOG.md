@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-21h] - 2026-12-21
+
+Couch 0.11.3, Wad 0.7.5, Shed 0.16.8, Loft 0.10.5, Turn 0.7.4, Stall 0.5.6, Bleat 0.2.6, Leaf 0.1.6, Pffft 0.1.6, Tencryption 0.2.5, Sift 0.2.5, Stable 0.2.2. All 12 apps on shared 0.29.1. The side menu Reset confirm bar uses the shared short text "All your data will be cleared. Are you sure?"
+
 ## [batch-2026-12-21g] - 2026-12-21
 
 Stable 0.2.1. Stable's Connections graph fills the screen, with floating tag filters, zoom and link controls.

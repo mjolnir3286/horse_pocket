@@ -1,0 +1,1186 @@
+/*
+ * Founding's own styles, laid out like Sift's. Layout helpers (.view, .view-title, .card, .muted, .small) and the
+ * app chrome come from @hp/shared (imported in main.tsx); rules here use the shared tokens.
+ */
+
+/* Continental Navy & Brass. The shared tokens, recolored: navy accent, warm parchment in light, brass details. */
+:root {
+  --bg: #0a0f1c;
+  --bg-elevated: #101828;
+  --bg-card: #141e32;
+  --border: rgba(201, 164, 92, 0.16);
+  --border-strong: rgba(201, 164, 92, 0.32);
+  --text: #f4eedf;
+  --text-muted: #a9b0c2;
+  --text-soft: #7b849a;
+  --accent: #9db7e8;
+  --accent-soft: rgba(157, 183, 232, 0.14);
+  --accent-bright: #bdd0f4;
+  --accent-on: #0a1630;
+  --header-bg: rgba(10, 15, 28, 0.9);
+  --nav-bg: rgba(10, 15, 28, 0.95);
+  --toast-bg: #1b2844;
+  --toast-border: rgba(201, 164, 92, 0.45);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4eddc;
+    --bg-elevated: #f9f3e5;
+    --bg-card: #fdf9ee;
+    --border: rgba(84, 64, 28, 0.14);
+    --border-strong: rgba(84, 64, 28, 0.26);
+    --text: #1b2236;
+    --text-muted: #4f5467;
+    --text-soft: #6d7082;
+    --accent: #1d3461;
+    --accent-soft: rgba(29, 52, 97, 0.1);
+    --accent-bright: #24427a;
+    --accent-on: #ffffff;
+    --header-bg: rgba(244, 237, 220, 0.93);
+    --nav-bg: rgba(249, 243, 229, 0.95);
+    --toast-bg: #fdf9ee;
+    --toast-border: rgba(147, 112, 40, 0.45);
+  }
+}
+
+:root {
+  --hl-yellow: rgba(250, 204, 21, 0.3);
+  --hl-green: rgba(52, 211, 153, 0.28);
+  --hl-blue: rgba(96, 165, 250, 0.3);
+  --hl-pink: rgba(244, 114, 182, 0.3);
+  --hl-yellow-solid: #facc15;
+  --hl-green-solid: #34d399;
+  --hl-blue-solid: #60a5fa;
+  --hl-pink-solid: #f472b6;
+  --brass: #c9a45c;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --hl-yellow: rgba(250, 204, 21, 0.38);
+    --hl-green: rgba(16, 185, 129, 0.25);
+    --hl-blue: rgba(59, 130, 246, 0.22);
+    --hl-pink: rgba(236, 72, 153, 0.22);
+    --brass: #8a6a24;
+  }
+}
+
+/* Keep the last row of content clear of the floating add button. */
+.app-main {
+  padding-bottom: 72px;
+}
+
+.field {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.app-mark {
+  flex-shrink: 0;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.header-action-slot {
+  display: inline-flex;
+}
+
+.load-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.load-failed p {
+  margin: 0;
+}
+
+.ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ref-chip:hover {
+  border-color: var(--accent);
+}
+
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+}
+
+.timeline > .segmented {
+  display: grid;
+  margin-bottom: 14px;
+}
+
+.segmented-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented-btn.active {
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 650;
+}
+
+/* ---------- Highlight colors ---------- */
+
+.hl-yellow {
+  --hl: var(--hl-yellow);
+  --hl-solid: var(--hl-yellow-solid);
+}
+.hl-green {
+  --hl: var(--hl-green);
+  --hl-solid: var(--hl-green-solid);
+}
+.hl-blue {
+  --hl: var(--hl-blue);
+  --hl-solid: var(--hl-blue-solid);
+}
+.hl-pink {
+  --hl: var(--hl-pink);
+  --hl-solid: var(--hl-pink-solid);
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--hl-solid, var(--subtle-fill));
+  cursor: pointer;
+}
+
+.swatch::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.swatch.is-on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg-card);
+}
+
+.swatch-any {
+  background: conic-gradient(var(--hl-yellow-solid) 0 25%, var(--hl-green-solid) 0 50%, var(--hl-blue-solid) 0 75%, var(--hl-pink-solid) 0);
+}
+
+/* ---------- Daily Bread ---------- */
+
+.daily-date {
+  margin: -6px 0 12px;
+}
+
+.daily-verse {
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.daily-text {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--brass);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+.daily-ref {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.daily-open {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.figure-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.figure-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.figure-meta,
+.figure-note {
+  margin: 0;
+}
+
+/* A quiet quick reference under the daily verse and figure, not a card. */
+.preamble {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.preamble-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.preamble-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.preamble-ref {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.preamble-ref:hover {
+  color: var(--accent-bright);
+}
+
+.preamble-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.figure-note {
+  line-height: 1.5;
+}
+
+/* ---------- Read: contents ---------- */
+
+.continue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+.continue-btn {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.continue-btn > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--text-muted);
+}
+
+.continue-label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.continue-ref {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--accent-bright);
+}
+
+.progress-line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--subtle-fill);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+}
+
+.toc-testament + .toc-testament {
+  margin-top: 18px;
+}
+
+.toc-heading {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.toc-books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.toc-book + .toc-book {
+  border-top: 1px solid var(--border);
+}
+
+.toc-book-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+}
+
+.toc-book-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 4px 6px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toc-book-name {
+  flex: 1;
+  font-weight: 550;
+}
+
+.toc-book.is-finished .toc-book-name {
+  color: var(--text-muted);
+}
+
+.toc-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+
+.toc-chevron.is-open {
+  transform: none;
+}
+
+.toc-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 14px;
+}
+
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.chapter-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chapter-tile:hover {
+  border-color: var(--accent);
+}
+
+.chapter-tile.is-read {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+.chapter-tile.is-marking {
+  border-style: dashed;
+}
+
+.chapter-tile.is-marking.is-read {
+  border-style: solid;
+}
+
+.chapter-tile-check {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--success);
+}
+
+/* ---------- Read: chapter ---------- */
+
+/* The reader's top bar (back, chapter title, Search, Mark read, Bookmark) stays pinned right below the sticky
+   app header on phones, and below the header and tab row on wider screens. Solid page color so verse text
+   scrolling underneath doesn't show through; it spans the full content width. */
+.reader-bar {
+  position: sticky;
+  top: calc(57px + env(safe-area-inset-top));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px -16px 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .reader-bar {
+    top: calc(100px + env(safe-area-inset-top));
+    margin: -8px -18px 8px;
+    padding: 4px 14px;
+  }
+}
+
+.reader-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.12rem;
+  line-height: 1.8;
+  touch-action: pan-y;
+}
+
+.chapter-text p {
+  margin: 0;
+}
+
+.verse {
+  border-radius: 4px;
+  cursor: pointer;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  scroll-margin-top: calc(118px + env(safe-area-inset-top));
+  scroll-margin-bottom: calc(var(--nav-height) + var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
+}
+
+.verse[class*='hl-'] {
+  background: var(--hl);
+}
+
+.verse:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.verse.is-selected {
+  text-decoration: underline dotted var(--accent-bright);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.verse-mark {
+  margin-right: 3px;
+  vertical-align: -1px;
+  color: var(--accent-bright);
+}
+
+.verse-pulse {
+  animation: versePulse 1.6s ease-out;
+}
+
+@keyframes versePulse {
+  0%,
+  35% {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verse-pulse {
+    animation: none;
+    outline: 2px solid var(--accent);
+  }
+  .toc-chevron {
+    transition: none;
+  }
+}
+
+/* Previous / next chapter: a slim bar pinned to the bottom of the screen, just above the tab bar on phones
+   and at the bottom edge on wider screens (where the tab bar is under the header). */
+:root {
+  --chapter-nav-height: 36px;
+}
+
+.chapter-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--chapter-nav-height);
+  padding: 0 max(8px, calc((100% - 960px) / 2 + 8px));
+  border-top: 1px solid var(--border);
+  background: var(--nav-bg);
+  backdrop-filter: blur(14px);
+}
+
+@media (min-width: 768px) {
+  .chapter-nav {
+    bottom: 0;
+    height: calc(var(--chapter-nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.round-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.round-nav-btn:hover {
+  background: var(--subtle-fill);
+}
+
+.round-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.verse-actions {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--chapter-nav-height) + 8px);
+  z-index: 36;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: min(560px, calc(100% - 20px));
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.verse-actions-ref {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.verse-actions .swatches {
+  margin-right: auto;
+}
+
+/* Room so the last verse and the verse actions scroll clear of the pinned chapter bar. */
+.reader {
+  padding-bottom: calc(96px + var(--chapter-nav-height));
+}
+
+@media (min-width: 768px) {
+  .verse {
+    scroll-margin-top: calc(160px + env(safe-area-inset-top));
+    scroll-margin-bottom: calc(var(--chapter-nav-height) + env(safe-area-inset-bottom) + 12px);
+  }
+
+  .verse-actions {
+    bottom: calc(env(safe-area-inset-bottom) + var(--chapter-nav-height) + 8px);
+  }
+}
+
+/* ---------- Search ---------- */
+
+.search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-hit:hover {
+  border-color: var(--accent);
+}
+
+.search-hit-ref {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--accent-bright);
+}
+
+.search-hit-text {
+  line-height: 1.45;
+}
+
+.search-hit-text mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--hl-yellow);
+  color: inherit;
+}
+
+/* ---------- Bookmarks ---------- */
+
+.bookmark-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bookmark-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.bookmark-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bookmark-ref {
+  font-weight: 650;
+  color: var(--accent-bright);
+}
+
+.bookmark-text {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Timeline ---------- */
+
+.timeline-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.spine {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The vertical line the eras hang on */
+.spine::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 21px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.spine-era {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.era-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 10px 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.era-emblem {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--brass);
+}
+
+.spine-era.is-open > .era-node .era-emblem {
+  border-color: var(--brass);
+}
+
+.era-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.era-title {
+  font-weight: 650;
+}
+
+.era-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--subtle-fill);
+}
+
+.spine-events {
+  margin: 4px 0 10px 56px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.event-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Short tick from the spine to each event */
+.event-pill::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -35px;
+  width: 34px;
+  height: 2px;
+  background: var(--border);
+}
+
+.event-pill:hover {
+  border-color: var(--accent);
+}
+
+.event-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+
+.date-pill {
+  display: inline-block;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--subtle-fill);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.title-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.name-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.name-tag {
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
+/* ---------- Notes ---------- */
+
+.notes-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.notes-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.notes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-item.has-hl {
+  border-left: 4px solid var(--hl-solid);
+}
+
+.hl-edge-yellow {
+  --hl-solid: var(--hl-yellow-solid);
+}
+.hl-edge-green {
+  --hl-solid: var(--hl-green-solid);
+}
+.hl-edge-blue {
+  --hl-solid: var(--hl-blue-solid);
+}
+.hl-edge-pink {
+  --hl-solid: var(--hl-pink-solid);
+}
+
+.note-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.note-quote {
+  margin: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.5;
+}
+
+.note-quote[class*='hl-'] {
+  background: var(--hl);
+}
+
+.note-text {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- Bookmarks (shared FullScreenView, #404) ---------- */
+.bookmarks-view .hp-header-search {
+  margin-bottom: 10px;
+}
+
+/* ---------- Founding: contents, reader text, founders ---------- */
+.toc-group + .toc-group {
+  margin-top: 18px;
+}
+
+.toc-part {
+  margin: 10px 0 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.chapter-tile.is-wide {
+  grid-column: span 2;
+}
+
+.text-head {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--brass);
+}
+
+.text-title {
+  margin: 0 0 4px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.text-head p {
+  margin: 0;
+}
+
+.text-subhead {
+  margin: 18px 0 6px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+}
+
+/* A paragraph is the thing you tap. It can be long, so a jump lands below the pinned bars. */
+.chapter-text p.verse {
+  display: block;
+  margin: 0 0 6px;
+  padding: 3px 4px;
+  scroll-margin-top: 150px;
+  overflow-wrap: anywhere;
+}
+
+.text-notes {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.founder-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.founder-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.founder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.founder-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.founder-name {
+  font-weight: 550;
+}
+
+.toc-open {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}

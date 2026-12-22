@@ -138,6 +138,30 @@ MIT requires the copyright and license notice to travel with copies. Both full
 license texts are added to Bleat's `licenses.txt` at build time. No About
 credit is required; Bleat's About credits Lucide only, like the other apps.
 
+### U.S. founding documents — Founding
+
+Founding ships public-domain texts as static JSON in its build
+(`apps/founding/public/data/library.json`), taken from these transcriptions:
+
+- National Archives (https://www.archives.gov/): Declaration of Independence,
+  Constitution and Amendments, Articles of Confederation, Northwest Ordinance,
+  Virginia Declaration of Rights.
+- Project Gutenberg (https://www.gutenberg.org/): The Federalist Papers
+  (eBook #1404) and Cato III (eBook #31891). Project Gutenberg is a registered
+  trademark; it is named only to credit the source, and its license text and
+  branding are not part of the bundled text.
+- Constitution Society (https://constitution.org/): Centinel, Federal Farmer,
+  and Brutus essays.
+- Online Library of Liberty (https://oll.libertyfund.org/): Patrick Henry's
+  speech from Elliot's Debates.
+- Avalon Project, Yale Law School (https://avalon.law.yale.edu/): Mayflower
+  Compact and Washington's Farewell Address.
+- Wikisource (https://en.wikisource.org/): Gettysburg Address and the Articles
+  of Confederation signature list.
+
+The documents are in the public domain in the United States. Founding's About
+credits these sources.
+
 ### World English Bible and King James Version — Sift
 
 Sift ships the full text of two public-domain Bible translations as static
@@ -162,8 +186,8 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable | MIT |
-| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable | ISC |
+| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable, Founding | MIT |
+| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable, Founding | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
 | recharts | Wad | MIT |
@@ -171,7 +195,7 @@ not shipped in the public apps.
 | onnxruntime-web | Bleat | MIT |
 
 Shed's and Wad's About also credit Lucide and Recharts as needed. Couch,
-Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, and Stable use Lucide for icons as well; a compact credit is included in
+Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable, and Founding use Lucide for icons as well; a compact credit is included in
 each app's About.
 
 No copyleft licenses that would require this project's source to be licensed

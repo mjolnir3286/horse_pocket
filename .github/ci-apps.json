@@ -96,6 +96,11 @@
       "site": "stable"
     },
     {
+      "name": "founding",
+      "path": "apps/founding",
+      "site": "founding"
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

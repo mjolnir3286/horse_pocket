@@ -91,6 +91,11 @@
       "site": "sift"
     },
     {
+      "name": "stable",
+      "path": "apps/stable",
+      "site": "stable"
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

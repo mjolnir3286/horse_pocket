@@ -36,6 +36,7 @@ See also:
 | Pffft! | `apps/pffft/` | `/pffft/` |
 | Tencryption | `apps/tencryption/` | `/tencryption/` |
 | Sift | `apps/sift/` | `/sift/` |
+| Stable | `apps/stable/` | `/stable/` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in
@@ -172,7 +173,7 @@ branches from an earlier session.
   - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,
     `wrok-dot`, `prok-cop`. Normally one per issue. All bots share Kale's
     account, so the assignee field can't tell them apart.
-  - App labels: `couch`, `wad`, `shed`, `loft`, `turn`, `stall`, `portal`.
+  - App labels: `couch`, `wad`, `shed`, `loft`, `turn`, `stall`, `stable`, `portal`.
   - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
     Kale), `blocked` (waiting on other work), `audit` (an audit report).
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.

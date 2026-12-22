@@ -162,8 +162,8 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift | MIT |
-| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift | ISC |
+| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable | MIT |
+| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, Stable | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
 | recharts | Wad | MIT |
@@ -171,7 +171,7 @@ not shipped in the public apps.
 | onnxruntime-web | Bleat | MIT |
 
 Shed's and Wad's About also credit Lucide and Recharts as needed. Couch,
-Loft, Turn, Stall, Bleat, Pffft!, Tencryption, and Sift use Lucide for icons as well; a compact credit is included in
+Loft, Turn, Stall, Bleat, Pffft!, Tencryption, Sift, and Stable use Lucide for icons as well; a compact credit is included in
 each app's About.
 
 No copyleft licenses that would require this project's source to be licensed

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The app icon now uses the shared Horse Pocket clipped-corner frame and border, with the Liberty Bell in brass on parchment and a navy frame (brass frame on dark navy in dark mode). The PNG icons are rendered from the new `favicon.svg`. Service worker cache `founding-shell-v2`.
+
 ### Added
 
 - First version (#415) on `@hp/shared` 0.29.1, laid out like Sift: the founding documents and the Code of Conduct offline, a daily passage, reading progress, search, highlights, bookmarks, notes, a timeline of events and a Founders directory. Service worker caches `founding-shell-v1` and `founding-data-v1`.

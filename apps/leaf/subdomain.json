@@ -1,0 +1,13 @@
+{
+  "appId": "leaf",
+  "appName": "Leaf",
+  "appUrl": "https://leaf.horsepocket.com/",
+  "dbName": "leaf_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "leaf",
+    "achievements"
+  ],
+  "localStoragePrefix": "leaf_"
+}

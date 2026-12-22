@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `loft.horsepocket.com` (subdomain move, #228). The app at `/loft/` works as before.
+
 ## [0.10.6] - 2026-12-22
 
 ### Fixed

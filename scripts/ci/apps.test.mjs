@@ -70,12 +70,10 @@ test('workflow and script changes rebuild every app', () => {
 test('live shared source affects the apps whose tests import it, and no others', () => {
   assert.deepEqual(names(['packages/shared/src/core/migrate.ts']).sort(), ['couch', 'loft', 'shed']);
   for (const app of manifest.apps) {
-    // Founding and Turn list scripts/cloudflare, which their vite.config.ts imports (#228).
-    const expected = ['couch', 'loft', 'shed'].includes(app.name)
-      ? ['packages/shared/src']
-      : ['founding', 'turn'].includes(app.name)
-        ? ['scripts/cloudflare']
-        : [];
+    // Every app lists scripts/cloudflare, which its vite.config.ts imports (#228). Couch, Loft, and
+    // Shed also list the live shared source their tests import.
+    const expected = ['couch', 'loft', 'shed'].includes(app.name) ? ['packages/shared/src'] : [];
+    if (!['portal', 'couch-relay'].includes(app.name)) expected.push('scripts/cloudflare');
     assert.deepEqual(app.extraInputs, expected, app.name);
   }
   // Every app whose test files import the live shared source must list it.

@@ -1,0 +1,14 @@
+{
+  "appId": "pffft",
+  "appName": "Pffft!",
+  "appUrl": "https://pffft.horsepocket.com/",
+  "dbName": "pffft_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "creations",
+    "achievements"
+  ],
+  "localStoragePrefix": "pffft_"
+}

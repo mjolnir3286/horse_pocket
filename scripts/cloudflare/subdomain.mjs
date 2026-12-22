@@ -46,11 +46,16 @@ export function rewriteManifest(text, appId) {
   return JSON.stringify(manifest, null, 2) + '\n';
 }
 
-/** sw.js with /migrate left to the network, so it is never served or cached as the app shell. */
+/**
+ * sw.js with /migrate left to the network, so it is never served or cached as the app shell. The line
+ * goes after the worker's same-origin check: "sameOrigin(url)" in most apps, "url.origin" in Couch.
+ */
 export function rewriteServiceWorker(code) {
-  const line = '  if (!sameOrigin(url)) return;\n';
+  const lines = ['  if (!sameOrigin(url)) return;\n', '  if (url.origin !== self.location.origin) return;\n'];
   const bypass = "  if (url.pathname === '/migrate' || url.pathname.startsWith('/migrate/')) return;\n";
-  return replaceOnce(code, line, line + bypass, 'sw.js');
+  const found = lines.filter((line) => code.includes(line));
+  if (found.length !== 1) throw new Error('sw.js: expected exactly one same-origin check');
+  return replaceOnce(code, found[0], found[0] + bypass, 'sw.js');
 }
 
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');

@@ -222,6 +222,9 @@ describe('allowed production origins', () => {
     'https://mjolnir3286.github.io',
     'https://horsepocket.com',
     'https://www.horsepocket.com',
+    'https://couch.horsepocket.com',
+    'https://shed.horsepocket.com',
+    'https://loft.horsepocket.com',
   ]) {
     it(`allows ${origin} on OPTIONS and echoes Access-Control-Allow-Origin`, async () => {
       const res = await worker.fetch(req('/tmdb/configuration', { origin, method: 'OPTIONS' }), env, ctx);
@@ -240,6 +243,9 @@ describe('allowed production origins', () => {
     'https://horsepocket.com.evil.com',
     'http://horsepocket.com',
     'https://evilhorsepocket.com',
+    'https://turn.horsepocket.com',
+    'http://couch.horsepocket.com',
+    'https://couch.horsepocket.com.evil.com',
   ]) {
     it(`refuses ${origin} with 403`, async () => {
       const res = await worker.fetch(req('/tmdb/configuration', { origin, method: 'OPTIONS' }), env, ctx);

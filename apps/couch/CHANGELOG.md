@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `couch.horsepocket.com` (subdomain move, #228). The app at `/couch/` works as before.
+
 ## [0.11.4] - 2026-12-22
 
 ### Fixed

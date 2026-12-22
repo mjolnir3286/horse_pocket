@@ -1,0 +1,16 @@
+{
+  "appId": "stall",
+  "appName": "Stall",
+  "appUrl": "https://stall.horsepocket.com/",
+  "dbName": "stall_data",
+  "dbVersion": 5,
+  "stores": [
+    "_meta",
+    "alerts",
+    "data",
+    "events",
+    "alert_items",
+    "achievements"
+  ],
+  "localStoragePrefix": "stall_"
+}

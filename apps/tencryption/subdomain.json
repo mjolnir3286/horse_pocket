@@ -1,0 +1,12 @@
+{
+  "appId": "tencryption",
+  "appName": "Tencryption",
+  "appUrl": "https://tencryption.horsepocket.com/",
+  "dbName": "tencryption_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields"
+  ],
+  "localStoragePrefix": "tencryption_"
+}

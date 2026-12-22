@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `sift.horsepocket.com` (subdomain move, #228). The app at `/sift/` works as before.
+
 ## [0.2.5] - 2026-12-21
 
 ### Changed

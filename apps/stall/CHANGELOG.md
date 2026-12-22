@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The build can also target `stall.horsepocket.com` (subdomain move, #228). The app at `/stall/` works as before.
+
 ## [0.5.7] - 2026-12-22
 
 ### Changed

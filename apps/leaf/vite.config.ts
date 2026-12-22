@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
+import { hpSubdomain } from '../../scripts/cloudflare/subdomain.mjs';
+import subdomain from './subdomain.json' with { type: 'json' };
 
 /**
  * Content-Security-Policy for the built site. Allows only the app's own files.
@@ -24,6 +26,7 @@ const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.url));
 
 export default defineConfig({
+  // Must match BASE_PATH in src/config/site.ts. HP_SUBDOMAIN=1 builds at '/' instead (hpSubdomain).
   base: '/leaf/',
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   plugins: [
@@ -31,6 +34,7 @@ export default defineConfig({
     securityMeta({ csp: CSP }),
     helpMd({ icons: ['BookOpenCheck', 'Library', 'ClipboardList', 'FileUp', 'Flag'] }),
     licenseNotices({ appName: 'Leaf' }),
+    hpSubdomain(subdomain),
   ],
   build: { outDir: 'dist' },
   server: { host: '0.0.0.0', port: 4182, fs: { allow: [appRoot, sharedRoot] } },

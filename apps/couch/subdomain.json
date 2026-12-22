@@ -1,0 +1,16 @@
+{
+  "appId": "couch",
+  "appName": "Couch",
+  "appUrl": "https://couch.horsepocket.com/",
+  "dbName": "couch_data",
+  "dbVersion": 2,
+  "stores": [
+    "_meta",
+    "follows",
+    "alerts",
+    "watched",
+    "leads",
+    "achievements"
+  ],
+  "localStoragePrefix": "couch_"
+}

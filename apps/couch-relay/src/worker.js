@@ -8,7 +8,9 @@
  * - GET only, a short allowlist of TMDB v3 read endpoints, under /tmdb/...
  * - Query parameters are allowlisted too; anything else is dropped.
  * - CORS only for an exact-match set of production origins: https://mjolnir3286.github.io
- *   (kept during the move), https://horsepocket.com, and https://www.horsepocket.com.
+ *   (kept during the move), https://horsepocket.com, https://www.horsepocket.com, and the
+ *   app subdomains https://couch.horsepocket.com, https://shed.horsepocket.com, and
+ *   https://loft.horsepocket.com (#228).
  *   http://localhost:* / 127.0.0.1:* are allowed only when the ALLOW_LOCAL_ORIGINS var is "true"
  *   (local dev; off by default and in production).
  *   Requests without an allowed Origin are refused with 403.
@@ -36,6 +38,9 @@ const PROD_ORIGINS = new Set([
   'https://mjolnir3286.github.io',
   'https://horsepocket.com',
   'https://www.horsepocket.com',
+  'https://couch.horsepocket.com',
+  'https://shed.horsepocket.com',
+  'https://loft.horsepocket.com',
 ]);
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 

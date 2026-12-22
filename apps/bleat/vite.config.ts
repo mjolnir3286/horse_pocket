@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
+import { hpSubdomain } from '../../scripts/cloudflare/subdomain.mjs';
+import subdomain from './subdomain.json' with { type: 'json' };
 import { bleatModels, ORT_WASM, workerPackages } from './scripts/modelAssets.mjs';
 import { HELP_ICON_NAMES } from './src/config/helpIcons.ts';
 
@@ -47,6 +49,7 @@ const licenseExtra = ['onnxruntime-web'];
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.
+  // Must match BASE_PATH in src/config/site.ts. HP_SUBDOMAIN=1 builds at '/' instead (hpSubdomain).
   base: '/bleat/',
   define: {
     __BLEAT_MODEL_PACK__: JSON.stringify(lock.pack),
@@ -68,6 +71,7 @@ export default defineConfig({
     helpMd({ icons: HELP_ICON_NAMES }),
     licenseNotices({ appName: 'Bleat', extra: licenseExtra }),
     bleatModels({ appRoot, lock }),
+    hpSubdomain(subdomain),
   ],
   build: { outDir: 'dist', chunkSizeWarningLimit: 1500 },
   server: { host: '0.0.0.0', port: 4180, fs: { allow: [appRoot, sharedRoot] } },

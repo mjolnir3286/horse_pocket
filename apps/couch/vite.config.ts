@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { helpMd, licenseNotices, securityMeta } from '@hp/shared/vite';
+import { hpSubdomain } from '../../scripts/cloudflare/subdomain.mjs';
+import subdomain from './subdomain.json' with { type: 'json' };
 
 /**
  * Content-Security-Policy for the built site. Every host must be listed here, and a new host needs
@@ -50,10 +52,11 @@ const HELP_ICON_NAMES = [
 
 export default defineConfig({
   // Must match BASE_PATH in src/config/site.ts.
+  // Must match BASE_PATH in src/config/site.ts. HP_SUBDOMAIN=1 builds at '/' instead (hpSubdomain).
   base: '/couch/',
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
-  plugins: [react(), securityMeta({ csp: CSP, referrer: REFERRER }), helpMd({ icons: HELP_ICON_NAMES }), licenseNotices({ appName: 'Couch' })],
+  plugins: [react(), securityMeta({ csp: CSP, referrer: REFERRER }), helpMd({ icons: HELP_ICON_NAMES }), licenseNotices({ appName: 'Couch' }), hpSubdomain(subdomain)],
   build: { outDir: 'dist' },
   server: { host: '0.0.0.0', port: 4173, fs: { allow: [appRoot, sharedRoot] } },
   preview: { host: '0.0.0.0', port: 4173 },

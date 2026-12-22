@@ -301,7 +301,7 @@ if (CONFIG && typeof window !== 'undefined') {
   window.addEventListener(
     'message',
     createReceiver(CONFIG, window, (reply) => {
-      if (status) status.textContent = reply.ok ? 'Data moved.' : "Couldn't move your data.";
+      if (status) status.textContent = reply.ok ? 'On-device save data ready.' : "Couldn't recover save data.";
     })
   );
 }

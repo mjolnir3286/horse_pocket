@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Cloudflare Pages subdomain pilot, stage 2 (#228): `horsepocket.com/founding/` and `/turn/` become a one-time bridge page that brings on-device save data to `founding.horsepocket.com` and `turn.horsepocket.com`, with a tap fallback and Export. Old data is never deleted. The `/migrate` page has new wording.
+
 ## [batch-2026-12-22g] - 2026-12-22
 
 Turn 0.7.6, Founding 0.1.2. Add Cloudflare Pages subdomain build support, /migrate receiver, and main-only deploy workflow for Founding and Turn

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="{{csp}}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>{{appName}} has a new address</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="bridge.css?v={{version}}" />
+    <script type="module" src="bridge.js?v={{version}}"></script>
+  </head>
+  <body>
+    <main>
+      <img src="favicon.svg" alt="" width="56" height="56" />
+      <h1>{{appName}} has a new address</h1>
+      <p id="status" role="status"></p>
+      <div id="actions"></div>
+      <noscript><p><a href="{{appUrl}}">Open {{appName}}</a></p></noscript>
+    </main>
+  </body>
+</html>

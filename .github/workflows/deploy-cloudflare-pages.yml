@@ -1,7 +1,7 @@
 name: Deploy to Cloudflare Pages
 
 # Subdomain pilot (#228): founding.horsepocket.com and turn.horsepocket.com. GitHub Pages
-# (deploy.yml) still publishes horsepocket.com, including /founding/ and /turn/.
+# (deploy.yml) still publishes horsepocket.com; its /founding/ and /turn/ are bridge pages to these sites.
 #
 # Runs only on a push to main. The deploy job uses the cloudflare-pages environment, which is
 # limited to main and waits for a required reviewer. Its secrets reach only the two steps that

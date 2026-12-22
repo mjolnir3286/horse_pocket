@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The service worker file was cut off and could not install; restored, including offline caching.
+
+### Changed
+
+- Shorter achievement hints.
+- Help no longer keeps naming the book data source.
+- Service worker shell cache `loft-shell-v32` to `loft-shell-v33`.
+
 ## [0.10.5] - 2026-12-21
 
 ### Changed

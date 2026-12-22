@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The service worker file was cut off and could not install; restored, including opening Couch from a notification tap.
+
+### Changed
+
+- Uses `@hp/shared` for URL helpers and the unsafe-key check instead of local copies.
+- Service worker shell cache `couch-shell-v59` to `couch-shell-v60`.
+
 ## [0.11.3] - 2026-12-21
 
 ### Changed

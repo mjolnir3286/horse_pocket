@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // By path: the package entry also loads React, which these Node tests don't need.
-import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.1/src/core/achievements.ts';
+import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.2/src/core/achievements.ts';
 import { ACH, COUCH_ACHIEVEMENTS, SCREEN_LEGEND_COUNT, achievementsForWatchedMark, countWatchedTitles } from './achievements.ts';
 import { readCouchData } from '../services/backup.ts';
 import type { WatchedEntry, WatchedStore } from '../services/watched.ts';

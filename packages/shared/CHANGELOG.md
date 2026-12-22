@@ -12,6 +12,7 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ## [Unreleased]
 
 ### Changed
+- Backup file names from `backupFilename` are now `hp-<appId>-YYYY-MM-DD.json`, or `hp-<appId>-YYYY-MM-DD.encrypted.json` for password-protected backups, instead of `horse-pocket-backup-<appId>-...`.
 - The Your Data menu (`SideMenu`) backup buttons now read **Export** (`FileDown`) and **Import** (`FileUp`) instead of Export JSON and Import JSON. Backups are still JSON files.
 
 ### Added

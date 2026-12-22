@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffEntries, listFromRecords, recordSignature } from '../../../../packages/shared/published/0.29.1/src/core/recordDiff.ts';
+import { diffEntries, listFromRecords, recordSignature } from '../../../../packages/shared/published/0.29.2/src/core/recordDiff.ts';
 import { sanitizeData, starterData, type AppData } from './data.ts';
 import { DB_VERSION, STORES, joinData, splitData } from './stores.ts';
 

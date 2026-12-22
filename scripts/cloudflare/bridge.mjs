@@ -18,8 +18,29 @@ const KEEP = new Set(['favicon.svg', 'icons', 'manifest.webmanifest']);
  * come from apps/<app>/subdomain.json. version is the app's DATA_VERSION.
  */
 export const BACKUP_LAYOUT = {
+  // fields: one record per field. lists: ordered lists, one { position, value } record per item.
+  // collections: one record per item, the item itself (order doesn't matter to the app).
+  bleat: { version: 1, collections: { notes: 'notes', tags: 'tags' } },
+  // Couch's small settings live in localStorage; its unprefixed preference keys are left out.
+  couch: { version: 1, shape: 'couch' },
   founding: { version: 1, fields: 'fields', lists: ['bookmarks', 'highlights', 'notes'] },
+  leaf: { version: 1, fields: 'leaf' },
+  loft: { version: 2, shape: 'loft' },
+  pffft: { version: 1, fields: 'fields', lists: ['creations'] },
+  shed: { version: 1, shape: 'shed' },
+  sift: { version: 1, fields: 'fields', lists: ['bookmarks', 'highlights', 'notes'] },
+  // Stable keeps its settings as one document in the 'settings' store.
+  stable: { version: 2, lists: ['people'], doc: 'settings' },
+  stall: { version: 1, lists: ['events'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
+  tencryption: { version: 2, fields: 'fields' },
   turn: { version: 1, fields: 'fields', lists: ['lists'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
+  wad: {
+    version: 1,
+    fields: 'fields',
+    lists: ['income', 'taxes', 'expenses'],
+    rename: { income: 'incomeRows' },
+    legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' },
+  },
 };
 
 export const bridgeCsp = (config) =>

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Backup file names are now `hp-<app>-YYYY-MM-DD.json` (or `.encrypted.json`), with `@hp/shared` 0.29.2.
+
 ## [0.1.7] - 2026-12-22
 
 ### Changed

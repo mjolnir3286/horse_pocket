@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22j] - 2026-12-22
+
+Couch 0.11.6, Wad 0.7.8, Shed 0.16.11, Loft 0.10.8, Turn 0.7.7, Stall 0.5.9, Bleat 0.2.9, Leaf 0.1.8, Tencryption 0.2.7. Replace GitHub Pages paths for the other 11 apps with one-time bridge pages, show Copy link in installed apps, and use hp-<app>-YYYY-MM-DD.json backup file names
+
 ### Changed
 
 - Cloudflare Pages subdomain move, stage 2 (#228): `horsepocket.com/<app>/` becomes a one-time bridge page for the other 11 apps (Bleat, Couch, Leaf, Loft, Pffft!, Shed, Sift, Stable, Stall, Tencryption, and Wad), as for Founding and Turn. Each bridge brings on-device save data to `<app>.horsepocket.com`, with a tap fallback and an Export that writes a backup that app's Import reads. Old data is never deleted, and the portal tiles are unchanged.

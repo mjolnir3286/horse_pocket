@@ -617,20 +617,51 @@
   margin: 0;
 }
 
-/* ---------- Connections graph ---------- */
-.graph-wrap {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-card);
+/* ---------- Connections graph (full-bleed, map-style floating controls) ---------- */
+/* On Connections the page doesn't scroll: the shell fills the viewport and the canvas takes
+   everything between the header and the phone tab bar (or the bottom of the window on desktop). */
+.app-shell:has(> .app-main-graph) {
+  height: 100dvh;
+  min-height: 0;
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
   overflow: hidden;
 }
 
+.app-main.app-main-graph {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .app-shell:has(> .app-main-graph) {
+    padding-bottom: 0;
+  }
+}
+
+.connections-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.graph-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
 .graph {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: min(70vh, 720px);
+  height: 100%;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -724,30 +755,135 @@
   font-size: 14px;
   font-weight: 650;
   paint-order: stroke;
-  stroke: var(--bg-card);
+  stroke: var(--bg);
   stroke-width: 4px;
   stroke-linejoin: round;
   pointer-events: none;
 }
 
-.graph-zoom {
+/* Floating overlays: only the controls themselves take taps, so the canvas around them still pans. */
+.graph-filters {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px;
+  top: 10px;
+  left: 0;
+  right: 0;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.graph-filters .hp-chip-scroll {
+  padding: 2px 0 4px;
+}
+
+.graph-filters .filter-chip {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.graph-filters .filter-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.graph-ctrl {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.graph-ctrl:hover {
   background: var(--bg-elevated);
 }
 
+.graph-ctrl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.graph-zoom {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.graph-zoom .graph-ctrl {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.graph-zoom .graph-ctrl + .graph-ctrl {
+  border-top: 1px solid var(--border);
+}
+
+/* Link people: opposite the zoom stack, just left of the add button's default bottom-right spot. */
+.graph-link {
+  position: absolute;
+  right: 80px;
+  bottom: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--lavender-text);
+}
+
+.graph-empty {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.graph-hint {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 14px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Selected person (or Me): a floating card along the bottom, between the corner controls. */
 .graph-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  /* Above the corner controls (the zoom stack is the tallest). */
+  bottom: 146px;
   flex-direction: row;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.graph-stage:has(.graph-bar) .graph-hint {
+  display: none;
 }
 
 .graph-bar-text {
@@ -755,6 +891,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.graph-bar-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- Import ---------- */

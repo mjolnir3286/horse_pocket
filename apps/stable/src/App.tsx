@@ -718,7 +718,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         swipe={isPhone}
       />
 
-      <main className="app-main">
+      <main className={tab === 'connections' ? 'app-main app-main-graph' : 'app-main'}>
         {tab === 'people' ? (
           <PeopleTab
             people={people}

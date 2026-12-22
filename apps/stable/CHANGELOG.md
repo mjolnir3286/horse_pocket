@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Relationship to me, the Connection relationship box, and Add field / Add date use their own suggestion list instead of the browser's `<datalist>`, which some Android browsers showed as a dead arrow or blank pills above the keyboard. Suggestions open on focus or typing, filter as you type, and close on selection, blur or Escape.
+- Title is a dropdown: None, Mr., Mrs., Ms., Miss, Dr. or Custom…. Custom… shows a text box for any other title, and a saved title that isn't one of the choices opens as Custom… so it stays.
+- Edit person shows the person's name as its pinned title, with a pencil button in the header that opens First name and Last name. Add person still shows First name and Last name right away.
+- Contact import offers any contact with a name, including one-word, joke, "spam"-style and company names, with or without a phone, email or address. Only contacts with no name are skipped. Matching contacts still merge-add missing info.
+- The floating + button opens a mini add card like Shed's, with Add person and Import contacts. Import contacts moved out of the side menu into this card; the empty People tab still offers it too.
+- Service worker shell cache `stable-shell-v4` to `stable-shell-v5`.
+
 ## [0.2.2] - 2026-12-21
 
 ### Changed

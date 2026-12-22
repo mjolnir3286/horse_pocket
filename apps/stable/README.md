@@ -16,7 +16,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell: shared `AppChrome` with the Alerts bell and People search, the People and Connections tabs, the floating add button, title cards (one `ModalSheet` per open card, so Back closes them one at a time), forms, the import view, the delete `ConfirmSheet`, side menu (Import contacts, Achievements), Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell: shared `AppChrome` with the Alerts bell and People search, the People and Connections tabs, the floating add button and its mini add card (Add person, Import contacts; same as Shed's), title cards (one `ModalSheet` per open card, so Back closes them one at a time), forms, the import view, the delete `ConfirmSheet`, side menu (Tags, Custom fields, Custom dates, Achievements), Help, About, legal notice, backup and Reset. |
 | `src/components/PeopleTab.tsx` | Tag filter chips (`FilterChips`), people rows, and the empty state with Add person and Import contacts. |
 | `src/components/PersonCard.tsx` | The title card: avatar, role, tag chips, the next-date pill, and Details, Dates, Connections and Notes sections that start collapsed (shared `.help-section` styles). Edit and Delete in the pinned header. |
 | `src/components/PersonForm.tsx` | Add and edit form with pinned Cancel and Save (`.hp-form-actions`), tags, `ColorSelect`, phones, emails, dates (`DateField`, year optional) and check-in cadence. |
@@ -39,12 +39,10 @@ backups, and cleared by Reset. No network calls; the CSP allows only `'self'`.
 
 ## Contact import rules
 
-A contact is offered only when it has a first and a last name (from `N`, or a two-word `FN` when `N` is empty) and at
-least one phone, email or street address. Skipped: `KIND` other than individual, `X-ABShowAs:COMPANY`, `FN` equal to
-`ORG` without a first and last name, business or service words in the name (LLC, Inc, Clinic, Dental, Plumbing,
-Service, Support, Bank, Insurance, Pharmacy, Restaurant, Delivery and similar), and spam words (spam, scam, do not
-answer, telemarketer, robocall, junk, fraud, blocked, unknown, solicitor, phishing and similar) in the name, note,
-categories or `X-ABLabel`. A name already in Stable, or repeated in the file, counts as a duplicate. Each rule has
+A contact is offered when it has a name: one word is enough, and joke, "spam"-style or company names are kept, since
+the user picks who to bring in. The name comes from `N`, from `FN` when `N` is empty (one word becomes the first
+name), or from `ORG` when neither has a name. Phone, email and address are optional. Only cards with no usable name
+(blank, a phone number or an email) are skipped. A name already in Stable, or repeated in the file, is matched by first and last name for merge-add. Each rule has
 tests in `src/lib/vcard.test.ts`.
 
 Bump `stable-shell-vN` in `public/sw.js` when shipped files change. The PNG icons in `public/icons/` are rendered

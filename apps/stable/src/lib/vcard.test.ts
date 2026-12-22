@@ -119,113 +119,65 @@ test('parses birthday formats and drops bad ones', () => {
   assert.equal(parseVcardDate('sometime in May'), '');
 });
 
-// ---------- Rule 1: first AND last name ----------
+// ---------- Names: any contact with a name ----------
 
-test('rule 1: needs both a first and a last name', () => {
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100')), null);
-  assert.equal(skipReason(one('N:;Mom', 'FN:Mom', 'TEL:555-0100')), 'name');
-  assert.equal(skipReason(one('N:Smith;', 'FN:Smith', 'TEL:555-0100')), 'name');
-  assert.equal(skipReason(one('FN:Grandma', 'TEL:555-0100')), 'name');
-  assert.equal(skipReason(one('TEL:555-0100')), 'name');
+test('one-word names are offered, as the first name with no last name', () => {
+  assert.equal(skipReason(one('N:;Mom', 'FN:Mom', 'TEL:555-0100')), null);
+  assert.equal(skipReason(one('N:Smith;', 'FN:Smith', 'TEL:555-0100')), null);
+  assert.equal(skipReason(one('FN:Grandma', 'TEL:555-0100')), null);
+  assert.deepEqual(cardName(one('N:;Mom', 'FN:Mom')), { first: 'Mom', last: '' });
+  assert.deepEqual(cardName(one('N:Smith;', 'FN:Smith')), { first: 'Smith', last: '' });
+  assert.deepEqual(cardName(one('FN:Grandma')), { first: 'Grandma', last: '' });
+  assert.deepEqual(cardName(one('FN:Do Not Answer')), { first: 'Do', last: 'Answer' });
 });
 
-test('rule 1: phone numbers and emails are not names', () => {
+test('cards with no usable name are skipped: blank, a phone number or an email', () => {
+  assert.equal(skipReason(one('TEL:555-0100')), 'name');
   assert.equal(skipReason(one('FN:+1 555 0100', 'TEL:+1 555 0100')), 'name');
   assert.equal(skipReason(one('FN:sam@example.com', 'EMAIL:sam@example.com')), 'name');
   assert.equal(skipReason(one('N:0100;555', 'TEL:555-0100')), 'name');
 });
 
-test('rule 1: a two-word FN counts when N is missing or empty', () => {
+test('a two-word FN counts when N is missing or empty', () => {
   assert.deepEqual(cardName(one('FN:Mary Jo Kim', 'EMAIL:mj@example.com')), { first: 'Mary', last: 'Kim' });
   assert.equal(skipReason(one('N:;;;;', 'FN:Mary Kim', 'EMAIL:mj@example.com')), null);
 });
 
-// ---------- Rule 2: at least one way to reach them ----------
-
-test('rule 2: needs a phone, email or street address', () => {
-  assert.equal(skipReason(one('N:Lee;Sam')), 'contact');
-  assert.equal(skipReason(one('N:Lee;Sam', 'BDAY:1990-01-01', 'NOTE:hi')), 'contact');
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100')), null);
-  assert.equal(skipReason(one('N:Lee;Sam', 'EMAIL:sam@example.com')), null);
-  assert.equal(skipReason(one('N:Lee;Sam', 'ADR:;;1 Main St;Town;;;')), null);
-  // Empty or unusable values don't count.
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:', 'EMAIL:not-an-email', 'ADR:;;;;;;')), 'contact');
+test('a company name is used when N and FN have no name', () => {
+  assert.deepEqual(cardName(one('ORG:Northwind Traders', 'TEL:555-0100')), { first: 'Northwind', last: 'Traders' });
+  assert.equal(skipReason(one('ORG:Dentist', 'TEL:555-0100')), null);
+  // A usable FN wins over ORG.
+  assert.deepEqual(cardName(one('FN:Sam Lee', 'ORG:Northwind Traders')), { first: 'Sam', last: 'Lee' });
 });
 
-// ---------- Rule 3: no company-only entries ----------
-
-test('rule 3: X-ABShowAs:COMPANY and KIND:org are skipped', () => {
-  assert.equal(skipReason(one('N:Lee;Sam', 'X-ABShowAs:COMPANY', 'TEL:555-0100')), 'company');
-  assert.equal(skipReason(one('KIND:org', 'N:Lee;Sam', 'TEL:555-0100')), 'company');
-  assert.equal(skipReason(one('KIND:group', 'FN:Book Club', 'TEL:555-0100')), 'company');
+test('phone, email and address are optional', () => {
+  assert.equal(skipReason(one('N:Lee;Sam')), null);
+  assert.equal(skipReason(one('N:Lee;Sam', 'BDAY:1990-01-01', 'NOTE:hi')), null);
+  assert.equal(skipReason(one('FN:Mom')), null);
 });
 
-test('rule 3: FN equal to ORG without a separate first and last name is skipped', () => {
-  assert.equal(skipReason(one('N:;;;;', 'FN:Northwind Traders', 'ORG:Northwind Traders', 'TEL:555-0100')), 'company');
-  assert.equal(skipReason(one('FN:Northwind Traders', 'ORG:Northwind Traders', 'TEL:555-0100')), 'company');
-  // A person who works somewhere is kept.
-  assert.equal(skipReason(one('N:Lee;Sam', 'FN:Sam Lee', 'ORG:Northwind Traders', 'TEL:555-0100')), null);
-});
-
-test('rule 3: business and service words in the name are skipped', () => {
-  for (const fn of [
-    'Smith Plumbing',
-    'Acme LLC',
-    'Widgets Inc',
-    'Big Corp',
-    'Tools Ltd',
-    'Family Dental',
-    'Main Street Clinic',
-    'Joe Auto',
-    'Cable Customer Care',
-    'Tech Support',
-    'Lawn Service',
-    'Doctor Office',
-    'First Bank',
-    'State Insurance',
-    'Corner Pharmacy',
-    'General Hospital',
-    'Thai Restaurant',
-    'Pizza Delivery',
-  ]) {
-    assert.equal(skipReason(one('FN:' + fn, 'TEL:555-0100')), 'company', fn);
+test('company, business and group entries are offered when they have a name', () => {
+  assert.equal(skipReason(one('N:Lee;Sam', 'X-ABShowAs:COMPANY', 'TEL:555-0100')), null);
+  assert.equal(skipReason(one('KIND:org', 'N:Lee;Sam', 'TEL:555-0100')), null);
+  assert.equal(skipReason(one('KIND:group', 'FN:Book Club', 'TEL:555-0100')), null);
+  assert.equal(skipReason(one('N:;;;;', 'FN:Northwind Traders', 'ORG:Northwind Traders', 'TEL:555-0100')), null);
+  for (const fn of ['Smith Plumbing', 'Acme LLC', 'Family Dental', 'Pizza Guy', 'Thai Restaurant']) {
+    assert.equal(skipReason(one('FN:' + fn, 'TEL:555-0100')), null, fn);
   }
 });
 
-test('rule 3: names that only contain a business word inside another word are kept', () => {
-  for (const [last, first] of [
-    ['Banks', 'Tyra'],
-    ['Otto', 'Anna'],
-    ['Corpuz', 'Ria'],
-    ['Officer', 'Dee'],
-  ]) {
-    assert.equal(skipReason(one('N:' + last + ';' + first, 'TEL:555-0100')), null, first + ' ' + last);
+test('joke and spam-style names are offered', () => {
+  for (const fn of ['Spam Caller', 'Scam Likely', 'Do Not Answer', "Don't Answer", 'Telemarketer Bob', 'Unknown Caller']) {
+    assert.equal(skipReason(one('FN:' + fn, 'TEL:555-0100')), null, fn);
   }
-});
-
-// ---------- Rule 4: no spam or junk ----------
-
-test('rule 4: spam words in the name are skipped', () => {
-  for (const fn of ['Spam Caller', 'Scam Likely', 'Do Not Answer', "Don't Answer", 'Telemarketer Bob', 'Robocall Line', 'Junk Number', 'Fraud Alert', 'Blocked Caller', 'Unknown Caller', 'Potential Spam', 'Suspected Spam', 'Solicitor Guy', 'Phishing Text']) {
-    assert.equal(skipReason(one('FN:' + fn, 'TEL:555-0100')), 'spam', fn);
-  }
-});
-
-test('rule 4: spam in notes, categories or custom labels is skipped', () => {
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'NOTE:telemarketer - do not answer')), 'spam');
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'CATEGORIES:Spam')), 'spam');
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'CATEGORIES:Blocked')), 'spam');
-  assert.equal(skipReason(one('N:Lee;Sam', 'item1.TEL:555-0100', 'item1.X-ABLabel:Junk')), 'spam');
-});
-
-test('rule 4: ordinary words that merely contain a spam word are kept', () => {
-  assert.equal(skipReason(one('N:Spamer;Lou', 'TEL:555-0100')), null);
-  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'NOTE:Knows the unknowable')), null);
+  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'NOTE:telemarketer - do not answer')), null);
+  assert.equal(skipReason(one('N:Lee;Sam', 'TEL:555-0100', 'CATEGORIES:Spam')), null);
+  assert.equal(skipReason(one('N:Lee;Sam', 'item1.TEL:555-0100', 'item1.X-ABLabel:Junk')), null);
 });
 
 // ---------- Preview ----------
 
-test('previewImport counts ready, skipped by reason, and matches already up to date', () => {
+test('previewImport counts ready, skipped nameless cards, and matches already up to date', () => {
   const text = [
     vcf('N:Lee;Sam', 'TEL:555-0100', 'CATEGORIES:Friends,Family,starred'),
     vcf('N:Kim;Mary', 'EMAIL:mary@example.com'),
@@ -235,19 +187,20 @@ test('previewImport counts ready, skipped by reason, and matches already up to d
     vcf('FN:Scam Likely', 'TEL:555-0103'),
     vcf('N:Lee;Sam', 'TEL:555-0104'),
     vcf('N:Ortiz;Jo', 'TEL:555-0105'),
+    vcf('TEL:555-0106'),
   ].join('\r\n');
   const preview = previewImport(parseVcf(text), [{ first: 'jo', last: 'ORTIZ', phones: [{ label: 'Mobile', value: '(555) 010-5' }] }]);
   assert.deepEqual(
-    preview.ready.map((c) => c.first + ' ' + c.last),
-    ['Sam Lee', 'Mary Kim']
+    preview.ready.map((c) => (c.first + ' ' + c.last).trim()),
+    ['Sam Lee', 'Mary Kim', 'Mom', 'Pat Lee', 'Ace Plumbing', 'Scam Likely']
   );
   // The repeated Sam Lee folds into the first card, bringing its extra number.
   assert.deepEqual(preview.ready[0].phones.map((p) => p.value), ['555-0100', '555-0104']);
-  assert.deepEqual(preview.skipped, { name: 1, contact: 1, company: 1, spam: 1 });
-  assert.equal(skippedTotal(preview), 4);
+  assert.deepEqual(preview.skipped, { name: 1 });
+  assert.equal(skippedTotal(preview), 1);
   assert.equal(preview.duplicates, 1);
   assert.deepEqual(preview.ready[0].tags, ['Family', 'Friends']);
-  assert.equal(new Set(preview.ready.map((c) => c.key)).size, 2);
+  assert.equal(new Set(preview.ready.map((c) => c.key)).size, 6);
 });
 
 test('picked contacts go through the same rules', () => {
@@ -256,11 +209,30 @@ test('picked contacts go through the same rules', () => {
     { name: ['Dentist'], tel: ['555-0101'] },
     { name: ['Lee Kim'], email: ['bad'], tel: [] },
     { name: ['Ana Ruiz'], address: [{ addressLine: ['1 Main St'], city: 'Town', region: 'CA', postalCode: '90000', country: 'US' }] },
+    { name: [], tel: ['555-0109'] },
   ]);
   const preview = previewImport(cards, []);
-  assert.deepEqual(preview.ready.map((c) => c.first + ' ' + c.last), ['Sam Lee', 'Ana Ruiz']);
-  assert.equal(preview.ready[1].address, '1 Main St, Town, CA 90000, US');
-  assert.deepEqual(preview.skipped, { name: 0, contact: 1, company: 1, spam: 0 });
+  assert.deepEqual(preview.ready.map((c) => (c.first + ' ' + c.last).trim()), ['Sam Lee', 'Dentist', 'Lee Kim', 'Ana Ruiz']);
+  assert.equal(preview.ready[3].address, '1 Main St, Town, CA 90000, US');
+  assert.deepEqual(preview.skipped, { name: 1 });
+});
+
+test('merge-add matches single-word names and adds missing info', () => {
+  const mom = { id: 'p-mom', first: 'Mom', last: '', phones: [{ label: 'Mobile' as const, value: '555-0101' }] };
+  const preview = previewImport([one('FN:mom', 'TEL:555-0101', 'TEL:555-0199', 'EMAIL:mom@example.com')], [mom]);
+  assert.equal(preview.ready.length, 1);
+  assert.equal(preview.ready[0].merge?.personId, 'p-mom');
+  assert.deepEqual(preview.ready[0].merge?.phones.map((p) => p.value), ['555-0199']);
+  assert.deepEqual(preview.ready[0].merge?.emails.map((e) => e.value), ['mom@example.com']);
+
+  const same = previewImport([one('N:;Mom', 'FN:Mom', 'TEL:(555) 0101')], [mom]);
+  assert.equal(same.ready.length, 0);
+  assert.equal(same.duplicates, 1);
+
+  // A new single-word contact repeated in one file is folded into one person.
+  const fresh = previewImport(parseVcf([vcf('FN:Pizza Guy', 'TEL:555-0111'), vcf('FN:pizza guy', 'EMAIL:pizza@example.com')].join('\n')), []);
+  assert.equal(fresh.ready.length, 1);
+  assert.deepEqual(fresh.ready[0].emails.map((e) => e.value), ['pizza@example.com']);
 });
 
 // ---------- Duplicate numbers and emails ----------

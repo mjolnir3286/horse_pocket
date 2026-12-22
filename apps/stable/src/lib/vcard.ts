@@ -2,8 +2,8 @@
  * Offline vCard (.vcf) import for Stable: a small parser for vCard 2.1, 3.0 and 4.0, and the rules
  * for who gets offered. Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
  *
- * Only people are offered: an entry needs a first AND last name and at least one phone, email or
- * street address, and company-only or spam/junk entries are skipped.
+ * Any contact with a name is offered: one-word, joke, "spam"-style and company names included, with or
+ * without a phone, email or address. Only cards with no usable name are skipped.
  */
 import { DEFAULT_TAGS, NAME_MAX, FIELD_MAX, NOTE_MAX, isValidDate, type ContactLabel, type ContactValue } from './people.ts';
 
@@ -28,7 +28,7 @@ export interface RawCard {
   labels: string[];
 }
 
-export type SkipReason = 'name' | 'contact' | 'company' | 'spam';
+export type SkipReason = 'name';
 
 export interface ImportCandidate {
   /** Stable key within one import: lowercase name plus position. */
@@ -293,14 +293,6 @@ export function parseVcf(text: string): RawCard[] {
 
 // ---------- Rules ----------
 
-/** Words in a name, note, category or label that mark a spam or junk entry. */
-const SPAM_RE =
-  /\b(spam|spammer|scam|scammer|scam likely|do not answer|don'?t answer|dont answer|do not call|don'?t pick up|telemarket(?:er|ing)?|robo ?call(?:er)?|junk|fraud|blocked|block(?:ed)? number|unknown|no caller id|potential spam|suspected spam|solicitor|solicitation|phishing|spoof(?:ed)?|ignore)\b/i;
-
-/** Words in a name that mark a business or service rather than a person. */
-const BUSINESS_RE =
-  /\b(llc|l\.l\.c|inc|incorporated|corp|corporation|company|ltd|limited|plc|gmbh|clinic|dental|dentist|dds|orthodontics?|medical|pediatrics|auto|automotive|plumbing|plumber|electric(?:al)?|hvac|roofing|service|services|support|customer care|customer service|help ?desk|helpline|hotline|office|bank|credit union|insurance|pharmacy|hospital|urgent care|restaurant|pizza|cafe|delivery|store|shop|salon|spa|repair|cleaners|towing|realty|properties|pest|veterinary|vet clinic|school|academy|agency|associates|group|center|centre|department|dept|airlines?|taxi|hotel)\b/i;
-
 const hasLetter = (s: string) => /\p{L}/u.test(s);
 
 /** A plausible name part: has a letter, no @, not mostly digits. */
@@ -310,30 +302,29 @@ function isNamePart(s: string): boolean {
   return digits * 2 < s.length;
 }
 
-/** The first and last name of a card: from N, or from a two-or-more-word FN when N is missing or empty. */
+/**
+ * The first and last name of a card: from N (a last name alone becomes the first name), or from FN when N is
+ * missing or empty (one word is the first name, two or more give the first and last words). When neither has a
+ * name, ORG is used, so a company card can come in under its company name.
+ */
 export function cardName(card: RawCard): { first: string; last: string } {
-  if (card.hasN && (card.given || card.family)) return { first: card.given, last: card.family };
-  const words = card.fn.split(/\s+/).filter(Boolean);
-  if (words.length < 2) return { first: words[0] ?? '', last: '' };
-  return { first: words[0], last: words[words.length - 1] };
+  if (card.hasN && (card.given || card.family)) {
+    return card.given ? { first: card.given, last: card.family } : { first: card.family, last: '' };
+  }
+  const split = (text: string) => {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length < 2) return { first: words[0] ?? '', last: '' };
+    return { first: words[0], last: words[words.length - 1] };
+  };
+  const fromFn = split(card.fn);
+  if (isNamePart(fromFn.first) || isNamePart(fromFn.last) || !card.org.trim()) return fromFn;
+  return split(card.org);
 }
 
-/** Why a card is skipped, or null when it can be offered. Checked in this order: spam, company, name, contact info. */
+/** Why a card is skipped, or null when it can be offered: only a card with no usable name is skipped. */
 export function skipReason(card: RawCard): SkipReason | null {
   const { first, last } = cardName(card);
-  const nameText = [card.fn, first, last].join(' ');
-  const spamText = [nameText, card.note, ...card.categories, ...card.labels].join('\n');
-  if (SPAM_RE.test(spamText)) return 'spam';
-
-  const kind = card.kind;
-  if (kind && kind !== 'individual') return 'company';
-  if (card.showAs === 'COMPANY') return 'company';
-  if (card.org && card.fn && card.fn.toLowerCase() === card.org.toLowerCase() && !(card.given && card.family)) return 'company';
-  if (BUSINESS_RE.test(nameText)) return 'company';
-
-  if (!isNamePart(first) || !isNamePart(last)) return 'name';
-  if (card.tels.length === 0 && card.emails.length === 0 && card.addresses.length === 0) return 'contact';
-  return null;
+  return isNamePart(first) || isNamePart(last) ? null : 'name';
 }
 
 /**
@@ -587,7 +578,7 @@ export function previewImport(
   tagNames: readonly string[] = DEFAULT_TAGS,
   defs: ImportDefs = { fields: [], dateFields: [] }
 ): ImportPreview {
-  const skipped: Record<SkipReason, number> = { name: 0, contact: 0, company: 0, spam: 0 };
+  const skipped: Record<SkipReason, number> = { name: 0 };
   const byName = new Map<string, ExistingPerson>();
   for (const p of existing) {
     const k = nameKey(p.first, p.last);
@@ -639,7 +630,7 @@ export function previewImport(
 }
 
 export function skippedTotal(preview: ImportPreview): number {
-  return preview.skipped.name + preview.skipped.contact + preview.skipped.company + preview.skipped.spam;
+  return preview.skipped.name;
 }
 
 // ---------- Browser contact picker ----------

@@ -27,11 +27,11 @@ See also:
 
 | App | Path on disk | URL path |
 | --- | --- | --- |
-| Portal | `apps/portal/` | `/horse_pocket/` |
-| Couch | `apps/couch/` | `/horse_pocket/couch/` |
-| Wad | `apps/wad/` | `/horse_pocket/wad/` |
-| Shed | `apps/shed/` | `/horse_pocket/shed/` |
-| Loft | `apps/loft/` | `/horse_pocket/loft/` |
+| Portal | `apps/portal/` | `/` |
+| Couch | `apps/couch/` | `/couch/` |
+| Wad | `apps/wad/` | `/wad/` |
+| Shed | `apps/shed/` | `/shed/` |
+| Loft | `apps/loft/` | `/loft/` |
 | Turn | `apps/turn/` | `/turn/` |
 | Stall | `apps/stall/` | `/stall/` |
 | Bleat | `apps/bleat/` | `/bleat/` |
@@ -45,7 +45,8 @@ See also:
 
 Shared code is in `packages/shared`, and the empty starter app is in
 `templates/app`. Do not add a new app without following the "To add an app"
-notes in the bot guide and `deploy.yml`.
+notes in the bot guide and registering it in
+[`.github/ci-apps.json`](.github/ci-apps.json).
 
 ## Hard limits and defaults
 
@@ -177,7 +178,9 @@ branches from an earlier session.
   - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,
     `wrok-dot`, `prok-cop`. Normally one per issue. All bots share Kale's
     account, so the assignee field can't tell them apart.
-  - App labels: `couch`, `wad`, `shed`, `loft`, `turn`, `stall`, `stable`, `founding`, `portal`.
+  - App labels: `couch`, `wad`, `shed`, `loft`, `turn`, `stall`, `leaf`,
+    `tencryption`, `portal`. Bleat, Pffft!, Sift, Stable, and Founding have no
+    label yet.
   - Status labels: `idea`, `ready`, `research`, `needs-decision` (waiting on
     Kale), `blocked` (waiting on other work), `audit` (an audit report).
 - Issue and pull request bodies, and comments, start with `<Bot name>:`.
@@ -249,8 +252,10 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
 - Each app's `vite.config.ts` injects a build-time Content-Security-Policy
   that lists allowed hosts. Flag any new host; do not add one silently.
   Test the built site for CSP violations.
-- `localStorage` and Cache Storage stay under the app's prefix (`couch_`,
-  `wad_`, `shed_`, `loft_`, `turn_`, `stall_`, and the matching cache prefixes). New keys must be
+- `localStorage` and Cache Storage stay under the app's prefix (`bleat_`,
+  `couch_`, `founding_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
+  `stable_`, `stall_`, `tencryption_`, `turn_`, `wad_`, and the matching cache
+  prefixes). New keys must be
   covered by **Reset app data** and by backup export/import. Never call
   `localStorage.clear()` or delete every cache.
 - IndexedDB (`@hp/shared` 0.8.0): user data goes in the app's own database,
@@ -283,8 +288,9 @@ relay, and credits. As a bot, also:
 - [ ] Synced with `origin` first, and branched from the latest `origin/next`
       (sub-PRs of a multi-PR feature target `feature/<name>` instead)
 - [ ] Title and body start with `<Bot name>:`, and the body names the issue.
-      Closing keywords don't close it on a merge into `next`. The auditor
-      closes it after the publish.
+      Use `Closes #N` for each issue the PR finishes (the
+      `close-issues.yml` workflow closes it on the merge into `next`) and
+      `Refs #N` for issues it only helps.
 - [ ] Bot and app labels are set
 - [ ] Import hardening is unchanged or extended (50 MB cap, unsafe keys,
       `safeHttpUrl`, rebuild from known fields)

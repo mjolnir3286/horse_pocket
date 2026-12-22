@@ -30,7 +30,7 @@ PRs. The auditor does both, with Kale's approval.
 ## Relay and Cloudflare
 
 Grok Bot is the only bot that deploys the relay or touches Cloudflare. The
-relay may serve more than one app (Loft later).
+relay serves Couch, Shed, and Loft.
 
 - Look for "Deploy relay" issues labeled `grok-bot` at the start of a session,
   or when Kale says so.

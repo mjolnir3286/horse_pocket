@@ -21,12 +21,14 @@ function contactPicker(): ContactsManager | null {
 
 interface Props {
   people: readonly Person[];
+  /** Tag names a contact's groups can match. */
+  tagNames: readonly string[];
   onImport: (chosen: ImportCandidate[]) => void;
   onClose: () => void;
 }
 
 /** Import contacts from a .vcf file (or the phone's contact picker), review who's offered, and pick who to bring in. */
-export function ImportSheet({ people, onImport, onClose }: Props) {
+export function ImportSheet({ people, tagNames, onImport, onClose }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -40,7 +42,7 @@ export function ImportSheet({ people, onImport, onClose }: Props) {
       setPreview(null);
       return;
     }
-    const next = previewImport(cards, people);
+    const next = previewImport(cards, people, tagNames);
     setPreview(next);
     setChosen(new Set(next.ready.map((c) => c.key)));
     setError('');

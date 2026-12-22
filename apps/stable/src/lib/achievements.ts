@@ -14,7 +14,7 @@ export const STABLE_ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'rounded-up', name: 'Rounded Up', hint: 'Imported contacts.' },
   { id: 'checking-in', name: 'Checking In', hint: 'Logged a check-in.' },
   { id: 'jotted-down', name: 'Jotted Down', hint: 'Wrote a note.' },
-  { id: 'thoughtful', name: 'Thoughtful', hint: 'Saved a gift idea.' },
+  { id: 'thoughtful', name: 'Thoughtful', hint: 'Saved a custom date.' },
   { id: 'heads-up', name: 'Heads Up', hint: 'Turned on notifications.' },
 ];
 
@@ -23,7 +23,8 @@ export type StableAchievementEvent =
   | { type: 'linked' }
   | { type: 'imported'; count: number; total: number }
   | { type: 'checked-in' }
-  | { type: 'note-added'; kind: 'note' | 'gift' }
+  | { type: 'note-added' }
+  | { type: 'custom-date' }
   | { type: 'notifications'; permission: string };
 
 export function achievementsFor(event: StableAchievementEvent): string[] {
@@ -41,7 +42,9 @@ export function achievementsFor(event: StableAchievementEvent): string[] {
     case 'checked-in':
       return ['checking-in'];
     case 'note-added':
-      return event.kind === 'gift' ? ['jotted-down', 'thoughtful'] : ['jotted-down'];
+      return ['jotted-down'];
+    case 'custom-date':
+      return ['thoughtful'];
     case 'notifications':
       return event.permission === 'granted' ? ['heads-up'] : [];
   }

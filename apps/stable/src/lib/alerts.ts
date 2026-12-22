@@ -1,9 +1,9 @@
 /**
- * Stable's alerts: birthdays, anniversaries, custom dates and check-ins coming up within the alerts
+ * Stable's alerts: birthdays, custom dates and check-ins coming up within the alerts
  * range (or overdue), merged into the shared Alerts sheet list with `mergeAlerts` (deleted alerts
  * stay out, listed ones keep their read state, new ones are unread). Pure TypeScript, so `node --test` can run it.
  */
-import { checkInDue, daysBetween, fullName, upcomingFor, ymd, type Person, type Upcoming, type UpcomingKind } from './people.ts';
+import { checkInDue, daysBetween, fullName, upcomingFor, ymd, type FieldDef, type Person, type Upcoming, type UpcomingKind } from './people.ts';
 
 /** An alert row. Kept in the `alert_items` store, out of backups. */
 export interface StableAlert {
@@ -52,15 +52,15 @@ export function pruneDeletedAlertIds(ids: readonly string[], people: readonly Pe
   return ids.filter((id) => live.has(id));
 }
 
-const KIND_TEXT: Record<UpcomingKind, string> = { birthday: 'birthday', anniversary: 'anniversary', date: '', checkin: 'check-in' };
+const KIND_TEXT: Record<UpcomingKind, string> = { birthday: 'birthday', date: '', checkin: 'check-in' };
 
 /** The row title, such as "Sam Lee's birthday" or "Check in with Sam Lee". */
-export function alertTitle(alert: StableAlert, people: readonly Person[]): string {
+export function alertTitle(alert: StableAlert, people: readonly Person[], dateFields: readonly FieldDef[] = []): string {
   const person = people.find((p) => p.id === alert.personId);
   const name = person ? fullName(person) : '';
   if (alert.kind === 'checkin') return 'Check in with ' + name;
   if (alert.kind === 'date') {
-    const label = person?.dates.find((d) => d.id === alert.dateId)?.label || 'Date';
+    const label = dateFields.find((d) => d.id === alert.dateId)?.name || 'Date';
     return name + ': ' + label;
   }
   return name + "'s " + KIND_TEXT[alert.kind];
@@ -74,7 +74,7 @@ export function alertBody(titles: readonly string[]): string {
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const KINDS: readonly UpcomingKind[] = ['birthday', 'anniversary', 'date', 'checkin'];
+const KINDS: readonly UpcomingKind[] = ['birthday', 'date', 'checkin'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Rebuilds alert rows from storage, dropping anything malformed. */

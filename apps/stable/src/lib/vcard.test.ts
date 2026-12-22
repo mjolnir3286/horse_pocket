@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import {
   cardName,
   decodeQuotedPrintable,
+  dedupeEmails,
+  dedupePhones,
   parseVcardDate,
   parseVcf,
+  phoneKey,
   pickedToCards,
   previewImport,
   skipReason,
@@ -254,4 +257,72 @@ test('picked contacts go through the same rules', () => {
   assert.deepEqual(preview.ready.map((c) => c.first + ' ' + c.last), ['Sam Lee', 'Ana Ruiz']);
   assert.equal(preview.ready[1].address, '1 Main St, Town, CA 90000, US');
   assert.deepEqual(preview.skipped, { name: 0, contact: 1, company: 1, spam: 0 });
+});
+
+// ---------- Duplicate numbers and emails ----------
+
+test('phoneKey matches the same number in any format', () => {
+  for (const v of ['+15559678444', '(555) 967-8444', '555-967-8444', '1 555 967 8444', '555.967.8444']) assert.equal(phoneKey(v), '5559678444', v);
+  assert.equal(phoneKey('+44 20 7946 0958'), '442079460958');
+});
+
+test('import keeps one entry per phone number, preferring a specific label and nicer formatting', () => {
+  const card = one(
+    'N:Lee;Sam',
+    'TEL:+15559678444',
+    'TEL;TYPE=CELL:(555) 967-8444',
+    'TEL;TYPE=HOME:555-967-8444',
+    'TEL;TYPE=WORK:(555) 967-0000',
+    'TEL:+44 20 7946 0958',
+    'TEL:+442079460958'
+  );
+  const [ready] = previewImport([card], []).ready;
+  assert.deepEqual(ready.phones, [
+    { label: 'Mobile', value: '(555) 967-8444' },
+    { label: 'Work', value: '(555) 967-0000' },
+    { label: 'Other', value: '+44 20 7946 0958' },
+  ]);
+});
+
+test('dedupePhones: raw first then formatted, distinct numbers kept in order', () => {
+  assert.deepEqual(
+    dedupePhones([
+      { label: 'Other', value: '+15559678444' },
+      { label: 'Other', value: '(555) 967-8444' },
+      { label: 'Mobile', value: '555-0100' },
+    ]),
+    [
+      { label: 'Other', value: '(555) 967-8444' },
+      { label: 'Mobile', value: '555-0100' },
+    ]
+  );
+  // A specific label wins over Other even when it arrives later; the first specific label is kept on a tie.
+  assert.deepEqual(
+    dedupePhones([
+      { label: 'Home', value: '5559678444' },
+      { label: 'Work', value: '+1 555 967 8444' },
+    ]),
+    [{ label: 'Home', value: '+1 555 967 8444' }]
+  );
+});
+
+test('dedupeEmails ignores case and keeps the more specific label', () => {
+  assert.deepEqual(
+    dedupeEmails([
+      { label: 'Other', value: 'Sam@Example.com' },
+      { label: 'Home', value: 'sam@example.com' },
+      { label: 'Work', value: 'sam@work.example' },
+    ]),
+    [
+      { label: 'Home', value: 'Sam@Example.com' },
+      { label: 'Work', value: 'sam@work.example' },
+    ]
+  );
+});
+
+test('picked contacts drop repeated numbers too', () => {
+  const cards = pickedToCards([{ name: ['Sam Lee'], tel: ['+15559678444', '(555) 967-8444'], email: ['a@b.co', 'A@B.CO'] }]);
+  const [ready] = previewImport(cards, []).ready;
+  assert.deepEqual(ready.phones, [{ label: 'Mobile', value: '(555) 967-8444' }]);
+  assert.equal(ready.emails.length, 1);
 });

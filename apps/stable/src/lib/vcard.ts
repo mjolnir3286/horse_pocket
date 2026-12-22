@@ -334,19 +334,73 @@ export function skipReason(card: RawCard): SkipReason | null {
   return null;
 }
 
+/**
+ * The comparable core of a phone number: digits only, with a leading US/Canada country code 1 dropped
+ * from 11-digit numbers, so +1 555 967 8444, (555) 967-8444 and 555-967-8444 all match.
+ */
+export function phoneKey(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+}
+
+const labelRank = (label: ContactLabel) => (label === 'Other' ? 0 : 1);
+/** Prefers a number written for people, like (555) 967-8444, over a raw +15559678444. */
+const formatRank = (value: string) => (/[\s()-]/.test(value) ? 1 : 0);
+
+/**
+ * One entry per phone number. Repeats keep the more specific label (Mobile, Home or Work over Other)
+ * and, when that ties, the nicer formatting. Order follows each number's first appearance.
+ */
+export function dedupePhones(phones: readonly ContactValue[]): ContactValue[] {
+  const out: ContactValue[] = [];
+  const at = new Map<string, number>();
+  for (const p of phones) {
+    const key = phoneKey(p.value) || p.value;
+    const i = at.get(key);
+    if (i === undefined) {
+      at.set(key, out.length);
+      out.push({ ...p });
+      continue;
+    }
+    const cur = out[i];
+    out[i] = {
+      label: labelRank(p.label) > labelRank(cur.label) ? p.label : cur.label,
+      value: formatRank(p.value) > formatRank(cur.value) ? p.value : cur.value,
+    };
+  }
+  return out;
+}
+
+/** One entry per email address, ignoring case. Repeats keep the more specific label. */
+export function dedupeEmails(emails: readonly ContactValue[]): ContactValue[] {
+  const out: ContactValue[] = [];
+  const at = new Map<string, number>();
+  for (const e of emails) {
+    const key = e.value.trim().toLowerCase();
+    const i = at.get(key);
+    if (i === undefined) {
+      at.set(key, out.length);
+      out.push({ ...e });
+    } else if (labelRank(e.label) > labelRank(out[i].label)) {
+      out[i] = { ...out[i], label: e.label };
+    }
+  }
+  return out;
+}
+
 function nameKey(first: string, last: string): string {
   return (first + ' ' + last).toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function toCandidate(card: RawCard, index: number): ImportCandidate {
+function toCandidate(card: RawCard, index: number, tagNames: readonly string[]): ImportCandidate {
   const { first, last } = cardName(card);
-  const tags = DEFAULT_TAGS.filter((t) => card.categories.some((c) => c.toLowerCase() === t.toLowerCase() || c.toLowerCase() === t.toLowerCase().replace(/s$/, '')));
+  const tags = tagNames.filter((t) => card.categories.some((c) => c.toLowerCase() === t.toLowerCase() || c.toLowerCase() === t.toLowerCase().replace(/s$/, '')));
   return {
     key: nameKey(first, last) + '#' + index,
     first: clean(first, NAME_MAX),
     last: clean(last, NAME_MAX),
-    phones: card.tels.slice(0, 10),
-    emails: card.emails.slice(0, 10),
+    phones: dedupePhones(card.tels).slice(0, 10),
+    emails: dedupeEmails(card.emails).slice(0, 10),
     address: card.addresses[0] ?? '',
     workplace: card.org,
     birthday: card.bday,
@@ -367,7 +421,7 @@ export interface ImportPreview {
  * Applies the rules to a set of cards. A card whose first and last name match someone already in
  * Stable, or an earlier card in the same file, counts as a duplicate and isn't offered.
  */
-export function previewImport(cards: readonly RawCard[], existing: readonly { first: string; last: string }[]): ImportPreview {
+export function previewImport(cards: readonly RawCard[], existing: readonly { first: string; last: string }[], tagNames: readonly string[] = DEFAULT_TAGS): ImportPreview {
   const skipped: Record<SkipReason, number> = { name: 0, contact: 0, company: 0, spam: 0 };
   const known = new Set(existing.map((p) => nameKey(p.first, p.last)));
   const ready: ImportCandidate[] = [];
@@ -378,7 +432,7 @@ export function previewImport(cards: readonly RawCard[], existing: readonly { fi
       skipped[reason]++;
       return;
     }
-    const candidate = toCandidate(card, index);
+    const candidate = toCandidate(card, index, tagNames);
     const key = nameKey(candidate.first, candidate.last);
     if (known.has(key)) {
       duplicates++;

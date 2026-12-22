@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
-import { Link2, Maximize2, Minus, Plus, X } from 'lucide-react';
-import { FilterChips } from '@hp/shared';
-import { edges, fullName, matchesTag, type Person } from '../lib/people';
-import { layoutGraph } from '../lib/graph';
+import { Link2, Maximize2, Minus, Pencil, Plus, X } from 'lucide-react';
+import { FilterChips, ModalSheet } from '@hp/shared';
+import { ME_ID, NAME_MAX, fullName, matchesTag, meLabel, type Person } from '../lib/people';
+import { ME_NAME_MAX } from '../lib/data';
+import { graphModel, layoutGraph } from '../lib/graph';
 import { Avatar } from './Avatar';
 
 interface Props {
@@ -12,6 +13,9 @@ interface Props {
   onTagChange: (tag: string) => void;
   onOpen: (id: string) => void;
   onLink: (fromId: string) => void;
+  /** The user's name on their own node. Empty shows "Me". */
+  meName: string;
+  onMeNameChange: (name: string) => void;
 }
 
 interface View {
@@ -24,18 +28,24 @@ const NODE_R = 26;
 const MIN_W = 160;
 
 /**
- * How everyone is connected: people are dots and links are lines, labeled with the relationship.
- * Drag to move around, pinch or use the buttons to zoom, tap someone to highlight their links.
+ * How everyone is connected: the user (Me) sits in the middle with a line to each person, labeled with
+ * their relationship to the user, and links between people are drawn as their own lines. Drag to move
+ * around, pinch or use the buttons to zoom, tap someone to highlight their links.
  */
-export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink }: Props) {
+export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink, meName, onMeNameChange }: Props) {
   const shown = useMemo(() => people.filter((p) => matchesTag(p, tag)), [people, tag]);
   const shownIds = useMemo(() => new Set(shown.map((p) => p.id)), [shown]);
-  const lines = useMemo(() => edges(people).filter((e) => shownIds.has(e.a) && shownIds.has(e.b)), [people, shownIds]);
-  const size = Math.max(420, Math.round(Math.sqrt(shown.length) * 190));
-  const layoutKey = shown.map((p) => p.id).join(',') + '|' + lines.map((l) => l.a + '-' + l.b).join(',');
-  // Recompute only when the people or links on screen change.
+  const model = useMemo(() => graphModel(shown, ME_ID), [shown]);
+  const lines = model.lines;
+  const personLines = lines.filter((l) => l.kind === 'person').length;
+  const size = Math.max(420, Math.round(Math.sqrt(shown.length + 1) * 190));
+  const layoutKey = model.ids.join(',') + '|' + model.layoutEdges.map((l) => l.a + '-' + l.b + ':' + l.weight).join(',');
+  // Recompute only when the people or lines on screen change.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const positions = useMemo(() => layoutGraph(shown.map((p) => p.id), lines, size, NODE_R + 44, 130), [layoutKey, size]);
+  const positions = useMemo(() => layoutGraph(model.ids, model.layoutEdges, size, NODE_R + 44, 130, { anchor: ME_ID }), [layoutKey, size]);
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const me = meLabel(meName);
 
   const fit: View = { x: 0, y: 0, w: size };
   const [view, setView] = useState<View>(fit);
@@ -45,7 +55,7 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
     // New layout: fit it to the screen again.
     setViewKey(layoutKey);
     setView(fit);
-    if (selected && !shownIds.has(selected)) setSelected(null);
+    if (selected && selected !== ME_ID && !shownIds.has(selected)) setSelected(null);
   }
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -136,7 +146,8 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
   }, [selected, lines]);
 
   const selectedPerson = selected ? people.find((p) => p.id === selected) : undefined;
-  const showLabels = lines.length <= 16 || view.w < size * 0.6;
+  const showLabels = lines.filter((l) => l.label).length <= 16 || view.w < size * 0.6;
+  const mePoint = positions.get(ME_ID);
 
   return (
     <section className="view connections-view" aria-labelledby="connections-title">
@@ -153,20 +164,20 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
       </div>
       <FilterChips label="Filter by tag" options={[{ value: '', label: 'All' }, ...tags.map((t) => ({ value: t, label: t }))]} value={tag} onChange={onTagChange} />
 
-      {people.length < 2 ? (
-        <p className="muted">Add at least two people, then link them to see how everyone is connected.</p>
+      {people.length === 0 ? (
+        <p className="muted">Add people to see how everyone is connected.</p>
       ) : shown.length === 0 ? (
         <p className="hp-list-empty">No one tagged {tag} yet.</p>
       ) : (
         <>
-          {lines.length === 0 && <p className="muted small">No links here yet. Tap Link people to connect two people.</p>}
+          {personLines === 0 && people.length >= 2 && <p className="muted small">No links between people here yet. Tap Link people to connect two people.</p>}
           <div className="graph-wrap">
             <svg
               ref={svgRef}
               className="graph"
               viewBox={`${view.x} ${view.y} ${view.w} ${view.w}`}
               role="img"
-              aria-label={`Connections: ${shown.length} people, ${lines.length} links`}
+              aria-label={`Connections: ${me} and ${shown.length} ${shown.length === 1 ? 'person' : 'people'}, ${personLines} ${personLines === 1 ? 'link' : 'links'} between people`}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -179,14 +190,12 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
                   const b = positions.get(l.b);
                   if (!a || !b) return null;
                   const lit = !neighbors || (neighbors.has(l.a) && neighbors.has(l.b) && (l.a === selected || l.b === selected));
-                  const other = people.find((p) => p.id === l.a);
-                  const label = other?.links.find((x) => x.personId === l.b)?.relation ?? l.label;
-                  const back = people.find((p) => p.id === l.b)?.links.find((x) => x.personId === l.a)?.relation ?? label;
-                  const text = label === back ? label : label + ' · ' + back;
+                  const text = l.label;
+                  const kindClass = l.kind === 'me' ? (l.label ? ' graph-edge-me' : ' graph-edge-hub') : '';
                   return (
-                    <g key={l.a + '-' + l.b} className={lit ? 'graph-edge' : 'graph-edge is-dim'}>
+                    <g key={l.a + '-' + l.b} className={`graph-edge${kindClass}${lit ? '' : ' is-dim'}`}>
                       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-                      {showLabels && lit && (
+                      {showLabels && lit && text && (
                         <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} className="graph-edge-label" textAnchor="middle" dominantBaseline="middle">
                           {text}
                         </text>
@@ -196,6 +205,24 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
                 })}
               </g>
               <g className="graph-nodes">
+                {mePoint && (
+                  <g
+                    data-person={ME_ID}
+                    className={`graph-node graph-me${neighbors && !neighbors.has(ME_ID) ? ' is-dim' : ''}${selected === ME_ID ? ' is-selected' : ''}`}
+                    transform={`translate(${mePoint.x} ${mePoint.y})`}
+                  >
+                    <circle className="graph-me-ring" r={NODE_R + 7} />
+                    <circle r={NODE_R} />
+                    <text className="graph-initials" textAnchor="middle" dominantBaseline="central">
+                      {me === 'Me' ? 'Me' : [...me][0]?.toUpperCase()}
+                    </text>
+                    {me !== 'Me' && (
+                      <text className="graph-name graph-me-name" y={NODE_R + 24} textAnchor="middle">
+                        {me}
+                      </text>
+                    )}
+                  </g>
+                )}
                 {shown.map((p) => {
                   const pt = positions.get(p.id);
                   if (!pt) return null;
@@ -231,6 +258,34 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
               </button>
             </div>
           </div>
+          {selected === ME_ID && (
+            <div className="graph-bar card" role="group" aria-label={me}>
+              <span className="avatar avatar-sm graph-me-avatar" aria-hidden="true">
+                {me === 'Me' ? 'Me' : [...me][0]?.toUpperCase()}
+              </span>
+              <span className="graph-bar-text">
+                <span className="link-name">{me}</span>
+                <span className="muted small">
+                  {shown.length} {shown.length === 1 ? 'person' : 'people'}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="ghost-btn icon-btn"
+                aria-label="Change your name"
+                title="Change your name"
+                onClick={() => {
+                  setNameDraft(meName);
+                  setRenaming(true);
+                }}
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="ghost-btn icon-btn" aria-label="Clear selection" onClick={() => setSelected(null)}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {selectedPerson && (
             <div className="graph-bar card" role="group" aria-label={fullName(selectedPerson)}>
               <Avatar person={selectedPerson} size="sm" />
@@ -265,6 +320,29 @@ export function ConnectionsTab({ people, tags, tag, onTagChange, onOpen, onLink 
           </ul>
         </>
       )}
+      <ModalSheet open={renaming} onClose={() => setRenaming(false)} kicker="Connections" title="Your name" dismiss="cancel" showDismissButton={false}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onMeNameChange(nameDraft.replace(/\s+/g, ' ').trim().slice(0, ME_NAME_MAX));
+            setRenaming(false);
+          }}
+        >
+          <label className="hp-field">
+            <span className="hp-field-label">Name in the graph</span>
+            <input className="hp-input" maxLength={Math.min(ME_NAME_MAX, NAME_MAX)} placeholder="Me" autoComplete="off" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
+          </label>
+          <div className="hp-form-actions">
+            <span className="hp-form-spacer" />
+            <button type="button" className="secondary-btn" onClick={() => setRenaming(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn">
+              Save
+            </button>
+          </div>
+        </form>
+      </ModalSheet>
     </section>
   );
 }

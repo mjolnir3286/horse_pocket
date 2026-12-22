@@ -3,7 +3,29 @@
  * search and tag filters. Pure TypeScript with no React or `@hp/shared` runtime imports, so `node --test` can run it.
  */
 
+/** Tags every new Stable starts with. They can be renamed, recolored or deleted like any other tag. */
 export const DEFAULT_TAGS = ['Family', 'Friends', 'Work'] as const;
+
+/** Tag colors: the avatar palette keys, so tags and avatars share one set of pastels. */
+export const TAG_COLOR_KEYS = ['mint', 'lavender', 'sky', 'peach', 'rose', 'butter'] as const;
+
+/** Starting colors for the default tags. */
+export const DEFAULT_TAG_COLORS: Readonly<Record<string, string>> = { family: 'rose', friends: 'sky', work: 'butter' };
+
+/** A tag the user manages from Tags: people keep the tag's name, so a rename updates everyone who has it. */
+export interface TagDef {
+  id: string;
+  name: string;
+  /** One of TAG_COLOR_KEYS, or null for no color. */
+  color: string | null;
+}
+
+/** A custom field or custom date the user manages. Defaults show on every person's form. */
+export interface FieldDef {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
 
 export type Cadence = 'none' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 export const CADENCES: readonly { key: Cadence; label: string }[] = [
@@ -22,9 +44,15 @@ export interface ContactValue {
   value: string;
 }
 
-export interface CustomDate {
-  id: string;
-  label: string;
+/** A person's value for one custom field. */
+export interface PersonField {
+  fieldId: string;
+  value: string;
+}
+
+/** A person's value for one custom date. */
+export interface PersonDate {
+  fieldId: string;
   /** `YYYY-MM-DD`, or `--MM-DD` when the year isn't known. */
   date: string;
 }
@@ -35,11 +63,8 @@ export interface PersonLink {
   relation: string;
 }
 
-export type NoteKind = 'note' | 'gift';
-
 export interface PersonNote {
   id: string;
-  kind: NoteKind;
   text: string;
   /** ISO time the note was written. */
   at: string;
@@ -49,21 +74,20 @@ export interface Person {
   id: string;
   first: string;
   last: string;
-  /** Short role or relationship line, such as "Brother-in-law". */
+  /** Short title line, such as "Brother-in-law" or "College roommate". */
   role: string;
+  /** Tag names (see TagDef). */
   tags: string[];
   /** Avatar color key (see AVATAR_COLORS). */
   color: string;
   phones: ContactValue[];
   emails: ContactValue[];
   address: string;
-  workplace: string;
-  favorites: string;
-  sizes: string;
-  dietary: string;
+  /** How this person relates to the user, such as "Wife" or "Coworker". Labels their line to Me in the graph. */
+  relationshipToMe: string;
+  fields: PersonField[];
   birthday: string;
-  anniversary: string;
-  dates: CustomDate[];
+  dates: PersonDate[];
   cadence: Cadence;
   /** `YYYY-MM-DD` or empty. */
   lastCheckIn: string;
@@ -71,6 +95,14 @@ export interface Person {
   notes: PersonNote[];
   /** ISO time the person was added. */
   createdAt: string;
+}
+
+/** The id of the user's own node in the Connections graph. Never a person id (person ids have no underscores). */
+export const ME_ID = '__me__';
+
+/** The user's name in the graph: their own name when set, otherwise "Me". */
+export function meLabel(name: string): string {
+  return name.trim() || 'Me';
 }
 
 export const AVATAR_COLORS: readonly { value: string; label: string }[] = [
@@ -122,6 +154,9 @@ export const NOTE_MAX = 4000;
 export const MAX_NOTES = 500;
 export const MAX_CONTACTS = 10;
 export const MAX_DATES = 20;
+export const MAX_FIELDS = 50;
+export const MAX_FIELD_DEFS = 100;
+export const MAX_TAG_DEFS = 100;
 export const MAX_LINKS = 200;
 
 export function fullName(p: Pick<Person, 'first' | 'last'>): string {
@@ -145,12 +180,9 @@ export function blankPerson(id: string, now: Date, color = 'mint'): Person {
     phones: [],
     emails: [],
     address: '',
-    workplace: '',
-    favorites: '',
-    sizes: '',
-    dietary: '',
+    relationshipToMe: '',
+    fields: [],
     birthday: '',
-    anniversary: '',
     dates: [],
     cadence: 'none',
     lastCheckIn: '',
@@ -167,9 +199,9 @@ export function nextColor(people: readonly Person[]): string {
 
 // ---------- Tags ----------
 
-/** Family, Friends, Work, then every other tag in use, sorted. */
-export function allTags(people: readonly Person[]): string[] {
-  const seen = new Set<string>(DEFAULT_TAGS.map((t) => t.toLowerCase()));
+/** Tag names in the order the user manages them, then any tag a person has that isn't managed yet. */
+export function allTags(defs: readonly TagDef[], people: readonly Person[] = []): string[] {
+  const seen = new Set<string>(defs.map((t) => t.name.toLowerCase()));
   const extra: string[] = [];
   for (const p of people) {
     for (const t of p.tags) {
@@ -180,8 +212,64 @@ export function allTags(people: readonly Person[]): string[] {
       }
     }
   }
-  return [...DEFAULT_TAGS, ...extra.sort((a, b) => a.localeCompare(b))];
+  return [...defs.map((t) => t.name), ...extra.sort((a, b) => a.localeCompare(b))];
 }
+
+/** The tag definition with this name, ignoring case. */
+export function tagDef(defs: readonly TagDef[], name: string): TagDef | undefined {
+  const key = name.toLowerCase();
+  return defs.find((t) => t.name.toLowerCase() === key);
+}
+
+/** Renames a tag on everyone who has it. */
+export function renameTagOnPeople(people: readonly Person[], from: string, to: string): Person[] {
+  const key = from.toLowerCase();
+  return people.map((p) => (p.tags.some((t) => t.toLowerCase() === key) ? { ...p, tags: p.tags.map((t) => (t.toLowerCase() === key ? to : t)) } : p));
+}
+
+/** Removes a tag from everyone who has it. */
+export function removeTagFromPeople(people: readonly Person[], name: string): Person[] {
+  const key = name.toLowerCase();
+  return people.map((p) => (p.tags.some((t) => t.toLowerCase() === key) ? { ...p, tags: p.tags.filter((t) => t.toLowerCase() !== key) } : p));
+}
+
+/** How many people have each tag, by lowercase name. */
+export function tagCounts(people: readonly Person[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const p of people) for (const t of p.tags) out.set(t.toLowerCase(), (out.get(t.toLowerCase()) ?? 0) + 1);
+  return out;
+}
+
+// ---------- Custom fields and dates ----------
+
+/** The custom fields (or dates) a person's form shows: every default, then the person's other ones, in managed order. */
+export function fieldsToShow(defs: readonly FieldDef[], used: readonly { fieldId: string }[]): FieldDef[] {
+  const ids = new Set(used.map((u) => u.fieldId));
+  return defs.filter((d) => d.isDefault || ids.has(d.id));
+}
+
+/** How many people use each custom field (or date), by id. */
+export function fieldCounts(people: readonly Person[], key: 'fields' | 'dates'): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const p of people) for (const f of p[key]) out.set(f.fieldId, (out.get(f.fieldId) ?? 0) + 1);
+  return out;
+}
+
+/** Removes a custom field (or date) from everyone. */
+export function removeFieldFromPeople(people: readonly Person[], key: 'fields' | 'dates', fieldId: string): Person[] {
+  return people.map((p) => {
+    const list = p[key] as readonly { fieldId: string }[];
+    return list.some((f) => f.fieldId === fieldId) ? { ...p, [key]: list.filter((f) => f.fieldId !== fieldId) } : p;
+  });
+}
+
+/** Labels used to look up custom field and date names. */
+export interface FieldNames {
+  fields: readonly FieldDef[];
+  dateFields: readonly FieldDef[];
+}
+
+const nameOf = (defs: readonly FieldDef[], id: string) => defs.find((d) => d.id === id)?.name ?? '';
 
 /** Cleans one tag: trimmed, single spaces, capped. Empty when unusable. */
 export function cleanTag(raw: string): string {
@@ -198,8 +286,11 @@ export function matchesTag(p: Pick<Person, 'tags'>, tag: string): boolean {
   return tag === '' || hasTag(p, tag);
 }
 
-/** Search over name, role, tags, details, dates labels and notes. Every word must match somewhere. */
-export function matchesQuery(p: Person, query: string): boolean {
+/**
+ * Search over name, title, tags, details, relationship to the user, custom fields (names and values),
+ * custom date names and notes. Every word must match somewhere.
+ */
+export function matchesQuery(p: Person, query: string, names: FieldNames = { fields: [], dateFields: [] }): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const hay = [
@@ -210,11 +301,9 @@ export function matchesQuery(p: Person, query: string): boolean {
     ...p.phones.map((c) => c.value),
     ...p.emails.map((c) => c.value),
     p.address,
-    p.workplace,
-    p.favorites,
-    p.sizes,
-    p.dietary,
-    ...p.dates.map((d) => d.label),
+    p.relationshipToMe,
+    ...p.fields.flatMap((f) => [nameOf(names.fields, f.fieldId), f.value]),
+    ...p.dates.map((d) => nameOf(names.dateFields, d.fieldId)),
     ...p.notes.map((n) => n.text),
   ]
     .join('\n')
@@ -250,6 +339,24 @@ export function unlinkPeople(people: readonly Person[], aId: string, bId: string
     if (p.id === bId) return { ...p, links: p.links.filter((l) => l.personId !== aId) };
     return p;
   });
+}
+
+/**
+ * Sets a person's links to `wanted` (from the Edit person form), keeping both sides in sync: links
+ * no longer wanted are removed on both people, and new or relabeled links get the reciprocal on the
+ * other person. Links that didn't change are left exactly as they were.
+ */
+export function setLinks(people: readonly Person[], personId: string, wanted: readonly PersonLink[]): Person[] {
+  const me = people.find((p) => p.id === personId);
+  if (!me) return [...people];
+  let out = [...people];
+  const wantedIds = new Set(wanted.map((l) => l.personId));
+  for (const l of me.links) if (!wantedIds.has(l.personId)) out = unlinkPeople(out, personId, l.personId);
+  for (const l of wanted) {
+    const had = me.links.find((x) => x.personId === l.personId);
+    if (!had || had.relation !== l.relation.replace(/\s+/g, ' ').trim()) out = linkPeople(out, personId, l.personId, l.relation);
+  }
+  return out;
 }
 
 /** Removes a person and every link to them. */
@@ -419,38 +526,37 @@ export function checkInDue(p: Pick<Person, 'cadence' | 'lastCheckIn' | 'createdA
   }
 }
 
-export type UpcomingKind = 'birthday' | 'anniversary' | 'date' | 'checkin';
+export type UpcomingKind = 'birthday' | 'date' | 'checkin';
 
 export interface Upcoming {
   personId: string;
   kind: UpcomingKind;
-  /** The custom date's id, for kind 'date'. */
+  /** The custom date's field id, for kind 'date'. */
   dateId?: string;
   label: string;
   /** `YYYY-MM-DD` of the occurrence, or the check-in due day (may be in the past when overdue). */
   on: string;
 }
 
-/** A person's dates and check-in, each at its next occurrence, soonest first. */
-export function upcomingFor(p: Person, today: Date): Upcoming[] {
+/** A person's birthday, custom dates and check-in, each at its next occurrence, soonest first. */
+export function upcomingFor(p: Person, today: Date, dateFields: readonly FieldDef[] = []): Upcoming[] {
   const out: Upcoming[] = [];
   const add = (kind: UpcomingKind, label: string, value: string, dateId?: string) => {
     const on = nextOccurrence(value, today);
     if (on) out.push({ personId: p.id, kind, label, on, ...(dateId ? { dateId } : {}) });
   };
   if (p.birthday) add('birthday', 'Birthday', p.birthday);
-  if (p.anniversary) add('anniversary', 'Anniversary', p.anniversary);
-  for (const d of p.dates) add('date', d.label || 'Date', d.date, d.id);
+  for (const d of p.dates) add('date', nameOf(dateFields, d.fieldId) || 'Date', d.date, d.fieldId);
   const due = checkInDue(p);
   if (due) out.push({ personId: p.id, kind: 'checkin', label: 'Check-in', on: due });
   return out.sort((a, b) => a.on.localeCompare(b.on));
 }
 
 /** Everything due within `days` of today (overdue check-ins included), soonest first. */
-export function upcomingWithin(people: readonly Person[], today: Date, days: number): Upcoming[] {
+export function upcomingWithin(people: readonly Person[], today: Date, days: number, dateFields: readonly FieldDef[] = []): Upcoming[] {
   const todayStr = ymd(today);
   return people
-    .flatMap((p) => upcomingFor(p, today))
+    .flatMap((p) => upcomingFor(p, today, dateFields))
     .filter((u) => daysBetween(todayStr, u.on) <= days)
     .sort((a, b) => a.on.localeCompare(b.on));
 }
@@ -465,8 +571,8 @@ export function whenText(on: string, today: Date, kind?: UpcomingKind): string {
 }
 
 /** The pill text for a person's card: their soonest item within 14 days, if any. */
-export function cardPill(p: Person, today: Date): { text: string; due: boolean } | null {
-  const next = upcomingFor(p, today).find((u) => daysBetween(ymd(today), u.on) <= 14);
+export function cardPill(p: Person, today: Date, dateFields: readonly FieldDef[] = []): { text: string; due: boolean } | null {
+  const next = upcomingFor(p, today, dateFields).find((u) => daysBetween(ymd(today), u.on) <= 14);
   if (!next) return null;
   const when = whenText(next.on, today, next.kind);
   return { text: `${next.label} · ${when}`, due: daysBetween(ymd(today), next.on) <= 0 };

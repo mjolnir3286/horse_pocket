@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Contact, Network, Users } from 'lucide-react';
+import { CalendarPlus, Contact, ListPlus, Network, Tags, Users } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -13,6 +13,7 @@ import {
   HeaderAlertsButton,
   HeaderSearch,
   HelpSheet,
+  ItemManagerSheet,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -46,24 +47,34 @@ import { APP_ID, BASE_PATH, SITE } from './config/site';
 import { HELP } from './config/help';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { loadAlertsRange, loadDeletedAlertIds, saveAlertsRange, saveDeletedAlertIds } from './lib/alertsRange';
-import { ALERT_ITEMS_STORE, DATA_VERSION, PEOPLE_STORE, newId, sanitizeData, type AppData } from './lib/data';
+import { ALERT_ITEMS_STORE, DATA_VERSION, DB_VERSION, PEOPLE_STORE, SETTINGS_STORE, emptyData, newId, sanitizeData, sanitizePerson, settingsOf, type AppData } from './lib/data';
 import {
   AVATAR_COLORS,
+  TAG_COLOR_KEYS,
+  TAG_MAX,
+  NAME_MAX,
   allTags,
   blankPerson,
+  fieldCounts,
   fullName,
   linkPeople,
   matchesQuery,
   matchesTag,
   nextColor,
+  removeFieldFromPeople,
   removePerson,
+  removeTagFromPeople,
+  renameTagOnPeople,
+  setLinks,
   sortPeople,
+  tagCounts,
   unlinkPeople,
   whenText,
   ymd,
-  type NoteKind,
+  type FieldDef,
   type Person,
   type PersonNote,
+  type TagDef,
 } from './lib/people';
 import { alertBody, alertCandidates, alertTitle, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StableAlert } from './lib/alerts';
 import { STABLE_ACHIEVEMENTS, achievementsFor, type StableAchievementEvent } from './lib/achievements';
@@ -71,7 +82,7 @@ import type { ImportCandidate } from './lib/vcard';
 import { PeopleTab } from './components/PeopleTab';
 import { ConnectionsTab } from './components/ConnectionsTab';
 import { PersonCard } from './components/PersonCard';
-import { PersonForm } from './components/PersonForm';
+import { PersonForm, type FormSection, type ManagerKind } from './components/PersonForm';
 import { LinkSheet } from './components/LinkSheet';
 import { NoteSheet } from './components/NoteSheet';
 import { ImportSheet } from './components/ImportSheet';
@@ -84,7 +95,16 @@ const TABS: readonly TabDef<TabKey>[] = [
 ];
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
-const ALL_STORES = [PEOPLE_STORE, ALERT_ITEMS_STORE, ACHIEVEMENTS_STORE];
+const ALL_STORES = [PEOPLE_STORE, SETTINGS_STORE, ALERT_ITEMS_STORE, ACHIEVEMENTS_STORE];
+
+/** Tag colors for the shared manager's compact color dropdown: the avatar pastels. */
+const TAG_COLOR_OPTIONS = TAG_COLOR_KEYS.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), color: `var(--avatar-${value})` }));
+
+const MANAGERS: Record<ManagerKind, { title: string; noun: string; countNoun: [string, string] }> = {
+  tags: { title: 'Tags', noun: 'tag', countNoun: ['person', 'people'] },
+  fields: { title: 'Custom fields', noun: 'field', countNoun: ['person', 'people'] },
+  dates: { title: 'Custom dates', noun: 'date', countNoun: ['person', 'people'] },
+};
 
 interface Loaded {
   database: AppDatabase;
@@ -93,12 +113,22 @@ interface Loaded {
 }
 
 async function loadData(database: AppDatabase): Promise<AppData> {
-  return sanitizeData({ people: await database.loadList<unknown>(PEOPLE_STORE) }) ?? { people: [] };
+  const [people, settings] = await Promise.all([database.loadList<unknown>(PEOPLE_STORE), database.loadDoc<unknown>(SETTINGS_STORE)]);
+  const raw = typeof settings === 'object' && settings !== null ? { ...settings, people } : { people };
+  return sanitizeData(raw) ?? emptyData();
+}
+
+/** Saves people and settings. Only changed records are written, so this is cheap when nothing changed. */
+function saveAll(database: AppDatabase, data: AppData) {
+  void database.saveList(PEOPLE_STORE, data.people, (p) => p.id);
+  void database.saveDoc(SETTINGS_STORE, settingsOf(data));
 }
 
 async function load(): Promise<Loaded> {
-  const database = await openAppDatabase({ appId: APP_ID, stores: ALL_STORES });
+  const database = await openAppDatabase({ appId: APP_ID, stores: ALL_STORES, version: DB_VERSION });
   const data = await loadData(database);
+  // Data from 0.1.0 is brought forward on load (tags, custom fields and dates); save it so ids stay put.
+  saveAll(database, data);
   const alertItems = sanitizeAlertItems(await database.loadCollection(ALERT_ITEMS_STORE));
   return { database, data, alertItems };
 }
@@ -112,6 +142,7 @@ export default function App() {
 interface FormState {
   mode: 'add' | 'edit';
   initial: Person;
+  focus?: FormSection;
 }
 
 function MainApp({ database, initialData, initialAlertItems }: { database: AppDatabase; initialData: AppData; initialAlertItems: StableAlert[] }) {
@@ -155,31 +186,35 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
   }, []);
 
-  const updatePeople = useCallback(
-    (change: (current: Person[]) => Person[]) => {
+  const updateData = useCallback(
+    (change: (current: AppData) => AppData) => {
       setData((current) => {
-        const next = { people: change(current.people) };
+        const next = change(current);
         // One record per person, so two tabs editing different people keep both (#152).
-        void database.saveList(PEOPLE_STORE, next.people, (p) => p.id);
+        if (next.people !== current.people) void database.saveList(PEOPLE_STORE, next.people, (p) => p.id);
+        if (next.tags !== current.tags || next.fields !== current.fields || next.dateFields !== current.dateFields || next.meName !== current.meName) {
+          void database.saveDoc(SETTINGS_STORE, settingsOf(next));
+        }
         return next;
       });
     },
     [database]
   );
+  const updatePeople = useCallback((change: (current: Person[]) => Person[]) => updateData((d) => ({ ...d, people: change(d.people) })), [updateData]);
 
   useEffect(
     () =>
       database.onChangedElsewhere((stores) => {
-        if (stores.has(PEOPLE_STORE)) void loadData(database).then(setData);
+        if (stores.has(PEOPLE_STORE) || stores.has(SETTINGS_STORE)) void loadData(database).then(setData);
       }),
     [database]
   );
 
   const people = data.people;
-  const tags = useMemo(() => allTags(people), [people]);
-  // A custom tag that no one has any more falls back to All.
+  const tags = useMemo(() => allTags(data.tags, people), [data.tags, people]);
+  // A tag that was deleted or renamed falls back to All.
   const activeTag = tags.includes(tag) ? tag : '';
-  const shown = useMemo(() => sortPeople(people.filter((p) => matchesTag(p, activeTag) && matchesQuery(p, query))), [people, activeTag, query]);
+  const shown = useMemo(() => sortPeople(people.filter((p) => matchesTag(p, activeTag) && matchesQuery(p, query, data))), [people, activeTag, query, data]);
 
   const handleFabMove = (position: FloatingPosition) => {
     setFabPosition(position);
@@ -202,9 +237,11 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const deletedIdsRef = useRef<string[]>(loadDeletedAlertIds());
   const checkingRef = useRef(false);
   const peopleRef = useRef(people);
+  const dateFieldsRef = useRef(data.dateFields);
   useEffect(() => {
     peopleRef.current = people;
-  }, [people]);
+    dateFieldsRef.current = data.dateFields;
+  }, [people, data.dateFields]);
 
   const saveAlertItems = useCallback(
     (next: StableAlert[]) => {
@@ -236,7 +273,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         const { alerts: merged, added } = mergeAlerts(alertItemsRef.current, candidates, deletedIdsRef.current);
         if (JSON.stringify(merged) !== JSON.stringify(alertItemsRef.current)) saveAlertItems(merged);
         if (added.length > 0) {
-          const body = alertBody(added.map((a) => alertTitle(a, peopleRef.current)));
+          const body = alertBody(added.map((a) => alertTitle(a, peopleRef.current, dateFieldsRef.current)));
           const delivery = await dispatchLocalNotification({
             title: `${SITE.name}: coming up`,
             body,
@@ -325,25 +362,45 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   const alertSheetItems = alertItems.map((a) => ({
     id: a.id,
-    title: alertTitle(a, people),
+    title: alertTitle(a, people, data.dateFields),
     detail: whenText(a.on, new Date(), a.kind),
     read: a.read,
   }));
   const unreadAlerts = alertsRange === 'off' ? 0 : alertItems.filter((a) => !a.read).length;
 
   // ---- People ----
-  const openAdd = () => setForm({ mode: 'add', initial: blankPerson(newId(), new Date(), nextColor(people)) });
+  const openAdd = () => openForm({ mode: 'add', initial: blankPerson(newId(), new Date(), nextColor(people)) });
 
-  const saveForm = (person: Person) => {
+  /** Tags renamed or deleted while the form is open, so its save follows them. Keyed by lowercase old name; null means deleted. */
+  const tagChangesRef = useRef(new Map<string, string | null>());
+  const openForm = (next: FormState) => {
+    tagChangesRef.current = new Map();
+    setForm(next);
+  };
+
+  const saveForm = (draft: Person) => {
     if (!form) return;
+    const changes = tagChangesRef.current;
+    const person: Person = {
+      ...draft,
+      tags: draft.tags.flatMap((t) => {
+        const change = changes.get(t.toLowerCase());
+        return change === undefined ? [t] : change === null ? [] : [change];
+      }),
+    };
+    const before = people.find((p) => p.id === person.id);
+    const { links, ...rest } = person;
     if (form.mode === 'add') {
-      updatePeople((cur) => [...cur, person]);
+      updatePeople((cur) => setLinks([...cur, { ...rest, links: [] }], person.id, links));
       award({ type: 'person-added', total: people.length + 1 });
       showToast('Person added.');
     } else {
-      updatePeople((cur) => cur.map((p) => (p.id === person.id ? { ...person, links: p.links, notes: p.notes, lastCheckIn: p.lastCheckIn } : p)));
+      updatePeople((cur) => setLinks(cur.map((p) => (p.id === person.id ? { ...rest, links: p.links, lastCheckIn: p.lastCheckIn } : p)), person.id, links));
       showToast('Saved.');
     }
+    if (links.some((l) => !before?.links.some((b) => b.personId === l.personId))) award({ type: 'linked' });
+    if (person.notes.length > (before?.notes.length ?? 0)) award({ type: 'note-added' });
+    if (person.dates.length > (before?.dates.length ?? 0)) award({ type: 'custom-date' });
     setForm(null);
   };
 
@@ -394,10 +451,10 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     });
   };
 
-  const addNote = (personId: string, kind: NoteKind, text: string) => {
-    const note: PersonNote = { id: newId(), kind, text, at: new Date().toISOString() };
+  const addNote = (personId: string, text: string) => {
+    const note: PersonNote = { id: newId(), text, at: new Date().toISOString() };
     updatePeople((cur) => cur.map((p) => (p.id === personId ? { ...p, notes: [...p.notes, note] } : p)));
-    award({ type: 'note-added', kind });
+    award({ type: 'note-added' });
   };
 
   const saveNote = (personId: string, note: PersonNote) => {
@@ -410,7 +467,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     const note = people.find((p) => p.id === personId)?.notes.find((n) => n.id === noteId);
     if (!note) return;
     updatePeople((cur) => cur.map((p) => (p.id === personId ? { ...p, notes: p.notes.filter((n) => n.id !== noteId) } : p)));
-    showToast(note.kind === 'gift' ? 'Deleted gift idea.' : 'Deleted note.', {
+    showToast('Deleted note.', {
       action: {
         label: 'Undo',
         onAction: () => updatePeople((cur) => cur.map((p) => (p.id === personId && !p.notes.some((n) => n.id === note.id) ? { ...p, notes: [...p.notes, note] } : p))),
@@ -420,28 +477,145 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   const importChosen = (chosen: ImportCandidate[]) => {
     const now = new Date();
-    const added: Person[] = chosen.map((c, i) => {
-      const person: Person = {
-        ...blankPerson(newId(), now, AVATAR_COLORS[(people.length + i) % AVATAR_COLORS.length].value),
-        first: c.first,
-        last: c.last,
-        tags: c.tags,
-        phones: c.phones,
-        emails: c.emails,
-        address: c.address,
-        workplace: c.workplace,
-        birthday: c.birthday,
-        anniversary: c.anniversary,
-        notes: c.note ? [{ id: newId(), kind: 'note', text: c.note, at: now.toISOString() }] : [],
-      };
-      return person;
+    // Workplace and anniversary from a contact go into the Workplace field and the Anniversary date, like older data.
+    const defs = { fields: [...data.fields], dateFields: [...data.dateFields] };
+    const added: Person[] = chosen.flatMap((c, i) => {
+      const person = sanitizePerson(
+        {
+          ...blankPerson(newId(), now, AVATAR_COLORS[(people.length + i) % AVATAR_COLORS.length].value),
+          first: c.first,
+          last: c.last,
+          tags: c.tags,
+          phones: c.phones,
+          emails: c.emails,
+          address: c.address,
+          workplace: c.workplace,
+          birthday: c.birthday,
+          anniversary: c.anniversary,
+          notes: c.note ? [{ id: newId(), text: c.note, at: now.toISOString() }] : [],
+        },
+        defs
+      );
+      return person ? [person] : [];
     });
     const ids = new Set(added.map((p) => p.id));
-    updatePeople((cur) => [...cur, ...added]);
+    updateData((d) => ({ ...d, fields: defs.fields, dateFields: defs.dateFields, people: [...d.people, ...added] }));
     award({ type: 'imported', count: added.length, total: people.length + added.length });
     setImportOpen(false);
     showToast(`Imported ${added.length} ${added.length === 1 ? 'person' : 'people'}.`, {
       action: { label: 'Undo', onAction: () => updatePeople((cur) => cur.filter((p) => !ids.has(p.id))) },
+    });
+  };
+
+  // ---- Tags, Custom fields and Custom dates: the shared manager, from the menu or the Edit person form ----
+  const [managerState, setManagerState] = useState<{ kind: ManagerKind; fromMenu: boolean } | null>(null);
+  const manager = managerState?.kind ?? null;
+  const managerFromMenu = managerState?.fromMenu ?? false;
+  const setManager = (kind: null) => setManagerState(kind);
+  const openManager = (kind: ManagerKind, fromMenu: boolean) => {
+    if (fromMenu) setMenuOpen(false);
+    setManagerState({ kind, fromMenu });
+  };
+
+  const tagItems = useMemo(() => {
+    const counts = tagCounts(people);
+    return data.tags.map((t) => ({ ...t, count: counts.get(t.name.toLowerCase()) ?? 0 }));
+  }, [data.tags, people]);
+  const fieldItems = useMemo(() => {
+    const counts = fieldCounts(people, 'fields');
+    return data.fields.map((f) => ({ ...f, count: counts.get(f.id) ?? 0 }));
+  }, [data.fields, people]);
+  const dateItems = useMemo(() => {
+    const counts = fieldCounts(people, 'dates');
+    return data.dateFields.map((f) => ({ ...f, count: counts.get(f.id) ?? 0 }));
+  }, [data.dateFields, people]);
+
+  const changeTag = (item: TagDef) => {
+    const old = data.tags.find((t) => t.id === item.id);
+    if (!old) return;
+    const next: TagDef = { id: item.id, name: item.name.slice(0, TAG_MAX), color: item.color ?? null };
+    if (old.name !== next.name) {
+      tagChangesRef.current.set(old.name.toLowerCase(), next.name);
+      if (tag === old.name) setTag(next.name);
+    }
+    updateData((d) => ({
+      ...d,
+      tags: d.tags.map((t) => (t.id === next.id ? next : t)),
+      people: old.name !== next.name ? renameTagOnPeople(d.people, old.name, next.name) : d.people,
+    }));
+  };
+
+  /** Deleting a tag takes it off everyone, with Undo, like deleting a tag in Bleat. */
+  const deleteTag = (item: TagDef) => {
+    const before = data;
+    const index = data.tags.findIndex((t) => t.id === item.id);
+    const had = new Set(people.filter((p) => p.tags.some((t) => t.toLowerCase() === item.name.toLowerCase())).map((p) => p.id));
+    tagChangesRef.current.set(item.name.toLowerCase(), null);
+    updateData((d) => ({ ...d, tags: d.tags.filter((t) => t.id !== item.id), people: removeTagFromPeople(d.people, item.name) }));
+    showToast(`Deleted tag “${item.name}”.`, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          tagChangesRef.current.delete(item.name.toLowerCase());
+          updateData((d) => {
+            if (d.tags.some((t) => t.name.toLowerCase() === item.name.toLowerCase())) return d;
+            const restored = before.tags[index] ?? { id: item.id, name: item.name, color: item.color ?? null };
+            const tagsNext = [...d.tags];
+            tagsNext.splice(Math.min(index, tagsNext.length), 0, restored);
+            return { ...d, tags: tagsNext, people: d.people.map((p) => (had.has(p.id) && !p.tags.includes(item.name) ? { ...p, tags: [...p.tags, item.name] } : p)) };
+          });
+        },
+      },
+    });
+  };
+
+  const fieldKey = (kind: 'fields' | 'dates') => (kind === 'fields' ? 'fields' : 'dateFields');
+
+  const createField = (kind: 'fields' | 'dates', name: string): FieldDef | null => {
+    const clean = name.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+    if (!clean) return null;
+    const list = data[fieldKey(kind)];
+    const existing = list.find((f) => f.name.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    const def: FieldDef = { id: newId(), name: clean, isDefault: false };
+    updateData((d) => ({ ...d, [fieldKey(kind)]: [...d[fieldKey(kind)], def] }));
+    return def;
+  };
+
+  const changeField = (kind: 'fields' | 'dates', item: FieldDef) =>
+    updateData((d) => ({ ...d, [fieldKey(kind)]: d[fieldKey(kind)].map((f) => (f.id === item.id ? { id: item.id, name: item.name.slice(0, NAME_MAX), isDefault: !!item.isDefault } : f)) }));
+
+  /** Deleting a custom field or date removes it from everyone, with Undo. */
+  const deleteField = (kind: 'fields' | 'dates', item: FieldDef) => {
+    const key = fieldKey(kind);
+    const personKey = kind === 'fields' ? 'fields' : 'dates';
+    const index = data[key].findIndex((f) => f.id === item.id);
+    const def = data[key][index];
+    if (!def) return;
+    const values = new Map(people.flatMap((p) => {
+      const list = p[personKey] as readonly { fieldId: string }[];
+      const v = list.find((f) => f.fieldId === item.id);
+      return v ? [[p.id, v] as const] : [];
+    }));
+    updateData((d) => ({ ...d, [key]: d[key].filter((f) => f.id !== item.id), people: removeFieldFromPeople(d.people, personKey, item.id) }));
+    showToast(`Deleted ${kind === 'fields' ? 'field' : 'date'} “${item.name}”.`, {
+      action: {
+        label: 'Undo',
+        onAction: () =>
+          updateData((d) => {
+            if (d[key].some((f) => f.id === def.id)) return d;
+            const defsNext = [...d[key]];
+            defsNext.splice(Math.min(index, defsNext.length), 0, def);
+            return {
+              ...d,
+              [key]: defsNext,
+              people: d.people.map((p) => {
+                const v = values.get(p.id);
+                return v ? { ...p, [personKey]: [...(p[personKey] as readonly { fieldId: string }[]), v] } : p;
+              }),
+            };
+          }),
+      },
     });
   };
 
@@ -459,16 +633,16 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         return {
           ok: true as const,
           pending: {
-            summary: `This replaces your ${SITE.name} people on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
+            summary: `This replaces your ${SITE.name} people, tags, custom fields and custom dates on this device with the backup${backup.exportedAt ? ` from ${backup.exportedAt}` : ''}.`,
             apply: () => {
               setCards([]);
-              updatePeople(() => next.people);
+              updateData(() => next);
             },
           },
         };
       },
     }),
-    [data, updatePeople]
+    [data, updateData]
   );
   const exportData = menuProps.exportData;
 
@@ -510,7 +684,16 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
             onImport={() => setImportOpen(true)}
           />
         ) : (
-          <ConnectionsTab people={people} tags={tags} tag={activeTag} onTagChange={setTag} onOpen={openPerson} onLink={(from) => setLinkFrom(from)} />
+          <ConnectionsTab
+            people={people}
+            tags={tags}
+            tag={activeTag}
+            onTagChange={setTag}
+            onOpen={openPerson}
+            onLink={(from) => setLinkFrom(from)}
+            meName={data.meName}
+            onMeNameChange={(meName) => updateData((d) => ({ ...d, meName }))}
+          />
         )}
       </main>
 
@@ -521,15 +704,18 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
           key={person.id}
           person={person}
           people={people}
+          tags={data.tags}
+          fields={data.fields}
+          dateFields={data.dateFields}
+          meName={data.meName}
           today={today}
           onClose={closeTopCard}
-          onEdit={() => setForm({ mode: 'edit', initial: person })}
+          onEdit={(focus) => openForm({ mode: 'edit', initial: person, focus })}
           onDelete={() => askDelete(person)}
           onCheckIn={() => checkIn(person.id)}
           onOpenPerson={openPerson}
-          onLink={() => setLinkFrom(person.id)}
           onUnlink={(otherId) => unlink(person.id, otherId)}
-          onAddNote={(kind, text) => addNote(person.id, kind, text)}
+          onAddNote={(text) => addNote(person.id, text)}
           onEditNote={(note) => setEditingNote({ personId: person.id, note })}
           onDeleteNote={(noteId) => deleteNote(person.id, noteId)}
         />
@@ -540,7 +726,13 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
           key={`${form.mode}-${form.initial.id}`}
           mode={form.mode}
           initial={form.initial}
-          knownTags={tags}
+          people={people}
+          tags={data.tags}
+          fields={data.fields}
+          dateFields={data.dateFields}
+          focusSection={form.focus}
+          onOpenManager={(kind) => openManager(kind, false)}
+          onCreateField={createField}
           onSave={saveForm}
           onDelete={form.mode === 'edit' ? () => askDelete(form.initial) : undefined}
           onClose={() => setForm(null)}
@@ -553,7 +745,47 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         <NoteSheet key={editingNote.note.id} note={editingNote.note} onSave={(note) => saveNote(editingNote.personId, note)} onClose={() => setEditingNote(null)} />
       )}
 
-      {importOpen && <ImportSheet people={people} onImport={importChosen} onClose={() => setImportOpen(false)} />}
+      {importOpen && <ImportSheet people={people} tagNames={tags} onImport={importChosen} onClose={() => setImportOpen(false)} />}
+
+      {manager === 'tags' && (
+        <ItemManagerSheet
+          open
+          onClose={() => setManager(null)}
+          kicker={managerFromMenu ? 'Menu' : 'Edit person'}
+          title={MANAGERS.tags.title}
+          itemNoun="tag"
+          colors={TAG_COLOR_OPTIONS}
+          maxLength={TAG_MAX}
+          items={tagItems}
+          countLabel={(n) => (n === 1 ? '1 person' : `${n} people`)}
+          onAdd={(item) => updateData((d) => ({ ...d, tags: [...d.tags, { id: item.id, name: item.name.slice(0, TAG_MAX), color: item.color ?? null }] }))}
+          onChange={changeTag}
+          onDelete={deleteTag}
+          restoreFocusRef={managerFromMenu ? menuButtonRef : undefined}
+          className="stable-manager"
+        />
+      )}
+      {(manager === 'fields' || manager === 'dates') && (
+        <ItemManagerSheet
+          open
+          onClose={() => setManager(null)}
+          kicker={managerFromMenu ? 'Menu' : 'Edit person'}
+          title={MANAGERS[manager].title}
+          itemNoun={MANAGERS[manager].noun}
+          showDefault
+          maxLength={NAME_MAX}
+          items={manager === 'fields' ? fieldItems : dateItems}
+          countLabel={(n) => (n === 1 ? '1 person' : `${n} people`)}
+          onAdd={(item) => {
+            const key = manager === 'fields' ? 'fields' : 'dateFields';
+            updateData((d) => ({ ...d, [key]: [...d[key], { id: item.id, name: item.name.slice(0, NAME_MAX), isDefault: !!item.isDefault }] }));
+          }}
+          onChange={(item) => changeField(manager, item)}
+          onDelete={(item) => deleteField(manager, item)}
+          restoreFocusRef={managerFromMenu ? menuButtonRef : undefined}
+          className="stable-manager"
+        />
+      )}
 
       <ConfirmSheet
         open={confirmDelete !== null}
@@ -604,6 +836,18 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
           <>
+            <button type="button" className="drawer-item" onClick={() => openManager('tags', true)}>
+              <Tags size={17} aria-hidden="true" />
+              <span>Tags</span>
+            </button>
+            <button type="button" className="drawer-item" onClick={() => openManager('fields', true)}>
+              <ListPlus size={17} aria-hidden="true" />
+              <span>Custom fields</span>
+            </button>
+            <button type="button" className="drawer-item" onClick={() => openManager('dates', true)}>
+              <CalendarPlus size={17} aria-hidden="true" />
+              <span>Custom dates</span>
+            </button>
             <button
               type="button"
               className="drawer-item"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, budget summary and tab bar use the shared `AppChrome`, keeping the tab badges.
 - Deleting an income, tax or expense row shows an Undo toast with a slim countdown bar that puts the row back where it was.
 - Clearing a Plan calculator shows an Undo toast that puts its values back. Clearing a calculator with nothing entered shows no toast.

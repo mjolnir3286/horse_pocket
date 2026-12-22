@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-21d] - 2026-12-21
+
+Couch 0.11.2, Wad 0.7.4, Shed 0.16.7, Loft 0.10.4, Turn 0.7.3, Stall 0.5.5, Bleat 0.2.4, Leaf 0.1.5, Pffft 0.1.5, Tencryption 0.2.4, Sift 0.2.4. Shared 0.28.0 adds the shared app header, Undo toasts with a countdown bar, and the toast-style confirm bar, and all 11 apps move onto it.
+
 ## [batch-2026-12-21c] - 2026-12-21
 
 Leaf 0.1.4, Sift 0.2.3. Sift and Leaf hide the header divider above their header search bars on every tab.

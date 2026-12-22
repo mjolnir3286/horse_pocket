@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, and the event color picker is the shared `ColorSelect`.
 - Deleting an event (from the edit form or a History row), deleting an alert, and Clear read alerts show an Undo toast with a slim countdown bar. Undo puts the event back with its alerts, or the alerts back and lets checks list them again.
 - The side menu's Reset app data uses the shared toast-style confirm bar.

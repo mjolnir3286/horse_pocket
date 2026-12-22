@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.7] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, keeping Shed's mark and the search bar hidden on Profile.
 - Deleting a log entry, a journal entry, a planned item, or a saved food, and removing the unlogged plan, show an Undo toast with a slim countdown bar that puts the items back where they were.
 - The side menu's Reset app data uses the shared toast-style confirm bar.

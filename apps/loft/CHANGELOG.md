@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-21
+
 - Upgraded `@hp/shared` to 0.28.0 (#417, #419). The header, search bar and tab bar use the shared `AppChrome`, keeping Loft's mark and alerts bell.
 - Removing a Readlist book that has a rating or notes asks first with the shared toast-style confirm bar (circle X and check), replacing the old confirm popup and inline confirm.
 - Removing a Readlist book shows an Undo toast with a slim countdown bar that puts the book back where it was, with its rating and notes. Unfollowing an author (from the Authors list, Discover, or a book card) unfollows right away and shows an Undo toast that puts the author back where they were.

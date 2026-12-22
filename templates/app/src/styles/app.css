@@ -9,15 +9,9 @@
   padding-bottom: 72px;
 }
 
-.field {
-  width: 100%;
+/* The example text areas. Their look is the shared .hp-input. */
+.note-input {
   min-height: 96px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text);
-  font: inherit;
   resize: vertical;
 }
 

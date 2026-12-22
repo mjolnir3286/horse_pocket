@@ -33,6 +33,9 @@ interface PreparedExport {
   encrypted: boolean;
 }
 
+/** The Reset confirm bar's text, the same in every app (0.29.1). */
+export const RESET_CONFIRM_TEXT = 'All your data will be cleared. Are you sure?';
+
 export const DEFAULT_DATA_NOTE =
   'Data you enter while using this app is saved on your device only. Clearing browser data erases it. Export a backup to keep or share your data between devices.';
 
@@ -76,8 +79,11 @@ export interface SideMenuProps {
   extraItems?: ReactNode;
   /** Short note under the "Data" heading: what is saved here. */
   dataNote?: ReactNode;
-  /** Sentence in the reset box listing what will be erased. */
-  resetDescription: ReactNode;
+  /**
+   * No longer shown (0.29.1): the Reset confirm bar always says "All your data will be cleared. Are you sure?"
+   * in every app. Still accepted so apps that pass it keep typechecking; apps can drop it.
+   */
+  resetDescription?: ReactNode;
   resetPlan: ResetPlan;
   /** Called when exporting. Returns the app's data and the app's own data version. */
   exportData: () => { version: number; data: unknown };
@@ -106,7 +112,6 @@ export function SideMenu({
   installName,
   extraItems,
   dataNote = DEFAULT_DATA_NOTE,
-  resetDescription,
   resetPlan,
   exportData,
   prepareImport,
@@ -589,12 +594,7 @@ export function SideMenu({
       <ConfirmSheet
         open={confirmReset}
         title={`Reset ${appName}?`}
-        body={
-          <>
-            {resetDescription} It also asks you to agree to the terms again. It can’t be undone, so export a backup first.
-            Other Horse Pocket apps aren’t affected.
-          </>
-        }
+        body={RESET_CONFIRM_TEXT}
         confirmLabel="Reset"
         onConfirm={() => void resetAppData(resetPlan)}
         onCancel={() => setConfirmReset(false)}

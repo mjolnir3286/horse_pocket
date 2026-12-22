@@ -186,6 +186,14 @@ test('SideMenu Reset app data confirms with the toast-style ConfirmSheet', () =>
   // The bar stops click propagation, so its clicks don't reach the drawer backdrop and close the menu.
 });
 
+test('SideMenu Reset confirm bar uses the short shared text and ignores resetDescription (0.29.1)', () => {
+  const src = readFileSync(join(root, 'src/ui/components/SideMenu.tsx'), 'utf8');
+  assert.match(src, /export const RESET_CONFIRM_TEXT = 'All your data will be cleared\. Are you sure\?';/);
+  assert.match(src, /body=\{RESET_CONFIRM_TEXT\}/);
+  assert.match(src, /resetDescription\?: ReactNode;/);
+  assert.doesNotMatch(src, /\{resetDescription\}|agree to the terms again|export a backup first/);
+});
+
 const colors = [
   { value: '#2563eb', label: 'Blue' },
   { value: '#0d9488', label: 'Teal', color: 'var(--teal)' },

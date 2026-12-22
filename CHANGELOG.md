@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22e] - 2026-12-22
+
+Founding 0.1.1. Founding's app icon now uses the shared Horse Pocket clipped-corner frame and border.
+
 ## [batch-2026-12-22d] - 2026-12-22
 
 Founding 0.1.0. Founding's first version is an offline reader, laid out like Sift, for the Declaration of Independence, the Constitution and Amendments, the Articles of Confederation, the Federalist and Anti-Federalist papers, other early texts, and the Code of Conduct, with a daily passage, search, highlights, bookmarks, notes, a timeline and a Founders directory.

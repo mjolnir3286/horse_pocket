@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Changed
 
 - The app icon now uses the shared Horse Pocket clipped-corner frame and border, with the Liberty Bell in brass on parchment and a navy frame (brass frame on dark navy in dark mode). The PNG icons are rendered from the new `favicon.svg`. Service worker cache `founding-shell-v2`.
+
+## [0.1.0] - 2026-12-22
 
 ### Added
 

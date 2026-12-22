@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22c] - 2026-12-22
+
+Stable 0.2.5. Stable's contact import reads titles and ranks into Title, from .vcf name prefixes or TITLE and from a title or rank at the start of a name.
+
 ## [batch-2026-12-22b] - 2026-12-22
 
 Stable 0.2.4. Import contacts in Stable's mini add card now opens a second step inside the same card, with From phone and Choose file, and Back returns to the first step.

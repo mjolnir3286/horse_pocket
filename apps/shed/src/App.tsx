@@ -36,7 +36,8 @@ import { HELP } from './config/help';
 import { forgetCachedBarcodeMiss } from './config/foodSearch';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
-import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, newId, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
+import { newId } from '@hp/shared/ids';
+import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
 import {
   STORE_NAMES,
   DB_VERSION,

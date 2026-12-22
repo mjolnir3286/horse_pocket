@@ -12,7 +12,7 @@ function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
   return readCouchData(read.data);
 }
 import { sanitizeWatched } from './watched.ts';
-import { safeHttpUrl } from '../lib/safeUrl.ts';
+import { safeHttpUrl } from '../../../../packages/shared/published/0.29.1/src/core/url.ts';
 
 /** A backup file in the shared format, as Download backup writes it. */
 function file(data: unknown): string {

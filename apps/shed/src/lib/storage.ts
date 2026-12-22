@@ -1,4 +1,5 @@
 import { DEFAULT_PROFILE, type Profile } from './energy.ts';
+import { newId } from '@hp/shared/ids';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 import { cleanTags, type StoredTags } from './tags.ts';
 import { normalizeBarcode } from './foodSearch.ts';
@@ -68,11 +69,6 @@ export const LEGACY_KEYS = {
 
 /** Where the floating add button sits. A device preference that stays in localStorage: not backed up, cleared by Reset. */
 export const ADD_BUTTON_KEY = 'shed_add_button_v1';
-
-export function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);

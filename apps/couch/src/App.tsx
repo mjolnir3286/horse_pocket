@@ -39,6 +39,8 @@ import {
   type TabDef,
   type AppDatabase,
   type ValidBackup,
+  assetUrl,
+  safeHttpUrl,
 } from '@hp/shared';
 import { PlatformPage } from './components/PlatformPage';
 import { ResultCard } from './components/ResultCard';
@@ -88,11 +90,9 @@ import {
 import { RelayError, peekWatchOptions, searchCacheKey, searchTitles, type TmdbTitle, type WatchOptions } from './services/tmdb';
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
-import { assetUrl } from './lib/baseUrl';
 import { PLATFORMS } from './data/platforms';
 import type { CollectorOutput, UpcomingReleaseLead } from './types/collector';
 import type { NewEpisodeAlert, PlatformId, StreamingPlatform } from './types/streaming';
-import { safeHttpUrl } from './lib/safeUrl';
 import { setSaveReporter } from './lib/saveReport';
 import { useAutoSave } from './lib/useAutoSave';
 import { ACH, COUCH_ACHIEVEMENTS, achievementsForWatchedMark } from './lib/achievements';
@@ -313,7 +313,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           title: `${SITE.name}: new episode`,
           body,
           tag: `couch-ep-${first.id}`,
-          icon: assetUrl('icons/icon-192.png'),
+          icon: assetUrl(import.meta.env.BASE_URL, 'icons/icon-192.png'),
           url: `${BASE_PATH}?tab=watchlist`,
         });
         if (delivery.deliveredVia === 'in-app-only') showToast(body);
@@ -328,7 +328,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH);
-    fetch(assetUrl('data/upcoming-releases.json'))
+    fetch(assetUrl(import.meta.env.BASE_URL, 'data/upcoming-releases.json'))
       .then((r) => (r.ok ? (r.json() as Promise<CollectorOutput>) : null))
       .catch(() => null)
       .then((d) => setCollectorData(d));
@@ -1209,7 +1209,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             </a>
             <span className="about-tmdb">
               <a href={SITE.tmdb.url} target="_blank" rel="noopener noreferrer" aria-label="TMDB">
-                <img src={assetUrl('tmdb-logo.svg')} alt="TMDB" width={64} height={8} />
+                <img src={assetUrl(import.meta.env.BASE_URL, 'tmdb-logo.svg')} alt="TMDB" width={64} height={8} />
               </a>
               <span>{SITE.tmdb.notice}</span>
             </span>

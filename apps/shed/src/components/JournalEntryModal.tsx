@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { Repeat2 } from 'lucide-react';
 import { FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
-import { newId } from '../lib/storage';
+import { newId } from '@hp/shared/ids';
 import { formatDay } from '../lib/dates';
 import { JournalFields } from './JournalFields';
 

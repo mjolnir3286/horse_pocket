@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Separate maskable icons in the web app manifest.
+- Uses `@hp/shared` for asset URLs, new ids, and the matching view style instead of local copies.
+- Service worker shell cache `shed-shell-v47` to `shed-shell-v48`.
+
 ## [0.16.8] - 2026-12-21
 
 ### Changed

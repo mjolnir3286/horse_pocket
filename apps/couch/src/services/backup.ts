@@ -3,14 +3,15 @@
  * `@hp/shared` code handles the file format, the size cap, unsafe keys, and the app check; this
  * rebuilds everything from known fields and runs URLs through safeHttpUrl. Follows, alerts, watched
  * marks, and lead names go back through persist.ts (IndexedDB); the small settings go to localStorage.
- * No React or `@hp/shared` runtime imports, so the tests can run it in Node.
+ * No React or `@hp/shared` package-entry imports (only React-free files), so the tests can run it in Node.
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
-import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.21.0/src/core/alertsRange.ts';
-import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.21.0/src/core/alertsMerge.ts';
+import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.29.1/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.29.1/src/core/alertsMerge.ts';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
-import { safeHttpUrl } from '../lib/safeUrl';
+import { hasUnsafeKeys } from '@hp/shared/safety';
+import { safeHttpUrl } from '../../../../packages/shared/published/0.29.1/src/core/url.ts';
 import type { TvmazeEpisode } from './tvmaze';
 import { isPlatformId } from '../data/platforms';
 import { sanitizeMyServices, saveMyServices } from './myServices';
@@ -67,25 +68,6 @@ const isDiscoverTypeFilter = (value: unknown): value is DiscoverTypeFilter =>
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * True if any object key at any depth is `__proto__`, `constructor`, or `prototype`. The shared
- * reader already refuses such files; this keeps readCouchData safe when it is called on its own.
- */
-function hasUnsafeKeys(value: unknown): boolean {
-  const stack: unknown[] = [value];
-  let visited = 0;
-  while (stack.length > 0) {
-    const current = stack.pop();
-    if (typeof current !== 'object' || current === null) continue;
-    if (++visited > 1_000_000) return true;
-    for (const [key, child] of Object.entries(current)) {
-      if (!Array.isArray(current) && UNSAFE_KEYS.has(key)) return true;
-      stack.push(child);
-    }
-  }
-  return false;
 }
 
 export function readStorage<T>(key: string, fallback: T, validate: (value: unknown) => value is T): T {

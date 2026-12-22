@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { BellRing, Bookmark, Check, CheckCircle2, ChevronDown, Circle, ExternalLink } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
+import { ModalSheet, safeHttpUrl } from '@hp/shared';
 import { getTitleOverview, getWatchOptions, posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
 import { getTvmazeSummary, type TvmazeEpisode } from '../services/tvmaze';
 import type { FollowedTitle } from '../services/follows';
@@ -9,7 +9,6 @@ import { EpisodesSection } from './EpisodesSection';
 import { WatchOptionsFull } from './WatchOptions';
 import { MoreLikeThis } from './MoreLikeThis';
 import { TopCastSection } from './TopCastSection';
-import { safeHttpUrl } from '../lib/safeUrl';
 
 /** A TMDB title, or a TVmaze-only show from the Upcoming feed (tmdbless). */
 export type DetailItem = TmdbTitle & { tvmazeId?: number | null; tmdbless?: boolean; platformName?: string };

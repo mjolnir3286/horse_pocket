@@ -8,7 +8,7 @@
  * Bump the version suffixes when the cached files change shape.
  */
 const PREFIX = 'shed';
-const SHELL_CACHE = `${PREFIX}-shell-v47`;
+const SHELL_CACHE = `${PREFIX}-shell-v48`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const OCR_CACHE = `${PREFIX}-ocr-v1`;
 const ASSET_MAX = 60;
@@ -21,6 +21,8 @@ const SHELL_ASSETS = [
   `${BASE}favicon.svg`,
   `${BASE}icons/icon-192.png`,
   `${BASE}icons/icon-512.png`,
+  `${BASE}icons/icon-192-maskable.png`,
+  `${BASE}icons/icon-512-maskable.png`,
 ];
 
 /** Stores each shell file once, skipping anything that came back through a redirect. */

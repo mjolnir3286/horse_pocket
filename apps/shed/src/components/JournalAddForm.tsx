@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { applyJournalForm, JOURNAL_KINDS, type JournalEntry, type JournalForm } from '../lib/journal';
-import { newId } from '../lib/storage';
+import { newId } from '@hp/shared/ids';
 import { JournalFields } from './JournalFields';
 
 interface JournalAddFormProps {

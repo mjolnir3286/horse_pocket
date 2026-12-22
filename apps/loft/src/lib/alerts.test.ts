@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDeletedAlertIds, mergeAlerts } from '../../../../packages/shared/published/0.21.0/src/core/alertsMerge.ts';
+import { addDeletedAlertIds, mergeAlerts } from '../../../../packages/shared/published/0.29.1/src/core/alertsMerge.ts';
 import {
   ALERTS_KEY,
   ALERTS_RANGE_KEY,

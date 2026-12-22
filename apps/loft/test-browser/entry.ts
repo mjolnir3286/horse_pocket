@@ -1,5 +1,5 @@
 // Real-browser cross-tab checks for Loft (#152). The test drives these from Chrome.
-import { openAppDatabase, splitDocStore } from '../../../packages/shared/published/0.24.0/src/core/index.ts';
+import { openAppDatabase, splitDocStore } from '../../../packages/shared/published/0.29.1/src/core/index.ts';
 import * as persist from '../src/lib/persist.ts';
 import { sanitizeView } from '../src/lib/views.ts';
 

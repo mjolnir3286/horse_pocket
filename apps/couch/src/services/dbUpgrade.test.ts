@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 // By path: the package entry also loads React, which these Node tests don't need.
-import { ACHIEVEMENTS_STORE } from '../../../../packages/shared/published/0.15.0/src/core/achievements.ts';
-import { openAppDatabase } from '../../../../packages/shared/published/0.15.0/src/core/appDatabase.ts';
+import { ACHIEVEMENTS_STORE } from '../../../../packages/shared/published/0.29.1/src/core/achievements.ts';
+import { openAppDatabase } from '../../../../packages/shared/published/0.29.1/src/core/appDatabase.ts';
 import { ACHIEVEMENTS_STORE_NAME, DB_VERSION, STORES, STORE_NAMES } from './persist.ts';
 
 /**
@@ -51,7 +51,7 @@ afterEach(() => {
 /** What a version 1 Couch database holds: the four list stores, with saved records. */
 async function seedVersion1(idb: FakeIdb) {
   g.indexedDB = idb;
-  await openAppDatabase({ appId: 'couch', stores: Object.values(STORES) });
+  (await openAppDatabase({ appId: 'couch', stores: Object.values(STORES) })).close(); // closes the cross-tab channel so Node can exit
   const db = idb.dbs.get('couch_data');
   assert.ok(db);
   db.stores.get('follows')?.set('tv-1', { key: 'tv-1', title: 'Show' });
@@ -71,7 +71,7 @@ test('upgrading a version 1 database adds the achievements store and keeps every
   assert.equal(idb.dbs.get('couch_data')?.version, 1);
   assert.ok(!idb.dbs.get('couch_data')?.stores.has(ACHIEVEMENTS_STORE));
 
-  await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION });
+  (await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION })).close();
   const db = idb.dbs.get('couch_data');
   assert.equal(db?.version, 2);
   assert.ok(db?.stores.has(ACHIEVEMENTS_STORE));
@@ -84,19 +84,19 @@ test('upgrading a version 1 database adds the achievements store and keeps every
 test('a fresh install creates every store at version 2, and a second open changes nothing', async () => {
   const idb = new FakeIdb();
   g.indexedDB = idb;
-  await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION });
+  (await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION })).close();
   const db = idb.dbs.get('couch_data');
   assert.equal(db?.version, 2);
   for (const name of STORE_NAMES) assert.ok(db?.stores.has(name), name);
   db?.stores.get('follows')?.set('tv-9', { key: 'tv-9' });
-  await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION });
+  (await openAppDatabase({ appId: 'couch', stores: STORE_NAMES, version: DB_VERSION })).close();
   assert.deepEqual(db?.stores.get('follows')?.get('tv-9'), { key: 'tv-9' });
 });
 
 test('without the version bump the store would never be created (why DB_VERSION is raised)', async () => {
   const idb = new FakeIdb();
   await seedVersion1(idb);
-  await openAppDatabase({ appId: 'couch', stores: STORE_NAMES });
+  (await openAppDatabase({ appId: 'couch', stores: STORE_NAMES })).close();
   assert.ok(!idb.dbs.get('couch_data')?.stores.has(ACHIEVEMENTS_STORE));
 });
 

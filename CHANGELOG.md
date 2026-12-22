@@ -19,7 +19,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - Contributor, bot, and app docs and `NOTICE` brought in line with the current paths, apps, and workflow.
 - Removed code and CSS in Bleat, Couch, Shed, Stall, Turn, and Wad that duplicated `@hp/shared`.
 - Restored older changelog history that had been cut off in the root, Bleat, Couch, Loft, Shed, and Stall changelogs.
-- Removed 16 unused `@hp/shared` snapshots, and brought `templates/app` in line with shared 0.29.1.
+- Removed 22 old `@hp/shared` snapshots (imports of them now use 0.29.1), and brought `templates/app` in line with shared 0.29.1.
 
 
 ## [batch-2026-12-22e] - 2026-12-22

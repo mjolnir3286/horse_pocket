@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.24.0/src/core/achievements.ts';
+import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.1/src/core/achievements.ts';
 import { BLEAT_ACHIEVEMENTS, achievementsFor, addedTagCount, type BleatAchievementEvent } from './achievements.ts';
 import { DB_VERSION } from './data.ts';
 

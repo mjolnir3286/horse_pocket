@@ -1,6 +1,6 @@
 /** Test helpers: scripted draws, and the real fair pick from the pinned shared snapshot. */
 import assert from 'node:assert/strict';
-export { randomIndex } from '../../../../packages/shared/published/0.15.0/src/core/random.ts';
+export { randomIndex } from '../../../../packages/shared/published/0.29.1/src/core/random.ts';
 
 /** Hands out `values` in order and checks each one is in range for the n it was asked for. */
 export function scripted(values: number[]) {

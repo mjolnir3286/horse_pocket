@@ -11,7 +11,7 @@ test('packageRootOf finds the package folder, scoped or nested, and skips app co
   assert.equal(packageRootOf('/a/app/node_modules/x/node_modules/y/i.js'), '/a/app/node_modules/x/node_modules/y');
   assert.equal(packageRootOf('\0/a/app/node_modules/z/i.js'), '/a/app/node_modules/z');
   assert.equal(packageRootOf('/a/app/src/App.tsx'), null);
-  assert.equal(packageRootOf('/a/packages/shared/published/0.19.0/src/index.ts'), null);
+  assert.equal(packageRootOf('/a/packages/shared/published/0.29.1/src/index.ts'), null);
 });
 
 test('licenseNotices writes each bundled package once, with its license text', () => {

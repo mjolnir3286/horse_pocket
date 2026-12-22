@@ -119,9 +119,9 @@ export function parseReference(input: string, library: Library | null = null): R
   m = /^(?:the )?(?:federalist|fed)(?: paper)?(?: no| number| #)? ?(\d+)$/.exec(text);
   if (m) return whole('federalist', String(Number(m[1])));
   if (text === 'preamble') return whole('constitution', 'preamble');
-  m = /^(?:(constitution|articles of confederation|confederation) )?(?:article |art )?(\w+)(?: (?:section|sec|§) ?(\d+))?$/.exec(text);
+  m = /^(?:(constitution|articles of confederation|confederation|code of conduct) )?(?:article |art )?(\w+)(?: (?:section|sec|§) ?(\d+))?$/.exec(text);
   if (m && (m[1] || /(^| )(article|art) /.test(text)) && number(m[2])) {
-    const docId = !m[1] || m[1] === 'constitution' ? 'constitution' : 'articles';
+    const docId = !m[1] || m[1] === 'constitution' ? 'constitution' : m[1] === 'code of conduct' ? 'conduct' : 'articles';
     const ref = whole(docId, 'article-' + number(m[2]));
     if (!ref || !m[3] || !library) return ref;
     const heads = sectionText(library, docId, ref.sectionId)?.heads ?? {};

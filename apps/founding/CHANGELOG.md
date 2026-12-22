@@ -9,4 +9,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- First version (#415) on `@hp/shared` 0.29.1, laid out like Sift: the founding documents offline, a daily passage, reading progress, search, highlights, bookmarks, notes, a timeline of events and a Founders directory. Service worker caches `founding-shell-v1` and `founding-data-v1`.
+- First version (#415) on `@hp/shared` 0.29.1, laid out like Sift: the founding documents and the Code of Conduct offline, a daily passage, reading progress, search, highlights, bookmarks, notes, a timeline of events and a Founders directory. Service worker caches `founding-shell-v1` and `founding-data-v1`.

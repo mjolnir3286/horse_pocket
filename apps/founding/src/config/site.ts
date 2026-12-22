@@ -19,7 +19,7 @@ export const SITE = {
   makerUrl: 'https://github.com/mjolnir3286/horse_pocket',
   builtWith: 'Built with help from AI tools.',
   credits: [
-    { text: 'National Archives: Declaration, Constitution, Amendments, Articles, Northwest Ordinance, Virginia Declaration', url: 'https://www.archives.gov/founding-docs' },
+    { text: 'National Archives: Declaration, Constitution, Amendments, Articles, Northwest Ordinance, Virginia Declaration, Code of Conduct', url: 'https://www.archives.gov/founding-docs' },
     { text: 'Project Gutenberg: The Federalist Papers and Cato III', url: 'https://www.gutenberg.org/ebooks/1404' },
     { text: 'Constitution Society: Brutus, Centinel, Federal Farmer', url: 'https://constitution.org/' },
     { text: "Elliot's Debates, via the Online Library of Liberty: Patrick Henry", url: 'https://oll.libertyfund.org/' },

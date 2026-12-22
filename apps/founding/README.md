@@ -27,6 +27,7 @@ The text was converted once, on 2026-12-22, from these transcriptions. It is not
 | Patrick Henry, June 5, 1788 | *Elliot's Debates*, vol. 3, Online Library of Liberty copy |
 | Mayflower Compact, Washington's Farewell Address | Avalon Project, Yale Law School |
 | Gettysburg Address (Bliss copy) | Wikisource |
+| Code of Conduct, Articles I–VI (EO 10631 as amended by EO 12017 and EO 12633) | National Archives, `archives.gov/federal-register/codification/executive-order/10631.html` |
 
 Cleanup applied during conversion:
 

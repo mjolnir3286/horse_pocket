@@ -49,6 +49,21 @@ test('the Anti-Federalist essays are whole, not excerpts', () => {
   for (const d of DOCS.filter((x) => x.group === 'antifederalist')) assert.doesNotMatch(paras(d.id, 'text').join(' '), /\. \. \./, d.id);
 });
 
+test('the Code of Conduct has all six articles, searchable by reference and words', () => {
+  const articles = [1, 2, 3, 4, 5, 6].map((n) => paras('conduct', 'article-' + n).join(' '));
+  assert.ok(articles.every((text) => text.startsWith('I ') || text.startsWith('If ') || text.startsWith('When ')));
+  assert.ok(articles[0].startsWith('I am an American, fighting in the forces'));
+  assert.ok(articles[5].endsWith('in the United States of America.'));
+  ['I', 'II', 'III', 'IV', 'V', 'VI'].forEach((r, i) => {
+    const want = { docId: 'conduct', sectionId: 'article-' + (i + 1) };
+    assert.deepEqual(parseReference('Code of Conduct, Article ' + r, library), want);
+    assert.deepEqual(parseReference('code of conduct art ' + (i + 1), library), want);
+  });
+  const hit = searchLibrary(library, 'neither parole nor special favors').hits[0];
+  assert.equal(hit.ref.docId, 'conduct');
+  assert.equal(hit.ref.sectionId, 'article-3');
+});
+
 test('every daily passage is an exact run of the bundled text', () => {
   for (const entry of DAILY) {
     const passage = resolvePassage(library, entry);
@@ -99,7 +114,8 @@ test('search finds words and phrases', () => {
 test('previous and next walk the whole library', () => {
   assert.equal(stepSection('declaration', 'text', -1), null);
   assert.deepEqual(stepSection('federalist', '85', 1), { docId: 'centinel-1', sectionId: 'text' });
-  assert.equal(stepSection('gettysburg', 'text', 1), null);
+  assert.deepEqual(stepSection('gettysburg', 'text', 1), { docId: 'conduct', sectionId: 'article-1' });
+  assert.equal(stepSection('conduct', 'article-6', 1), null);
 });
 
 test('the Founders directory matches the signature counts and every jump exists', () => {

@@ -3,13 +3,14 @@
  * imported backups can be checked, and the contents list can show before `data/library.json` arrives.
  * `library.test.ts` checks it against the bundled file. Pure TypeScript.
  */
-export type GroupId = 'charters' | 'federalist' | 'antifederalist' | 'early';
+export type GroupId = 'charters' | 'federalist' | 'antifederalist' | 'early' | 'service';
 
 export const GROUPS: readonly { id: GroupId; name: string }[] = [
   { id: 'charters', name: 'Core Charters' },
   { id: 'federalist', name: 'The Federalist Papers' },
   { id: 'antifederalist', name: 'Anti-Federalist Papers' },
   { id: 'early', name: 'Early Charters & Speeches' },
+  { id: 'service', name: 'Armed Forces' },
 ];
 
 export interface SectionDef {
@@ -71,6 +72,7 @@ const LIST: readonly Omit<DocDef, 'index'>[] = [
   whole('northwest', 'early', 'Northwest Ordinance', 'Northwest Ordinance'),
   whole('farewell', 'early', "Washington's Farewell Address", 'Farewell Address'),
   whole('gettysburg', 'early', 'Gettysburg Address', 'Gettysburg Address'),
+  { id: 'conduct', group: 'service', title: 'Code of Conduct for Members of the United States Armed Forces', short: 'Code of Conduct', sections: articles(6) },
 ];
 
 export const DOCS: readonly DocDef[] = LIST.map((d, index) => ({ ...d, index }));

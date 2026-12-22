@@ -20,6 +20,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.29.0] - 2026-12-21
+
+### Added
+- `ItemManagerSheet` (with `ManagedItem`, `NewManagedItem`, `cleanItemName`, and `findItemByName`): a manager sheet for a list of named items, modeled on Bleat's Edit tags sheet. Add an item, rename items inline, and delete with the red `TrashDeleteButton`. Optional `colors` shows the compact `ColorSelect` dropdown on the add row and each item (tags); optional `showDefault` shows a `Default` checkbox (custom fields and custom dates). Names are trimmed, inner spaces collapsed, and duplicates (ignoring case) are refused with a short message. `locked` items and items rejected by `canDelete` get no delete button. A row shows its `count` when set. Built on `ModalSheet`, so the header stays pinned, the list scrolls, the page behind can't scroll, and Back closes only this sheet. Styles are in `chrome.css` under `.hp-item-manager*`.
+
 ## [0.28.0] - 2026-12-21
 
 ### Added

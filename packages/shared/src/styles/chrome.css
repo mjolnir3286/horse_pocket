@@ -2092,3 +2092,69 @@ summary:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
+/* ---------- Item manager sheet (0.29.0): one compact line per tag, custom field, or custom date ---------- */
+.hp-item-manager-add {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hp-item-manager-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hp-item-manager-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hp-item-manager-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-item-manager-line > .hp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hp-item-manager-add-btn {
+  flex-shrink: 0;
+}
+
+.hp-item-manager-count {
+  flex-shrink: 0;
+  min-width: 1.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-item-manager-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.hp-item-manager-default input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.hp-item-manager-row p,
+.hp-item-manager-add p {
+  margin: 0;
+}

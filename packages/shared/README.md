@@ -9,7 +9,7 @@ time. It is modules only, not an app. The portal does not use it.
 | --- | --- | --- |
 | `src/core/` | Storage, Reset app data, URLs, legal notice state, backups (format, hardening, optional encryption), fair random pick (`randomIndex`, `pickRandom`) | no |
 | `src/web/` | Browser helpers: file download and read, service worker, lazy on-device text reading (`createOcrReader`), barcode reading from a photo (`readBarcode`) | no |
-| `src/ui/` | Hooks and components: `AppChrome`, `Toast` / `useToast`, `ConfirmSheet`, `ColorSelect`, `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), `useCameraAccess`, the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, `TrashDeleteButton`, and the `ProgressRing` for slow on-device work | yes |
+| `src/ui/` | Hooks and components: `AppChrome`, `Toast` / `useToast`, `ConfirmSheet`, `ColorSelect`, `ItemManagerSheet`, `SideMenu`, `HelpSheet`, `AboutSheet`, `TabBar`, `LegalNotice`, focus trap, install prompt, tab swipe, header search, sort menu, and filter chips, the live `CameraScanner` (and its `BarcodeCameraScanner` preset), `useCameraAccess`, the `FloatingAddButton`, the achievements screen, toast and menu entry, `DieIcon`, `TrashDeleteButton`, and the `ProgressRing` for slow on-device work | yes |
 | `src/styles/` | `theme.css` (tokens, base) and `chrome.css` (shell, tabs, buttons, sheets, side menu) | no |
 | `src/vite/` | `securityMeta` (CSP and referrer meta tags), `helpMd` (builds Help from `HELP.md`) and `licenseNotices` (third-party `licenses.txt`) plugins, and `ocrAssets` (`copyOcrAssets`) | no |
 
@@ -692,3 +692,21 @@ A compact native dropdown that shows the chosen color as a dot, the control Blea
 ```
 
 `noneLabel="No color"` adds an empty choice with the value `''`. A saved value outside `options` stays selectable as "Current color".
+
+### `ItemManagerSheet`
+
+A manager sheet for a list of named items (0.29.0), modeled on Bleat's Edit tags sheet: add an item, rename items inline, and delete with the red trash button. Works from a form or the side menu.
+
+```tsx
+// Tags (Bleat, Stable): color dropdown, optional usage counts
+<ItemManagerSheet open={tagsOpen} kicker="Notes" title="Tags" itemNoun="tag" items={tags.map((t) => ({ ...t, count: counts.get(t.id) ?? 0 }))}
+  colors={TAG_COLORS.map((c, i) => ({ value: c, label: COLOR_NAMES[i] }))} maxLength={40}
+  countLabel={(n) => (n === 1 ? '1 note' : `${n} notes`)}
+  onAdd={addTag} onChange={changeTag} onDelete={deleteTag} onClose={() => setTagsOpen(false)} />
+
+// Custom fields or custom dates (Stable): no colors, Default checkbox
+<ItemManagerSheet open={fieldsOpen} kicker="Menu" title="Custom fields" itemNoun="field" items={fields}
+  showDefault defaultLabel="Default" onAdd={addField} onChange={changeField} onDelete={deleteField} onClose={() => setFieldsOpen(false)} />
+```
+
+`onAdd` receives `{ id, name }` plus `color` when `colors` is set and `isDefault` when `showDefault` is set. `onChange` gets the same item object back with the changed fields updated. Items with `locked: true` (or rejected by `canDelete`) show no delete button. By default the sheet closes with the pinned circle X; `dismissStyle="bottom"` pins a bottom button instead (`closeButtonText="Done"`).

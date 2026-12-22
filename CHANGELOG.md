@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-22h] - 2026-12-22
+
+Replace GitHub Pages /founding/ and /turn/ with one-time on-device migration bridge pages and update /migrate wording
+
 ### Changed
 
 - Cloudflare Pages subdomain pilot, stage 2 (#228): `horsepocket.com/founding/` and `/turn/` become a one-time bridge page that brings on-device save data to `founding.horsepocket.com` and `turn.horsepocket.com`, with a tap fallback and Export. Old data is never deleted. The `/migrate` page has new wording.

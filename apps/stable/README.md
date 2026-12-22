@@ -16,7 +16,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell: shared `AppChrome` with the Alerts bell and People search, the People and Connections tabs, the floating add button and its mini add card (Add person, Import contacts; same as Shed's), title cards (one `ModalSheet` per open card, so Back closes them one at a time), forms, the import view, the delete `ConfirmSheet`, side menu (Tags, Custom fields, Custom dates, Achievements), Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell: shared `AppChrome` with the Alerts bell and People search, the People and Connections tabs, the floating add button and its two-step mini add card (Add person or Import contacts, then From phone or Choose file; same as Shed's), title cards (one `ModalSheet` per open card, so Back closes them one at a time), forms, the import view, the delete `ConfirmSheet`, side menu (Tags, Custom fields, Custom dates, Achievements), Help, About, legal notice, backup and Reset. |
 | `src/components/PeopleTab.tsx` | Tag filter chips (`FilterChips`), people rows, and the empty state with Add person and Import contacts. |
 | `src/components/PersonCard.tsx` | The title card: avatar, role, tag chips, the next-date pill, and Details, Dates, Connections and Notes sections that start collapsed (shared `.help-section` styles). Edit and Delete in the pinned header. |
 | `src/components/PersonForm.tsx` | Add and edit form with pinned Cancel and Save (`.hp-form-actions`), tags, `ColorSelect`, phones, emails, dates (`DateField`, year optional) and check-in cadence. |

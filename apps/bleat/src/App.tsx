@@ -560,7 +560,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         }
         onInstall={() => void handleInstall()}
         installed={installed}
-        resetDescription={`This erases your ${SITE.name} notes, tags and the downloaded speech model on this device, then reloads.`}
         resetPlan={RESET_PLAN}
         {...menuProps}
       />

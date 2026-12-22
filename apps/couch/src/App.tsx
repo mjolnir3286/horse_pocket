@@ -1159,7 +1159,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onOpenAbout={() => setAboutOpen(true)}
         onInstall={() => void handleInstallClick()}
         installed={installed}
-        resetDescription={`This erases your Watchlist, watched marks, My services, and settings in ${SITE.name} on this device, then reloads.`}
         resetPlan={COUCH_RESET_PLAN}
         database={database}
         extraItems={

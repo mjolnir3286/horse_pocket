@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `@hp/shared` to 0.29.0. Edit tags is the shared `ItemManagerSheet`, with the same renaming, colors, note counts and deleting as before.
+- Tags in the side menu opens Edit tags without going to the Notes filters.
+- Service worker shell cache `bleat-shell-v17` to `bleat-shell-v18`.
+
 ## [0.2.4] - 2026-12-21
 
 ### Changed

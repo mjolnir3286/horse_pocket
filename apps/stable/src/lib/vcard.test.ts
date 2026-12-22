@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DEFAULT_TAGS } from './people.ts';
 import {
   cardName,
   decodeQuotedPrintable,
+  dedupeEmails,
+  dedupePhones,
   parseVcardDate,
   parseVcf,
+  phoneKey,
   pickedToCards,
+  additionsSummary,
   previewImport,
   skipReason,
   skippedTotal,
@@ -220,7 +225,7 @@ test('rule 4: ordinary words that merely contain a spam word are kept', () => {
 
 // ---------- Preview ----------
 
-test('previewImport counts ready, skipped by reason, and duplicates', () => {
+test('previewImport counts ready, skipped by reason, and matches already up to date', () => {
   const text = [
     vcf('N:Lee;Sam', 'TEL:555-0100', 'CATEGORIES:Friends,Family,starred'),
     vcf('N:Kim;Mary', 'EMAIL:mary@example.com'),
@@ -231,14 +236,16 @@ test('previewImport counts ready, skipped by reason, and duplicates', () => {
     vcf('N:Lee;Sam', 'TEL:555-0104'),
     vcf('N:Ortiz;Jo', 'TEL:555-0105'),
   ].join('\r\n');
-  const preview = previewImport(parseVcf(text), [{ first: 'jo', last: 'ORTIZ' }]);
+  const preview = previewImport(parseVcf(text), [{ first: 'jo', last: 'ORTIZ', phones: [{ label: 'Mobile', value: '(555) 010-5' }] }]);
   assert.deepEqual(
     preview.ready.map((c) => c.first + ' ' + c.last),
     ['Sam Lee', 'Mary Kim']
   );
+  // The repeated Sam Lee folds into the first card, bringing its extra number.
+  assert.deepEqual(preview.ready[0].phones.map((p) => p.value), ['555-0100', '555-0104']);
   assert.deepEqual(preview.skipped, { name: 1, contact: 1, company: 1, spam: 1 });
   assert.equal(skippedTotal(preview), 4);
-  assert.equal(preview.duplicates, 2);
+  assert.equal(preview.duplicates, 1);
   assert.deepEqual(preview.ready[0].tags, ['Family', 'Friends']);
   assert.equal(new Set(preview.ready.map((c) => c.key)).size, 2);
 });
@@ -254,4 +261,159 @@ test('picked contacts go through the same rules', () => {
   assert.deepEqual(preview.ready.map((c) => c.first + ' ' + c.last), ['Sam Lee', 'Ana Ruiz']);
   assert.equal(preview.ready[1].address, '1 Main St, Town, CA 90000, US');
   assert.deepEqual(preview.skipped, { name: 0, contact: 1, company: 1, spam: 0 });
+});
+
+// ---------- Duplicate numbers and emails ----------
+
+test('phoneKey matches the same number in any format', () => {
+  for (const v of ['+15559678444', '(555) 967-8444', '555-967-8444', '1 555 967 8444', '555.967.8444']) assert.equal(phoneKey(v), '5559678444', v);
+  assert.equal(phoneKey('+44 20 7946 0958'), '442079460958');
+});
+
+test('import keeps one entry per phone number, preferring a specific label and nicer formatting', () => {
+  const card = one(
+    'N:Lee;Sam',
+    'TEL:+15559678444',
+    'TEL;TYPE=CELL:(555) 967-8444',
+    'TEL;TYPE=HOME:555-967-8444',
+    'TEL;TYPE=WORK:(555) 967-0000',
+    'TEL:+44 20 7946 0958',
+    'TEL:+442079460958'
+  );
+  const [ready] = previewImport([card], []).ready;
+  assert.deepEqual(ready.phones, [
+    { label: 'Mobile', value: '(555) 967-8444' },
+    { label: 'Work', value: '(555) 967-0000' },
+    { label: 'Other', value: '+44 20 7946 0958' },
+  ]);
+});
+
+test('dedupePhones: raw first then formatted, distinct numbers kept in order', () => {
+  assert.deepEqual(
+    dedupePhones([
+      { label: 'Other', value: '+15559678444' },
+      { label: 'Other', value: '(555) 967-8444' },
+      { label: 'Mobile', value: '555-0100' },
+    ]),
+    [
+      { label: 'Other', value: '(555) 967-8444' },
+      { label: 'Mobile', value: '555-0100' },
+    ]
+  );
+  // A specific label wins over Other even when it arrives later; the first specific label is kept on a tie.
+  assert.deepEqual(
+    dedupePhones([
+      { label: 'Home', value: '5559678444' },
+      { label: 'Work', value: '+1 555 967 8444' },
+    ]),
+    [{ label: 'Home', value: '+1 555 967 8444' }]
+  );
+});
+
+test('dedupeEmails ignores case and keeps the more specific label', () => {
+  assert.deepEqual(
+    dedupeEmails([
+      { label: 'Other', value: 'Sam@Example.com' },
+      { label: 'Home', value: 'sam@example.com' },
+      { label: 'Work', value: 'sam@work.example' },
+    ]),
+    [
+      { label: 'Home', value: 'Sam@Example.com' },
+      { label: 'Work', value: 'sam@work.example' },
+    ]
+  );
+});
+
+test('picked contacts drop repeated numbers too', () => {
+  const cards = pickedToCards([{ name: ['Sam Lee'], tel: ['+15559678444', '(555) 967-8444'], email: ['a@b.co', 'A@B.CO'] }]);
+  const [ready] = previewImport(cards, []).ready;
+  assert.deepEqual(ready.phones, [{ label: 'Mobile', value: '(555) 967-8444' }]);
+  assert.equal(ready.emails.length, 1);
+});
+
+// ---------- Merge-add for people already in Stable ----------
+
+const defs = { fields: [{ id: 'f-work', name: 'Workplace' }], dateFields: [{ id: 'd-anniv', name: 'Anniversary' }] };
+
+const jo = {
+  id: 'p-jo',
+  first: 'Jo',
+  last: 'Ortiz',
+  phones: [{ label: 'Mobile' as const, value: '(555) 010-1234' }],
+  emails: [{ label: 'Home' as const, value: 'jo@example.com' }],
+  address: '1 Main St',
+  birthday: '1990-01-02',
+  tags: ['Family'],
+  fields: [{ fieldId: 'f-work', value: 'Old Co' }],
+  dates: [{ fieldId: 'd-anniv', date: '2010-06-01' }],
+  notes: [{ text: 'Likes tea' }],
+};
+
+test('merge-add fills missing info without overwriting what the person already has', () => {
+  const blank = { ...jo, address: '', birthday: '', fields: [], dates: [], tags: [] };
+  const card = one(
+    'N:Ortiz;Jo',
+    'TEL:555-010-1234',
+    'ADR:;;9 Oak Ave;Town;CA;90000;US',
+    'BDAY:1991-03-04',
+    'ORG:New Co',
+    'ANNIVERSARY:2011-07-08',
+    'CATEGORIES:Friends'
+  );
+  const [row] = previewImport([card], [blank], DEFAULT_TAGS, defs).ready;
+  assert.equal(row.merge?.personId, 'p-jo');
+  assert.equal(row.merge?.address, '9 Oak Ave, Town, CA 90000, US');
+  assert.equal(row.merge?.birthday, '1991-03-04');
+  assert.equal(row.merge?.workplace, 'New Co');
+  assert.equal(row.merge?.anniversary, '2011-07-08');
+  assert.deepEqual(row.merge?.tags, ['Friends']);
+
+  // Jo already has all of these, so the card's different values are not offered.
+  const full = one('N:Ortiz;Jo', 'TEL:555-010-1234', 'ADR:;;9 Oak Ave;Town', 'BDAY:1991-03-04', 'ORG:New Co', 'ANNIVERSARY:2011-07-08');
+  const preview = previewImport([full], [jo], DEFAULT_TAGS, defs);
+  assert.equal(preview.ready.length, 0);
+  assert.equal(preview.duplicates, 1);
+});
+
+test('merge-add dedupes phones by digits and emails ignoring case against the existing person', () => {
+  const card = one('N:ortiz;JO', 'TEL:+15550101234', 'TEL;TYPE=WORK:555-010-9999', 'EMAIL:JO@example.com', 'EMAIL:jo.work@example.com');
+  const preview = previewImport([card], [jo], DEFAULT_TAGS, defs);
+  assert.equal(preview.ready.length, 1);
+  const a = preview.ready[0].merge!;
+  assert.deepEqual(a.phones, [{ label: 'Work', value: '555-010-9999' }]);
+  assert.deepEqual(a.emails, [{ label: 'Other', value: 'jo.work@example.com' }]);
+  assert.equal(additionsSummary(a), '+1 phone, +1 email');
+});
+
+test('a matching contact that adds nothing new is already up to date', () => {
+  const card = one('N:Ortiz;Jo', 'TEL:1 555 010 1234', 'EMAIL:jo@example.com', 'NOTE:Likes tea', 'CATEGORIES:Family');
+  const preview = previewImport([card], [jo], DEFAULT_TAGS, defs);
+  assert.equal(preview.ready.length, 0);
+  assert.equal(preview.duplicates, 1);
+});
+
+test('a note already on the person is not added again, and a new note is', () => {
+  const same = previewImport([one('N:Ortiz;Jo', 'TEL:555-010-1234', 'NOTE:  likes   tea ')], [jo], DEFAULT_TAGS, defs);
+  assert.equal(same.ready.length, 0);
+  const fresh = previewImport([one('N:Ortiz;Jo', 'TEL:555-010-1234', 'NOTE:Plays chess')], [jo], DEFAULT_TAGS, defs);
+  assert.equal(fresh.ready[0].merge?.note, 'Plays chess');
+  assert.equal(additionsSummary(fresh.ready[0].merge!), 'note');
+});
+
+test('cards for the same person repeated in one file are folded together', () => {
+  const cards = parseVcf(
+    [vcf('N:Ortiz;Jo', 'TEL:555-010-1234'), vcf('N:Ortiz;Jo', 'TEL:555-010-2222', 'EMAIL:two@example.com'), vcf('N:Ortiz;Jo', 'TEL:555-010-2222')].join('\n')
+  );
+  const preview = previewImport(cards, [jo], DEFAULT_TAGS, defs);
+  assert.equal(preview.ready.length, 1);
+  assert.deepEqual(preview.ready[0].merge?.phones.map((p) => p.value), ['555-010-2222']);
+  assert.equal(preview.ready[0].merge?.emails.length, 1);
+  assert.equal(preview.duplicates, 0);
+
+  const fresh = previewImport(parseVcf([vcf('N:Lee;Sam', 'TEL:555-0100'), vcf('N:Lee;Sam', 'EMAIL:sam@example.com', 'BDAY:1980-05-06')].join('\n')), []);
+  assert.equal(fresh.ready.length, 1);
+  assert.equal(fresh.ready[0].merge, undefined);
+  assert.deepEqual(fresh.ready[0].emails.map((e) => e.value), ['sam@example.com']);
+  assert.equal(fresh.ready[0].birthday, '1980-05-06');
+  assert.equal(fresh.duplicates, 0);
 });

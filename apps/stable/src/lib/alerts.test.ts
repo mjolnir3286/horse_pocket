@@ -7,16 +7,19 @@ const NOW = new Date(2026, 11, 21, 9, 0);
 const person = (id: string, extra: Partial<Person>): Person => ({ ...blankPerson(id, NOW), first: 'Ann', last: id.toUpperCase(), ...extra });
 const WEEK = new Date(2026, 11, 28, 9, 0).getTime();
 
-test('candidates cover birthdays, anniversaries, custom dates and check-ins in the window', () => {
+const DATE_FIELDS = [{ id: 'f-surgery', name: 'Surgery', isDefault: false }];
+
+test('candidates cover birthdays, custom dates and check-ins in the window', () => {
   const people = [
-    person('a', { birthday: '1990-12-25', anniversary: '2010-01-15' }),
+    person('a', { birthday: '1990-12-25', dates: [{ fieldId: 'f-surgery', date: '2010-01-15' }] }),
     person('b', { cadence: 'weekly', lastCheckIn: '2026-12-01' }),
-    person('c', { dates: [{ id: 'd1', label: 'Surgery', date: '2026-12-23' }] }),
+    person('c', { dates: [{ fieldId: 'f-surgery', date: '2026-12-23' }] }),
   ];
   const list = alertCandidates(people, NOW, WEEK);
   assert.deepEqual(list.map((a) => a.personId + ':' + a.kind + ':' + a.on), ['b:checkin:2026-12-08', 'c:date:2026-12-23', 'a:birthday:2026-12-25']);
   assert.equal(alertTitle(list[0], people), 'Check in with Ann B');
-  assert.equal(alertTitle(list[1], people), 'Ann C: Surgery');
+  assert.equal(alertTitle(list[1], people, DATE_FIELDS), 'Ann C: Surgery');
+  assert.equal(alertTitle(list[1], people), 'Ann C: Date');
   assert.equal(alertTitle(list[2], people), "Ann A's birthday");
   assert.equal(alertBody(['One']), 'One.');
   assert.equal(alertBody(['One', 'Two', 'Three']), 'One and 2 more.');

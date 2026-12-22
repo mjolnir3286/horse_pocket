@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `@hp/shared` to 0.29.0. Tags, Custom fields and Custom dates use the shared `ItemManagerSheet`, from the side menu or right inside Edit person.
+- Edit person is a full-screen view (shared `FullScreenView`: pinned back arrow, pinned Delete / Cancel / Save, the page behind locked, Back closes it) with Details, Info, Important dates, Connections and Notes.
+- Info holds custom fields (field name and text) in place of the fixed Workplace, Favorites, Sizes and Allergies fields; Important dates holds Birthday and custom dates in place of the fixed Anniversary. Fields and dates marked Default show on everyone.
+- Tags are managed with colors (Family, Friends and Work to start); renaming or deleting a tag follows everyone who has it, with Undo on delete.
+- Connections in Edit person: Relationship to me, the linked people, and a search-and-add row (name autocomplete plus relationship) that stays below the list. Saving keeps both people's links in sync.
+- The Connections graph puts you (Me, or your name) in the middle with a ring, a line to each person labeled with their relationship to you, and links between people drawn as their own lines.
+- Title card sections: Details, Info, Important dates, Connections and Notes, each with an icon-only edit button on the header line (a link icon on Connections).
+- Notes are plain notes: the Note / Gift idea switch is gone.
+- `.vcf` import keeps one entry per phone number (+15559678444 and (555) 967-8444 are the same) and per email (ignoring case).
+- `.vcf` import offers a contact who matches someone already in Stable (same first and last name) as an update when it adds missing phones, emails, address, birthday, workplace, anniversary, tags or notes. Updates never overwrite existing values, and a match with nothing new is left out. Contacts repeated in one file are combined.
+- Search also matches custom fields, custom dates and relationship to you.
+- New wrought-iron ranch arch icon: slim posts and arch rails rising into a round medallion that frames the Horse Pocket horse head.
+- Data from 0.1.0 moves forward on load and on backup import: Workplace, Favorites, Sizes and Allergies become custom fields, Anniversary and older custom dates become custom dates, and gift ideas become notes starting "Gift idea:". Backup data version 2; version 1 backups still import.
+- Service worker shell cache `stable-shell-v1` to `stable-shell-v2`.
+
 ### Added
 
 - First version (#387), built from `templates/app` on `@hp/shared` 0.28.0. Service worker cache `stable-shell-v1`.

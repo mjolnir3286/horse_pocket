@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, NotebookPen } from 'lucide-react';
+import { Mic, NotebookPen, Tags } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -10,6 +10,7 @@ import {
   FloatingAddButton,
   HeaderSearch,
   HelpSheet,
+  ItemManagerSheet,
   discussionsCategoryUrl,
   LegalNotice,
   ModalSheet,
@@ -41,6 +42,8 @@ import {
   DB_VERSION,
   NOTES_STORE,
   TAGS_STORE,
+  TAG_COLORS,
+  TAG_NAME_MAX,
   deleteTag,
   noteTitle,
   sanitizeData,
@@ -57,7 +60,6 @@ import { DEFAULT_QUERY, type NotesQuery } from './lib/notesQuery';
 import { NoteForm, type NoteDraft } from './components/NoteForm';
 import { NoteView } from './components/NoteView';
 import { toggleChecklistLine } from './lib/markdown';
-import { TagsSheet } from './components/TagsSheet';
 import { VoiceView, type VoiceControl } from './components/VoiceView';
 import { BLEAT_ACHIEVEMENTS, achievementsFor, addedTagCount, type BleatAchievementEvent, type VoiceSource } from './lib/achievements';
 
@@ -69,6 +71,10 @@ const TABS: readonly TabDef<TabKey>[] = [
 ];
 
 // Reset also deletes the downloaded speech model (bleat_model).
+/** Tag colors for the shared manager's compact color dropdown, named in the same order as TAG_COLORS. */
+const TAG_COLOR_NAMES = ['Purple', 'Pink', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue'];
+const TAG_COLOR_OPTIONS = TAG_COLORS.map((value, i) => ({ value, label: TAG_COLOR_NAMES[i] ?? value }));
+
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH, extra: deleteModelStore });
 
 interface Loaded {
@@ -133,7 +139,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [form, setForm] = useState<FormState | null>(null);
   /** The note open for reading (#336). Tapping a note reads it; Edit opens the form. */
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [tagsOpen, setTagsOpen] = useState(false);
+  /** Edit tags: opened from the Notes filters or the menu. Focus goes back to whichever opened it. */
+  const [tagsOpen, setTagsOpen] = useState<'notes' | 'menu' | null>(null);
   const [support, setSupport] = useState<VoiceSupport>('checking');
   const [voiceTarget, setVoiceTarget] = useState<VoiceTarget | null>(null);
   const voiceRef = useRef<VoiceTarget | null>(null);
@@ -318,6 +325,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     for (const n of data.notes) for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
     return counts;
   }, [data.notes]);
+  const tagItems = useMemo(() => data.tags.map((t) => ({ ...t, count: tagCounts.get(t.id) ?? 0 })), [data.tags, tagCounts]);
+  const tagsFocusRef = tagsOpen === 'menu' ? menuButtonRef : editTagsRef;
 
   const handleFabMove = (position: FloatingPosition) => {
     setFabPosition(position);
@@ -398,7 +407,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               setViewingId(note.id);
             }}
             onDelete={handleDelete}
-            onEditTags={() => setTagsOpen(true)}
+            onEditTags={() => setTagsOpen('notes')}
             editTagsRef={editTagsRef}
           />
         </div>
@@ -457,21 +466,26 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         />
       )}
 
-      <TagsSheet
-        open={tagsOpen}
-        tags={data.tags}
-        counts={tagCounts}
-        onAdd={(tag) => {
-          updateData((d) => ({ ...d, tags: [...d.tags, tag] }));
+      <ItemManagerSheet
+        open={tagsOpen !== null}
+        kicker="Notes"
+        title="Tags"
+        itemNoun="tag"
+        colors={TAG_COLOR_OPTIONS}
+        maxLength={TAG_NAME_MAX}
+        items={tagItems}
+        countLabel={(n) => (n === 1 ? '1 note' : `${n} notes`)}
+        onAdd={(item) => {
+          updateData((d) => ({ ...d, tags: [...d.tags, { id: item.id, name: item.name, color: item.color ?? null }] }));
           award({ type: 'tag-managed' });
         }}
-        onChange={(tag) => {
-          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === tag.id ? tag : t)) }));
+        onChange={(item) => {
+          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === item.id ? { id: item.id, name: item.name, color: item.color ?? null } : t)) }));
           award({ type: 'tag-managed' });
         }}
         onDelete={handleDeleteTag}
-        onClose={() => setTagsOpen(false)}
-        restoreFocusRef={editTagsRef}
+        onClose={() => setTagsOpen(null)}
+        restoreFocusRef={tagsFocusRef}
       />
 
       <ModalSheet
@@ -523,13 +537,26 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
-          <AchievementsMenuEntry
-            achievements={achievements}
-            onOpen={() => {
-              setMenuOpen(false);
-              setAchievementsOpen(true);
-            }}
-          />
+          <>
+            <button
+              type="button"
+              className="drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                setTagsOpen('menu');
+              }}
+            >
+              <Tags size={17} aria-hidden="true" />
+              <span>Tags</span>
+            </button>
+            <AchievementsMenuEntry
+              achievements={achievements}
+              onOpen={() => {
+                setMenuOpen(false);
+                setAchievementsOpen(true);
+              }}
+            />
+          </>
         }
         onInstall={() => void handleInstall()}
         installed={installed}

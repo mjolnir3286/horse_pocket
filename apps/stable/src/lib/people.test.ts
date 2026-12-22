@@ -16,7 +16,11 @@ import {
   normalizeLinks,
   reciprocalOf,
   removePerson,
+  removeTagFromPeople,
+  renameTagOnPeople,
   restorePerson,
+  setLinks,
+  tagCounts,
   unlinkPeople,
   upcomingWithin,
   whenText,
@@ -83,9 +87,10 @@ test('normalizeLinks makes links two-way and drops broken ones', () => {
   assert.deepEqual(people[1].links, [{ personId: 'a', relation: 'Child' }]);
 });
 
-test('tags: defaults first, custom tags after, and multi-tag filtering', () => {
+test('tags: managed tags first, unmanaged ones after, and multi-tag filtering', () => {
   const people = [person('a', 'A', 'A', { tags: ['Friends', 'Work'] }), person('b', 'B', 'B', { tags: ['Book club', 'family'] })];
-  assert.deepEqual(allTags(people), ['Family', 'Friends', 'Work', 'Book club']);
+  const defs = ['Family', 'Friends', 'Work'].map((name, i) => ({ id: 't' + i, name, color: null }));
+  assert.deepEqual(allTags(defs, people), ['Family', 'Friends', 'Work', 'Book club']);
   assert.ok(matchesTag(people[0], 'Friends'));
   assert.ok(matchesTag(people[0], 'Work'));
   assert.ok(matchesTag(people[1], 'Family'));
@@ -93,15 +98,49 @@ test('tags: defaults first, custom tags after, and multi-tag filtering', () => {
   assert.ok(matchesTag(people[1], ''));
 });
 
-test('search looks at name, role, tags, details and notes', () => {
+test('search looks at name, title, tags, details, relationship to me, custom fields and dates, and notes', () => {
+  const names = {
+    fields: [{ id: 'f1', name: 'Favorites', isDefault: false }],
+    dateFields: [{ id: 'd1', name: 'Graduation', isDefault: false }],
+  };
   const p = person('a', 'Sam', 'Lee', {
     role: 'College roommate',
     tags: ['Friends'],
-    favorites: 'dark chocolate',
-    notes: [{ id: 'n1', kind: 'gift', text: 'Wants a kayak', at: NOW.toISOString() }],
+    relationshipToMe: 'Best friend',
+    fields: [{ fieldId: 'f1', value: 'dark chocolate' }],
+    dates: [{ fieldId: 'd1', date: '2010-05-01' }],
+    notes: [{ id: 'n1', text: 'Wants a kayak', at: NOW.toISOString() }],
   });
-  for (const q of ['sam', 'LEE', 'roommate', 'friends', 'chocolate', 'kayak', 'sam kayak', '']) assert.ok(matchesQuery(p, q), q);
-  assert.ok(!matchesQuery(p, 'sam pizza'));
+  for (const q of ['sam', 'LEE', 'roommate', 'friends', 'chocolate', 'favorites', 'graduation', 'best friend', 'kayak', 'sam kayak', '']) assert.ok(matchesQuery(p, q, names), q);
+  assert.ok(!matchesQuery(p, 'sam pizza', names));
+  // Without the definitions, field values still match but names don't.
+  assert.ok(matchesQuery(p, 'chocolate'));
+  assert.ok(!matchesQuery(p, 'graduation'));
+});
+
+test('setLinks syncs both sides: adds, relabels and removes, leaving untouched links alone', () => {
+  let people = [person('a', 'Ann', 'Lee'), person('b', 'Bo', 'Lee'), person('c', 'Cy', 'Ng'), person('d', 'Di', 'Ng')];
+  people = linkPeople(people, 'a', 'b', 'Spouse');
+  people = linkPeople(people, 'a', 'c', 'Friend');
+  // Bo's side carries a custom label that a no-op save must not overwrite.
+  people = people.map((p) => (p.id === 'b' ? { ...p, links: [{ personId: 'a', relation: 'Wife' }] } : p));
+  const out = setLinks(people, 'a', [
+    { personId: 'b', relation: 'Spouse' },
+    { personId: 'd', relation: 'Parent' },
+  ]);
+  const get = (id: string) => out.find((p) => p.id === id)!;
+  assert.deepEqual(get('a').links, [{ personId: 'b', relation: 'Spouse' }, { personId: 'd', relation: 'Parent' }]);
+  assert.deepEqual(get('b').links, [{ personId: 'a', relation: 'Wife' }]);
+  assert.deepEqual(get('c').links, []);
+  assert.deepEqual(get('d').links, [{ personId: 'a', relation: 'Child' }]);
+});
+
+test('managed tags: rename and delete follow everyone, counts by name', () => {
+  const people = [person('a', 'Ann', 'Lee', { tags: ['Family', 'Golf'] }), person('b', 'Bo', 'Lee', { tags: ['golf'] })];
+  assert.deepEqual(allTags([{ id: 't1', name: 'Family', color: 'rose' }], people), ['Family', 'Golf']);
+  assert.deepEqual(renameTagOnPeople(people, 'Golf', 'Disc golf').map((p) => p.tags), [['Family', 'Disc golf'], ['Disc golf']]);
+  assert.deepEqual(removeTagFromPeople(people, 'GOLF').map((p) => p.tags), [['Family'], []]);
+  assert.equal(tagCounts(people).get('golf'), 2);
 });
 
 test('dates: validity, next occurrence, leap days and years', () => {
@@ -130,11 +169,12 @@ test('check-ins: due dates by cadence, and never checked in is due from when add
 test('upcoming within 14 days, with overdue check-ins, and the card pill', () => {
   const people = [
     person('a', 'Ann', 'Lee', { birthday: '1990-12-25' }),
-    person('b', 'Bo', 'Lee', { anniversary: '--03-01' }),
+    person('b', 'Bo', 'Lee', { dates: [{ fieldId: 'ann', date: '--03-01' }] }),
     person('c', 'Cy', 'Ng', { cadence: 'weekly', lastCheckIn: '2026-12-10' }),
-    person('d', 'Di', 'Ng', { dates: [{ id: 'x', label: 'Graduation', date: '2026-12-22' }] }),
+    person('d', 'Di', 'Ng', { dates: [{ fieldId: 'x', date: '2026-12-22' }] }),
   ];
-  const soon = upcomingWithin(people, NOW, 14);
+  const dateFields = [{ id: 'x', name: 'Graduation', isDefault: false }];
+  const soon = upcomingWithin(people, NOW, 14, dateFields);
   assert.deepEqual(soon.map((u) => u.personId + ':' + u.kind), ['c:checkin', 'd:date', 'a:birthday']);
   assert.equal(whenText('2026-12-17', NOW, 'checkin'), '4 days overdue');
   assert.equal(whenText('2026-12-21', NOW, 'birthday'), 'Today');
@@ -143,4 +183,6 @@ test('upcoming within 14 days, with overdue check-ins, and the card pill', () =>
   assert.deepEqual(cardPill(people[0], NOW), { text: 'Birthday · In 4 days', due: false });
   assert.deepEqual(cardPill(people[2], NOW), { text: 'Check-in · 4 days overdue', due: true });
   assert.equal(cardPill(people[1], NOW), null);
+  assert.deepEqual(cardPill(people[3], NOW, dateFields), { text: 'Graduation · Tomorrow', due: false });
+  assert.equal(soon.find((u) => u.kind === 'date')?.label, 'Graduation');
 });

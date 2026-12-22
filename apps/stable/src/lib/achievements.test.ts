@@ -10,7 +10,8 @@ test('every rule returns known ids', () => {
     ...achievementsFor({ type: 'linked' }),
     ...achievementsFor({ type: 'imported', count: 3, total: 10 }),
     ...achievementsFor({ type: 'checked-in' }),
-    ...achievementsFor({ type: 'note-added', kind: 'gift' }),
+    ...achievementsFor({ type: 'note-added' }),
+    ...achievementsFor({ type: 'custom-date' }),
     ...achievementsFor({ type: 'notifications', permission: 'granted' }),
   ];
   for (const id of all) assert.ok(ids.has(id), id);
@@ -20,7 +21,7 @@ test('every rule returns known ids', () => {
 test('rules only fire for real actions', () => {
   assert.deepEqual(achievementsFor({ type: 'person-added', total: 1 }), ['first-in-the-stable']);
   assert.deepEqual(achievementsFor({ type: 'imported', count: 0, total: 0 }), []);
-  assert.deepEqual(achievementsFor({ type: 'note-added', kind: 'note' }), ['jotted-down']);
+  assert.deepEqual(achievementsFor({ type: 'note-added' }), ['jotted-down']);
   assert.deepEqual(achievementsFor({ type: 'notifications', permission: 'denied' }), []);
 });
 

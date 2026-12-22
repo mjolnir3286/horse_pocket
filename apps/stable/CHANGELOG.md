@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Import contacts in the + button's mini add card now opens a second step inside the same card, with From phone (in browsers that can pick phone contacts) and Choose file, instead of an empty full-screen step. A Back arrow in the card header, and Back, return to Add person / Import contacts; the X, Escape and a backdrop tap close the card. Once contacts are read, the review opens. The empty People tab's Import contacts opens the card on this step.
+- Service worker shell cache `stable-shell-v5` to `stable-shell-v6`.
+
 ## [0.2.3] - 2026-12-22
 
 ### Changed

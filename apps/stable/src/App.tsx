@@ -87,7 +87,8 @@ import { PersonForm, type FormSection, type ManagerKind } from './components/Per
 import { LinkSheet } from './components/LinkSheet';
 import { NoteSheet } from './components/NoteSheet';
 import { ImportSheet } from './components/ImportSheet';
-import { AddSheet } from './components/AddSheet';
+import { AddSheet, type AddStep } from './components/AddSheet';
+import type { ImportPreview } from './lib/vcard';
 
 type TabKey = 'people' | 'connections';
 
@@ -181,9 +182,10 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const [form, setForm] = useState<FormState | null>(null);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState<{ personId: string; note: PersonNote } | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
-  /** The + button's mini add card (Add person or Import contacts), like Shed's. */
-  const [addChoiceOpen, setAddChoiceOpen] = useState(false);
+  /** Contacts read from the mini add card, shown in the review sheet. */
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+  /** The + button's mini add card (Add person or Import contacts, then From phone or Choose file), like Shed's two-step one. Null when closed. */
+  const [addStep, setAddStep] = useState<AddStep | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Person | null>(null);
 
   useEffect(() => {
@@ -546,7 +548,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
       people: [...d.people.map((p) => after.get(p.id) ?? p), ...added],
     }));
     award({ type: 'imported', count: added.length, total: people.length + added.length });
-    setImportOpen(false);
+    setImportPreview(null);
     const parts = [added.length > 0 && `Imported ${added.length} ${added.length === 1 ? 'person' : 'people'}`, after.size > 0 && `Updated ${after.size} ${after.size === 1 ? 'person' : 'people'}`].filter(
       Boolean
     );
@@ -732,7 +734,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
             today={today}
             onOpen={openPerson}
             onAdd={openAdd}
-            onImport={() => setImportOpen(true)}
+            onImport={() => setAddStep('import')}
           />
         ) : (
           <ConnectionsTab
@@ -748,7 +750,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         )}
       </main>
 
-      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddChoiceOpen(true)} />
+      <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={() => setAddStep('choose')} />
 
       {cardPeople.map((person) => (
         <PersonCard
@@ -796,21 +798,26 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         <NoteSheet key={editingNote.note.id} note={editingNote.note} onSave={(note) => saveNote(editingNote.personId, note)} onClose={() => setEditingNote(null)} />
       )}
 
-      {addChoiceOpen && (
+      {addStep && (
         <AddSheet
+          step={addStep}
+          onStep={setAddStep}
           onAddPerson={() => {
-            setAddChoiceOpen(false);
+            setAddStep(null);
             openAdd();
           }}
-          onImport={() => {
-            setAddChoiceOpen(false);
-            setImportOpen(true);
+          people={people}
+          tagNames={tags}
+          defs={{ fields: data.fields, dateFields: data.dateFields }}
+          onPreview={(preview) => {
+            setAddStep(null);
+            setImportPreview(preview);
           }}
-          onClose={() => setAddChoiceOpen(false)}
+          onClose={() => setAddStep(null)}
         />
       )}
 
-      {importOpen && <ImportSheet people={people} tagNames={tags} defs={{ fields: data.fields, dateFields: data.dateFields }} onImport={importChosen} onClose={() => setImportOpen(false)} />}
+      {importPreview && <ImportSheet preview={importPreview} onImport={importChosen} onClose={() => setImportPreview(null)} />}
 
       {manager === 'tags' && (
         <ItemManagerSheet

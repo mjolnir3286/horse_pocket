@@ -92,7 +92,7 @@ jobs:
           path: artifacts
       - name: Assemble GitHub Pages site
         run: node scripts/ci/apps.mjs assemble --artifacts artifacts --out www
-      # Founding and Turn moved to their own subdomains (#228): their folders get the bridge page.
+      # Apps that moved to their own subdomains (#228): their folders get the bridge page.
       - name: Replace moved apps with their bridge pages
         run: node scripts/cloudflare/bridge.mjs www
       - name: Setup Pages

@@ -44,11 +44,11 @@ export function buildBackup(appId: string, dataVersion: number, data: unknown, n
   };
 }
 
-/** `horse-pocket-backup-<appId>-YYYY-MM-DD.json`, using the device's local date. */
+/** `hp-<appId>-YYYY-MM-DD.json`, using the device's local date. */
 export function backupFilename(appId: string, now: Date = new Date(), encrypted = false): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return `horse-pocket-backup-${appId}-${date}${encrypted ? '.encrypted' : ''}.json`;
+  return `hp-${appId}-${date}${encrypted ? '.encrypted' : ''}.json`;
 }
 
 export type ReadBackupFailure = 'invalid-json' | 'not-a-backup' | 'wrong-app' | 'unsupported-version' | 'unsafe' | 'encrypted';

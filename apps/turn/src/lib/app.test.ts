@@ -62,5 +62,5 @@ test('Turn uses shared full-screen views and the Spinner Edit pencil beside Spin
   assert.match(edit, /footer=/);
   assert.match(edit, /aria-label="Clear entries"/);
   assert.doesNotMatch(edit, /ModalSheet/);
-  assert.match(read('../../package.json'), /published\/0\.29\.1/);
+  assert.match(read('../../package.json'), /published\/0\.29\.2/);
 });

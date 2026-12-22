@@ -9,8 +9,8 @@
  * Pure TypeScript apart from the shared helpers (imported from the pinned snapshot, like Couch), so
  * `node --test` can run it.
  */
-import { isInAlertsWindow, normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.29.1/src/core/alertsRange.ts';
-import { sanitizeDeletedAlertIds } from '../../../../packages/shared/published/0.29.1/src/core/alertsMerge.ts';
+import { isInAlertsWindow, normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.29.2/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds } from '../../../../packages/shared/published/0.29.2/src/core/alertsMerge.ts';
 import { WORK_KEY_RE, cleanBook, type Book, type FollowedAuthor } from './books.ts';
 
 /** An alert in Loft's Alerts sheet. The id is the work key, so a work is listed once. */

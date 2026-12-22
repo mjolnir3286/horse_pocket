@@ -18,7 +18,7 @@ import {
 } from './events.ts';
 import { EMPTY_DATA, sanitizeAlerted, sanitizeData } from './data.ts';
 import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems } from './alerts.ts';
-import { mergeAlerts } from '../../../../packages/shared/published/0.29.1/src/core/alertsMerge.ts';
+import { mergeAlerts } from '../../../../packages/shared/published/0.29.2/src/core/alertsMerge.ts';
 
 let n = 0;
 function ev(date: string, time: string, repeat: Repeat | null = null, extra: Partial<StallEvent> = {}): StallEvent {

@@ -4,10 +4,10 @@ How Horse Pocket apps are built and deployed for their own subdomains, `<app>.ho
 and how saved data moves there from `horsepocket.com/<app>/` (#228). These are guidelines rather
 than fixed rules: follow the intent, and adjust small details when an app needs it.
 
-Founding and Turn are the first apps on subdomains. The other 11 apps
+Founding and Turn were the first apps on subdomains. The other 11 apps
 (`bleat`, `couch`, `leaf`, `loft`, `pffft`, `shed`, `sift`, `stable`, `stall`,
-`tencryption`, `wad`) get subdomain builds in stage 1 of their rollout, and their GitHub Pages
-paths become bridges in stage 2, once all 11 subdomains and their TLS certificates are live.
+`tencryption`, `wad`) got subdomain builds in stage 1 of their rollout, and their GitHub Pages
+paths become bridges in stage 2.
 
 ## Subdomain builds
 
@@ -38,11 +38,16 @@ paths become bridges in stage 2, once all 11 subdomains and their TLS certificat
   required reviewer (Kale). The Cloudflare token is only available to that job's Cloudflare steps.
 - Custom domains (`<app>.horsepocket.com` on project `hp-<app>`) are attached by hand in the
   Cloudflare dashboard. Wait until a new subdomain answers over HTTPS before pointing anything at it.
-- `couch-relay` is deployed separately (`npx wrangler deploy` from `apps/couch-relay/`, with Kale's
-  approval). Its origin allowlist includes `https://couch.horsepocket.com`,
+- `couch-relay` is deployed separately, with `npx wrangler deploy` from `apps/couch-relay/` or
+  through the Cloudflare API or connector, and only with Kale's approval. Its origin allowlist includes `https://couch.horsepocket.com`,
   `https://shed.horsepocket.com`, and `https://loft.horsepocket.com`. Deploy that relay change before
   Couch, Shed, or Loft go live on their subdomains, or their relay lookups get a `403`. An app that
   starts using the relay later needs its subdomain added there too.
+- A Cloudflare WAF custom rule on `relay.horsepocket.com` also blocks requests whose `Origin` isn't
+  on its allowed list, before they reach the Worker, and answers with Cloudflare's "Sorry, you have
+  been blocked" page. When a new origin is added to the relay, Kale also adds it to that rule in the
+  Cloudflare dashboard (the connector has no WAF access). If an allowed origin still gets a `403`
+  block page, check that rule.
 
 ## Moving an app: the temporary bridge
 
@@ -59,6 +64,8 @@ bridge carries it over:
    data version change.
 3. **People reinstall** from the subdomain if they had the app installed, because an installed app is
    tied to its old address.
+   In an installed app the bridge offers **Copy link** (the new address) instead of **Open <App>**,
+   since the installed window can't open the new address in the browser.
 
 To roll back a bridge, remove the app from `BACKUP_LAYOUT` (or the `bridge.mjs` step from
 `deploy.yml`), and `/<app>/` ships the app again.

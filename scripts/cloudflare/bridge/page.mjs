@@ -94,30 +94,128 @@ function orderedList(entries = []) {
     .map((row) => row.value);
 }
 
+const values = (entries = []) => entries.map((e) => e.value);
+const fieldsOf = (entries = []) => Object.fromEntries(entries.map((e) => [e.key, e.value]));
+
+/** A document store's one record ('doc'), as older versions saved it. */
+const docOf = (entries = []) => entries.find((e) => e.key === 'doc')?.value;
+const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Field records, or the old document if the app hasn't moved them into fields yet (#152).
+ * Same rule as the apps: a 'doc' record means the old layout.
+ */
+function oldDocOrFields(entries = []) {
+  const fields = fieldsOf(entries);
+  return Object.hasOwn(fields, 'doc') ? fields.doc : fields;
+}
+
+function parseJson(text) {
+  if (typeof text !== 'string') return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Loft: library and follows one record per item, view as field records (or the old 'view' document). */
+function loftData(stores) {
+  return {
+    library: values(stores.library),
+    follows: values(stores.follows),
+    view: oldDocOrFields(stores.view) ?? null,
+  };
+}
+
+/** Shed: profile, water settings and journal filter as field records (or old documents), the rest one record per item. */
+function shedData(stores) {
+  const filterFields = fieldsOf(stores.journal_filter);
+  const filter = Object.hasOwn(filterFields, 'filter')
+    ? filterFields.filter
+    : isRecord(filterFields.doc)
+      ? filterFields.doc.filter
+      : undefined;
+  return {
+    profile: oldDocOrFields(stores.profile),
+    foods: values(stores.foods),
+    log: values(stores.log),
+    plan: values(stores.plan),
+    water: { settings: oldDocOrFields(stores.water_settings), days: values(stores.water_days) },
+    journal: { filter, entries: values(stores.journal) },
+  };
+}
+
+/**
+ * Couch: follows and watched marks one record per title (watched marks keyed by title in the backup),
+ * lead names as the 'names' field record (or the old 'leads' document). The small settings come from
+ * Couch's prefixed localStorage keys; its unprefixed preference keys are left at their defaults.
+ */
+function couchData(stores, local) {
+  const leads = fieldsOf(stores.leads);
+  const leadNames = Object.hasOwn(leads, 'names') ? leads.names : isRecord(leads.doc) ? leads.doc.names : [];
+  const watched = {};
+  for (const entry of values(stores.watched)) {
+    if (isRecord(entry) && typeof entry.key === 'string') watched[entry.key] = entry;
+  }
+  const lastCheckedAt = local.couch_last_episode_check_v1;
+  const myServices = parseJson(local.couch_my_services_v1);
+  const watchlistOnly = parseJson(local.couch_watchlist_only_v1) === true;
+  return {
+    watchlist: {
+      follows: values(stores.follows),
+      followedLeadNames: Array.isArray(leadNames) ? leadNames : [],
+      lastCheckedAt: typeof lastCheckedAt === 'string' ? lastCheckedAt : null,
+    },
+    watched,
+    settings: {
+      welcomeDismissed: false,
+      discoverTypeFilter: 'all',
+      hideWatched: local.couch_hide_watched_v1 === 'true',
+      myServices: Array.isArray(myServices) ? myServices : [],
+    },
+    filters: {
+      watchlistOnly,
+      upcomingStatus: watchlistOnly ? 'followed' : 'all',
+      upcomingPlatforms: [],
+      upcomingSort: 'date-soonest',
+    },
+  };
+}
+
 /** The app's data as one object, the shape its Export writes and its Import reads. */
-export function backupData(config, stores) {
-  const { fields, lists, legacy } = config.backup;
+export function backupData(config, stores, local = {}) {
+  const layout = config.backup;
+  const { fields, lists = [], collections = {}, rename = {}, legacy, doc, shape } = layout;
   // An older version kept everything in one record, until the app split it up.
   if (legacy && !stores._meta?.some((e) => e.key === legacy.splitMark)) {
-    const doc = stores[legacy.store]?.find((e) => e.key === legacy.key);
-    if (doc) return doc.value;
+    const old = stores[legacy.store]?.find((e) => e.key === legacy.key);
+    if (old) return old.value;
   }
-  const data = Object.fromEntries((stores[fields] ?? []).map((e) => [e.key, e.value]));
-  for (const name of lists) data[name] = orderedList(stores[name]);
+  if (shape === 'loft') return loftData(stores);
+  if (shape === 'shed') return shedData(stores);
+  if (shape === 'couch') return couchData(stores, local);
+  const data = fields ? fieldsOf(stores[fields]) : {};
+  if (doc) {
+    const settings = docOf(stores[doc]);
+    if (isRecord(settings)) Object.assign(data, settings);
+  }
+  for (const [key, store] of Object.entries(collections)) data[key] = values(stores[store]);
+  for (const name of lists) data[rename[name] ?? name] = orderedList(stores[name]);
   return data;
 }
 
 /** The unprotected Horse Pocket backup file (packages/shared, core/backup/format.ts). */
-export function backupFile(config, stores, now = new Date()) {
+export function backupFile(config, stores, now = new Date(), local = {}) {
   const pad = (n) => String(n).padStart(2, '0');
   const date = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   const backup = {
     format: 'horse-pocket-backup',
     version: 1,
     exportedAt: now.toISOString(),
-    apps: { [config.appId]: { version: config.backup.version, data: backupData(config, stores) } },
+    apps: { [config.appId]: { version: config.backup.version, data: backupData(config, stores, local) } },
   };
-  return { name: 'horse-pocket-backup-' + config.appId + '-' + date + '.json', text: JSON.stringify(backup, null, 2) };
+  return { name: 'hp-' + config.appId + '-' + date + '.json', text: JSON.stringify(backup, null, 2) };
 }
 
 /**
@@ -175,12 +273,15 @@ export function start(config, win) {
   const actions = doc.getElementById('actions');
   const host = new URL(config.appUrl).host;
   const openLabel = 'Open ' + config.appName;
-  const standalone = () => win.matchMedia('(display-mode: standalone)').matches;
+  const standalone = () =>
+    win.matchMedia('(display-mode: standalone)').matches || win.navigator.standalone === true;
   let frame = null;
 
   const text = {
     moving: 'Recovering on-device save data…',
-    done: 'Your on-device save data is ready. If you installed this app, install it again from ' + host + '.',
+    done: standalone()
+      ? 'Your on-device save data is ready. Open ' + host + ' in your browser to install it again, then remove this old app.'
+      : 'Your on-device save data is ready. If you installed this app, install it again from ' + host + '.',
     nothing: 'If you installed this app, install it again from ' + host + '.',
     fallback: 'Tap below to recover your on-device save data.',
     conflict: 'The new address already has on-device save data.',
@@ -202,6 +303,41 @@ export function start(config, win) {
     if (onClick) el.addEventListener('click', onClick);
     return el;
   };
+  /** Copies text: the clipboard API, else a hidden text area and the older copy command. */
+  const copyText = async (value) => {
+    try {
+      await win.navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to the older way.
+    }
+    try {
+      const area = doc.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      doc.body.append(area);
+      area.select();
+      const ok = doc.execCommand('copy');
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+  /** An installed copy can't open the new address in the browser, so it offers the link to copy instead. */
+  const copyLink = () => {
+    const el = button('Copy link', async () => {
+      if (!(await copyText(config.appUrl))) return;
+      el.textContent = 'Copied';
+      win.setTimeout(() => {
+        el.textContent = 'Copy link';
+      }, 2000);
+    });
+    return el;
+  };
+  const openAction = (onClick) => (standalone() ? copyLink() : openLink(onClick));
   const show = (state, message, ...controls) => {
     main.dataset.state = state;
     status.textContent = message;
@@ -217,14 +353,14 @@ export function start(config, win) {
   const goToApp = () => win.location.replace(config.appUrl);
 
   const showDone = () => {
-    show('done', text.done, openLink());
+    show('done', text.done, openAction());
     if (!standalone()) win.setTimeout(goToApp, TIMING.redirect);
   };
 
   const exportBackup = async () => {
     try {
-      const { stores } = await readSaved(config, win);
-      const file = backupFile(config, stores);
+      const { stores, local } = await readSaved(config, win);
+      const file = backupFile(config, stores, new Date(), local);
       const url = win.URL.createObjectURL(new win.Blob([file.text], { type: 'application/json' }));
       const link = doc.createElement('a');
       link.href = url;
@@ -242,7 +378,7 @@ export function start(config, win) {
     show('fallback', text.fallback, button('Recover save data', () => recoverInTab(false)), button('Export', exportBackup, true));
 
   const showConflict = (replace) =>
-    show('conflict', text.conflict, openLink(markMoved), button('Replace with previous data', replace, true));
+    show('conflict', text.conflict, openAction(markMoved), button('Replace with previous data', replace, true));
 
   /** Runs the transfer through a tab opened by this tap. */
   async function recoverInTab(force) {
@@ -291,7 +427,7 @@ export function start(config, win) {
       return showFallback();
     }
     if (!moved && hasUserData(config, saved)) return recoverInFrame(false);
-    if (standalone()) return moved ? show('done', text.done, openLink()) : show('empty', text.nothing, openLink());
+    if (standalone()) return moved ? show('done', text.done, openAction()) : show('empty', text.nothing, openAction());
     show('redirect', '', openLink());
     goToApp();
   }

@@ -87,6 +87,6 @@ test('tampered or weakened encrypted files fail', async () => {
 });
 
 test('backup file names use the local date', () => {
-  assert.equal(backupFilename('shed', new Date(2026, 10, 3)), 'horse-pocket-backup-shed-2026-11-03.json');
-  assert.equal(backupFilename('shed', new Date(2026, 10, 3), true), 'horse-pocket-backup-shed-2026-11-03.encrypted.json');
+  assert.equal(backupFilename('shed', new Date(2026, 10, 3)), 'hp-shed-2026-11-03.json');
+  assert.equal(backupFilename('shed', new Date(2026, 10, 3), true), 'hp-shed-2026-11-03.encrypted.json');
 });

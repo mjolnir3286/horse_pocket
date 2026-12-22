@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FOOD_CACHE_KEY } from './foodCache.ts';
-import { clearOwnKeys, createResetPlan } from '../../../../packages/shared/published/0.29.1/src/core/reset.ts';
+import { clearOwnKeys, createResetPlan } from '../../../../packages/shared/published/0.29.2/src/core/reset.ts';
 import { APP_ID, BASE_PATH } from '../config/site.ts';
 
 // Same options as SHED_RESET_PLAN in reset.ts, which pulls in the OCR module (and React) that node can't load here.

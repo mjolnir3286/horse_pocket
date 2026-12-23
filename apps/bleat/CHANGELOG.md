@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.0.
+- Tag management is gathered in the menu: **Tags** now opens the shared full-screen tags manager, with a New tag row and Rename, Color, and Delete buttons on each tag. Deleting a tag still offers Undo.
+- Removed the pencil **Edit tags** button next to the tag filters on Notes.
+- Help: **Edit tags** now points to Tags in the menu.
+- Service worker shell cache `bleat-shell-v20` to `bleat-shell-v21`.
+
 ## [0.2.9] - 2026-12-22
 
 ### Changed

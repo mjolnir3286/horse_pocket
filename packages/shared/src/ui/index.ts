@@ -49,6 +49,7 @@ export * from './components/SelectionActionBar.tsx';
 export * from './components/ListPickerSheet.tsx';
 export * from './components/ListFilterBar.tsx';
 export * from './components/ListManagerSheet.tsx';
+export * from './components/TagManagerSheet.tsx';
 export * from './components/ListFileButtons.tsx';
 export * from './components/SaveShareChooser.tsx';
 export * from './components/ActionMenu.tsx';

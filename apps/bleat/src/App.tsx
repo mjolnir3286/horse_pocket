@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, NotebookPen, Tags } from 'lucide-react';
+import { Mic, NotebookPen } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -10,7 +10,8 @@ import {
   FloatingAddButton,
   HeaderSearch,
   HelpSheet,
-  ItemManagerSheet,
+  TagManagerSheet,
+  TagsMenuEntry,
   discussionsCategoryUrl,
   LegalNotice,
   ModalSheet,
@@ -139,8 +140,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [form, setForm] = useState<FormState | null>(null);
   /** The note open for reading (#336). Tapping a note reads it; Edit opens the form. */
   const [viewingId, setViewingId] = useState<string | null>(null);
-  /** Edit tags: opened from the Notes filters or the menu. Focus goes back to whichever opened it. */
-  const [tagsOpen, setTagsOpen] = useState<'notes' | 'menu' | null>(null);
+  /** Tags: the full-screen tags manager, opened from the menu. */
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [support, setSupport] = useState<VoiceSupport>('checking');
   const [voiceTarget, setVoiceTarget] = useState<VoiceTarget | null>(null);
   const voiceRef = useRef<VoiceTarget | null>(null);
@@ -158,7 +159,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const { toast, showToast, dismissToast } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const formTriggerRef = useRef<HTMLElement | null>(null);
-  const editTagsRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery('(max-width: 767px)');
   const { install, installed } = useInstallPrompt(SITE.fullName);
 
@@ -326,7 +326,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     return counts;
   }, [data.notes]);
   const tagItems = useMemo(() => data.tags.map((t) => ({ ...t, count: tagCounts.get(t.id) ?? 0 })), [data.tags, tagCounts]);
-  const tagsFocusRef = tagsOpen === 'menu' ? menuButtonRef : editTagsRef;
 
   const handleFabMove = (position: FloatingPosition) => {
     setFabPosition(position);
@@ -407,8 +406,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               setViewingId(note.id);
             }}
             onDelete={handleDelete}
-            onEditTags={() => setTagsOpen('notes')}
-            editTagsRef={editTagsRef}
           />
         </div>
         {/* Stays mounted on the Notes tab, so listening or an import keeps going. */}
@@ -466,26 +463,27 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         />
       )}
 
-      <ItemManagerSheet
-        open={tagsOpen !== null}
-        kicker="Notes"
-        title="Tags"
-        itemNoun="tag"
+      <TagManagerSheet
+        open={tagsOpen}
         colors={TAG_COLOR_OPTIONS}
         maxLength={TAG_NAME_MAX}
-        items={tagItems}
+        tags={tagItems}
         countLabel={(n) => (n === 1 ? '1 note' : `${n} notes`)}
         onAdd={(item) => {
           updateData((d) => ({ ...d, tags: [...d.tags, { id: item.id, name: item.name, color: item.color ?? null }] }));
           award({ type: 'tag-managed' });
         }}
-        onChange={(item) => {
-          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === item.id ? { id: item.id, name: item.name, color: item.color ?? null } : t)) }));
+        onRename={(item, name) => {
+          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === item.id ? { ...t, name } : t)) }));
+          award({ type: 'tag-managed' });
+        }}
+        onChangeColor={(item, color) => {
+          updateData((d) => ({ ...d, tags: d.tags.map((t) => (t.id === item.id ? { ...t, color } : t)) }));
           award({ type: 'tag-managed' });
         }}
         onDelete={handleDeleteTag}
-        onClose={() => setTagsOpen(null)}
-        restoreFocusRef={tagsFocusRef}
+        onClose={() => setTagsOpen(false)}
+        restoreFocusRef={menuButtonRef}
       />
 
       <ModalSheet
@@ -538,17 +536,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
           <>
-            <button
-              type="button"
-              className="drawer-item"
+            <TagsMenuEntry
               onClick={() => {
                 setMenuOpen(false);
-                setTagsOpen('menu');
+                setTagsOpen(true);
               }}
-            >
-              <Tags size={17} aria-hidden="true" />
-              <span>Tags</span>
-            </button>
+            />
             <AchievementsMenuEntry
               achievements={achievements}
               onOpen={() => {

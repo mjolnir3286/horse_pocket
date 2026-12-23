@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, ListPlus, Network, Tags, Users } from 'lucide-react';
+import { CalendarPlus, ListPlus, Network, Users } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -14,6 +14,8 @@ import {
   HeaderSearch,
   HelpSheet,
   ItemManagerSheet,
+  TagManagerSheet,
+  TagsMenuEntry,
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
@@ -562,7 +564,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     });
   };
 
-  // ---- Tags, Custom fields and Custom dates: the shared manager, from the menu or the Edit person form ----
+  // ---- Tags: the full-screen tags manager from the menu. Custom fields and Custom dates: the shared manager, from the menu or the Edit person form ----
   const [managerState, setManagerState] = useState<{ kind: ManagerKind; fromMenu: boolean } | null>(null);
   const manager = managerState?.kind ?? null;
   const managerFromMenu = managerState?.fromMenu ?? false;
@@ -821,24 +823,19 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
       {importPreview && <ImportSheet preview={importPreview} onImport={importChosen} onClose={() => setImportPreview(null)} />}
 
-      {manager === 'tags' && (
-        <ItemManagerSheet
-          open
-          onClose={() => setManager(null)}
-          kicker={managerFromMenu ? 'Menu' : 'Edit person'}
-          title={MANAGERS.tags.title}
-          itemNoun="tag"
-          colors={TAG_COLOR_OPTIONS}
-          maxLength={TAG_MAX}
-          items={tagItems}
-          countLabel={(n) => (n === 1 ? '1 person' : `${n} people`)}
-          onAdd={(item) => updateData((d) => ({ ...d, tags: [...d.tags, { id: item.id, name: item.name.slice(0, TAG_MAX), color: item.color ?? null }] }))}
-          onChange={changeTag}
-          onDelete={deleteTag}
-          restoreFocusRef={managerFromMenu ? menuButtonRef : undefined}
-          className="stable-manager"
-        />
-      )}
+      <TagManagerSheet
+        open={manager === 'tags'}
+        onClose={() => setManager(null)}
+        colors={TAG_COLOR_OPTIONS}
+        maxLength={TAG_MAX}
+        tags={tagItems}
+        countLabel={(n) => (n === 1 ? '1 person' : `${n} people`)}
+        onAdd={(item) => updateData((d) => ({ ...d, tags: [...d.tags, { id: item.id, name: item.name.slice(0, TAG_MAX), color: item.color ?? null }] }))}
+        onRename={(item, name) => changeTag({ ...item, name })}
+        onChangeColor={(item, color) => changeTag({ ...item, color })}
+        onDelete={deleteTag}
+        restoreFocusRef={menuButtonRef}
+      />
       {(manager === 'fields' || manager === 'dates') && (
         <ItemManagerSheet
           open
@@ -910,10 +907,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
           <>
-            <button type="button" className="drawer-item" onClick={() => openManager('tags', true)}>
-              <Tags size={17} aria-hidden="true" />
-              <span>Tags</span>
-            </button>
+            <TagsMenuEntry onClick={() => openManager('tags', true)} />
             <button type="button" className="drawer-item" onClick={() => openManager('fields', true)}>
               <ListPlus size={17} aria-hidden="true" />
               <span>Custom fields</span>

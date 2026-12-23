@@ -109,7 +109,7 @@ function ContactRows({ kind, rows, onChange }: { kind: 'phone' | 'email'; rows: 
   );
 }
 
-/** A form section: a heading with an optional icon button on the same line (such as Edit tags). */
+/** A form section: a heading with an optional icon button on the same line (such as Edit custom fields). */
 function FormSectionBlock({ id, title, action, children }: { id: FormSection; title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="form-section" data-section={id} aria-label={title}>
@@ -557,10 +557,7 @@ export function PersonForm({ mode, initial, people, tags, fields, dateFields, fo
             <textarea className="hp-input" rows={2} maxLength={FIELD_MAX} value={draft.address} onChange={(e) => set('address', e.target.value)} />
           </label>
           <fieldset className="hp-field">
-            <div className="form-field-head">
-              <legend className="hp-field-label">Tags</legend>
-              <ManageButton label="Edit tags" onClick={() => onOpenManager('tags')} />
-            </div>
+            <legend className="hp-field-label">Tags</legend>
             <div className="hp-chip-scroll tag-choices wrap" role="group" aria-label="Tags">
               {tagChoices.map((tag) => {
                 const on = hasTag(draft, tag);

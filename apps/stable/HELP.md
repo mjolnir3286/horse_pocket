@@ -14,7 +14,7 @@ Expand the sections below for help with how to use this app.
 - [Tags] **Tags**: Family, Friends and Work to start. A person can have several tags.
 - [ListPlus] **Custom fields**: Add your own fields, like Sizes or Allergies, under Info. Check Default to show a field on everyone.
 - [CalendarPlus] **Custom dates**: Add your own dates, like Anniversary, under Important dates. Check Default to show a date on everyone.
-- **Manage**: Tags, Custom fields and Custom dates are in the menu, and next to each section in Edit person.
+- **Manage**: Tags is in the menu. Custom fields and Custom dates are in the menu, and next to each section in Edit person.
 - **Check-ins**: Set how often under Details. Tap Checked in today after you catch up.
 - **Connections**: In Edit person, set their relationship to you, then search for someone, type how they're related and tap Add. Links show on both cards, like Parent on one and Child on the other.
 - **Your name**: Tap Me on Connections, then the pencil, to show your name instead.

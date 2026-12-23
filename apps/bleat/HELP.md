@@ -11,7 +11,7 @@ Expand the sections below for help with how to use this app.
 - **Title**: A note's first line is its title until you type one.
 - [Search] **Search**: The field at the top finds notes by their words and tags.
 - [Tags] **Tags**: Add tags in a note, then filter by them on Notes. Filter by date there too.
-- [Pencil] **Edit tags**: The pencil next to the tag filters, or Tags in the menu, adds tags ahead of time, renames tags, changes their colors, or deletes them.
+- [Tags] **Edit tags**: Tags in the menu adds tags ahead of time, renames tags, changes their colors, or deletes them.
 - [ListChecks] **Lists and checklists**: The bar under a note adds checklists, bulleted or numbered lists, bold, indents and code. Tap a checkbox while reading a note to check it off.
 - [Mic] **Dictate into a note**: The microphone in a note adds what you say to that note. Tap stop when you're done.
 - [FileAudio] **Import recording**: On Voice, pick a recording (up to 50 MB and 5 minutes) to turn into a note. The file itself isn't changed or copied.

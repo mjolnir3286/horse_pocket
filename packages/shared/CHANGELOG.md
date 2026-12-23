@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-23
+
+### Added
+- `TagManagerSheet`: the side menu's full-screen tags manager, laid out like `ListManagerSheet`. It has a pinned header with the back arrow and "Tags", a "New tag" add row at the top that stays in view while the list scrolls, and one row per tag with its color dot, name, optional usage count, and quick action buttons: Rename (pencil, which turns the row into a name field with save and cancel), Color (palette, which opens an inline row of swatches), and Delete (trash). Apps without tag colors leave out `colors` and `onChangeColor`, and then no dots or color button show. Optional `canRename`, `canChangeColor`, and `canDelete` per tag, and `locked` tags, hide actions for built-in tags. Names are trimmed, spaces collapsed, and duplicates (ignoring case) refused. Back closes an open rename or swatch row first, then the Tags screen. Delete calls the app, which removes the tag and detaches it from items, usually with an Undo toast.
+- `TagsMenuEntry`: the side menu's Tags entry (`Tags` icon), for `SideMenu`'s `extraItems`.
+
 ## [0.32.1] - 2026-12-23
 
 ### Fixed

@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Backup file names are now `hp-<app>-YYYY-MM-DD.json` (or `.encrypted.json`), with `@hp/shared` 0.29.2.
 
+## [0.2.8] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.0.
+- Tag management is gathered in the menu: **Tags** now opens the shared full-screen tags manager, with a New tag row and Rename, Color, and Delete buttons on each tag. Deleting a tag still takes it off everyone and offers Undo.
+- Removed the **Edit tags** button next to Tags in Edit person. Tags are still picked there as before.
+- Custom fields and Custom dates keep their current manager.
+- Help: **Manage** now says Tags is in the menu.
+- Service worker shell cache `stable-shell-v8` to `stable-shell-v9`.
+
 ## [0.2.7] - 2026-12-23
 
 ### Changed

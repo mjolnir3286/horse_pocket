@@ -1,5 +1,4 @@
-import { useMemo, useRef, type RefObject } from 'react';
-import { Pencil } from 'lucide-react';
+import { useMemo, useRef } from 'react';
 import {
   EmptyMatches,
   FilterChips,
@@ -40,12 +39,10 @@ interface NotesViewProps {
   onQuery: (query: NotesQuery) => void;
   onOpen: (note: Note, trigger: HTMLElement) => void;
   onDelete: (note: Note) => void;
-  onEditTags: () => void;
-  editTagsRef: RefObject<HTMLButtonElement | null>;
 }
 
 /** All notes, latest first by default, with search (in the header), date and tag filters, and sort. */
-export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelete, onEditTags, editTagsRef }: NotesViewProps) {
+export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelete }: NotesViewProps) {
   const tagById = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
   // Built from the live tag list, so new, renamed and deleted tags show at once.
   const tagOptions: ChipOption<string>[] = useMemo(
@@ -84,9 +81,6 @@ export function NotesView({ notes, tags, search, query, onQuery, onOpen, onDelet
       )}
       <div className="tag-filter-row">
         <FilterChips label="Filter by tag" options={tagOptions} value={tag} onChange={(value) => onQuery({ ...query, tag: value })} />
-        <button ref={editTagsRef} type="button" className="ghost-btn icon-btn" aria-label="Edit tags" title="Edit tags" onClick={onEditTags}>
-          <Pencil size={16} aria-hidden="true" />
-        </button>
       </div>
 
       {notes.length === 0 ? (

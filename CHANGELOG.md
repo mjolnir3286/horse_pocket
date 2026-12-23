@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23i] - 2026-12-23
+
+Shed 0.18.0. Shed 0.18.0: remove Add food meal chips, add multi-select Add food inside meal view, add Meals/Foods switcher in Plan picker (PR #465)
+
 ## [batch-2026-12-23h] - 2026-12-23
 
 Couch 0.12.5, Shed 0.17.2, Loft 0.11.1, Bleat 0.2.10, Stable 0.2.8. Shared list picker stacking fix and full-screen Tags manager

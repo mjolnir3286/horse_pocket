@@ -29,7 +29,7 @@ const DATABASES = {
   couch: { dbVersion: 3, stores: ['_meta', 'follows', 'alerts', 'watched', 'leads', 'lists', 'achievements'] },
   founding: { dbVersion: 1, stores: ['_meta', 'fields', 'bookmarks', 'highlights', 'notes', 'achievements'] },
   leaf: { dbVersion: 1, stores: ['_meta', 'leaf', 'achievements'] },
-  loft: { dbVersion: 3, stores: ['_meta', 'library', 'follows', 'view', 'lists', 'achievements'] },
+  loft: { dbVersion: 2, stores: ['_meta', 'library', 'follows', 'view', 'achievements'] },
   pffft: { dbVersion: 1, stores: ['_meta', 'fields', 'creations', 'achievements'] },
   shed: {
     dbVersion: 2,

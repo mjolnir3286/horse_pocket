@@ -65,7 +65,6 @@ import {
   followAuthor,
   hasPersonalData,
   importSummary,
-  readLoftData,
   setFinished,
   setOnReadlist,
   updateItem,
@@ -82,6 +81,7 @@ import {
   listsHolding,
   mergeImportedReadlist,
   parseSharedBook,
+  readLoftBackup,
   planListRemoval,
   planListsRemoval,
   toSharedBook,
@@ -719,7 +719,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       prepareImport: (backup: ValidBackup) => {
         const versionError = backupVersionError(backup.dataVersion, SITE.name);
         if (versionError) return { ok: false as const, error: versionError };
-        const next = readLoftData(backup.data);
+        const next = readLoftBackup(backup.data);
         if (!next) return { ok: false as const, error: `That backup has no usable ${SITE.name} data.` };
         return {
           ok: true as const,

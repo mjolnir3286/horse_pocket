@@ -4,8 +4,6 @@
  * an imported backup is rebuilt from known fields here. No URLs are stored: cover links are built
  * from a numeric cover id at render time (see `coverUrl` in openLibrary.ts).
  */
-import { sanitizeLists, type NamedList } from '@hp/shared/lists';
-
 export const APP_PREFIX = 'loft_';
 /** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
 export const LEGACY_LIBRARY_KEY = 'loft_library_v1';
@@ -336,8 +334,6 @@ export interface LoftBackupData {
   follows: FollowedAuthor[];
   /** Raw view state; the app sanitizes it with sanitizeView. */
   view: unknown;
-  /** Custom lists (#444). Older backups have none. */
-  lists: NamedList[];
 }
 
 /** Rebuilds backup data from known fields only. Returns null when it isn't an object or holds nothing usable. */
@@ -349,8 +345,6 @@ export function readLoftData(raw: unknown): LoftBackupData | null {
     library: cleanLibrary(raw.library),
     follows: cleanFollows(raw.follows),
     view: isRecord(raw.view) ? raw.view : null,
-    // Older backups have no lists. Ids with no saved book are dropped.
-    lists: sanitizeLists(raw.lists, { itemIds: cleanLibrary(raw.library).map((b) => b.key) }),
   };
 }
 

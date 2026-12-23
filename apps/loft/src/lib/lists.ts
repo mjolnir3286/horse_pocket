@@ -3,8 +3,8 @@
  * in one place. The list rules are the shared ones (`@hp/shared/lists`, no React, so tests run in Node);
  * this adds what a shared list file carries, how it merges, and removal from one list. Mirrors Couch's lists service.
  */
-import { mergeImportedList, removeItemsFromList, type NamedList, type SharedList } from '@hp/shared/lists';
-import { LIMITS, cleanBook, type Book, type LibraryItem } from './books.ts';
+import { mergeImportedList, removeItemsFromList, sanitizeLists, type NamedList, type SharedList } from '@hp/shared/lists';
+import { LIMITS, cleanBook, readLoftData, type Book, type LibraryItem, type LoftBackupData } from './books.ts';
 import { captureMemberships, type RemovedMemberships, type RemovedReadlistBooks } from './undo.ts';
 
 /** What a list file is for; only a Loft Readlist file imports. */
@@ -122,4 +122,21 @@ export function planListsRemoval(
 export function listsHolding(lists: readonly NamedList[], keys: readonly string[]): NamedList[] {
   const wanted = new Set(keys);
   return lists.filter((list) => list.itemIds.some((id) => wanted.has(id)));
+}
+
+/** A Loft backup's data with its custom lists (#444). */
+export interface LoftBackupWithLists extends LoftBackupData {
+  /** Custom lists (#444). Older backups have none. */
+  lists: NamedList[];
+}
+
+/**
+ * `readLoftData`, plus the custom lists. Kept here, not in books.ts, because the subdomain bridge tests
+ * import books.ts where `@hp/shared` isn't installed. Older backups have no lists. Ids with no saved book are dropped.
+ */
+export function readLoftBackup(raw: unknown): LoftBackupWithLists | null {
+  const data = readLoftData(raw);
+  if (!data) return null;
+  const lists = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).lists : undefined;
+  return { ...data, lists: sanitizeLists(lists, { itemIds: data.library.map((b) => b.key) }) };
 }

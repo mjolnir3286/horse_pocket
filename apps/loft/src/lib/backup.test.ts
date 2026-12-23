@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.3/src/core/backup/format.ts';
 import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.31.3/src/core/backup/safety.ts';
-import { DATA_VERSION, backupVersionError, cleanLibrary, readLoftData } from './books.ts';
+import { DATA_VERSION, backupVersionError, cleanLibrary, } from './books.ts';
+import { readLoftBackup } from './lists.ts';
 import { sanitizeView } from './views.ts';
 
 const dune = {
@@ -46,7 +47,7 @@ test('a version 2 Loft backup round-trips through the shared format', () => {
   assert.equal(r.ok, true);
   if (!r.ok) return;
   assert.equal(r.dataVersion, DATA_VERSION);
-  const data = readLoftData(r.data);
+  const data = readLoftBackup(r.data);
   assert.deepEqual(data?.library, library);
   const view = sanitizeView(data?.view);
   assert.deepEqual(view.readlist, { sort: 'title', filter: 'rated' });
@@ -67,7 +68,7 @@ test('another app’s backup is refused', () => {
 });
 
 test('imported records are rebuilt from known fields; injected URLs and fields are dropped', () => {
-  const data = readLoftData({
+  const data = readLoftBackup({
     library: [{ ...dune, coverUrl: 'javascript:alert(1)', link: 'https://evil.example', key: '/works/OL893414W' }, { ...dune, key: 'javascript:alert(1)' }],
     follows: [{ key: 'OL1A', name: '<img src=x onerror=alert(1)>', extra: 1 }],
   });
@@ -107,7 +108,7 @@ test('alert state stays out of Loft backups, and importing a backup leaves devic
   const r = readBackup(withAlerts, 'loft', 'Loft');
   assert.equal(r.ok, true);
   if (!r.ok) return;
-  const data = readLoftData(r.data);
+  const data = readLoftBackup(r.data);
   assert.ok(data);
   assert.deepEqual(Object.keys(data).sort(), ['follows', 'library', 'lists', 'view']);
   assert.deepEqual([...store.entries()], before);

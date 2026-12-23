@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { addItemsToLists, buildListFile, createList, parseSharedListImport, removeItemsFromAllLists, type NamedList } from '@hp/shared/lists';
 // The shared backup reader and writer, by path: the package entry also loads React, which these Node tests don't need.
 import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.3/src/core/backup/format.ts';
-import { LIMITS, readLoftData, type LibraryItem } from './books.ts';
-import { READLIST_LIST_TYPE, listsHolding, mergeImportedReadlist, parseSharedBook, planListRemoval, planListsRemoval, toSharedBook, type SharedBook } from './lists.ts';
+import { LIMITS, type LibraryItem } from './books.ts';
+import { READLIST_LIST_TYPE, readLoftBackup, listsHolding, mergeImportedReadlist, parseSharedBook, planListRemoval, planListsRemoval, toSharedBook, type SharedBook } from './lists.ts';
 import { loadLoftData, saveLibrary, saveLists, STORES, type LoftDatabase } from './persist.ts';
 import { captureMemberships, restoreMemberships, restoreReadlistBooks } from './undo.ts';
 
@@ -72,12 +72,12 @@ test('a full backup round-trips lists', () => {
   const read = readBackup(text, 'loft', 'Loft');
   assert.ok(read.ok);
   if (!read.ok) return;
-  assert.deepEqual(readLoftData(read.data)?.lists, lists);
+  assert.deepEqual(readLoftBackup(read.data)?.lists, lists);
 });
 
 test('an older backup without lists imports with none, and list ids with no saved book are dropped', () => {
-  assert.deepEqual(readLoftData({ library: [book(1)], follows: [] })?.lists, []);
-  assert.deepEqual(readLoftData({ library: [book(1)], lists: [list('a', 'A', [book(1).key, book(2).key])] })?.lists, [list('a', 'A', [book(1).key])]);
+  assert.deepEqual(readLoftBackup({ library: [book(1)], follows: [] })?.lists, []);
+  assert.deepEqual(readLoftBackup({ library: [book(1)], lists: [list('a', 'A', [book(1).key, book(2).key])] })?.lists, [list('a', 'A', [book(1).key])]);
 });
 
 test('removing from one list keeps a book that is on another', () => {

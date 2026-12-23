@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
+### Added
+- Custom lists (#444): Lists in the menu opens full screen, with tappable list rows and a ⋮ menu (Rename, Share, Delete). Tapping a list shows its books full screen, with the list name, Pencil, Share, and X in the pinned header. A list can be shared and imported on its own; importing adds to the list and the Readlist without replacing anything.
+- The Readlist tab picks a list from a compact dropdown, with **Readlist** as the first choice. The dropdown is hidden until there is a custom list.
+- Every book on Upcoming, Discover, Readlist, Read Next, and an author's books has one ⋮ menu: Add to Readlist (when it isn't saved), Add to..., Remove from... (when it is saved), and Mark finished or unfinished.
+- Touch and hold a book on the Readlist, on Discover (Popular and search results), or in a list to select several, then mark them finished or unfinished, add them to a list, or remove them, with Undo.
+
+### Changed
+- Moved to `@hp/shared` 0.31.3.
+- A book's details show the ⋮ menu, the Finished button, and the X together at the top right, and no longer have a button bar at the bottom (#444).
+- The Readlist and Authors tabs in the bottom navigation no longer show count badges (#444).
+- Full backups include custom lists. The database moves to version 3 to add the lists store, keeping saved books, followed authors, and settings.
+- Service worker shell cache `loft-shell-v33` to `loft-shell-v34`.
+
 ## [0.10.8] - 2026-12-22
 
 ### Changed

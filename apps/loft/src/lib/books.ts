@@ -4,7 +4,6 @@
  * an imported backup is rebuilt from known fields here. No URLs are stored: cover links are built
  * from a numeric cover id at render time (see `coverUrl` in openLibrary.ts).
  */
-
 export const APP_PREFIX = 'loft_';
 /** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
 export const LEGACY_LIBRARY_KEY = 'loft_library_v1';
@@ -16,6 +15,7 @@ export const CACHE_KEY = 'loft_cache_v1';
 /**
  * Loft's own data version, written into backups. Bump it when the shape changes.
  * 2: `shelf` ('toRead' | 'read') became the Finished marker (`finished`).
+ * Custom lists (#444) are an optional field, so the version stays 2 and backups from before lists still import.
  */
 export const DATA_VERSION = 2;
 /** The oldest backup Loft still imports. Version 1 backups used shelves and are refused rather than read wrongly. */
@@ -365,5 +365,5 @@ export function importSummary(data: LoftBackupData, exportedAt: string): string 
     data.follows.length,
     'followed author',
     'followed authors'
-  )}. This replaces your Readlist, followed authors, and sort choices on this device.`;
+  )}. This replaces your Readlist, lists, followed authors, and sort choices on this device.`;
 }

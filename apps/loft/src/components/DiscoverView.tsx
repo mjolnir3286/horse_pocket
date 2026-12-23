@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react';
 import { Search, TrendingUp, UserCheck, UserPlus } from 'lucide-react';
 import { FilterChips, SortSelect, applyListQuery } from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
@@ -6,10 +6,10 @@ import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorSearchUrl, parseAuthorSearch, parseSearchResponse, parseTrendingResponse, searchUrl, trendingUrl, type AuthorHit } from '../lib/openLibrary';
 import { freshBooks, popularFromFile, type LoftListsFile } from '../lib/prebuilt';
 import { DISCOVER_SORTS, SEARCH_MODES, discoverQuery, type LoftView } from '../lib/views';
-import { BookCard, BookRow } from './BookItems';
-import { HideFinishedToggle, type MarkerProps } from './Markers';
+import { BookCard, BookRow, type BookItemProps } from './BookItems';
+import { HideFinishedToggle } from './Markers';
 
-interface Props extends MarkerProps {
+interface Props extends BookItemProps {
   view: LoftView['discover'];
   setView: (v: LoftView['discover']) => void;
   hideFinished: boolean;
@@ -23,6 +23,8 @@ interface Props extends MarkerProps {
   follows: readonly FollowedAuthor[];
   onOpen: (b: Book) => void;
   onToggleFollow: (a: { key: string; name: string }) => void;
+  /** Tap-and-hold multi-select props for a book (Popular row and search results). */
+  selectProps: (b: Book) => HTMLAttributes<HTMLDivElement>;
 }
 
 type Load<T> = { status: 'idle' | 'loading' | 'done' | 'error'; data: T; error?: string };
@@ -44,6 +46,7 @@ export function DiscoverView({
   follows,
   onOpen,
   onToggleFollow,
+  selectProps,
   ...markers
 }: Props) {
   const [results, setResults] = useState<Load<Book[]>>({ status: 'idle', data: [] });
@@ -146,7 +149,7 @@ export function DiscoverView({
           ) : (
             <div className="book-grid" role="list" aria-label="Popular books this week">
               {popularBooks.map((b) => (
-                <BookCard key={b.key} book={b} onOpen={onOpen} {...markers} />
+                <BookCard key={b.key} book={b} onOpen={onOpen} selectProps={selectProps(b)} {...markers} />
               ))}
             </div>
           )}
@@ -209,7 +212,7 @@ export function DiscoverView({
           ) : (
             <div className="book-list" role="list" aria-label="Search results">
               {visible.map((b) => (
-                <BookRow key={b.key} book={b} onOpen={onOpen} {...markers} />
+                <BookRow key={b.key} book={b} onOpen={onOpen} selectProps={selectProps(b)} {...markers} />
               ))}
             </div>
           )}

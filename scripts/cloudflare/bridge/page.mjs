@@ -119,12 +119,14 @@ function parseJson(text) {
   }
 }
 
-/** Loft: library and follows one record per item, view as field records (or the old 'view' document). */
+/** Loft: library and follows one record per item, view as field records (or the old 'view' document), and custom lists as the 'lists' field record. */
 function loftData(stores) {
+  const { lists } = fieldsOf(stores.lists);
   return {
     library: values(stores.library),
     follows: values(stores.follows),
     view: oldDocOrFields(stores.view) ?? null,
+    lists: Array.isArray(lists) ? lists : [],
   };
 }
 

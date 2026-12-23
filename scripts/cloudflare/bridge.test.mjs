@@ -69,7 +69,7 @@ test('BACKUP_LAYOUT matches each app: data version and stores', () => {
     const config = bridgeConfig(appId);
     const { fields, lists = [], collections = {}, doc, legacy } = config.backup;
     const used = [fields, doc, legacy?.store, ...lists, ...Object.values(collections)].filter(Boolean);
-    if (config.backup.shape === 'loft') used.push('library', 'follows', 'view');
+    if (config.backup.shape === 'loft') used.push('library', 'follows', 'view', 'lists');
     if (config.backup.shape === 'shed') used.push('profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter');
     if (config.backup.shape === 'couch') used.push('follows', 'watched', 'leads', 'lists');
     for (const name of used) assert.ok(config.stores.includes(name), appId + ': ' + name);
@@ -277,12 +277,13 @@ test("Export gives a file Leaf's Import reads back unchanged", () => {
   assert.deepEqual(back, data);
 });
 
-test("Export gives a file Loft's Import reads back with its library and follows", () => {
+test("Export gives a file Loft's Import reads back with its library, follows, and lists", () => {
   const library = [{ key: '/works/OL893414W', title: 'Dune', authors: [{ key: 'OL79034A', name: 'Frank Herbert' }], year: 1965, coverId: 11481354, editionKey: null, isbn: null, formats: [] }];
   // A fixed followedAt, so both reads keep it instead of each stamping the current time (which could differ by 1 ms).
   const follows = [{ key: 'OL1A', name: 'Frank Herbert', followedAt: '2026-12-01T00:00:00.000Z' }];
   const view = { hideFinished: false };
-  const stores = { library: collectionRecords(library, (b) => b.key), follows: collectionRecords(follows, (f) => f.key), view: fieldRecords(view) };
+  const lists = [{ id: 'l1', name: 'Book club', itemIds: ['/works/OL893414W'] }];
+  const stores = { library: collectionRecords(library, (b) => b.key), follows: collectionRecords(follows, (f) => f.key), view: fieldRecords(view), lists: [{ key: 'lists', value: lists }] };
   const read = readBackup(backupFile(bridgeConfig('loft'), stores).text, 'loft');
   assert.equal(read.ok, true, read.message);
   const back = loft.readLoftData(read.data);
@@ -292,6 +293,9 @@ test("Export gives a file Loft's Import reads back with its library and follows"
   assert.deepEqual(back.follows, want.follows);
   assert.equal(back.follows[0].followedAt, '2026-12-01T00:00:00.000Z');
   assert.equal(back.library.length, 1);
+  assert.deepEqual(read.data.lists, lists);
+  // Without a saved lists record, the Export writes no lists, which Loft reads as none.
+  assert.deepEqual(backupData(bridgeConfig('loft'), { ...stores, lists: [] }).lists, []);
   const old = backupData(bridgeConfig('loft'), { ...stores, view: [{ key: 'doc', value: view }] });
   assert.deepEqual(old.view, view);
 });

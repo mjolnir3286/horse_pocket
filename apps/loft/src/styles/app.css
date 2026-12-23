@@ -92,9 +92,13 @@
   background: var(--bg-elevated); color: var(--text-muted); display: grid; place-items: center; cursor: pointer;
 }
 .round-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.book-card-markers { position: absolute; top: 4px; right: 4px; gap: 4px; }
-.book-card-markers .marker-btn { width: 32px; height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
-.book-card-markers .marker-btn::before { inset: -6px; }
+/* The one ⋮ menu sits in the cover's top-right corner, on a dark translucent circle so it reads over bright covers (#444). */
+.book-card-menu {
+  position: absolute; top: 2px; right: 2px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); z-index: 1;
+}
+.book-card-menu:hover { background: rgba(0, 0, 0, 0.7); color: #fff; }
 .book-card.is-finished .book-card-cover { opacity: 0.72; }
 
 /* List rows (search results, Readlist, Authors) */
@@ -163,8 +167,6 @@
 .detail-description-chevron.open { transform: rotate(180deg); }
 .detail-overview { font-size: 0.86rem; color: var(--text-muted); margin: 0; line-height: 1.45; white-space: pre-line; }
 .detail-description .detail-overview { margin-top: 2px; }
-.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.detail-actions button { display: inline-flex; align-items: center; gap: 6px; }
 .readlist-action.is-on { background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
 .finished-action.is-on { border-color: var(--success); color: var(--success); }
 .rating-row { display: flex; align-items: center; gap: 2px; }
@@ -209,8 +211,8 @@
 .shelf-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .form-error { color: var(--danger-text); font-size: 0.8rem; margin: 4px 0 0; }
 /* Readlist / Finished (and the Remove / Keep question) stay pinned at the bottom of the book card (#404). */
-.modal-sheet .hp-form-actions.detail-actions { justify-content: flex-start; }
-.modal-sheet .hp-form-actions.detail-actions .readlist-action { flex: 1; justify-content: center; }
+/* The book card's ⋮ menu and Finished button sit in the pinned header, before the circle X (#444). */
+.detail-finished.is-finished { color: var(--success); }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
@@ -249,3 +251,13 @@
 .authors-heading-right .control-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .authors-heading-right .control-btn, .section-heading > .control-btn { width: 34px; padding: 0; justify-content: center; gap: 0; }
 .section-heading > .control-btn .control-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+/* Room to scroll the last Readlist row clear of the selection bar (#444). */
+body:has(.hp-selection-bar) .app-main {
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 88px);
+}
+
+/* List dropdown sits with the Readlist controls (#444). */
+.readlist-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.readlist-controls > .hp-list-select { flex: 0 1 auto; }
+.readlist-controls > .hp-list-controls { flex: 1 1 auto; min-width: 0; }

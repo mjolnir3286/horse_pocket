@@ -3,12 +3,13 @@
   "appName": "Loft",
   "appUrl": "https://loft.horsepocket.com/",
   "dbName": "loft_data",
-  "dbVersion": 2,
+  "dbVersion": 3,
   "stores": [
     "_meta",
     "library",
     "follows",
     "view",
+    "lists",
     "achievements"
   ],
   "localStoragePrefix": "loft_"

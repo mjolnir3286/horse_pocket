@@ -29,6 +29,9 @@ const SHARED_SNAPSHOT = /^packages\/shared\/published\/([^/]+)(?:\/|$)/;
 
 const touches = (file, input) => file === input || file.startsWith(`${input}/`);
 
+// Tests under scripts/cloudflare only run in CI and aren't part of any deploy, so changing them alone deploys nothing.
+const isCloudflareTest = (file) => file.startsWith('scripts/cloudflare/') && file.endsWith('.test.mjs');
+
 /** The published @hp/shared snapshot folder an app pins, e.g. packages/shared/published/0.29.2, or ''. */
 export function pinnedSnapshot(app, readText) {
   let pkg;
@@ -48,13 +51,14 @@ export function pinnedSnapshot(app, readText) {
 
 /** Apps to build and deploy for these changed files, in the order of APPS. */
 export function changedApps(changedFiles, readText) {
-  if (changedFiles.some((f) => GLOBAL_INPUTS.some((input) => touches(f, input)))) return [...APPS];
+  const files = changedFiles.filter((f) => !isCloudflareTest(f));
+  if (files.some((f) => GLOBAL_INPUTS.some((input) => touches(f, input)))) return [...APPS];
   const snapshots = new Set(
-    changedFiles.map((f) => SHARED_SNAPSHOT.exec(f)?.[1]).filter(Boolean).map((v) => `packages/shared/published/${v}`),
+    files.map((f) => SHARED_SNAPSHOT.exec(f)?.[1]).filter(Boolean).map((v) => `packages/shared/published/${v}`),
   );
   return APPS.filter(
     (app) =>
-      changedFiles.some((f) => touches(f, `apps/${app}`)) ||
+      files.some((f) => touches(f, `apps/${app}`)) ||
       (snapshots.size > 0 && snapshots.has(pinnedSnapshot(app, readText))),
   );
 }

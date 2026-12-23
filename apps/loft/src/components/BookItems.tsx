@@ -1,21 +1,30 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import type { Book, LibraryItem } from '../lib/books';
 import { Cover } from './Cover';
-import { BookMarkers, type MarkerProps } from './Markers';
+import { BookActionsMenu, type BookListActions } from './BookActionsMenu';
 
 const authorLine = (b: Book) => b.authors.map((a) => a.name).slice(0, 2).join(', ');
 
-interface CardProps extends MarkerProps {
+/** What every book card or row needs to show a book's markers and offer its ⋮ menu. */
+export interface BookItemProps {
+  byKey: ReadonlyMap<string, LibraryItem>;
+  actions: BookListActions;
+  onToggleFinished: (b: Book) => void;
+}
+
+interface CardProps extends BookItemProps {
   book: Book;
   note?: string;
   onOpen: (b: Book) => void;
+  /** Tap-and-hold multi-select props for the card (Discover). */
+  selectProps?: HTMLAttributes<HTMLDivElement>;
 }
 
 /** Cover card for grids and rows (Popular, Read Next, Upcoming), like Couch's PosterCard. */
-export function BookCard({ book, note, onOpen, ...markers }: CardProps) {
-  const saved = markers.byKey.get(book.key);
+export function BookCard({ book, note, onOpen, byKey, actions, onToggleFinished, selectProps }: CardProps) {
+  const saved = byKey.get(book.key);
   return (
-    <div className={`book-card ${saved?.finished ? 'is-finished' : ''}`} role="listitem">
+    <div className={`book-card ${saved?.finished ? 'is-finished' : ''}`} role="listitem" {...selectProps}>
       <button type="button" className="book-card-cover" onClick={() => onOpen(book)} aria-label={`${book.title}, details`}>
         <Cover coverId={book.coverId} title={book.title} />
       </button>
@@ -29,15 +38,17 @@ export function BookCard({ book, note, onOpen, ...markers }: CardProps) {
         </span>
         {note !== undefined && <span className="muted tiny one-line">{note}</span>}
       </div>
-      <BookMarkers book={book} {...markers} className="book-card-markers" />
+      <BookActionsMenu book={book} saved={saved} actions={actions} onToggleFinished={onToggleFinished} className="book-card-menu" size={16} />
     </div>
   );
 }
 
-interface RowProps extends MarkerProps {
+interface RowProps extends BookItemProps {
   book: Book;
   onOpen: (b: Book) => void;
   extra?: ReactNode;
+  /** Tap-and-hold multi-select props for the row (Readlist, Discover search results). */
+  selectProps?: HTMLAttributes<HTMLDivElement>;
 }
 
 const finishedLine = (item: LibraryItem) => {
@@ -47,10 +58,10 @@ const finishedLine = (item: LibraryItem) => {
 };
 
 /** List row (Readlist, search results), like Couch's Watchlist row. */
-export function BookRow({ book, onOpen, extra, ...markers }: RowProps) {
-  const saved = markers.byKey.get(book.key);
+export function BookRow({ book, onOpen, extra, byKey, actions, onToggleFinished, selectProps }: RowProps) {
+  const saved = byKey.get(book.key);
   return (
-    <div className={`book-row ${saved?.finished ? 'is-finished' : ''}`} role="listitem">
+    <div className={`book-row ${saved?.finished ? 'is-finished' : ''}`} role="listitem" {...selectProps}>
       <button type="button" className="book-row-main" onClick={() => onOpen(book)}>
         <Cover coverId={book.coverId} title={book.title} size="S" className="thumb" />
         <span className="book-row-text">
@@ -68,7 +79,7 @@ export function BookRow({ book, onOpen, extra, ...markers }: RowProps) {
         </span>
       </button>
       {extra}
-      <BookMarkers book={book} {...markers} />
+      <BookActionsMenu book={book} saved={saved} actions={actions} onToggleFinished={onToggleFinished} />
     </div>
   );
 }

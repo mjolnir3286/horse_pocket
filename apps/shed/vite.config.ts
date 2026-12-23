@@ -31,6 +31,8 @@ const sharedRoot = fileURLToPath(new URL('../../packages/shared', import.meta.ur
 
 // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
 const HELP_ICON_NAMES = [
+  'Apple',
+  'MoreVertical',
   'BookOpen',
   'CalendarDays',
   'Camera',

@@ -16,6 +16,8 @@ Expand the sections below for help with how to use this app.
 - [Camera] **Label scanning**: Lay the package flat, fill the frame with the label, and use bright, even light without glare. Reading happens on your device; the first scan downloads the reader (about 7 MB) to your device. Photos are processed on your device.
 - [Check] **Planned meals**: On Plan, **I ate this** copies a planned meal into your log. After a planned day passes, History asks about it.
 - [Pill] **Journal**: When you add a medication, start typing its name to reuse one you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
+- [Apple] **Saved foods**: Saved foods in the menu lists every food you've added. Open a food's ⋮ menu to add it to a meal, see its details, or delete it. Touch and hold a food to select several. Import and Export share the whole list; importing adds foods without replacing anything.
+- [Utensils] **Meals**: Meals in the menu groups meals under Breakfast, Lunch, Dinner, and Snacks. Add foods to a meal from Saved foods. Tap a meal to change servings or remove foods. Log meal adds every food in the meal to your log under that meal.
 - [FileDown] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s data on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the menu to add Shed to your home screen and open it like an app.
@@ -26,6 +28,7 @@ Expand the sections below for help with how to use this app.
 - [Check] **Check mark**: Marks a planned item as eaten.
 - [Repeat2] **Log again**: Opens the add form filled in with that entry.
 - [CopyPlus] **Add to today**: Copies a logged entry into today’s log.
+- [MoreVertical] **⋮**: On a saved food or meal, opens its actions.
 - [Trash2] **Trash can**: Removes an entry, planned item, or saved food.
 - [TriangleAlert] **Warning triangle**: Something may affect a scan, like a dark or blurry picture.
 - **Serving**: One serving as the label defines it. Plain foods come in per 100 g.

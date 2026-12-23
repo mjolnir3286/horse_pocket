@@ -130,8 +130,9 @@ function loftData(stores) {
   };
 }
 
-/** Shed: profile, water settings and journal filter as field records (or old documents), the rest one record per item. */
+/** Shed: profile, water settings and journal filter as field records (or old documents), meals as the 'meals' field record, the rest one record per item. */
 function shedData(stores) {
+  const { meals } = fieldsOf(stores.meals);
   const filterFields = fieldsOf(stores.journal_filter);
   const filter = Object.hasOwn(filterFields, 'filter')
     ? filterFields.filter
@@ -145,6 +146,7 @@ function shedData(stores) {
     plan: values(stores.plan),
     water: { settings: oldDocOrFields(stores.water_settings), days: values(stores.water_days) },
     journal: { filter, entries: values(stores.journal) },
+    meals: Array.isArray(meals) ? meals : [],
   };
 }
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-23
+
+### Added
+- Saved foods and Meals (#444): both open full screen from the menu. Saved foods lists every saved food with a ⋮ menu (Add to meal..., Details, Delete) and touch-and-hold multi-select to add several to a meal or delete them, plus Import and Export for the whole list. Meals has Breakfast, Lunch, Dinner, and Snacks tabs, New meal, and Import; each meal has a ⋮ menu (Log meal, Rename, Share, Delete), and tapping a meal opens it full screen with Log, Pencil, Share, and X in the pinned header, editable servings, and multi-select to remove foods. Saved meals also show at the top of Add food, so one tap logs a meal. Meals are in backups and in the move to `shed.horsepocket.com`.
+
+### Changed
+- Upgraded `@hp/shared` to 0.31.3. IndexedDB `shed_data` version 3 (adds the `meals` store). Service worker shell cache `shed-shell-v48` to `shed-shell-v49`.
+
 ## [0.16.11] - 2026-12-22
 
 ### Changed

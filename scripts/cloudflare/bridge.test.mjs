@@ -70,7 +70,7 @@ test('BACKUP_LAYOUT matches each app: data version and stores', () => {
     const { fields, lists = [], collections = {}, doc, legacy } = config.backup;
     const used = [fields, doc, legacy?.store, ...lists, ...Object.values(collections)].filter(Boolean);
     if (config.backup.shape === 'loft') used.push('library', 'follows', 'view', 'lists');
-    if (config.backup.shape === 'shed') used.push('profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter');
+    if (config.backup.shape === 'shed') used.push('profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter', 'meals');
     if (config.backup.shape === 'couch') used.push('follows', 'watched', 'leads', 'lists');
     for (const name of used) assert.ok(config.stores.includes(name), appId + ': ' + name);
   }
@@ -309,7 +309,7 @@ test("Export gives a file Pffft!'s Import reads back unchanged", () => {
   assert.deepEqual(pffft.sanitizeBackup(read.data), { data, creations });
 });
 
-test("Shed's Export rebuilds profile, foods, log, plan, water and journal, including the old documents", () => {
+test("Shed's Export rebuilds profile, foods, log, plan, water, journal and meals, including the old documents", () => {
   const profile = { units: 'imperial' };
   const foods = [{ id: 'f1', name: 'Rice', createdAt: at2 }];
   const log = [{ id: 'l1', date: '2026-08-15', meal: 'lunch', name: 'Turkey wrap', createdAt: at2 }];
@@ -317,6 +317,7 @@ test("Shed's Export rebuilds profile, foods, log, plan, water and journal, inclu
   const waterSettings = { unit: 'floz', goalFlOz: 64, show: true, collapsed: false };
   const days = [{ date: '2026-08-15', flOz: 24 }];
   const entries = [{ id: 'j1', kind: 'food', text: 'Note', createdAt: at2 }];
+  const meals = [{ id: 'm1', name: 'Oatmeal bowl', category: 'breakfast', itemIds: ['f1'], quantities: { f1: 2 } }];
   const stores = {
     profile: fieldRecords(profile),
     foods: collectionRecords(foods),
@@ -326,9 +327,12 @@ test("Shed's Export rebuilds profile, foods, log, plan, water and journal, inclu
     water_settings: fieldRecords(waterSettings),
     journal: collectionRecords(entries),
     journal_filter: [{ key: 'filter', value: ['food'] }],
+    meals: [{ key: 'meals', value: meals }],
   };
-  const want = { profile, foods, log, plan, water: { settings: waterSettings, days }, journal: { filter: ['food'], entries } };
+  const want = { profile, foods, log, plan, water: { settings: waterSettings, days }, journal: { filter: ['food'], entries }, meals };
   assert.deepEqual(backupData(bridgeConfig('shed'), stores), want);
+  // Without a saved meals record, the Export writes no meals, which Shed reads as none.
+  assert.deepEqual(backupData(bridgeConfig('shed'), { ...stores, meals: [] }).meals, []);
   // Old documents, before Shed moved them into field records.
   const old = backupData(bridgeConfig('shed'), {
     ...stores,

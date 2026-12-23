@@ -24,6 +24,8 @@ import {
 } from './storage.ts';
 import type { ShedData } from './backup.ts';
 import { ACHIEVEMENTS_STORE_NAME } from './achievements.ts';
+import { cleanMeals } from './meals.ts';
+import type { NamedList } from '@hp/shared/lists';
 
 export const STORES = {
   profile: 'profile',
@@ -34,14 +36,15 @@ export const STORES = {
   waterSettings: 'water_settings',
   journal: 'journal',
   journalFilter: 'journal_filter',
+  meals: 'meals',
 } as const;
 
 /**
- * The database version. 2 adds the `achievements` store (#128). The shared `openAppDatabase` only creates
+ * The database version. 2 adds the `achievements` store (#128). 3 adds the `meals` store (#444). The shared `openAppDatabase` only creates
  * stores that are missing and never deletes any, so moving from 1 to 2 keeps every saved record.
  * Raise it again only when a store is added.
  */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 /** Every store Shed's database holds. The achievements store is not part of `STORES`: it is never loaded into app data or backed up. */
 export const STORE_NAMES: readonly string[] = [...Object.values(STORES), ACHIEVEMENTS_STORE_NAME];
@@ -68,7 +71,7 @@ const id = (item: { id: string }) => item.id;
 const dateKey = (day: WaterDay) => day.date;
 
 export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
-  const [profile, foods, log, plan, waterDays, waterSettings, journalEntries, journalFilter] = await Promise.all([
+  const [profile, foods, log, plan, waterDays, waterSettings, journalEntries, journalFilter, meals] = await Promise.all([
     db.loadFields(STORES.profile),
     db.loadCollection<unknown>(STORES.foods),
     db.loadCollection<unknown>(STORES.log),
@@ -77,10 +80,14 @@ export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
     db.loadFields(STORES.waterSettings),
     db.loadCollection<unknown>(STORES.journal),
     db.loadFields(STORES.journalFilter),
+    db.loadFields(STORES.meals),
   ]);
+  const cleanFoods = sortFoods(cleanList(foods, cleanFood));
   return {
     profile: cleanProfile(oldDocOrFields(profile)),
-    foods: sortFoods(cleanList(foods, cleanFood)),
+    foods: cleanFoods,
+    // Meals are kept as one field record (`meals`), which keeps their order, like Loft's lists (#444).
+    meals: cleanMeals(meals.meals, cleanFoods.map((f) => f.id)),
     log: sortOldestFirst(cleanList(log, cleanEntry)),
     plan: sortOldestFirst(cleanList(plan, cleanPlanEntry)),
     water: cleanWater({ settings: oldDocOrFields(waterSettings), days: waterDays }),
@@ -121,6 +128,7 @@ export const journalFilterFields = (filter: JournalData['filter']): Record<strin
 
 export const saveProfile = (db: ShedDatabase, profile: Profile) => db.saveFields(STORES.profile, profileFields(profile));
 export const saveFoods = (db: ShedDatabase, foods: readonly FoodItem[]) => db.saveCollection(STORES.foods, foods, id);
+export const saveMeals = (db: ShedDatabase, meals: readonly NamedList[]) => db.saveFields(STORES.meals, { meals: [...meals] });
 export const saveLog = (db: ShedDatabase, log: readonly LogEntry[]) => db.saveCollection(STORES.log, log, id);
 export const savePlan = (db: ShedDatabase, plan: readonly PlanEntry[]) => db.saveCollection(STORES.plan, plan, id);
 

@@ -1,14 +1,18 @@
 /**
  * Shed's saved data as it goes into a backup, and the checks on the way back in. Pure TypeScript
- * with no React or `@hp/shared` runtime imports, so `node --test` can run it. The shared code
+ * with no React, so `node --test` can run it. The shared code
  * handles the file format, the size cap, and unsafe keys; this rebuilds everything from known fields.
  */
 import { cleanEntry, cleanFood, cleanPlanEntry, cleanProfile, type FoodItem, type LogEntry, type PlanEntry } from './storage.ts';
 import type { Profile } from './energy.ts';
 import { cleanJournal, type JournalData } from './journal.ts';
 import { cleanWater, type WaterData } from './water.ts';
+import { cleanMeals } from './meals.ts';
+import type { NamedList } from '@hp/shared/lists';
 
-/** Shed's own data version, written into backups. Bump it when the shape changes. Water, the Journal, and a saved food's `barcode` were added as optional fields, so they did not need a bump. */
+/** Shed's own data version, written into backups. Bump it when the shape changes. Water, the Journal, and a saved food's `barcode` were added as optional fields, so they did not need a bump.
+ * Meals (#444) are an optional field, so the version stays 1 and backups from before meals still import.
+ */
 export const DATA_VERSION = 1;
 
 export interface ShedData {
@@ -18,6 +22,8 @@ export interface ShedData {
   plan: PlanEntry[];
   water: WaterData;
   journal: JournalData;
+  /** Meals (#444). Older backups have none. */
+  meals: NamedList[];
 }
 
 const cleanList = <T>(raw: unknown, clean: (item: unknown) => T | null): T[] =>
@@ -34,6 +40,8 @@ export function readShedData(raw: unknown): ShedData | null {
     plan: cleanList(o.plan, cleanPlanEntry),
     water: cleanWater(o.water),
     journal: cleanJournal(o.journal),
+    // Older backups have no meals. Ids with no saved food are dropped.
+    meals: cleanMeals(o.meals, cleanList(o.foods, cleanFood).map((f) => f.id)),
   };
 }
 

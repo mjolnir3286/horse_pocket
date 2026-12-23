@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23k] - 2026-12-23
+
+Leaf 0.2.0. Leaf 0.2.0: bank sharing and duplicate-safe bank import
+
 ## [batch-2026-12-23j] - 2026-12-23
 
 Couch 0.12.6, Wad 0.7.9, Shed 0.18.1, Loft 0.11.2, Turn 0.7.8, Stall 0.5.10, Bleat 0.2.11, Leaf 0.1.9, Pffft 0.1.8, Sift 0.2.7, Stable 0.2.9, Founding 0.1.3. Remove Achievements top intro blurb in @hp/shared 0.33.1 and bump 12 web apps

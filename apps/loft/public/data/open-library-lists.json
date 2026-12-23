@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-22T12:07:34.757Z",
+  "generatedAt": "2026-12-23T12:07:55.298Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-22T12:07:34.757Z",
+    "fetchedAt": "2026-12-23T12:07:55.298Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-22T12:07:34.757Z",
+    "fetchedAt": "2026-12-23T12:07:55.298Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -838,25 +838,6 @@
         "series": null
       },
       {
-        "key": "/works/OL82563W",
-        "title": "Harry Potter and the Philosopher's Stone",
-        "authors": [
-          {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
-          }
-        ],
-        "year": 1997,
-        "coverId": 15155833,
-        "editionKey": "OL61027601M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Harry Potter"
-      },
-      {
         "key": "/works/OL5735363W",
         "title": "The Hunger Games",
         "authors": [
@@ -874,6 +855,25 @@
         ],
         "subjects": [],
         "series": "The Hunger Games"
+      },
+      {
+        "key": "/works/OL82563W",
+        "title": "Harry Potter and the Philosopher's Stone",
+        "authors": [
+          {
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
+          }
+        ],
+        "year": 1997,
+        "coverId": 15155833,
+        "editionKey": "OL61027601M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Harry Potter"
       },
       {
         "key": "/works/OL21640039W",
@@ -929,17 +929,17 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
+        "key": "/works/OL22367098W",
+        "title": "The art of persuasion",
         "authors": [
           {
-            "key": "OL236414A",
-            "name": "Robert Greene"
+            "key": "OL232355A",
+            "name": "Bob Burg"
           }
         ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
+        "year": 2011,
+        "coverId": 12719675,
+        "editionKey": "OL30451398M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -967,25 +967,6 @@
         "series": null
       },
       {
-        "key": "/works/OL22367098W",
-        "title": "The art of persuasion",
-        "authors": [
-          {
-            "key": "OL232355A",
-            "name": "Bob Burg"
-          }
-        ],
-        "year": 2011,
-        "coverId": 12719675,
-        "editionKey": "OL30451398M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -997,6 +978,25 @@
         "year": 1988,
         "coverId": 7414780,
         "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1060,6 +1060,25 @@
         "series": "Into Darkness"
       },
       {
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
+        "authors": [
+          {
+            "key": "OL2964000A",
+            "name": "Mark Manson"
+          }
+        ],
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL492658W",
         "title": "The Lightning Thief",
         "authors": [
@@ -1079,16 +1098,35 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
         "authors": [
           {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
+            "key": "OL3085520A",
+            "name": "Esquire"
           }
         ],
         "year": 2016,
-        "coverId": 8231990,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
         "editionKey": null,
         "isbn": null,
         "formats": [
@@ -1121,44 +1159,6 @@
         "series": null
       },
       {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL27297240W",
         "title": "Hunting Adeline",
         "authors": [
@@ -1178,17 +1178,17 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
           }
         ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"

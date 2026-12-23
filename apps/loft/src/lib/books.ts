@@ -4,6 +4,7 @@
  * an imported backup is rebuilt from known fields here. No URLs are stored: cover links are built
  * from a numeric cover id at render time (see `coverUrl` in openLibrary.ts).
  */
+import { sanitizeLists, type NamedList } from '@hp/shared/lists';
 
 export const APP_PREFIX = 'loft_';
 /** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
@@ -16,6 +17,7 @@ export const CACHE_KEY = 'loft_cache_v1';
 /**
  * Loft's own data version, written into backups. Bump it when the shape changes.
  * 2: `shelf` ('toRead' | 'read') became the Finished marker (`finished`).
+ * Custom lists (#444) are an optional field, so the version stays 2 and backups from before lists still import.
  */
 export const DATA_VERSION = 2;
 /** The oldest backup Loft still imports. Version 1 backups used shelves and are refused rather than read wrongly. */
@@ -334,6 +336,8 @@ export interface LoftBackupData {
   follows: FollowedAuthor[];
   /** Raw view state; the app sanitizes it with sanitizeView. */
   view: unknown;
+  /** Custom lists (#444). Older backups have none. */
+  lists: NamedList[];
 }
 
 /** Rebuilds backup data from known fields only. Returns null when it isn't an object or holds nothing usable. */
@@ -345,6 +349,8 @@ export function readLoftData(raw: unknown): LoftBackupData | null {
     library: cleanLibrary(raw.library),
     follows: cleanFollows(raw.follows),
     view: isRecord(raw.view) ? raw.view : null,
+    // Older backups have no lists. Ids with no saved book are dropped.
+    lists: sanitizeLists(raw.lists, { itemIds: cleanLibrary(raw.library).map((b) => b.key) }),
   };
 }
 
@@ -365,5 +371,5 @@ export function importSummary(data: LoftBackupData, exportedAt: string): string 
     data.follows.length,
     'followed author',
     'followed authors'
-  )}. This replaces your Readlist, followed authors, and sort choices on this device.`;
+  )}. This replaces your Readlist, lists, followed authors, and sort choices on this device.`;
 }

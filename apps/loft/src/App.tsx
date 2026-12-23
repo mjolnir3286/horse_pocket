@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, Compass, UserRound } from 'lucide-react';
+import { BookMarked, CalendarClock, CheckCircle2, Circle, Compass, UserRound } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -17,6 +17,19 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  ALL_LISTS,
+  ALL_OPTION,
+  ListManagerSheet,
+  ListPickerSheet,
+  ListsMenuEntry,
+  SelectionActionBar,
+  useMultiSelect,
+  addItemsToLists,
+  createList,
+  removeItemsFromAllLists,
+  visibleItemsForList,
+  type NamedList,
+  type SharedList,
   StartupScreen,
   Toast,
   useToast,
@@ -63,7 +76,19 @@ import {
 import { TTL, getCachedJson, getJson } from './lib/client';
 import { authorsWorksUrl, parseSearchResponse, recentBooksUrl } from './lib/openLibrary';
 import { LISTS_FILE, freshBooks, parsePrebuiltFile, resolveList, upcomingFromFile, type LoftListsFile } from './lib/prebuilt';
-import { DB_VERSION, LEGACY_KEY_LIST, STORE_NAMES, STORES, VIEW_SPLIT_MARK, copyLegacyData, viewFields, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveView as saveViewTo, type LoftData } from './lib/persist';
+import { DB_VERSION, LEGACY_KEY_LIST, STORE_NAMES, STORES, VIEW_SPLIT_MARK, copyLegacyData, viewFields, loadLoftData, saveFollows as saveFollowsTo, saveLibrary as saveLibraryTo, saveLists as saveListsTo, saveView as saveViewTo, type LoftData } from './lib/persist';
+import {
+  READLIST_LIST_TYPE,
+  listsHolding,
+  mergeImportedReadlist,
+  parseSharedBook,
+  planListRemoval,
+  planListsRemoval,
+  toSharedBook,
+  type SharedBook,
+} from './lib/lists';
+import type { BookListActions } from './components/BookActionsMenu';
+import { ListDetailContent } from './components/ListDetailContent';
 import { useAutoSave } from './lib/useAutoSave';
 import { firstSeen, latestByAuthor, sanitizeView, type LoftView } from './lib/views';
 import { loftBadges } from './lib/tabBadges';
@@ -82,11 +107,16 @@ import {
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import {
   captureFollowedAuthor,
+  captureMemberships,
   captureReadlistBook,
   captureRemovedAlerts,
   forgetRemovedAlertIds,
   restoreFollowedAuthor,
+  restoreMemberships,
   restoreReadlistBook,
+  restoreReadlistBooks,
+  type RemovedMemberships,
+  type RemovedReadlistBooks,
   restoreRemovedAlerts,
 } from './lib/undo';
 import { AddBookSheet } from './components/AddBookSheet';
@@ -183,6 +213,27 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [library, setLibrary] = useState<LibraryItem[]>(initial.library);
   const [follows, setFollows] = useState<FollowedAuthor[]>(initial.follows);
   const [view, setViewState] = useState<LoftView>(initial.view);
+  // Custom lists (#444). Saved after the library, so another tab never reads a list ahead of its books.
+  const [lists, setLists] = useState<NamedList[]>(initial.lists);
+  const listsRef = useRef(lists);
+  listsRef.current = lists;
+  const libraryRef = useRef(library);
+  libraryRef.current = library;
+  const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
+  const [listsOpen, setListsOpen] = useState(false);
+  /** The open "Add to…" / "Remove from…" picker, and the books it acts on. */
+  const [listSheet, setListSheet] = useState<{ mode: 'add' | 'remove'; keys: string[]; fromSelection: boolean; discover?: boolean; listDetail?: boolean } | null>(null);
+  const select = useMultiSelect();
+  const { exit: exitSelection, active: selecting } = select;
+  /** Discover's own tap-and-hold selection, separate from the Readlist's (#444). */
+  const discoverSelect = useMultiSelect();
+  const { exit: exitDiscoverSelection } = discoverSelect;
+  /** Books seen on Discover, Upcoming, Read Next, and author sheets, by key, so selected or menu-picked unsaved books can be saved. */
+  const seenBooksRef = useRef(new Map<string, Book>());
+  const discoverSelectProps = (b: Book) => {
+    seenBooksRef.current.set(b.key, b);
+    return discoverSelect.itemProps(b.key);
+  };
   const [detailKey, setDetailKey] = useState<string | null>(null);
   const [detailBook, setDetailBook] = useState<Book | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -253,6 +304,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   useAutoSave(library, (v) => saveLibraryTo(database, v));
   useAutoSave(follows, (v) => saveFollowsTo(database, v));
   useAutoSave(view, (v) => saveViewTo(database, v));
+  useAutoSave(lists, (v) => saveListsTo(database, v));
 
   // Another tab saved: show its changes here, so this tab doesn't save over them with an older copy (#152).
   useEffect(
@@ -264,6 +316,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
           setFollows(data.follows);
           viewRef.current = data.view;
           setViewState(data.view);
+          setLists(data.lists);
         });
       }),
     [database]
@@ -326,7 +379,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     [library.length, follows.length, followedWorks]
   );
   const tabs = useMemo<readonly TabDef<TabKey>[]>(
-    () => TABS.map((t) => ({ ...t, badge: t.key === 'upcoming' ? badges.upcoming : t.key === 'readlist' ? badges.readlist : t.key === 'authors' ? badges.authors : undefined })),
+    () => TABS.map((t) => ({ ...t, badge: t.key === 'upcoming' ? badges.upcoming : undefined })),
     [badges]
   );
 
@@ -375,7 +428,130 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     },
     [award, byKey, library, saveLibrary, showToast]
   );
-  const markers = { byKey, onToggleReadlist: toggleReadlist, onToggleFinished: toggleFinished };
+
+  /** An Undo toast that puts removed Readlist books and list places back where they were. */
+  const showRemovedToast = (message: string, removed: RemovedReadlistBooks, memberships: RemovedMemberships) =>
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setLibrary((prev) => restoreReadlistBooks(prev, removed));
+          setLists((prev) => restoreMemberships(prev, memberships));
+        },
+      },
+    });
+
+  /** Takes books off the Readlist, and off every list. */
+  const removeFromReadlist = (keys: readonly string[]) => {
+    const keySet = new Set(keys);
+    const books = libraryRef.current;
+    const removed: RemovedReadlistBooks = { books: books.flatMap((item, index) => (keySet.has(item.key) ? [{ item, index }] : [])) };
+    if (removed.books.length === 0) return;
+    const gone = removed.books.map((b) => b.item.key);
+    setLibrary((prev) => prev.filter((b) => !keySet.has(b.key)));
+    const memberships = captureMemberships(listsRef.current, gone);
+    if (memberships.length) setLists((prev) => removeItemsFromAllLists(prev, gone));
+    const what = gone.length === 1 ? `“${removed.books[0].item.title}”` : `${gone.length} books`;
+    showRemovedToast(`Removed ${what} from your Readlist.`, removed, memberships);
+  };
+
+  /** Takes books off the list being shown. A book on no other list leaves the Readlist too. */
+  const removeFromList = (list: NamedList, keys: readonly string[]) => {
+    const plan = planListRemoval(libraryRef.current, listsRef.current, list.id, keys);
+    if (plan.memberships.length === 0) return;
+    const gone = new Set(plan.removed.books.map((b) => b.item.key));
+    setLists(plan.lists);
+    if (gone.size) setLibrary((prev) => prev.filter((b) => !gone.has(b.key)));
+    const ids = plan.memberships[0].entries.map((entry) => entry.item);
+    const what = ids.length === 1 ? `“${libraryRef.current.find((b) => b.key === ids[0])?.title ?? ''}”` : `${ids.length} books`;
+    const from = gone.size === ids.length ? 'your Readlist' : `“${list.name}”`;
+    showRemovedToast(`Removed ${what} from ${from}.`, plan.removed, plan.memberships);
+  };
+
+  /** "Remove from…": Readlist takes the books off the Readlist and every list; custom lists follow the list rule. */
+  const removeFromChosen = (chosen: readonly string[], keys: readonly string[]) => {
+    if (chosen.length === 0 || keys.length === 0) return;
+    if (chosen.includes(ALL_OPTION)) {
+      removeFromReadlist(keys);
+      return;
+    }
+    const plan = planListsRemoval(libraryRef.current, listsRef.current, chosen, keys);
+    if (plan.memberships.length === 0) return;
+    const gone = new Set(plan.removed.books.map((b) => b.item.key));
+    setLists(plan.lists);
+    if (gone.size) setLibrary((prev) => prev.filter((b) => !gone.has(b.key)));
+    const ids = [...new Set(plan.memberships.flatMap((m) => m.entries.map((entry) => entry.item)))];
+    const what = ids.length === 1 ? `“${libraryRef.current.find((b) => b.key === ids[0])?.title ?? ''}”` : `${ids.length} books`;
+    const named = listsRef.current.find((list) => list.id === chosen[0]);
+    const from = gone.size === ids.length ? 'your Readlist' : chosen.length === 1 && named ? `“${named.name}”` : `${chosen.length} lists`;
+    showRemovedToast(`Removed ${what} from ${from}.`, plan.removed, plan.memberships);
+  };
+
+  /** Adds a book to the Readlist if it isn't there, and keeps the ref current for loops. */
+  const ensureOnReadlist = (book: Book) => {
+    seenBooksRef.current.set(book.key, book);
+    if (libraryRef.current.some((b) => b.key === book.key)) return;
+    const next = setOnReadlist(libraryRef.current, book, true);
+    libraryRef.current = next;
+    saveLibrary(next);
+    award({ type: 'readlist-add' });
+  };
+
+  /** ⋮ menu actions shared by every book (#444). */
+  const bookActions: BookListActions = {
+    onAddToReadlist: (book) => {
+      if (byKey.has(book.key)) return;
+      ensureOnReadlist(book);
+      showToast(`Added “${book.title}” to your Readlist.`);
+    },
+    onAddToLists: (book) => {
+      seenBooksRef.current.set(book.key, book);
+      ensureOnReadlist(book);
+      setListSheet({ mode: 'add', keys: [book.key], fromSelection: false });
+    },
+    onRemoveFromLists: (book) => setListSheet({ mode: 'remove', keys: [book.key], fromSelection: false }),
+  };
+  const items = { byKey, actions: bookActions, onToggleFinished: toggleFinished };
+
+  /**
+   * Bulk Finished for a selection: if every book is finished, unmark them all; otherwise mark them all finished.
+   * Unsaved books are saved to the Readlist first. One save for the whole selection.
+   */
+  const setFinishedForAll = (targets: readonly Book[]) => {
+    if (targets.length === 0) return;
+    const markFinished = !targets.every(isBookFinished);
+    let next = libraryRef.current;
+    for (const b of targets) if (!!next.find((x) => x.key === b.key)?.finished !== markFinished) next = setFinished(next, b, markFinished);
+    libraryRef.current = next;
+    saveLibrary(next);
+    if (markFinished) award({ type: 'finished', library: next });
+  };
+  const selectedBooks = () => select.selectedIds.map((key) => byKey.get(key)).filter((b): b is LibraryItem => !!b);
+  const allSelectedFinished = selectedBooks().length > 0 && selectedBooks().every((b) => b.finished);
+  /** Bulk Finished on the Readlist: if every selected book is finished, unmark them; otherwise mark them finished. */
+  const toggleSelectedFinished = () => setFinishedForAll(selectedBooks());
+  const discoverSelectedBooks = () => discoverSelect.selectedIds.map((key) => libraryRef.current.find((b) => b.key === key) ?? seenBooksRef.current.get(key)).filter((b): b is Book => !!b);
+  const isBookFinished = (b: Book) => !!libraryRef.current.find((x) => x.key === b.key)?.finished;
+  const allDiscoverSelectedFinished = discoverSelect.count > 0 && discoverSelectedBooks().length > 0 && discoverSelectedBooks().every(isBookFinished);
+  /** Bulk Finished on Discover: unsaved books are saved to the Readlist first, like the ⋮ menu. */
+  const toggleDiscoverSelectedFinished = () => setFinishedForAll(discoverSelectedBooks());
+  const discoverSelectedSavedKeys = () => discoverSelect.selectedIds.filter((key) => library.some((b) => b.key === key));
+  const listDetailExitRef = useRef<(() => void) | null>(null);
+  const onListDetailSelecting = useCallback((selectingNow: boolean, exit: () => void) => {
+    listDetailExitRef.current = selectingNow ? exit : null;
+  }, []);
+  const exitListDetailSelection = () => listDetailExitRef.current?.();
+
+  const listShareItems = (list: NamedList) => visibleItemsForList(library, lists, list.id, (b) => b.key).map(toSharedBook);
+
+  /** Adds one shared list. Nothing already saved is changed or removed. */
+  const importList = (shared: SharedList<SharedBook>) => {
+    const merged = mergeImportedReadlist(libraryRef.current, listsRef.current, shared);
+    libraryRef.current = merged.library;
+    listsRef.current = merged.lists;
+    saveLibrary(merged.library);
+    setLists(merged.lists);
+  };
   const setHideFinished = useCallback((hide: boolean) => saveView({ ...viewRef.current, hideFinished: hide }), [saveView]);
   const onQueryChange = useCallback(
     (value: string) => {
@@ -392,6 +568,13 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     setQuery('');
     setAuthorSearch(null);
   }, []);
+  useEffect(() => exitSelection(), [tab, activeListId, exitSelection]);
+  useEffect(() => exitDiscoverSelection(), [tab, exitDiscoverSelection]);
+  useEffect(() => {
+    setListSheet((current) => (current?.fromSelection && !selecting ? null : current));
+  }, [selecting]);
+  const activeList = lists.find((list) => list.id === activeListId);
+
   const changeTab = useCallback((next: TabKey) => {
     setTab(next);
     setFollowedOnly(true);
@@ -531,7 +714,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
 
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { library, follows, view } }),
+      exportData: () => ({ version: DATA_VERSION, data: { library, follows, view, lists } }),
       // Only the shared checks (size, JSON, unsafe keys, right app) have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         const versionError = backupVersionError(backup.dataVersion, SITE.name);
@@ -546,12 +729,13 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
               saveLibrary(next.library);
               saveFollows(next.follows);
               saveView(sanitizeView(next.view));
+              setLists(next.lists);
             },
           },
         };
       },
     }),
-    [library, follows, view, saveLibrary, saveFollows, saveView]
+    [library, follows, view, lists, saveLibrary, saveFollows, saveView]
   );
 
   const detailSaved = detailKey ? byKey.get(detailKey) : undefined;
@@ -622,7 +806,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             onLoadRecent={loadRecent}
             onLoadFollowed={loadFollowed}
             onOpen={openBook}
-            {...markers}
+            {...items}
           />
         )}
         {tab === 'discover' && (
@@ -638,7 +822,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             follows={follows}
             onOpen={openBook}
             onToggleFollow={toggleFollow}
-            {...markers}
+            selectProps={discoverSelectProps}
+            {...items}
           />
         )}
         {tab === 'readlist' && (
@@ -652,7 +837,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             follows={follows}
             onOpen={openBook}
             onReadNextOpen={() => award({ type: 'read-next-open' })}
-            {...markers}
+            lists={lists}
+            activeListId={activeListId}
+            onListChange={setActiveListId}
+            select={select}
+            {...items}
           />
         )}
         {tab === 'authors' && (
@@ -672,6 +861,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             onOpen={openBook}
             onMarkSeen={(authorKey, workKey) => saveFollows(follows.map((f) => (f.key === authorKey ? { ...f, seenLatestKey: workKey } : f)))}
             onToggleFollow={toggleFollow}
+            {...items}
             onUnfollow={unfollowAuthor}
           />
         )}
@@ -719,7 +909,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
             setDetailKey(null);
             setDetailBook(null);
           }}
-          onToggleReadlist={toggleReadlist}
+          actions={bookActions}
           onToggleFinished={toggleFinished}
           onUpdate={(key, patch) => {
             saveLibrary(updateItem(library, key, patch));
@@ -785,13 +975,21 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         onOpenHelp={() => setHelpOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
-          <AchievementsMenuEntry
+          <>
+            <ListsMenuEntry
+              onClick={() => {
+                setMenuOpen(false);
+                setListsOpen(true);
+              }}
+            />
+            <AchievementsMenuEntry
             achievements={achievements}
             onOpen={() => {
               setMenuOpen(false);
               setAchievementsOpen(true);
             }}
-          />
+            />
+          </>
         }
         onInstall={() => void handleInstall()}
         installName={SITE.fullName}
@@ -813,6 +1011,130 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         restoreFocusRef={menuButtonRef}
       />
 
+      <ListManagerSheet
+        open={listsOpen}
+        onClose={() => setListsOpen(false)}
+        lists={lists}
+        onListsChange={setLists}
+        appId={APP_ID}
+        appName={SITE.name}
+        listType={READLIST_LIST_TYPE}
+        getShareItems={listShareItems}
+        parseItem={parseSharedBook}
+        onImport={importList}
+        restoreFocusRef={menuButtonRef}
+        emptyListText="No books in this list yet."
+        renderListContent={(list) => (
+          <ListDetailContent
+            list={list}
+            library={library}
+            lists={lists}
+            byKey={byKey}
+            actions={bookActions}
+            onAddSelectedToLists={(keys) => setListSheet({ mode: 'add', keys, fromSelection: true, listDetail: true })}
+            onRemoveSelected={(keys) => removeFromList(list, keys)}
+            onSelectingChange={onListDetailSelecting}
+            onOpen={openBook}
+            onToggleFinished={toggleFinished}
+            onSetFinishedSelected={setFinishedForAll}
+          />
+        )}
+      />
+      <SelectionActionBar
+        count={tab === 'readlist' ? select.count : 0}
+        onExit={exitSelection}
+        primaryLabel="Add to..."
+        onPrimary={() => setListSheet({ mode: 'add', keys: select.selectedIds, fromSelection: true })}
+        removeLabel="Remove from..."
+        onRemove={
+          activeList
+            ? () => {
+                removeFromList(activeList, select.selectedIds);
+                exitSelection();
+              }
+            : () => setListSheet({ mode: 'remove', keys: select.selectedIds, fromSelection: true })
+        }
+        extraActions={
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label={allSelectedFinished ? 'Mark unfinished' : 'Mark finished'}
+            title={allSelectedFinished ? 'Mark unfinished' : 'Mark finished'}
+            onClick={toggleSelectedFinished}
+          >
+            {allSelectedFinished ? <Circle size={18} aria-hidden="true" /> : <CheckCircle2 size={18} aria-hidden="true" />}
+          </button>
+        }
+      />
+      <SelectionActionBar
+        count={tab === 'discover' ? discoverSelect.count : 0}
+        onExit={exitDiscoverSelection}
+        primaryLabel="Add to..."
+        onPrimary={() => setListSheet({ mode: 'add', keys: discoverSelect.selectedIds, fromSelection: true, discover: true })}
+        removeLabel="Remove from..."
+        onRemove={
+          discoverSelectedSavedKeys().length > 0
+            ? () => setListSheet({ mode: 'remove', keys: discoverSelectedSavedKeys(), fromSelection: true, discover: true })
+            : undefined
+        }
+        extraActions={
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label={allDiscoverSelectedFinished ? 'Mark unfinished' : 'Mark finished'}
+            title={allDiscoverSelectedFinished ? 'Mark unfinished' : 'Mark finished'}
+            onClick={toggleDiscoverSelectedFinished}
+          >
+            {allDiscoverSelectedFinished ? <Circle size={18} aria-hidden="true" /> : <CheckCircle2 size={18} aria-hidden="true" />}
+          </button>
+        }
+      />
+      <ListPickerSheet
+        open={listSheet?.mode === 'add'}
+        title="Add to..."
+        onClose={() => setListSheet(null)}
+        lists={lists}
+        onCreate={(name) => {
+          const made = createList(listsRef.current, name);
+          if (!made) return null;
+          listsRef.current = made.lists;
+          setLists(made.lists);
+          return made.list.id;
+        }}
+        allOptionLabel={listSheet?.discover ? 'Readlist' : undefined}
+        onDone={(listIds) => {
+          if (listSheet?.discover) {
+            for (const key of listSheet.keys) {
+              const book = seenBooksRef.current.get(key);
+              if (book) ensureOnReadlist(book);
+            }
+          }
+          const customIds = listIds.filter((id) => id !== ALL_OPTION);
+          if (listSheet && customIds.length) setLists((prev) => addItemsToLists(prev, customIds, listSheet.keys));
+          const fromSelection = listSheet?.fromSelection;
+          const fromDiscover = listSheet?.discover;
+          const fromListDetail = listSheet?.listDetail;
+          setListSheet(null);
+          if (fromSelection) (fromDiscover ? exitDiscoverSelection : fromListDetail ? exitListDetailSelection : exitSelection)();
+        }}
+      />
+      <ListPickerSheet
+        open={listSheet?.mode === 'remove'}
+        title="Remove from..."
+        onClose={() => setListSheet(null)}
+        lists={listSheet ? listsHolding(lists, listSheet.keys) : []}
+        onCreate={() => null}
+        hideNewList
+        allOptionLabel="Readlist"
+        onDone={(chosen) => {
+          if (listSheet) removeFromChosen(chosen, listSheet.keys);
+          const fromSelection = listSheet?.fromSelection;
+          const fromDiscover = listSheet?.discover;
+          const fromListDetail = listSheet?.listDetail;
+          setListSheet(null);
+          if (fromSelection) (fromDiscover ? exitDiscoverSelection : fromListDetail ? exitListDetailSelection : exitSelection)();
+        }}
+      />
       <Toast toast={toast} onDismiss={dismissToast} />
       <AchievementToast achievements={achievements} />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />

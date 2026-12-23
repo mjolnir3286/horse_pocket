@@ -7,6 +7,7 @@ import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorSearchUrl, authorsWorksUrl, parseAuthorSearch, parseSearchResponse, type AuthorHit } from '../lib/openLibrary';
 import { AUTHOR_SORTS, authorRowText, buildAuthorRows, sortAuthorRows, type LoftView } from '../lib/views';
 import { Cover } from './Cover';
+import { BookActionsMenu, type BookListActions } from './BookActionsMenu';
 
 /** An online author search from the header, with a nonce so the same text can be searched again. */
 export interface AuthorSearch {
@@ -34,6 +35,10 @@ interface Props {
   onOpen: (b: Book) => void;
   onMarkSeen: (authorKey: string, workKey: string) => void;
   onToggleFollow: (author: { key: string; name: string }) => void;
+  /** The ⋮ menu on the books in an author's sheet (#444). */
+  byKey: ReadonlyMap<string, LibraryItem>;
+  actions: BookListActions;
+  onToggleFinished: (b: Book) => void;
   onUnfollow: (authorKey: string) => void;
 }
 
@@ -55,6 +60,9 @@ export function AuthorsView({
   onOpen,
   onMarkSeen,
   onToggleFollow,
+  byKey,
+  actions,
+  onToggleFinished,
   onUnfollow,
 }: Props) {
   const [sheetAuthor, setSheetAuthor] = useState<FollowedAuthor | null>(null);
@@ -220,6 +228,9 @@ export function AuthorsView({
             onOpen(b);
           }}
           onClose={() => setSheetAuthor(null)}
+          byKey={byKey}
+          actions={actions}
+          onToggleFinished={onToggleFinished}
         />
       )}
     </section>
@@ -238,6 +249,9 @@ function AuthorBooksSheet({
   year,
   onOpen,
   onClose,
+  byKey,
+  actions,
+  onToggleFinished,
 }: {
   author: FollowedAuthor;
   followedWorks: readonly Book[];
@@ -245,6 +259,9 @@ function AuthorBooksSheet({
   year: number;
   onOpen: (b: Book) => void;
   onClose: () => void;
+  byKey: ReadonlyMap<string, LibraryItem>;
+  actions: BookListActions;
+  onToggleFinished: (b: Book) => void;
 }) {
   const [own, setOwn] = useState<{ status: 'idle' | 'loading' | 'done' | 'error'; data: Book[]; error?: string }>({ status: 'idle', data: [] });
   useEffect(() => {
@@ -290,6 +307,7 @@ function AuthorBooksSheet({
                     {b.series && <span className="muted small one-line">Series: {b.series}</span>}
                   </span>
                 </button>
+                <BookActionsMenu book={b} saved={byKey.get(b.key)} actions={actions} onToggleFinished={onToggleFinished} />
               </div>
             ))}
           </div>

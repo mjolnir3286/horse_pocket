@@ -5,9 +5,11 @@
  *
  * Stores: `library` and `follows` hold one record per book or author (keyed by Open Library key), and
  * `view` holds the sort and filter choices as field records, one record per tab's choices and one for
- * the Finished eye (#152), so two tabs changing different choices keep both. A collection comes back in key order, so both
+ * the Finished eye (#152), so two tabs changing different choices keep both. `lists` holds the custom lists
+ * the same way, one record (`lists`), which keeps their order (#444). A collection comes back in key order, so both
  * lists are sorted again on load.
  */
+import { sanitizeLists, type NamedList } from '@hp/shared/lists';
 import {
   LEGACY_FOLLOWS_KEY,
   LEGACY_LIBRARY_KEY,
@@ -19,14 +21,14 @@ import {
 } from './books.ts';
 import { sanitizeView, type LoftView } from './views.ts';
 
-export const STORES = { library: 'library', follows: 'follows', view: 'view' } as const;
+export const STORES = { library: 'library', follows: 'follows', view: 'view', lists: 'lists' } as const;
 export const STORE_NAMES: readonly string[] = Object.values(STORES);
 
 /**
- * The IndexedDB version. 2 adds the shared `achievements` store (#126); the bump keeps existing stores and data.
+ * The IndexedDB version. 2 adds the shared `achievements` store (#126); 3 adds custom lists (#444). The bump keeps existing stores and data.
  * Add a store and raise this together, or the new store is never created.
  */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 /** The localStorage keys the one-time move reads and then removes. */
 export const LEGACY_KEY_LIST: readonly string[] = [LEGACY_LIBRARY_KEY, LEGACY_FOLLOWS_KEY, LEGACY_VIEW_KEY];
@@ -45,6 +47,7 @@ export interface LoftData {
   library: LibraryItem[];
   follows: FollowedAuthor[];
   view: LoftView;
+  lists: NamedList[];
 }
 
 const byKey = (a: { key: string }, b: { key: string }) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
@@ -55,13 +58,16 @@ const newestFirst = (a: LibraryItem, b: LibraryItem) => (a.addedAt < b.addedAt ?
 const oldestFirst = (a: FollowedAuthor, b: FollowedAuthor) => (a.followedAt < b.followedAt ? -1 : a.followedAt > b.followedAt ? 1 : byKey(a, b));
 
 export async function loadLoftData(db: LoftDatabase): Promise<LoftData> {
-  const [library, follows, view] = await Promise.all([
+  const [library, follows, view, lists] = await Promise.all([
     db.loadCollection<unknown>(STORES.library),
     db.loadCollection<unknown>(STORES.follows),
     db.loadFields(STORES.view),
+    db.loadFields(STORES.lists),
   ]);
+  const cleanLib = cleanLibrary(library).sort(newestFirst);
   return {
-    library: cleanLibrary(library).sort(newestFirst),
+    library: cleanLib,
+    lists: sanitizeLists(lists.lists, { itemIds: cleanLib.map((b) => b.key) }),
     follows: cleanFollows(follows).sort(oldestFirst),
     view: sanitizeView(Object.hasOwn(view, OLD_DOC_KEY) ? view[OLD_DOC_KEY] : view),
   };
@@ -84,6 +90,7 @@ export const VIEW_SPLIT_MARK = 'split_view_v1';
 export const viewFields = (view: LoftView): Record<string, unknown> => ({ ...view });
 
 export const saveView = (db: LoftDatabase, view: LoftView) => db.saveFields(STORES.view, viewFields(view));
+export const saveLists = (db: LoftDatabase, lists: readonly NamedList[]) => db.saveFields(STORES.lists, { lists: [...lists] });
 
 function parse(raw: string | undefined): unknown {
   if (raw === undefined) return undefined;

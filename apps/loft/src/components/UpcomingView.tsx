@@ -3,12 +3,12 @@ import { EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery } f
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { errorMessage } from '../lib/client';
 import { UPCOMING_FILTERS, UPCOMING_SORTS, upcomingQuery, type LoftView } from '../lib/views';
-import { BookCard } from './BookItems';
-import { HideFinishedToggle, ReadlistOnlyToggle, type MarkerProps } from './Markers';
+import { BookCard, type BookItemProps } from './BookItems';
+import { HideFinishedToggle, ReadlistOnlyToggle } from './Markers';
 
 type Load = { status: 'idle' | 'loading' | 'done' | 'error'; data: Book[]; error?: unknown };
 
-interface Props extends MarkerProps {
+interface Props extends BookItemProps {
   view: LoftView['upcoming'];
   setView: (v: LoftView['upcoming']) => void;
   hideFinished: boolean;

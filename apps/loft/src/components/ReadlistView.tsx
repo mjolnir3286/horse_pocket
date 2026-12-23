@@ -1,15 +1,28 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { DieIcon, EmptyMatches, FilterChips, ListControls, SortSelect, applyListQuery, randomIndex } from '@hp/shared';
+import {
+  ALL_LISTS,
+  DieIcon,
+  EmptyMatches,
+  FilterChips,
+  ListControls,
+  ListFilterBar,
+  SortSelect,
+  applyListQuery,
+  randomIndex,
+  visibleItemsForList,
+  type NamedList,
+  type UseMultiSelectResult,
+} from '@hp/shared';
 import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorsWorksUrl, parseSearchResponse, subjectSearchUrl } from '../lib/openLibrary';
 import { planReadNext, rankReadNext, type Suggestion } from '../lib/readNext';
 import { READLIST_FILTERS, READLIST_SORTS, readlistQuery, type LoftView } from '../lib/views';
-import { BookCard, BookRow } from './BookItems';
-import { HideFinishedToggle, type MarkerProps } from './Markers';
+import { BookCard, BookRow, type BookItemProps } from './BookItems';
+import { HideFinishedToggle } from './Markers';
 
-interface Props extends MarkerProps {
+interface Props extends BookItemProps {
   view: LoftView['readlist'];
   setView: (v: LoftView['readlist']) => void;
   hideFinished: boolean;
@@ -21,10 +34,15 @@ interface Props extends MarkerProps {
   onOpen: (b: Book) => void;
   /** Read Next was opened (not closed), for achievements (#126). */
   onReadNextOpen?: () => void;
+  /** Custom lists and the one picked in the dropdown (#444). */
+  lists: readonly NamedList[];
+  activeListId: string;
+  onListChange: (listId: string) => void;
+  select: UseMultiSelectResult;
 }
 
 /** Read Next: collapsed until tapped, then loads a few paced, cached searches. */
-function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, 'library' | 'onOpen' | 'onReadNextOpen' | 'byKey' | 'onToggleReadlist' | 'onToggleFinished'>) {
+function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, 'library' | 'onOpen' | 'onReadNextOpen' | keyof BookItemProps>) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'done' | 'error'; items: Suggestion[]; error?: string }>({ status: 'idle', items: [] });
   const readCount = library.filter((b) => b.finished).length;
@@ -105,12 +123,22 @@ function ReadNext({ library, onOpen, onReadNextOpen, ...markers }: Pick<Props, '
   );
 }
 
-export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onReadNextOpen, ...markers }: Props) {
+export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange, query, library, follows, onOpen, onReadNextOpen, lists, activeListId, onListChange, select, ...markers }: Props) {
   const followed = useMemo(() => new Set(follows.map((f) => f.key)), [follows]);
-  const visible = useMemo(() => applyListQuery(library, readlistQuery(view, hideFinished, followed, query)), [library, view, hideFinished, followed, query]);
+  const activeList = lists.find((list) => list.id === activeListId);
+  // Every book once under Readlist, or the books on the chosen list.
+  const listItems = useMemo(
+    () => visibleItemsForList(library, lists, activeList?.id ?? ALL_LISTS, (b) => b.key),
+    [library, lists, activeList]
+  );
+  const visible = useMemo(() => applyListQuery(listItems, readlistQuery(view, hideFinished, followed, query)), [listItems, view, hideFinished, followed, query]);
   const finishedCount = library.filter((b) => b.finished).length;
   // What the chips alone would show, to tell "all finished" apart from "no matches".
-  const chipCount = useMemo(() => applyListQuery(library, readlistQuery(view, false, followed, '')).length, [library, view, followed]);
+  const chipCount = useMemo(() => applyListQuery(listItems, readlistQuery(view, false, followed, '')).length, [listItems, view, followed]);
+
+  // A book that a search or filter hides is no longer selected.
+  const { prune } = select;
+  useEffect(() => prune(visible.map((b) => b.key)), [visible, prune]);
 
   return (
     <section className="view" aria-labelledby="readlist-title">
@@ -123,19 +151,26 @@ export function ReadlistView({ view, setView, hideFinished, onHideFinishedChange
           </span>
         </div>
       </div>
-      {library.length > 0 && (
+      {(library.length > 0 || lists.length > 0) && (
+        <div className="readlist-controls">
+          <ListFilterBar lists={lists} value={activeListId} onChange={onListChange} allLabel="Readlist" />
+          {library.length > 0 && (
         <ListControls
           filters={<FilterChips label="Filter Readlist" options={READLIST_FILTERS} value={view.filter} onChange={(filter) => setView({ ...view, filter })} />}
           sort={<SortSelect options={READLIST_SORTS} value={view.sort} onChange={(sort) => setView({ ...view, sort })} />}
           extra={<HideFinishedToggle hidden={hideFinished} onChange={onHideFinishedChange} />}
         />
+          )}
+        </div>
       )}
       {library.length === 0 ? (
         <div className="panel empty-panel">Nothing here yet. Find a book in Discover, or tap + to add one.</div>
+      ) : listItems.length === 0 ? (
+        <div className="panel empty-panel">Nothing on this list yet.</div>
       ) : visible.length > 0 ? (
         <div className="book-list" role="list" aria-label="Readlist">
           {visible.map((b) => (
-            <BookRow key={b.key} book={b} onOpen={onOpen} {...markers} />
+            <BookRow key={b.key} book={b} onOpen={onOpen} selectProps={select.itemProps(b.key)} {...markers} />
           ))}
         </div>
       ) : query.trim() ? (

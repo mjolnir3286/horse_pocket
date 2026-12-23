@@ -1,18 +1,19 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { BookmarkCheck, Bookmark, CheckCircle2, ChevronDown, Circle, Copy, UserCheck, UserPlus } from 'lucide-react';
-import { ModalSheet } from '@hp/shared';
-import { hasPersonalData, type Book, type FollowedAuthor, type LibraryItem } from '../lib/books';
+import { BookmarkPlus, CheckCircle2, ChevronDown, Circle, Copy, ListMinus, ListPlus, UserCheck, UserPlus } from 'lucide-react';
+import { ActionMenu, ModalSheet, type ActionMenuItem } from '@hp/shared';
+import type { Book, FollowedAuthor, LibraryItem } from '../lib/books';
 import { TTL, errorMessage, getJson, isAbort } from '../lib/client';
 import { authorNames, parseWork, workUrl, type WorkDetails } from '../lib/openLibrary';
 import { Cover } from './Cover';
+import type { BookListActions } from './BookActionsMenu';
 
 interface Props {
   book: Book | null;
   saved?: LibraryItem;
   follows: readonly FollowedAuthor[];
   onClose: () => void;
-  /** `confirmed` is true once the person agreed to lose the rating and notes. `askFirst` asks even when notes are typed but not saved yet. */
-  onToggleReadlist: (book: Book, confirmed?: boolean, askFirst?: boolean) => void;
+  /** Add to Readlist, Add to..., and Remove from... for the header ⋮ menu. */
+  actions: BookListActions;
   onToggleFinished: (book: Book) => void;
   onUpdate: (key: string, patch: { rating?: number | null; notes?: string }) => void;
   onToggleFollow: (author: { key: string; name: string }) => void;
@@ -24,10 +25,10 @@ const FORMAT_LABELS = { print: 'Print', ebook: 'Ebook', audio: 'Audiobook' } as 
 
 /**
  * Book card, like Couch's title card: the author with copy and follow icons right after the name, a
- * collapsed description, rating and notes once the book is Finished, and the Readlist and Finished
- * markers at the bottom. No store or library links.
+ * collapsed description, and rating and notes once the book is Finished. The pinned header holds the ⋮
+ * menu, the Finished button, and the X (#444). No store or library links.
  */
-export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, onToggleFinished, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
+export function BookDetail({ book, saved, follows, onClose, actions, onToggleFinished, onUpdate, onToggleFollow, onToast, restoreFocusRef }: Props) {
   const [work, setWork] = useState<WorkDetails | null>(null);
   const [workError, setWorkError] = useState<string | null>(null);
   const [notes, setNotes] = useState(saved?.notes ?? '');
@@ -81,6 +82,20 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
     if (saved?.finished && notes !== saved.notes) onUpdate(book.key, { notes });
   };
 
+  const menuItems: ActionMenuItem[] = [
+    ...(!saved ? [{ label: 'Add to Readlist', icon: BookmarkPlus, onSelect: () => actions.onAddToReadlist(book) }] : []),
+    { label: 'Add to...', icon: ListPlus, onSelect: () => { saveNotes(); actions.onAddToLists(book); } },
+    ...(saved ? [{ label: 'Remove from...', icon: ListMinus, onSelect: () => { saveNotes(); actions.onRemoveFromLists(book); } }] : []),
+    {
+      label: saved?.finished ? 'Mark unfinished' : 'Mark finished',
+      icon: saved?.finished ? Circle : CheckCircle2,
+      onSelect: () => {
+        saveNotes();
+        onToggleFinished(book);
+      },
+    },
+  ];
+
   return (
     <ModalSheet
       open
@@ -96,6 +111,24 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
         </button>
       }
       closeLabel="Close book details"
+      headerActions={
+        <>
+          <ActionMenu label={`More actions for ${book.title}`} size={18} items={menuItems} />
+          <button
+            type="button"
+            className={`ghost-btn icon-btn detail-finished ${saved?.finished ? 'is-finished' : ''}`}
+            aria-pressed={!!saved?.finished}
+            aria-label={saved?.finished ? 'Mark unfinished' : 'Mark finished'}
+            title={saved?.finished ? 'Mark unfinished' : 'Mark finished'}
+            onClick={() => {
+              saveNotes();
+              onToggleFinished(book);
+            }}
+          >
+            {saved?.finished ? <CheckCircle2 size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}
+          </button>
+        </>
+      }
       dismissStyle="x"
       className="book-detail"
       restoreFocusRef={restoreFocusRef}
@@ -184,32 +217,6 @@ export function BookDetail({ book, saved, follows, onClose, onToggleReadlist, on
         </>
       )}
 
-      <div className="hp-form-actions detail-actions">
-          <button
-            type="button"
-            className={`primary-btn readlist-action ${saved ? 'is-on' : ''}`}
-            aria-pressed={!!saved}
-            onClick={() => {
-              // Notes typed but not yet saved count too.
-              if (saved && (hasPersonalData(saved) || notes.trim() !== '')) {
-                saveNotes();
-                onToggleReadlist(book, false, true);
-              } else onToggleReadlist(book, true);
-            }}
-          >
-            {saved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
-            {saved ? 'On Readlist' : 'Add to Readlist'}
-          </button>
-          <button
-            type="button"
-            className={`secondary-btn finished-action ${saved?.finished ? 'is-on' : ''}`}
-            aria-pressed={!!saved?.finished}
-            title={saved ? undefined : 'Marks the book finished and adds it to your Readlist'}
-            onClick={() => onToggleFinished(book)}
-          >
-            {saved?.finished ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />} Finished
-          </button>
-      </div>
     </ModalSheet>
   );
 }

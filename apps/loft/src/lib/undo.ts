@@ -1,5 +1,6 @@
 import type { FollowedAuthor, LibraryItem } from './books.ts';
 import type { LoftAlert } from './alerts.ts';
+import type { NamedList } from '@hp/shared/lists';
 
 /** Puts an item back at its old position, or at the end if the list got shorter. */
 function insertAt<T>(list: readonly T[], item: T, index: number): T[] {
@@ -56,4 +57,40 @@ export function restoreRemovedAlerts(alerts: readonly LoftAlert[], removed: Remo
 export function forgetRemovedAlertIds(deletedAlertIds: readonly string[], removed: RemovedAlerts): string[] {
   const ids = new Set(removed.alerts.map((a) => a.item.id));
   return deletedAlertIds.filter((id) => !ids.has(id));
+}
+
+/** Readlist books removed together (from a list or "Remove from…"), each with its old spot (#444). */
+export interface RemovedReadlistBooks {
+  books: RemovedAt<LibraryItem>[];
+}
+
+/** Puts removed Readlist books back where they were, keeping books added since. */
+export function restoreReadlistBooks(library: readonly LibraryItem[], removed: RemovedReadlistBooks): LibraryItem[] {
+  let next = [...library];
+  for (const r of [...removed.books].sort((a, b) => a.index - b.index)) next = restoreReadlistBook(next, r);
+  return next;
+}
+
+/** Where removed books sat on each list, so Undo can put them back (#444). */
+export type RemovedMemberships = { listId: string; entries: { item: string; index: number }[] }[];
+
+export function captureMemberships(lists: readonly NamedList[], keys: readonly string[]): RemovedMemberships {
+  const gone = new Set(keys);
+  return lists.flatMap((list) => {
+    const entries = list.itemIds.flatMap((item, index) => (gone.has(item) ? [{ item, index }] : []));
+    return entries.length ? [{ listId: list.id, entries }] : [];
+  });
+}
+
+/** Changes made since the removal stay; a list deleted in the meantime is not brought back. */
+export function restoreMemberships(lists: readonly NamedList[], removed: RemovedMemberships): NamedList[] {
+  return lists.map((list) => {
+    const hit = removed.find((entry) => entry.listId === list.id);
+    if (!hit) return list;
+    let itemIds = [...list.itemIds];
+    for (const { item, index } of [...hit.entries].sort((a, b) => a.index - b.index)) {
+      if (!itemIds.includes(item)) itemIds = insertAt(itemIds, item, index);
+    }
+    return { ...list, itemIds };
+  });
 }

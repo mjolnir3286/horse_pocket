@@ -5,8 +5,8 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.29.2/src/core/backup/format.ts';
-import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.29.2/src/core/backup/safety.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.3/src/core/backup/format.ts';
+import { MAX_IMPORT_BYTES } from '../../../../packages/shared/published/0.31.3/src/core/backup/safety.ts';
 import { DATA_VERSION, backupVersionError, cleanLibrary, readLoftData } from './books.ts';
 import { sanitizeView } from './views.ts';
 
@@ -109,6 +109,6 @@ test('alert state stays out of Loft backups, and importing a backup leaves devic
   if (!r.ok) return;
   const data = readLoftData(r.data);
   assert.ok(data);
-  assert.deepEqual(Object.keys(data).sort(), ['follows', 'library', 'view']);
+  assert.deepEqual(Object.keys(data).sort(), ['follows', 'library', 'lists', 'view']);
   assert.deepEqual([...store.entries()], before);
 });

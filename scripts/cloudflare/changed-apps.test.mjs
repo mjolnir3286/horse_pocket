@@ -58,6 +58,18 @@ test('workflow and subdomain script changes deploy every app', () => {
   }
 });
 
+test('changes to tests under scripts/cloudflare deploy nothing on their own', () => {
+  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs'], readText), []);
+  assert.deepEqual(
+    changedApps(['scripts/cloudflare/bridge.test.mjs', 'scripts/cloudflare/changed-apps.test.mjs', 'scripts/cloudflare/migrate-receiver.test.mjs'], readText),
+    [],
+  );
+  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'apps/loft/src/App.tsx'], readText), ['loft']);
+  // Other files under scripts/cloudflare still deploy every app.
+  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'scripts/cloudflare/bridge.mjs'], readText), APPS);
+  assert.deepEqual(changedApps(['scripts/cloudflare/bridge/page.mjs'], readText), APPS);
+});
+
 test('validateApps keeps known names in order and rejects anything else', () => {
   assert.deepEqual(validateApps('["wad","couch"]'), ['couch', 'wad']);
   assert.deepEqual(validateApps('[]'), []);

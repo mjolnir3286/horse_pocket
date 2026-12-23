@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Upgraded `@hp/shared` to 0.30.0.
-- IndexedDB `couch_data` version 3 (adds the `lists` store). Service worker shell cache `couch-shell-v60` to `couch-shell-v61`.
+- IndexedDB `couch_data` version 3 (adds the `lists` store), and the move to `couch.horsepocket.com` (`subdomain.json` and the backup bridge) carries lists. Service worker shell cache `couch-shell-v60` to `couch-shell-v61`.
 
 ## [0.11.6] - 2026-12-22
 

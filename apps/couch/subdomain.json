@@ -3,13 +3,14 @@
   "appName": "Couch",
   "appUrl": "https://couch.horsepocket.com/",
   "dbName": "couch_data",
-  "dbVersion": 2,
+  "dbVersion": 3,
   "stores": [
     "_meta",
     "follows",
     "alerts",
     "watched",
     "leads",
+    "lists",
     "achievements"
   ],
   "localStoragePrefix": "couch_"

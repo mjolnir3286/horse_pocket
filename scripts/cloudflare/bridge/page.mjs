@@ -148,7 +148,7 @@ function shedData(stores) {
 
 /**
  * Couch: follows and watched marks one record per title (watched marks keyed by title in the backup),
- * lead names as the 'names' field record (or the old 'leads' document). The small settings come from
+ * lead names as the 'names' field record (or the old 'leads' document), and custom lists as the 'lists' field record. The small settings come from
  * Couch's prefixed localStorage keys; its unprefixed preference keys are left at their defaults.
  */
 function couchData(stores, local) {
@@ -158,6 +158,7 @@ function couchData(stores, local) {
   for (const entry of values(stores.watched)) {
     if (isRecord(entry) && typeof entry.key === 'string') watched[entry.key] = entry;
   }
+  const { lists } = fieldsOf(stores.lists);
   const lastCheckedAt = local.couch_last_episode_check_v1;
   const myServices = parseJson(local.couch_my_services_v1);
   const watchlistOnly = parseJson(local.couch_watchlist_only_v1) === true;
@@ -166,6 +167,7 @@ function couchData(stores, local) {
       follows: values(stores.follows),
       followedLeadNames: Array.isArray(leadNames) ? leadNames : [],
       lastCheckedAt: typeof lastCheckedAt === 'string' ? lastCheckedAt : null,
+      lists: Array.isArray(lists) ? lists : [],
     },
     watched,
     settings: {

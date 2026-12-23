@@ -22,7 +22,7 @@ export const BACKUP_LAYOUT = {
   // collections: one record per item, the item itself (order doesn't matter to the app).
   bleat: { version: 1, collections: { notes: 'notes', tags: 'tags' } },
   // Couch's small settings live in localStorage; its unprefixed preference keys are left out.
-  couch: { version: 1, shape: 'couch' },
+  couch: { version: 2, shape: 'couch' },
   founding: { version: 1, fields: 'fields', lists: ['bookmarks', 'highlights', 'notes'] },
   leaf: { version: 1, fields: 'leaf' },
   loft: { version: 2, shape: 'loft' },

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import { Info, ListPlus, Trash2 } from 'lucide-react';
+import { FileDown, Info, ListPlus, Trash2 } from 'lucide-react';
 import {
   ActionMenu,
   FullScreenView,
-  ListExportButton,
+  HeaderSearch,
+  useSaveOrShare,
   ListImportButton,
   SelectionActionBar,
   buildCatalogFile,
@@ -39,6 +39,7 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
   const select = useMultiSelect();
   const { prune, exit } = select;
   const [query, setQuery] = useState('');
+  const exporter = useSaveOrShare();
   const shown = useMemo(() => (query.trim() ? applyListQuery(foods, savedFoodsQuery(query)) : foods), [foods, query]);
   useEffect(() => prune(shown.map((f) => f.id)), [shown, prune]);
   useEffect(() => {
@@ -51,6 +52,12 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
   return (
     <>
       <FullScreenView open={open} onClose={onClose} kicker="Menu" title="Saved foods" className="hp-item-manager hp-item-manager-full hp-list-detail shed-library-view">
+        {foods.length > 0 && (
+          <div className="shed-library-header-search">
+            <HeaderSearch tabKey="saved-foods" mode="local" value={query} onValueChange={setQuery} label="Search saved foods" placeholder="Search saved foods" />
+          </div>
+        )}
+        <div className="shed-library-body">
         <div className="hp-list-manager-tools shed-library-tools">
           <ListImportButton
             onText={(text) => {
@@ -60,18 +67,25 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
               return { ok: true, message: added ? 'Imported ' + count(added, 'saved food', 'saved foods') + '.' : 'Every food in that file is already saved.' };
             }}
           />
-          <ListExportButton
-            getFile={() => {
-              const file = buildCatalogFile({ app: appId, listType: SAVED_FOODS_LIST_TYPE, items: foods.map(toSharedFood) });
-              return { filename: catalogFilename(appId, SAVED_FOODS_LIST_TYPE), text: JSON.stringify(file, null, 2), title: 'Saved foods' };
-            }}
-          />
+          <button
+            type="button"
+            className="secondary-btn drawer-data-btn"
+            onClick={() =>
+              exporter.start(() => {
+                const file = buildCatalogFile({ app: appId, listType: SAVED_FOODS_LIST_TYPE, items: foods.map(toSharedFood) });
+                return { filename: catalogFilename(appId, SAVED_FOODS_LIST_TYPE), text: JSON.stringify(file, null, 2), title: 'Saved foods' };
+              })
+            }
+          >
+            <FileDown size={15} aria-hidden="true" />
+            Export
+          </button>
         </div>
-        {foods.length > 0 && (
-          <label className="shed-library-search">
-            <Search size={16} aria-hidden="true" />
-            <input className="input" type="search" value={query} placeholder="Search saved foods" aria-label="Search saved foods" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
-          </label>
+        {exporter.chooser()}
+        {exporter.error && (
+          <p className="hp-form-error" role="status">
+            {exporter.error}
+          </p>
         )}
         {foods.length === 0 ? (
           <p className="muted">No saved foods yet.</p>
@@ -103,6 +117,7 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
             ))}
           </ul>
         )}
+        </div>
       </FullScreenView>
       {open && (
         <SelectionActionBar

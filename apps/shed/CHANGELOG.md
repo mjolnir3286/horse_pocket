@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-23
+
+### Changed
+- Food details: **Add to meal...** on the Meals section now opens on top of the food details card instead of behind it. Adding the food to a meal updates the card's Meals section.
+- Saved foods: the Export options (Save file / Share / Cancel) fill the width.
+- Saved foods: the search bar moved into the pinned header area, like a main tab's header search, with Import and Export below it, so opening their options no longer moves the search. It stays in place while the list scrolls.
+- Add food: the editable Day field is gone, so a food can't be logged to another past or future day from here. Add food logs to today, or to the History day it was opened from; when that day isn't today, a small read-only line shows it (for example "Day: Yesterday").
+- Service worker shell cache `shed-shell-v50` to `shed-shell-v51`.
+
 ## [0.17.0] - 2026-12-23
 
 ### Added

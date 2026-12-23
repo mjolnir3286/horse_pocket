@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23d] - 2026-12-23
+
+Couch 0.12.3. Turns Lists rows into tappable items with an ellipsis menu and full-screen list view, and adds multi-select to Discover and list detail view (#458).
+
 ## [batch-2026-12-23c] - 2026-12-23
 
 Couch 0.12.2. Puts the ellipsis menu on every title across Couch tabs, moves the title card actions into the header, and removes the Watchlist tab count badge (#457).

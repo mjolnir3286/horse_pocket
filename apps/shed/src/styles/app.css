@@ -1888,32 +1888,6 @@ select.input {
   padding-inline: 6px;
 }
 
-.shed-meal-shortcuts {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.shed-meal-shortcuts-icon {
-  flex-shrink: 0;
-  color: var(--text-muted, inherit);
-}
-
-.shed-meal-shortcuts-scroll {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  min-width: 0;
-}
-
-.shed-meal-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
 /* Detail card header actions, Saved foods search, and the Add food Log to day toggle (0.17.0 refinements, #444). */
 .card-title-actions {
   display: inline-flex;
@@ -1965,3 +1939,20 @@ select.input {
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
 }
 
+/* Add food inside a meal, and saved meals in Plan's + picker (0.18.0). */
+.shed-meal-add-row {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  margin: -12px 0 8px;
+  padding: 12px 0 8px;
+  background: var(--bg);
+}
+
+.plan-meal-heading {
+  padding: 8px 11px 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}

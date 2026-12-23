@@ -24,6 +24,7 @@ import {
 import { newId } from '@hp/shared/ids';
 import { MEALS, type FoodItem, type Meal } from '../lib/storage';
 import { Segmented } from './Segmented';
+import { MealFoodPicker } from './MealFoodPicker';
 import {
   MEAL_LIST_TYPE,
   MEAL_SLOTS,
@@ -51,6 +52,8 @@ interface MealsViewProps {
   onImport: (shared: SharedList<SharedMealFood>) => void;
   onServings: (mealId: string, foodId: string, servings: number) => void;
   onRemoveFoods: (mealId: string, foodIds: string[]) => void;
+  /** Adds saved foods to one meal from the meal's Add food picker, at 1 serving each. */
+  onAddFoodsToMeal: (mealId: string, foodIds: string[]) => void;
   onAddFoodsToMeals: (foodIds: string[]) => void;
   onOpenFood: (food: FoodItem, trigger: HTMLElement) => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -155,6 +158,7 @@ function MealDetail({
   onLog,
   onServings,
   onRemoveFoods,
+  onAddFoodsToMeal,
   onAddFoodsToMeals,
   onOpenFood,
 }: {
@@ -167,12 +171,15 @@ function MealDetail({
   onLog: () => void;
   onServings: (foodId: string, servings: number) => void;
   onRemoveFoods: (foodIds: string[]) => void;
+  onAddFoodsToMeal: (foodIds: string[]) => void;
   onAddFoodsToMeals: (foodIds: string[]) => void;
   onOpenFood: (food: FoodItem, trigger: HTMLElement) => void;
 }) {
   const titleId = useId();
   const viewRef = useRef<HTMLDivElement>(null);
   const [renaming, setRenaming] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const addFoodRef = useRef<HTMLButtonElement>(null);
   const { start, chooser, error } = useSaveOrShare();
   const select = useMultiSelect();
   const items = foodsInMeal(meal, foods);
@@ -186,6 +193,15 @@ function MealDetail({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || document.querySelector('.hp-action-menu, .hp-confirm-bar')) return;
+      if (picking) {
+        // Escape in the Add food picker's search clears the text first; otherwise it closes only the picker.
+        const target = event.target;
+        if (target instanceof HTMLInputElement && target.type === 'search' && target.value !== '' && target.closest('.shed-meal-food-picker')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setPicking(false);
+        return;
+      }
       const focused = document.activeElement;
       const dialog = focused instanceof Element ? focused.closest('[role="dialog"], [role="alertdialog"]') : null;
       if (dialog && dialog !== viewRef.current) return;
@@ -197,7 +213,7 @@ function MealDetail({
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [renaming, onClose, select.active]);
+  }, [renaming, onClose, select.active, picking]);
 
   const share = () =>
     start(() => {
@@ -254,6 +270,13 @@ function MealDetail({
               {error}
             </p>
           )}
+          {!select.active && (
+            <div className="shed-meal-add-row">
+              <button ref={addFoodRef} type="button" className="secondary-btn shed-meal-add-btn" onClick={() => setPicking(true)}>
+                <Plus size={16} aria-hidden="true" /> Add food
+              </button>
+            </div>
+          )}
           {items.length === 0 ? (
             <p className="muted">No foods in this meal yet.</p>
           ) : (
@@ -279,6 +302,19 @@ function MealDetail({
           )}
         </div>
       </div>
+      {picking && (
+        <MealFoodPicker
+          open
+          meal={meal}
+          foods={foods}
+          onClose={() => setPicking(false)}
+          onAdd={(ids) => {
+            onAddFoodsToMeal(ids);
+            setPicking(false);
+          }}
+          restoreFocusRef={addFoodRef}
+        />
+      )}
       <SelectionActionBar
         count={select.count}
         onExit={exit}
@@ -431,6 +467,7 @@ export function MealsView(props: MealsViewProps) {
           onLog={() => onLog(opened)}
           onServings={(foodId, s) => props.onServings(opened.id, foodId, s)}
           onRemoveFoods={(ids) => props.onRemoveFoods(opened.id, ids)}
+          onAddFoodsToMeal={(ids) => props.onAddFoodsToMeal(opened.id, ids)}
           onAddFoodsToMeals={props.onAddFoodsToMeals}
           onOpenFood={props.onOpenFood}
         />

@@ -91,6 +91,7 @@ import {
   addFoodsToMeals,
   logEntriesForMeal,
   mealSlotLabel,
+  planItemsForMeal,
   mergeFoods,
   mergeImportedMeal,
   removeFoodsFromMeal,
@@ -513,6 +514,20 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     showToast(`Planned ${item.name} for ${formatDay(item.date, today)} · ${mealLabel}.`);
   };
 
+  /** Plans every food in a saved meal for `date` under `slot`, in one update and one toast. */
+  const handleAddPlanMeal = (meal: NamedList, date: string, slot: Meal) => {
+    const items = planItemsForMeal(meal, foods, date, slot);
+    if (items.length === 0) {
+      showToast(meal.name + ' has no foods yet.');
+      return;
+    }
+    const now = Date.now();
+    const entries: PlanEntry[] = items.map((item, i) => ({ ...item, id: newId(), createdAt: new Date(now + i).toISOString() }));
+    setPlan((list) => [...list, ...entries]);
+    earn(ACH.planner);
+    showToast('Planned ' + meal.name + ' for ' + formatDay(date, today) + ' · ' + mealSlotLabel(slot).toLowerCase() + '.');
+  };
+
   const handleDeletePlanItem = (item: PlanEntry) => {
     const deleted = captureAt(plan, item.id);
     setPlan((list) => list.filter((e) => e.id !== item.id));
@@ -701,6 +716,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             log={log}
             plan={plan}
             foods={foods}
+            meals={meals}
             energy={energy}
             onOpenDay={(d) => {
               setDate(d);
@@ -708,6 +724,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             }}
             onOpenAdd={() => setAddFlow({ step: 'food' })}
             onAddPlanItem={handleAddPlanItem}
+            onAddPlanMeal={handleAddPlanMeal}
             onDeletePlanItem={handleDeletePlanItem}
             onEatPlanItems={handleEatPlanItems}
             query={query}
@@ -863,12 +880,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           journalEntries={journalEntries}
           onAddFood={handleAdd}
           onAddJournal={handleAddJournal}
-          meals={meals}
-          onLogMeal={(meal) => {
-            const date = addFlow?.step === 'food' ? (addFlow.date ?? today) : today;
-            setAddFlow(null);
-            handleLogMeal(meal, date);
-          }}
           onClose={() => setAddFlow(null)}
           onEarn={earn}
         />
@@ -901,6 +912,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         onImport={handleImportMeal}
         onServings={(mealId, foodId, s) => setMeals((prev) => setMealServings(prev, mealId, foodId, s))}
         onRemoveFoods={handleRemoveFoodsFromMeal}
+        onAddFoodsToMeal={(mealId, foodIds) => {
+          if (foodIds.length === 0) return;
+          setMeals((prev) => addFoodsToMeals(prev, [mealId], foodIds));
+          showToast(countText(foodIds.length, 'food', 'foods') + ' added to ' + (meals.find((m) => m.id === mealId)?.name ?? 'the meal') + '.');
+        }}
         onAddFoodsToMeals={(foodIds) => setMealPick({ foodIds })}
         onOpenFood={(food, trigger) => {
           foodTriggerRef.current = trigger;

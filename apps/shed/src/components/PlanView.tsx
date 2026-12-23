@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { EmptyMatches, TrashDeleteButton, applyListQuery } from '@hp/shared';
+import { EmptyMatches, TrashDeleteButton, applyListQuery, type NamedList } from '@hp/shared';
 import { byNameQuery } from '../lib/listSearch';
 import type { EnergyResult } from '../lib/energy';
 import { sumNutrients } from '../lib/nutrition';
@@ -23,10 +23,12 @@ interface PlanViewProps {
   log: LogEntry[];
   plan: PlanEntry[];
   foods: FoodItem[];
+  meals: readonly NamedList[];
   energy: EnergyResult | null;
   onOpenDay: (date: string) => void;
   onOpenAdd: () => void;
   onAddPlanItem: (item: Omit<PlanEntry, 'id' | 'createdAt'>) => void;
+  onAddPlanMeal: (meal: NamedList, date: string, slot: Meal) => void;
   onDeletePlanItem: (item: PlanEntry) => void;
   onEatPlanItems: (items: PlanEntry[], targetDate: string) => void;
   /** Header search text. Filters this day's planned foods, and today's logged foods when that section is shown. */
@@ -47,10 +49,12 @@ export const PlanView: React.FC<PlanViewProps> = ({
   log,
   plan,
   foods,
+  meals,
   energy,
   onOpenDay,
   onOpenAdd,
   onAddPlanItem,
+  onAddPlanMeal,
   onDeletePlanItem,
   onEatPlanItems,
   query,
@@ -372,8 +376,10 @@ export const PlanView: React.FC<PlanViewProps> = ({
         date={selectedDate}
         initialMeal={pickerMeal ?? 'breakfast'}
         foods={foods}
+        meals={meals}
         onClose={() => setPickerMeal(null)}
         onSave={onAddPlanItem}
+        onAddMeal={onAddPlanMeal}
         onGoToAdd={onOpenAdd}
         restoreFocusRef={pickerTriggerRef}
       />

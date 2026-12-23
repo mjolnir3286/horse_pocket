@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-23
+
+### Added
+- Meals: a meal has an **Add food** button above its foods. It opens a searchable list of saved foods with checkboxes; foods already in the meal aren't listed. **Add** puts the checked foods in the meal at 1 serving each, and existing servings stay as they are.
+- Plan: the plus on a meal slot has a **Meals / Foods** switcher. **Meals** lists saved meals with their food count and totals, with the slot's own meals first and the rest under Other meals. Picking one and tapping **Add to** the slot plans every food in that meal, with its servings, in one step. **Foods** is the same single-food picker as before. With no saved meals, the picker opens on Foods.
+
+### Removed
+- Add food: the row of saved meal buttons at the top is gone. Log a meal from Meals.
+
+### Changed
+- Service worker shell cache `shed-shell-v52` to `shed-shell-v53`.
 ## [0.17.2] - 2026-12-23
 
 ### Fixed

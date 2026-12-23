@@ -8,7 +8,8 @@ import {
 } from '../lib/nutrition';
 import { MEALS, type FoodItem, type Meal, type PlanEntry } from '../lib/storage';
 import { formatDay } from '../lib/dates';
-import { FullScreenView } from '@hp/shared';
+import { FullScreenView, type NamedList } from '@hp/shared';
+import { foodsInMeal, mealSlotLabel, mealTotals, planMealChoices, slotOf } from '../lib/meals';
 import { Segmented } from './Segmented';
 
 interface PlanFoodModalProps {
@@ -16,8 +17,12 @@ interface PlanFoodModalProps {
   date: string;
   initialMeal: Meal;
   foods: FoodItem[];
+  /** Saved meals, offered on the Meals side of the Meals / Foods switcher. */
+  meals: readonly NamedList[];
   onClose: () => void;
   onSave: (item: Omit<PlanEntry, 'id' | 'createdAt'>) => void;
+  /** Adds every food in a saved meal at once, with one toast. */
+  onAddMeal: (meal: NamedList, date: string, slot: Meal) => void;
   onGoToAdd: () => void;
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
@@ -34,8 +39,10 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
   date,
   initialMeal,
   foods,
+  meals,
   onClose,
   onSave,
+  onAddMeal,
   onGoToAdd,
   restoreFocusRef,
 }) => {
@@ -46,6 +53,9 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
   const [amount, setAmount] = useState('1');
   const [mode, setMode] = useState<AmountMode>('servings');
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<'meals' | 'foods'>('foods');
+  const [mealQuery, setMealQuery] = useState('');
+  const [selectedMealId, setSelectedMealId] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -55,8 +65,11 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
       setAmount('1');
       setMode('servings');
       setError(null);
+      setKind(meals.length > 0 ? 'meals' : 'foods');
+      setMealQuery('');
+      setSelectedMealId(null);
     }
-  }, [open, initialMeal, foods]);
+  }, [open, initialMeal, foods, meals]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -74,6 +87,11 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
       setMode('servings');
     }
   }, [mode, selectedFood]);
+
+  const mealChoices = useMemo(() => planMealChoices(meals, meal, mealQuery), [meals, meal, mealQuery]);
+  const orderedMeals = [...mealChoices.inSlot, ...mealChoices.other];
+  const selectedMeal = orderedMeals.find((m) => m.id === selectedMealId) ?? orderedMeals[0] ?? null;
+  const showMeals = kind === 'meals';
 
   if (!open) return null;
 
@@ -103,16 +121,68 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
     onClose();
   };
 
+  const addSavedMeal = () => {
+    if (!selectedMeal) return;
+    onAddMeal(selectedMeal, date, meal);
+    onClose();
+  };
+
+  const switcher = (
+    <Segmented<'meals' | 'foods'>
+      label="Add"
+      hideLabel
+      value={kind}
+      onChange={setKind}
+      options={[
+        { value: 'meals', label: 'Meals' },
+        { value: 'foods', label: 'Foods' },
+      ]}
+    />
+  );
+
+  const slotPicker = (
+    <Segmented<Meal>
+      label="Meal slot"
+      value={meal}
+      onChange={setMeal}
+      options={MEALS.map((m) => ({ value: m.key, label: m.label }))}
+    />
+  );
+
+  const mealOption = (m: NamedList) => {
+    const active = selectedMeal?.id === m.id;
+    const totals = mealTotals(m, foods);
+    const n = totals.nutrients;
+    return (
+      <li key={m.id}>
+        <button
+          type="button"
+          role="option"
+          aria-selected={active}
+          className={`plan-food-option plan-meal-option ${active ? 'is-active' : ''}`}
+          onClick={() => setSelectedMealId(m.id)}
+        >
+          <span className="entry-name">{m.name}</span>
+          <span className="entry-meta">
+            {slotOf(m) !== meal ? mealSlotLabel(slotOf(m)) + ' · ' : ''}
+            {totals.count} {totals.count === 1 ? 'food' : 'foods'} · {n.calories != null ? n.calories.toLocaleString() : '–'} kcal · P {n.protein ?? '–'} g · C{' '}
+            {n.carbs ?? '–'} g · F {n.fat ?? '–'} g
+          </span>
+        </button>
+      </li>
+    );
+  };
+
   return (
     <FullScreenView
       open
       onClose={onClose}
       kicker={`Plan meal · ${formatDay(date)}`}
-      title="Add saved food"
+      title={showMeals ? 'Add saved meal' : 'Add saved food'}
       className="plan-food-view"
       restoreFocusRef={restoreFocusRef}
       footer={
-        foods.length === 0 ? (
+        !showMeals && foods.length === 0 ? (
           <div className="hp-form-actions">
             <span className="hp-form-spacer" />
             <button
@@ -125,6 +195,16 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
             >
               <Plus size={16} aria-hidden="true" />
               Add a food
+            </button>
+          </div>
+        ) : showMeals ? (
+          <div className="hp-form-actions plan-modal-actions">
+            <span className="hp-form-spacer" />
+            <button type="button" className="secondary-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="button" className="primary-btn" disabled={!selectedMeal || foodsInMeal(selectedMeal, foods).length === 0} onClick={addSavedMeal}>
+              Add to {MEALS.find((m) => m.key === meal)?.label}
             </button>
           </div>
         ) : (
@@ -140,7 +220,40 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
         )
       }
     >
-        {foods.length === 0 ? (
+        {showMeals ? (
+          <div className="plan-modal-form">
+            {switcher}
+            {slotPicker}
+            {meals.length === 0 ? (
+              <p className="muted">No saved meals yet. Make one in Meals in the menu.</p>
+            ) : (
+              <>
+                <label className="search-field">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    className="input"
+                    type="search"
+                    placeholder="Search saved meals"
+                    aria-label="Search saved meals"
+                    value={mealQuery}
+                    onChange={(e) => setMealQuery(e.target.value)}
+                  />
+                </label>
+                <ul className="plan-food-list" role="listbox" aria-label="Saved meals">
+                  {mealChoices.inSlot.map(mealOption)}
+                  {mealChoices.other.length > 0 && (
+                    <li className="plan-meal-heading" role="presentation" aria-hidden="true">
+                      Other meals
+                    </li>
+                  )}
+                  {mealChoices.other.map(mealOption)}
+                  {orderedMeals.length === 0 && <li className="muted small plan-food-none">No saved meals match.</li>}
+                </ul>
+                {selectedMeal && foodsInMeal(selectedMeal, foods).length === 0 && <p className="muted small">{selectedMeal.name} has no foods yet.</p>}
+              </>
+            )}
+          </div>
+        ) : foods.length === 0 ? (
           <div className="plan-modal-empty">
             <p className="muted">
               No saved foods yet. Scan a nutrition label or add a food with the plus button first, then arrange it here.
@@ -148,12 +261,8 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
           </div>
         ) : (
           <form id={formId} className="plan-modal-form" onSubmit={submit}>
-            <Segmented<Meal>
-              label="Meal slot"
-              value={meal}
-              onChange={setMeal}
-              options={MEALS.map((m) => ({ value: m.key, label: m.label }))}
-            />
+            {switcher}
+            {slotPicker}
 
             <label className="search-field">
               <Search size={16} aria-hidden="true" />

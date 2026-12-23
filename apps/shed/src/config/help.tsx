@@ -1,4 +1,6 @@
 import {
+  Apple,
+  MoreVertical,
   BookOpen,
   CalendarDays,
   Camera,
@@ -36,6 +38,8 @@ import { resolveHelp } from '@hp/shared';
 
 // Each icon name HELP.md uses goes here and in the `helpMd` icons list in vite.config.ts.
 const HELP_ICONS = {
+  Apple: <Apple size={18} />,
+  MoreVertical: <MoreVertical size={18} />,
   BookOpen: <BookOpen size={18} />,
   CalendarDays: <CalendarDays size={18} />,
   Camera: <Camera size={18} />,

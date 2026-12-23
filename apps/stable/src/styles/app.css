@@ -167,20 +167,6 @@
   color: var(--due-text);
 }
 
-.count-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--mint-text);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 /* ---------- People list ---------- */
 .people-list {
   list-style: none;
@@ -263,68 +249,6 @@
   margin: 0;
   color: var(--text-muted);
   font-weight: 600;
-}
-
-.person-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* The section's toggle and its icon-only action (edit, or link) share the header line. */
-.person-section-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.person-section-head > .person-section-toggle {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.section-head-action {
-  flex-shrink: 0;
-}
-
-.person-section-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.person-section-icon {
-  display: inline-flex;
-  color: var(--lavender);
-}
-
-.person-section-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.person-section-body[hidden] {
-  display: none;
-}
-
-.info-row {
-  display: grid;
-  grid-template-columns: minmax(84px, 30%) 1fr;
-  gap: 10px;
-  font-size: 0.9rem;
-}
-
-.info-label {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 650;
-  padding-top: 1px;
-}
-
-.info-value {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .contact-link {

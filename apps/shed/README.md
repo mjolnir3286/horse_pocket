@@ -15,7 +15,7 @@ npm run dev     # uses the sample food search, not the live relay
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell with the History, Plan, Journal and Profile tabs, the floating add button, side menu, Help, About, legal notice, backup and Reset. |
+| `src/App.tsx` | Shell with the History, Plan, Journal and Profile tabs, the floating add button, side menu (with Saved foods and Meals, #444), Help, About, legal notice, backup and Reset. |
 | `src/components/` | The tab views, add and edit sheets, camera scanner and water card. |
 | `src/lib/` | Logic with tests: label parsing, energy targets, history, plan, journal, food search and cache, storage. |
 | `src/config/` | Credits, Help icons, food search relay, and camera scan limits. |

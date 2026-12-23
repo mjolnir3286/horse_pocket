@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-23
+
+### Added
+- Detail card sections, from Stable's person card: `DetailSection` (collapsible, with an icon, title, count badge, chevron, and an optional compact header action), `DetailSections`, `DetailRow` (label and value), and `SectionHeadAction`, with their styles in `chrome.css`. Stable's person card uses them, and so does Shed's food details card.
+
 ## [0.31.3] - 2026-12-23
 
 ### Fixed

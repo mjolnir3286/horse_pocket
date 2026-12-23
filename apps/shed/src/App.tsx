@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, History, UserRound } from 'lucide-react';
+import { Apple, BookOpen, CalendarDays, History, UserRound, Utensils } from 'lucide-react';
 import {
   AboutSheet,
   AchievementToast,
@@ -15,6 +15,10 @@ import {
   Toast,
   useToast,
   AppChrome,
+  ListPickerSheet,
+  createList,
+  type NamedList,
+  type SharedList,
   StartupScreen,
   acknowledgeLegalNotice,
   createAchievements,
@@ -37,7 +41,7 @@ import { forgetCachedBarcodeMiss } from './config/foodSearch';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { newId } from '@hp/shared/ids';
-import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
+import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, type FoodItem, type LogEntry, type Meal, type PlanEntry } from './lib/storage';
 import {
   STORE_NAMES,
   DB_VERSION,
@@ -52,6 +56,7 @@ import {
   saveFoods,
   saveJournal,
   saveLog,
+  saveMeals,
   savePlan,
   saveProfile,
   saveWater,
@@ -61,11 +66,12 @@ import { useAutoSave } from './lib/useAutoSave';
 import { cleanJournal, indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
 import { propagateFoodEdit } from './lib/editEntry';
-import { foodForEntry, foodsWithLogged, journalFormAgain } from './lib/logAgain';
+import { foodForEntry, journalFormAgain } from './lib/logAgain';
 import { adjustWater, cleanWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData, type ShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay, startOfWeek } from './lib/dates';
+import { formatAmount, scaleNutrients } from './lib/nutrition';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
@@ -73,12 +79,26 @@ import { captureAt, captureWhere, restoreAt, restoreManyAt } from './lib/undo';
 import { HistoryView } from './components/HistoryView';
 import { type AddPayload } from './components/AddView';
 import { AddSheet, type AddFlow } from './components/AddSheet';
-import { FoodDetailsModal } from './components/FoodDetailsModal';
+import { FoodDetailsModal, type FoodEdit } from './components/FoodDetailsModal';
 import { JournalView } from './components/JournalView';
 import { JournalEntryModal } from './components/JournalEntryModal';
 import { PlanView } from './components/PlanView';
 import { EditEntryModal } from './components/EditEntryModal';
 import { ProfileView } from './components/ProfileView';
+import { SavedFoodsView } from './components/SavedFoodsView';
+import { MealsView } from './components/MealsView';
+import {
+  addFoodsToMeals,
+  logEntriesForMeal,
+  mealSlotLabel,
+  mergeFoods,
+  mergeImportedMeal,
+  removeFoodsFromMeal,
+  setMealServings,
+  slotOf,
+  type SharedFood,
+  type SharedMealFood,
+} from './lib/meals';
 
 type Tab = 'history' | 'plan' | 'journal' | 'profile';
 
@@ -170,6 +190,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const [plan, setPlan] = useState<PlanEntry[]>(initial.plan);
   const [water, setWater] = useState<WaterData>(initial.water);
   const [journal, setJournal] = useState<JournalData>(initial.journal);
+  const [meals, setMeals] = useState<NamedList[]>(initial.meals);
+  const [savedFoodsOpen, setSavedFoodsOpen] = useState(false);
+  const [mealsOpen, setMealsOpen] = useState(false);
+  /** Foods waiting for "Add to meal...". */
+  const [mealPick, setMealPick] = useState<{ foodIds: string[] } | null>(null);
   const [today, setToday] = useState<string>(() => dayKey());
   const [date, setDate] = useState<string>(() => dayKey());
   const [addFlow, setAddFlow] = useState<AddFlow | null>(null);
@@ -211,6 +236,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   useAutoSave(plan, (v) => savePlan(database, v));
   useAutoSave(water, (v) => saveWater(database, v));
   useAutoSave(journal, (v) => saveJournal(database, v));
+  useAutoSave(meals, (v) => saveMeals(database, v));
 
   // Another tab saved: show its changes here, so this tab doesn't save over them with an older copy (#152).
   useEffect(
@@ -224,6 +250,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           setPlan(data.plan);
           setWater(data.water);
           setJournal(data.journal);
+          setMeals(data.meals);
         });
       }),
     [database]
@@ -266,7 +293,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const journalIndex = useMemo(() => indexJournalByDate(journalEntries), [journalEntries]);
   const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
-  const searchFoods = useMemo(() => foodsWithLogged(foods, log), [foods, log]);
   const tagsFor = useCallback((food: FoodItem) => resolveTags(food, firstMeals), [firstMeals]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
@@ -305,6 +331,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     setFoods(existing ? foods.map((f) => (f.id === existing.id ? saved : f)) : [saved, ...foods]);
     // A saved food wins over the cache anyway (checked first); this just drops a cached miss for its barcode.
     if (p.food.barcode) forgetCachedBarcodeMiss(p.food.barcode);
+    if (!p.log) {
+      setAddFlow(null);
+      showToast(`Saved ${p.food.name} to Saved foods.`);
+      return;
+    }
     const entry: LogEntry = {
       id: newId(),
       date: p.date,
@@ -356,13 +387,34 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     showToast(`Added ${entry.name} to today.`);
   };
 
-  const handleSaveFoodTags = (food: FoodItem, tags: FoodTags) => {
-    // A food that was logged but is no longer saved is saved again when its tags are kept.
-    setFoods((list) =>
-      list.some((f) => f.id === food.id) ? list.map((f) => (f.id === food.id ? { ...f, tags } : f)) : [{ ...food, tags }, ...list]
-    );
+  /** Logs a saved food to today under a meal slot, with Undo. */
+  const handleQuickLogFood = (food: FoodItem, meal: Meal, servings: number) => {
+    const entry: LogEntry = {
+      id: newId(),
+      date: today,
+      meal,
+      foodId: food.id,
+      name: food.name,
+      servings,
+      amountText: servings === 1 ? '' : formatAmount(servings, 'servings'),
+      nutrients: scaleNutrients(food.per, servings),
+      createdAt: new Date().toISOString(),
+    };
+    setLog((l) => [...l, entry]);
+    earnAll(loggedFoodAchievements(log.length, 1));
     setFoodDetails(null);
-    showToast(`Saved tags for ${food.name}.`);
+    showToast('Logged ' + food.name + ' to ' + mealSlotLabel(meal).toLowerCase() + ' today.', {
+      action: { label: 'Undo', onAction: () => setLog((l) => l.filter((e) => e.id !== entry.id)) },
+    });
+  };
+
+  /** Edits a saved food in place. Past log entries keep the values they were logged with. */
+  const handleEditFood = (food: FoodItem, edit: FoodEdit) => {
+    const next: FoodItem = { ...food, ...edit, barcode: edit.barcode ?? undefined };
+    if (next.barcode === undefined) delete next.barcode;
+    setFoods((list) => (list.some((f) => f.id === food.id) ? list.map((f) => (f.id === food.id ? next : f)) : [next, ...list]));
+    setFoodDetails(next);
+    showToast('Saved ' + next.name + '.');
   };
 
   const handleLogAgain = (entry: LogEntry) => {
@@ -378,6 +430,75 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
       `Deleted ${food.name} from saved foods. Your log and plans are unchanged.`,
       deleted ? { action: { label: 'Undo', onAction: () => setFoods((list) => restoreAt(list, deleted.item, deleted.index)) } } : undefined
     );
+  };
+
+  // ---- Saved foods and Meals (#444) ----
+  const countText = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
+
+  const handleDeleteSavedFoods = (ids: string[]) => {
+    const gone = new Set(ids);
+    const removed = captureWhere(foods, (f) => gone.has(f.id));
+    if (removed.length === 0) return;
+    setFoodDetails(null);
+    setFoods((list) => list.filter((f) => !gone.has(f.id)));
+    showToast(
+      removed.length === 1
+        ? 'Deleted ' + removed[0].item.name + ' from saved foods. Your log and plans are unchanged.'
+        : 'Deleted ' + countText(removed.length, 'saved food', 'saved foods') + '. Your log and plans are unchanged.',
+      { action: { label: 'Undo', onAction: () => setFoods((list) => restoreManyAt(list, removed)) } }
+    );
+  };
+
+  const handleImportSavedFoods = (items: (SharedFood | null)[]): number => {
+    const merged = mergeFoods(foods, items.filter((f): f is SharedFood => f !== null));
+    if (merged.added.length) setFoods(merged.foods);
+    return merged.added.length;
+  };
+
+  const handleImportMeal = (shared: SharedList<SharedMealFood>) => {
+    const merged = mergeImportedMeal(foods, meals, shared, mealForNow());
+    setFoods(merged.foods);
+    setMeals(merged.meals);
+  };
+
+  const handleAddFoodsToMeals = (mealIds: string[]) => {
+    if (!mealPick || mealIds.length === 0) {
+      setMealPick(null);
+      return;
+    }
+    const ids = mealPick.foodIds;
+    setMeals((prev) => addFoodsToMeals(prev, mealIds, ids));
+    const names = mealIds.map((id) => meals.find((m) => m.id === id)?.name).filter(Boolean);
+    showToast(countText(ids.length, 'food', 'foods') + ' added to ' + (names.length === 1 ? names[0] : countText(names.length, 'meal', 'meals')) + '.');
+    setMealPick(null);
+  };
+
+  /** Logs every food in a meal to date under the meal's slot, with Undo. */
+  const handleLogMeal = (meal: NamedList, date: string = today) => {
+    const entries = logEntriesForMeal(meal, foods, date);
+    if (entries.length === 0) {
+      showToast(meal.name + ' has no foods yet.');
+      return;
+    }
+    const ids = new Set(entries.map((e) => e.id));
+    setLog((l) => [...l, ...entries]);
+    earnAll(loggedFoodAchievements(log.length, entries.length));
+    const slot = mealSlotLabel(slotOf(meal)).toLowerCase();
+    showToast('Logged ' + meal.name + ' to ' + slot + (date === today ? ' today' : ' on ' + formatDay(date, today)) + '.', {
+      action: { label: 'Undo', onAction: () => setLog((l) => l.filter((e) => !ids.has(e.id))) },
+    });
+  };
+
+  const handleMealDeleted = (meal: NamedList, before: readonly NamedList[]) => {
+    showToast('Deleted ' + meal.name + '.', { action: { label: 'Undo', onAction: () => setMeals([...before]) } });
+  };
+
+  const handleRemoveFoodsFromMeal = (mealId: string, foodIds: string[]) => {
+    const before = meals;
+    setMeals((prev) => removeFoodsFromMeal(prev, mealId, foodIds));
+    showToast('Removed ' + countText(foodIds.length, 'food', 'foods') + ' from the meal.', {
+      action: { label: 'Undo', onAction: () => setMeals([...before]) },
+    });
   };
 
   const handleAddPlanItem = (item: Omit<PlanEntry, 'id' | 'createdAt'>) => {
@@ -485,7 +606,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   const menuProps = useMemo(
     () => ({
-      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan, water, journal } }),
+      exportData: () => ({ version: DATA_VERSION, data: { profile, foods, log, plan, water, journal, meals } }),
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -504,13 +625,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
               setPlan(next.plan);
               setWater(next.water);
               setJournal(next.journal);
+              setMeals(next.meals);
               setDataVersion((v) => v + 1);
             },
           },
         };
       },
     }),
-    [profile, foods, log, plan, water, journal]
+    [profile, foods, log, plan, water, journal, meals]
   );
 
   const handleInstall = async () => {
@@ -535,7 +657,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         menuButtonRef={menuButtonRef}
         menuOpen={menuOpen}
         menuId="shed-side-menu"
-        headerBelowHidden={tab === 'profile'}
+        headerBelowHidden={tab === 'profile' || tab === 'history'}
         headerBelow={
           /* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */
           <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
@@ -561,12 +683,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
-            foods={searchFoods}
-            tagsFor={tagsFor}
-            onOpenFood={(food, trigger) => {
-              foodTriggerRef.current = trigger;
-              setFoodDetails(food);
-            }}
             onAddToMeal={(m) => setAddFlow({ step: 'food', meal: m, date })}
             onEdit={(entry, trigger) => {
               editTriggerRef.current = trigger;
@@ -577,7 +693,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             pendingPlan={pendingPlan}
             onLogPendingPlan={handleLogPendingPlan}
             onDismissPendingPlan={handleDismissPendingPlan}
-            query={query}
           />
         )}
         {tab === 'plan' && (
@@ -655,13 +770,37 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         onInstall={() => void handleInstall()}
         installed={installed}
         extraItems={
-          <AchievementsMenuEntry
+          <>
+            <button
+              type="button"
+              className="drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                setSavedFoodsOpen(true);
+              }}
+            >
+              <Apple size={17} aria-hidden="true" />
+              <span>Saved foods</span>
+            </button>
+            <button
+              type="button"
+              className="drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                setMealsOpen(true);
+              }}
+            >
+              <Utensils size={17} aria-hidden="true" />
+              <span>Meals</span>
+            </button>
+            <AchievementsMenuEntry
             achievements={achievements}
             onOpen={() => {
               setMenuOpen(false);
               setAchievementsOpen(true);
             }}
-          />
+            />
+          </>
         }
         resetPlan={SHED_RESET_PLAN}
         {...menuProps}
@@ -701,13 +840,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           food={foodDetails}
           saved={foods.some((f) => f.id === foodDetails.id)}
           tags={tagsFor(foodDetails)}
+          storedMeal={foodDetails.tags?.meal ?? null}
+          timeMeal={mealForNow()}
           today={today}
+          meals={meals}
           onClose={() => setFoodDetails(null)}
-          onSaveTags={handleSaveFoodTags}
-          onLogAgain={(food) => {
-            setFoodDetails(null);
-            setAddFlow({ step: 'food', initial: { food } });
-          }}
+          onQuickLog={handleQuickLogFood}
+          onSaveFood={handleEditFood}
+          onAddToMeal={(food) => setMealPick({ foodIds: [food.id] })}
           onDelete={handleDeleteFood}
           restoreFocusRef={foodTriggerRef}
         />
@@ -723,10 +863,67 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           journalEntries={journalEntries}
           onAddFood={handleAdd}
           onAddJournal={handleAddJournal}
+          meals={meals}
+          onLogMeal={(meal) => {
+            const date = addFlow?.step === 'food' ? (addFlow.date ?? today) : today;
+            setAddFlow(null);
+            handleLogMeal(meal, date);
+          }}
           onClose={() => setAddFlow(null)}
           onEarn={earn}
         />
       )}
+      <SavedFoodsView
+        open={savedFoodsOpen}
+        onClose={() => setSavedFoodsOpen(false)}
+        appId={APP_ID}
+        appName={SITE.name}
+        foods={foods}
+        onOpenFood={(food, trigger) => {
+          foodTriggerRef.current = trigger;
+          setFoodDetails(food);
+        }}
+        onAddToMeal={(foodIds) => setMealPick({ foodIds })}
+        onDelete={handleDeleteSavedFoods}
+        onImport={handleImportSavedFoods}
+      />
+      <MealsView
+        open={mealsOpen}
+        onClose={() => setMealsOpen(false)}
+        appId={APP_ID}
+        appName={SITE.name}
+        meals={meals}
+        foods={foods}
+        initialSlot={mealForNow()}
+        onMealsChange={setMeals}
+        onDeleted={handleMealDeleted}
+        onLog={(meal) => handleLogMeal(meal)}
+        onImport={handleImportMeal}
+        onServings={(mealId, foodId, s) => setMeals((prev) => setMealServings(prev, mealId, foodId, s))}
+        onRemoveFoods={handleRemoveFoodsFromMeal}
+        onAddFoodsToMeals={(foodIds) => setMealPick({ foodIds })}
+        onOpenFood={(food, trigger) => {
+          foodTriggerRef.current = trigger;
+          setFoodDetails(food);
+        }}
+        restoreFocusRef={menuButtonRef}
+      />
+      <ListPickerSheet
+        open={mealPick !== null}
+        title="Add to meal..."
+        kicker="Meals"
+        listNoun="meal"
+        lists={meals}
+        categories={MEALS.map((m) => ({ value: m.key, label: m.label }))}
+        onClose={() => setMealPick(null)}
+        onCreate={(name, category) => {
+          const made = createList(meals, name, { category: category ?? mealForNow() });
+          if (!made) return null;
+          setMeals(made.lists);
+          return made.list.id;
+        }}
+        onDone={handleAddFoodsToMeals}
+      />
       <HelpSheet
         open={helpOpen}
         onClose={() => setHelpOpen(false)}

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-23
+
+### Added
+- Add food has a **Log to day** toggle, on by default. Turn it off to save the food to Saved foods without logging it; the button reads Save food.
+- Saved foods has its own search.
+- Food details opens as a card like Stable's person card, using the shared detail sections: a pinned header with Log, Pencil, Delete, and X, and collapsible Nutrition, Tags & barcode, and Meals sections. Log picks the meal and servings and logs to today, with Undo. The pencil edits the saved food in place; past log entries keep their values.
+- Saved foods and Meals (#444): both open full screen from the menu. Saved foods lists every saved food with a ⋮ menu (Add to meal..., Details, Delete) and touch-and-hold multi-select to add several to a meal or delete them, plus Import and Export for the whole list. Meals has Breakfast, Lunch, Dinner, and Snacks tabs, New meal, and Import; each meal has a ⋮ menu (Log meal, Rename, Share, Delete), and tapping a meal opens it full screen with Log, Pencil, Share, and X in the pinned header, editable servings, and multi-select to remove foods. Saved meals also show at the top of Add food, so one tap logs a meal. Meals are in backups and in the move to `shed.horsepocket.com`.
+
+### Changed
+- History no longer searches saved foods; that search moved to Saved foods.
+- Upgraded `@hp/shared` to 0.32.0. IndexedDB `shed_data` version 3 (adds the `meals` store). Service worker shell cache `shed-shell-v48` to `shed-shell-v50`.
+
 ## [0.16.11] - 2026-12-22
 
 ### Changed

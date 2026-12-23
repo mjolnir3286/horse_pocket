@@ -32,8 +32,8 @@ const DATABASES = {
   loft: { dbVersion: 3, stores: ['_meta', 'library', 'follows', 'view', 'lists', 'achievements'] },
   pffft: { dbVersion: 1, stores: ['_meta', 'fields', 'creations', 'achievements'] },
   shed: {
-    dbVersion: 2,
-    stores: ['_meta', 'profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter', 'achievements'],
+    dbVersion: 3,
+    stores: ['_meta', 'profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter', 'meals', 'achievements'],
   },
   sift: { dbVersion: 1, stores: ['_meta', 'fields', 'bookmarks', 'highlights', 'notes', 'achievements'] },
   stable: { dbVersion: 2, stores: ['_meta', 'people', 'settings', 'alert_items', 'achievements'] },

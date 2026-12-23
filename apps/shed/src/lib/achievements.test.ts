@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.29.2/src/core/achievements.ts';
-import { openAppDatabase } from '../../../../packages/shared/published/0.29.2/src/core/appDatabase.ts';
+import { ACHIEVEMENTS_STORE, createAchievements, type AchievementsDatabase } from '../../../../packages/shared/published/0.31.3/src/core/achievements.ts';
+import { openAppDatabase } from '../../../../packages/shared/published/0.31.3/src/core/appDatabase.ts';
 import {
   ACH,
   ACHIEVEMENTS_STORE_NAME,
@@ -135,17 +135,20 @@ function installFakeIndexedDb(existing: { name: string; version: number; stores:
   return dbs;
 }
 
-test('upgrading Shed from database version 1 to 2 adds the achievements store and keeps every saved record', async () => {
-  assert.equal(DB_VERSION, 2);
-  const v1Stores = Object.fromEntries(Object.values(STORES).map((s) => [s, {}])) as Record<string, Record<string, unknown>>;
-  v1Stores[STORES.foods] = { f1: { id: 'f1', name: 'Apple' } };
-  v1Stores[STORES.log] = { l1: { id: 'l1', name: 'Apple' }, l2: { id: 'l2', name: 'Apple' } };
-  const dbs = installFakeIndexedDb({ name: 'shed_data', version: 1, stores: { _meta: {}, ...v1Stores } });
+test('upgrading Shed from database version 2 to 3 adds the meals store and keeps every saved record (#444)', async () => {
+  assert.equal(DB_VERSION, 3);
+  const v2Stores = Object.fromEntries(Object.values(STORES).filter((s) => s !== STORES.meals).map((s) => [s, {}])) as Record<string, Record<string, unknown>>;
+  v2Stores[STORES.foods] = { f1: { id: 'f1', name: 'Apple' } };
+  v2Stores[STORES.log] = { l1: { id: 'l1', name: 'Apple' }, l2: { id: 'l2', name: 'Apple' } };
+  v2Stores[ACHIEVEMENTS_STORE] = { first: { id: 'first' } };
+  const dbs = installFakeIndexedDb({ name: 'shed_data', version: 2, stores: { _meta: {}, ...v2Stores } });
   try {
     const db = await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION });
     const rec = dbs.get('shed_data')!;
-    assert.equal(rec.version, 2);
-    assert.ok(rec.stores.has(ACHIEVEMENTS_STORE), 'the achievements store was created');
+    assert.equal(rec.version, 3);
+    assert.ok(rec.stores.has(STORES.meals), 'the meals store was created');
+    assert.equal(rec.stores.get(STORES.meals)!.size, 0);
+    assert.ok(rec.stores.has(ACHIEVEMENTS_STORE), 'the achievements store is kept');
     assert.deepEqual([...rec.stores.get(STORES.foods)!.keys()], ['f1']);
     assert.deepEqual([...rec.stores.get(STORES.log)!.keys()], ['l1', 'l2']);
     for (const s of Object.values(STORES)) assert.ok(rec.stores.has(s), s);
@@ -156,11 +159,12 @@ test('upgrading Shed from database version 1 to 2 adds the achievements store an
   }
 });
 
-test('a fresh install at version 2 gets every store, achievements included', async () => {
+test('a fresh install at version 3 gets every store, achievements and meals included', async () => {
   const dbs = installFakeIndexedDb({ name: 'other', version: 1, stores: {} });
   try {
     (await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION })).close();
     const rec = dbs.get('shed_data')!;
+    assert.equal(rec.version, 3);
     for (const s of STORE_NAMES) assert.ok(rec.stores.has(s), s);
   } finally {
     delete (globalThis as { indexedDB?: unknown }).indexedDB;

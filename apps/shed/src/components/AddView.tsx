@@ -93,6 +93,8 @@ export interface AddPayload {
   servings: number;
   amountText: string;
   nutrients: Nutrients;
+  /** False when “Log to day” is off: the food is only saved to Saved foods (#444). */
+  log: boolean;
 }
 
 /** Starts the form filled in, for Log again. */
@@ -116,6 +118,8 @@ interface AddViewProps {
   formId?: string;
   /** Tells the full-screen view which meal the pinned Add button names. */
   onMealLabelChange?: (label: string) => void;
+  /** Tells the full-screen view whether the pinned button logs or only saves. */
+  onLogToDayChange?: (logToDay: boolean) => void;
   /** Whether the full-screen camera is open (owned by the view around this form). */
   cameraOpen?: boolean;
   onCameraOpenChange?: (open: boolean) => void;
@@ -123,7 +127,9 @@ interface AddViewProps {
   onEarn?: (id: string) => void;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, formId, onMealLabelChange, cameraOpen = false, onCameraOpenChange, onEarn }) => {
+export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, formId, onMealLabelChange, cameraOpen = false, onCameraOpenChange, onEarn, onLogToDayChange }) => {
+  /** “Log to day” (#444): on logs the food, off only saves it to Saved foods. */
+  const [logToDay, setLogToDay] = useState(true);
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
   const startTags = initial ? resolveTags(initial.food, firstMeals) : null;
   const [meal, setMeal] = useState<Meal>(initial?.meal ?? defaultMeal);
@@ -333,7 +339,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
       setFormError('Enter calories per serving.');
       return;
     }
-    if (servings == null || !totals) {
+    if (logToDay && (servings == null || !totals)) {
       setFormError(mode === 'grams' ? 'Enter grams eaten and the serving weight.' : 'Enter how many servings you ate.');
       return;
     }
@@ -350,9 +356,10 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
       tags,
       date,
       meal,
-      servings,
-      amountText: formatAmount(amountNum, mode),
-      nutrients: totals,
+      servings: servings ?? 1,
+      amountText: servings == null ? '' : formatAmount(amountNum, mode),
+      nutrients: totals ?? scaleNutrients(per, 1),
+      log: logToDay,
     });
   };
 
@@ -540,6 +547,21 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             </div>
           </fieldset>
 
+          <label className="check-field shed-log-toggle">
+            <input
+              type="checkbox"
+              checked={logToDay}
+              onChange={(e) => {
+                setLogToDay(e.target.checked);
+                onLogToDayChange?.(e.target.checked);
+                setFormError(null);
+              }}
+            />
+            <span>Log to day</span>
+          </label>
+
+          {logToDay && (
+          <>
           <div className="amount-block">
             <span className="field-label" id="amount-label">
               How much did you eat?
@@ -628,6 +650,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             onChange={setMeal}
             options={MEALS.map((m) => ({ value: m.key, label: m.label }))}
           />
+          </>
+          )}
 
           {formError && (
             <p className="form-error" role="alert">

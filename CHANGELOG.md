@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23b] - 2026-12-23
+
+Couch 0.12.1. Polishes custom watchlists with @hp/shared 0.31.0 (full-screen Lists, list dropdown, row and title card menus, file share fix), and Cloudflare Pages deploys only the apps that changed (#455, #456).
+
 ## [batch-2026-12-23] - 2026-12-23
 
 Couch 0.12.0. Custom watchlists in Couch, with @hp/shared 0.30.0 list primitives, and dependency updates.

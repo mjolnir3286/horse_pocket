@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.31.3, which puts `ModalSheet` header actions back in the top-right corner and stops the Alerts toolbar from covering the first alert.
+
 - Upgraded `@hp/shared` to 0.31.2, which gives `ListManagerSheet` rows a ⋮ menu and an optional full-screen view of each list.
 
 - Upgraded `@hp/shared` to 0.31.1, which adds optional `headerActions` beside the circle X in `ModalSheet`.

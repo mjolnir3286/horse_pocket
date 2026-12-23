@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-23
+
+### Fixed
+- Moved to `@hp/shared` 0.31.3.
+- On a title card, the ellipsis menu, Watched, and X buttons sit in the top-right corner of the header again (#444).
+- In Alerts, the top alert is no longer partly hidden behind the pinned toolbar (#330).
+- Service worker shell cache `couch-shell-v64` to `couch-shell-v65`.
+
 ## [0.12.3] - 2026-12-23
 
 ### Changed

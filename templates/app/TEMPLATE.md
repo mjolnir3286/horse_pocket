@@ -7,7 +7,7 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.31.2`). The portal is not involved.
+(`packages/shared/published/0.31.3`). The portal is not involved.
 
 ## What you get
 

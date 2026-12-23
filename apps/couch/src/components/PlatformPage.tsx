@@ -5,12 +5,14 @@ import { PLATFORM_GROUPS } from '../data/platforms';
 import { useMyServices } from '../services/myServices';
 import { getPopularOnProvider, logoUrl, peekPopularOnProvider, type TmdbTitle } from '../services/tmdb';
 import { EmptyMatches, itemMatchesQuery, safeHttpUrl } from '@hp/shared';
-import { WatchedButton } from './WatchedButton';
+import { TitleActionsMenu, type TitleListActions } from './TitleActionsMenu';
 
 interface PlatformPageProps {
   platforms: StreamingPlatform[];
   onSelectTitle: (title: TmdbTitle) => void;
   onToggleService: (id: PlatformId, checked: boolean) => void;
+  isFollowed: (t: TmdbTitle) => boolean;
+  actions: TitleListActions<TmdbTitle>;
   isWatched: (t: TmdbTitle) => boolean;
   onToggleWatched: (t: TmdbTitle) => void;
   /** Header search text. Filters the services by name. */
@@ -33,7 +35,7 @@ async function loadTop(platform: StreamingPlatform): Promise<TmdbTitle[]> {
   return getPopularOnProvider('movie', platform.tmdbProviderIds, TOP);
 }
 
-const PopularList: React.FC<{ platform: StreamingPlatform; onSelectTitle: (t: TmdbTitle) => void; isWatched: (t: TmdbTitle) => boolean; onToggleWatched: (t: TmdbTitle) => void }> = ({ platform, onSelectTitle, isWatched, onToggleWatched }) => {
+const PopularList: React.FC<{ platform: StreamingPlatform; onSelectTitle: (t: TmdbTitle) => void; isFollowed: (t: TmdbTitle) => boolean; isWatched: (t: TmdbTitle) => boolean; actions: TitleListActions<TmdbTitle>; onToggleWatched: (t: TmdbTitle) => void }> = ({ platform, onSelectTitle, isFollowed, isWatched, actions, onToggleWatched }) => {
   const [titles, setTitles] = useState<TmdbTitle[] | null | undefined>(() => peekTop(platform));
   const [attempt, setAttempt] = useState(0);
 
@@ -80,7 +82,7 @@ const PopularList: React.FC<{ platform: StreamingPlatform; onSelectTitle: (t: Tm
             </span>
             <span className="muted small">{t.year ?? ''}</span>
           </button>
-          <WatchedButton watched={isWatched(t)} title={t.title} onToggle={() => onToggleWatched(t)} />
+          <TitleActionsMenu item={t} title={t.title} followed={isFollowed(t)} watched={isWatched(t)} actions={actions} onToggleWatched={onToggleWatched} />
         </div>
       ))}
     </div>
@@ -92,9 +94,11 @@ const PlatformCard: React.FC<{
   mine: boolean;
   onSelectTitle: (t: TmdbTitle) => void;
   onToggleService: (id: PlatformId, checked: boolean) => void;
+  isFollowed: (t: TmdbTitle) => boolean;
+  actions: TitleListActions<TmdbTitle>;
   isWatched: (t: TmdbTitle) => boolean;
   onToggleWatched: (t: TmdbTitle) => void;
-}> = ({ platform, mine, onSelectTitle, onToggleService, isWatched, onToggleWatched }) => {
+}> = ({ platform, mine, onSelectTitle, onToggleService, isFollowed, actions, isWatched, onToggleWatched }) => {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const toggleId = useId();
@@ -134,7 +138,7 @@ const PlatformCard: React.FC<{
 
       {open && (
         <div id={panelId} role="region" aria-labelledby={toggleId} className="platform-panel">
-          <PopularList platform={platform} onSelectTitle={onSelectTitle} isWatched={isWatched} onToggleWatched={onToggleWatched} />
+          <PopularList platform={platform} onSelectTitle={onSelectTitle} isFollowed={isFollowed} actions={actions} isWatched={isWatched} onToggleWatched={onToggleWatched} />
           {platform.note && (
             <p className="platform-note">
               <Info size={13} aria-hidden="true" /> {platform.note}
@@ -149,7 +153,7 @@ const PlatformCard: React.FC<{
   );
 };
 
-export const PlatformPage: React.FC<PlatformPageProps> = ({ platforms, onSelectTitle, onToggleService, isWatched, onToggleWatched, query }) => {
+export const PlatformPage: React.FC<PlatformPageProps> = ({ platforms, onSelectTitle, onToggleService, isFollowed, actions, isWatched, onToggleWatched, query }) => {
   const { ids } = useMyServices();
   const shown = platforms.filter((p) => itemMatchesQuery(query, [p.name]));
   return (
@@ -174,6 +178,8 @@ export const PlatformPage: React.FC<PlatformPageProps> = ({ platforms, onSelectT
                   mine={ids.includes(p.id)}
                   onSelectTitle={onSelectTitle}
                   onToggleService={onToggleService}
+                  isFollowed={isFollowed}
+                  actions={actions}
                   isWatched={isWatched}
                   onToggleWatched={onToggleWatched}
                 />

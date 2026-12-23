@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DATA_VERSION, buildCouchData, readCouchData } from './backup.ts';
 // The shared backup reader, by path: the package entry also loads React, which these Node tests don't need.
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.0/src/core/backup/format.ts';
-import { decryptBackup, encryptBackup } from '../../../../packages/shared/published/0.31.0/src/core/backup/crypto.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.1/src/core/backup/format.ts';
+import { decryptBackup, encryptBackup } from '../../../../packages/shared/published/0.31.1/src/core/backup/crypto.ts';
 
 /** The real import path: the shared reader's checks, then Couch's rebuild from known fields. */
 function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
@@ -12,7 +12,7 @@ function parseCouchBackup(text: string): ReturnType<typeof readCouchData> {
   return readCouchData(read.data);
 }
 import { sanitizeWatched } from './watched.ts';
-import { safeHttpUrl } from '../../../../packages/shared/published/0.31.0/src/core/url.ts';
+import { safeHttpUrl } from '../../../../packages/shared/published/0.31.1/src/core/url.ts';
 
 /** A backup file in the shared format, as Download backup writes it. */
 function file(data: unknown): string {

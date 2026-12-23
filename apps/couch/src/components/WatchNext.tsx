@@ -3,6 +3,7 @@ import { ChevronDown, Sparkles } from 'lucide-react';
 import { DieIcon, randomIndex } from '@hp/shared';
 import { getRecommendations, peekRecommendations, type TmdbTitle } from '../services/tmdb';
 import { PosterCard } from './PosterCard';
+import type { TitleListActions } from './TitleActionsMenu';
 import type { WatchedEntry } from '../services/watched';
 
 interface WatchNextProps {
@@ -10,7 +11,7 @@ interface WatchNextProps {
   sources: WatchedEntry[];
   isWatched: (t: TmdbTitle) => boolean;
   isFollowed: (t: TmdbTitle) => boolean;
-  onToggleFollow: (t: TmdbTitle) => void;
+  actions: TitleListActions<TmdbTitle>;
   onToggleWatched: (t: TmdbTitle) => void;
   onSelect: (t: TmdbTitle) => void;
 }
@@ -41,7 +42,7 @@ function rank(sources: WatchedEntry[], lists: Array<TmdbTitle[] | undefined>, is
 }
 
 /** Suggestions from TMDB recommendations for watched titles only. Loads on tap, or instantly from a 24h cache. */
-export const WatchNext: React.FC<WatchNextProps> = ({ sources, isWatched, isFollowed, onToggleFollow, onToggleWatched, onSelect }) => {
+export const WatchNext: React.FC<WatchNextProps> = ({ sources, isWatched, isFollowed, actions, onToggleWatched, onSelect }) => {
   const usable = useMemo(() => sources.filter((s) => s.tmdbId != null).slice(0, MAX_SOURCES), [sources]);
   const cachedLists = useMemo(() => usable.map((s) => peekRecommendations(s.mediaType, s.tmdbId as number)), [usable]);
   const allCached = usable.length > 0 && cachedLists.every(Boolean);
@@ -164,7 +165,7 @@ export const WatchNext: React.FC<WatchNextProps> = ({ sources, isWatched, isFoll
               followed={isFollowed(t)}
               watched={isWatched(t)}
               onSelect={onSelect}
-              onToggleFollow={onToggleFollow}
+              actions={actions}
               onToggleWatched={onToggleWatched}
               note={`Similar to ${because}`}
             />

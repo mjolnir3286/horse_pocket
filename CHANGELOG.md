@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23f] - 2026-12-23
+
+Shed 0.17.0, Loft 0.11.0, Stable 0.2.7. Loft 0.11.0 multi-list UX, Shed 0.17.0 Saved foods & Meals + food details card, Stable 0.2.7 on @hp/shared 0.32.0, and subdomain bridge updates (#444)
+
 ## [batch-2026-12-23e] - 2026-12-23
 
 Couch 0.12.4. Fixes title card header action alignment and Alerts toolbar overlap (#459).

@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-23
+
+### Fixed
+- `ListPickerSheet` (the "Add to list" / "Add to meal..." picker) now sits above detail cards (`ModalSheet`, z-index 70), so "Add to..." from the ellipsis menu on a title, book, or food details card opens on top of the card instead of behind it. It stays below the ellipsis menu, toasts, and confirm bars (#444).
+
 ## [0.32.0] - 2026-12-23
 
 ### Added

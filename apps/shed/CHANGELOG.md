@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-23
+
+### Fixed
+- Moved to `@hp/shared` 0.32.1, which puts the list/meal picker above detail cards. Shed's own style rule for this is removed; **Add to meal...** on the food details card still opens on top of the card (#444).
+- Service worker shell cache `shed-shell-v51` to `shed-shell-v52`.
+
 ## [0.17.1] - 2026-12-23
 
 ### Changed

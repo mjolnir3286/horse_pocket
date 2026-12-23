@@ -21,6 +21,21 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Removed
 - The retired Data Collection page (`'data'`) from `LEGAL_PAGES`, `LEGAL_PAGE_LABELS`, and the legal page URLs, so About no longer links to `/data/` (#261).
 
+## [0.30.0] - 2026-12-23
+
+### Added
+- Custom lists (#444), opt-in; no app changes until it adopts them. Pure helpers (also at `@hp/shared/lists`, no React): `NamedList`, `createList`, `renameList`, `deleteList`, `addItemsToLists`, `removeItemsFromList` (returns `orphanedItemIds`, the items now on no list), `removeItemsFromAllLists`, `setListItemQuantity`, `visibleItemsForList`, `sanitizeLists`, `findListByName`, and `cleanListName`.
+- Single-list and catalog share files (`hp-list` / `hp-catalog`), separate from backups: `buildListFile`, `buildCatalogFile`, `listFilename`, `catalogFilename`, `parseSharedListImport`, `parseSharedCatalogImport`, `mergeImportedList`, and `mergeImportedItems`.
+- Tap-and-hold multi-select: `useMultiSelect` and `SelectionActionBar` (icon buttons), with `createLongPress`, `toggleSelected`, and `pruneSelected` underneath.
+- `ListPickerSheet`, `ListManagerSheet`, `ListsMenuEntry`, `ListFilterBar`, `ListExportButton`, `ListImportButton`, `useSaveOrShare`, and `SaveShareChooser`.
+- `ItemManagerSheet`: optional `toolbar`, `rowActions`, and `rowExtra`.
+
+### Changed
+- `SideMenu`'s Save file / Share choice is now drawn by `SaveShareChooser`. It looks and works as before.
+
+### Fixed
+- `useBackToClose`: when two overlays close at once, Back no longer needs an extra press to get past the one underneath.
+
 ## [0.29.1] - 2026-12-21
 
 ### Changed

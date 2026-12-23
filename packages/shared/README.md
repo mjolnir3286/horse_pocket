@@ -710,3 +710,64 @@ A manager sheet for a list of named items (0.29.0), modeled on Bleat's Edit tags
 ```
 
 `onAdd` receives `{ id, name }` plus `color` when `colors` is set and `isDefault` when `showDefault` is set. `onChange` gets the same item object back with the changed fields updated. Items with `locked: true` (or rejected by `canDelete`) show no delete button. By default the sheet closes with the pinned circle X; `dismissStyle="bottom"` pins a bottom button instead (`closeButtonText="Done"`).
+
+## Custom lists, multi-select, and list sharing (0.30.0, #444)
+
+Opt-in. An app that doesn't import these gets no new UI. Lists hold item ids only, so an item's state (watched, read, rating) stays in one place.
+
+### Data
+
+`NamedList` is `{ id, name, itemIds, category?, quantities? }`. Keep lists in their own store (`saveList`), include them in the app's backup export and import (rebuild with `sanitizeLists`), and they are cleared by Reset with the app database. All helpers return new data, so keep the old arrays for Undo. `@hp/shared/lists` loads them without React, for `node --test`.
+
+| Need | Use |
+| --- | --- |
+| Create, rename, delete | `createList`, `renameList`, `deleteList` (names are unique per `category`; deleting a list keeps its items) |
+| Add | `addItemsToLists(lists, listIds, itemIds)` |
+| Remove from the list on screen | `removeItemsFromList(lists, listId, itemIds)`: delete `orphanedItemIds` (now on no list) from the app too, with Undo |
+| Delete from All | delete the item, then `removeItemsFromAllLists` |
+| What to show | `visibleItemsForList(items, lists, activeListId)`; `ALL_LISTS` shows each item once |
+| Servings per item | `setListItemQuantity` |
+
+**Meals** (a list that points at a catalog) must ignore `orphanedItemIds`: taking a food out of a meal never deletes the saved food.
+
+### UI
+
+```tsx
+const select = useMultiSelect();
+
+<ListFilterBar lists={lists} value={listId} onChange={(id) => { select.exit(); setListId(id); }} />
+{visibleItemsForList(items, lists, listId).map((item) => (
+  <article key={item.id} className="card" {...select.itemProps(item.id)}>…</article>
+))}
+<SelectionActionBar count={select.count} onExit={select.exit} onPrimary={() => setPicking(true)}
+  onRemove={listId === ALL_LISTS ? undefined : removeSelected} />
+<ListPickerSheet open={picking} onClose={() => setPicking(false)} lists={lists}
+  onCreate={(name, category) => { /* createList, save, return the id */ }}
+  onDone={(listIds) => { /* addItemsToLists */ setPicking(false); select.exit(); }} />
+```
+
+- Call `select.exit()` when the tab or filter changes, or `select.prune(visibleIds)` after a search. Add `data-no-select` to a control that a hold should ignore.
+- Holding is about 450 ms; moving more than 10 px is a scroll. Shift+Enter on a focused card does the same.
+- `SelectionActionBar` shows icon buttons only (list-minus for remove, list-plus for add); `removeLabel` and `primaryLabel` set their accessible names and tooltips. It hides the floating add button while it shows.
+- Put `<ListsMenuEntry>` in `SideMenu`'s `extraItems` to open `ListManagerSheet`.
+- `ListPickerSheet` takes `categories` (`{ value, label }`) to group lists such as meals. `ListManagerSheet` takes `category` to show one group (for example, the meals tab on screen) and `categories` (the values) to check imports.
+
+### Share files
+
+One list per file, never part of a backup, and importing only adds. `ListManagerSheet` handles the buttons, file, and checks; the app supplies the items:
+
+```tsx
+<ListManagerSheet … listType="watchlist"
+  getShareItems={(list) => visibleItemsForList(items, lists, list.id).map(toShared)}  // no ratings, watched marks, or logs
+  parseItem={parseShared}                                                             // known fields only, safeHttpUrl for links
+  onImport={(shared) => {
+    const next = mergeImportedList({
+      items, lists, name: shared.name, category: shared.category, imported: shared.items,
+      getId: (item) => item.id, getKey: (item) => item.sourceId, getImportKey: (entry) => entry.sourceId,
+      createItem: (entry, id) => ({ id, ...entry }),
+    });
+    save(next.items, next.lists);
+  }} />
+```
+
+A list with the same name (and category) gets the missing items; otherwise a new list is made. For a whole catalog (Shed's saved foods), use `ListExportButton` with `buildCatalogFile` and `catalogFilename`, and `ListImportButton` with `parseSharedCatalogImport` and `mergeImportedItems`. Files over 50 MB and unsafe keys are refused.

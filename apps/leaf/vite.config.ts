@@ -32,7 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     securityMeta({ csp: CSP }),
-    helpMd({ icons: ['BookOpenCheck', 'Library', 'ClipboardList', 'FileUp', 'Flag'] }),
+    helpMd({ icons: ['BookOpenCheck', 'Library', 'ClipboardList', 'FileUp', 'Share2', 'Flag'] }),
     licenseNotices({ appName: 'Leaf' }),
     hpSubdomain(subdomain),
   ],

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.1.
+- Achievements: the line at the top of the Achievements screen is gone.
+- Service worker shell cache `sift-shell-v9` to `sift-shell-v10`.
+
 ### Changed
 - Backup file names are now `hp-<app>-YYYY-MM-DD.json` (or `.encrypted.json`), with `@hp/shared` 0.29.2.
 

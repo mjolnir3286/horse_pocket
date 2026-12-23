@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.1.
+- Achievements: the line at the top of the Achievements screen is gone.
+- Service worker shell cache `bleat-shell-v21` to `bleat-shell-v22`.
+
 ## [0.2.10] - 2026-12-23
 
 ### Changed

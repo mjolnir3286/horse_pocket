@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.1.
+- Achievements: the line at the top of the Achievements screen is gone.
+- Service worker shell cache `leaf-shell-v12` to `leaf-shell-v13`.
+
 ## [0.1.8] - 2026-12-22
 
 ### Changed

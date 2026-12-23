@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.33.1.
+- Achievements: the line at the top of the Achievements screen is gone.
+- Service worker shell cache `stall-shell-v28` to `stall-shell-v29`.
+
 ## [0.5.9] - 2026-12-22
 
 ### Changed

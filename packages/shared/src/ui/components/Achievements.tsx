@@ -78,8 +78,6 @@ export interface AchievementsScreenProps {
 /** Earned achievements show normally. Unearned ones are subdued "locked" rows with nothing revealed. */
 export function AchievementsScreen({ achievements, open, onClose, restoreFocusRef, kicker = 'Just for fun' }: AchievementsScreenProps) {
   const { earned } = useAchievements(achievements);
-  const total = achievements.list.length;
-  const count = achievements.list.filter((d) => earned[d.id]).length;
   return (
     <FullScreenView
       open={open}
@@ -90,7 +88,6 @@ export function AchievementsScreen({ achievements, open, onClose, restoreFocusRe
       className="achievements-sheet"
       restoreFocusRef={restoreFocusRef}
     >
-      <p className="sheet-intro">{`${count} of ${total} earned. Each one unlocks the first time you try a feature. Nothing leaves this device.`}</p>
       <ul className="achievements-list">
         {achievements.list.map((def) => {
           const date = earned[def.id];

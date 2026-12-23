@@ -38,5 +38,5 @@ test('Leaf uses shared full-screen views, circle X popups, pinned session nav, a
     assert.doesNotMatch(read(f), /back-btn/);
   }
   assert.match(read('src/styles/app.css'), /\.session-view \.session-nav \{\s*position: fixed/);
-  assert.match(read('package.json'), /published\/0\.29\.2/);
+  assert.match(read('package.json'), /published\/0\.33\.1/);
 });

@@ -26,7 +26,7 @@ until they are ready to upgrade. Breaking changes require a major bump.
 ### Added
 - Custom lists (#444), opt-in; no app changes until it adopts them. Pure helpers (also at `@hp/shared/lists`, no React): `NamedList`, `createList`, `renameList`, `deleteList`, `addItemsToLists`, `removeItemsFromList` (returns `orphanedItemIds`, the items now on no list), `removeItemsFromAllLists`, `setListItemQuantity`, `visibleItemsForList`, `sanitizeLists`, `findListByName`, and `cleanListName`.
 - Single-list and catalog share files (`hp-list` / `hp-catalog`), separate from backups: `buildListFile`, `buildCatalogFile`, `listFilename`, `catalogFilename`, `parseSharedListImport`, `parseSharedCatalogImport`, `mergeImportedList`, and `mergeImportedItems`.
-- Tap-and-hold multi-select: `useMultiSelect` and `SelectionActionBar`, with `createLongPress`, `toggleSelected`, and `pruneSelected` underneath.
+- Tap-and-hold multi-select: `useMultiSelect` and `SelectionActionBar` (icon buttons), with `createLongPress`, `toggleSelected`, and `pruneSelected` underneath.
 - `ListPickerSheet`, `ListManagerSheet`, `ListsMenuEntry`, `ListFilterBar`, `ListExportButton`, `ListImportButton`, `useSaveOrShare`, and `SaveShareChooser`.
 - `ItemManagerSheet`: optional `toolbar`, `rowActions`, and `rowExtra`.
 

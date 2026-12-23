@@ -1,16 +1,16 @@
 import { createPortal } from 'react-dom';
-import { ListPlus, X } from 'lucide-react';
+import { ListMinus, ListPlus, X } from 'lucide-react';
 
 export interface SelectionActionBarProps {
   /** How many items are selected. The bar is hidden at 0. */
   count: number;
   onExit: () => void;
   onPrimary: () => void;
-  /** Defaults to "Add to list". */
+  /** Accessible name and tooltip of the add button. Defaults to "Add to list". */
   primaryLabel?: string;
   /** Pass only while a specific list is showing. */
   onRemove?: () => void;
-  /** Defaults to "Remove from list". */
+  /** Accessible name and tooltip of the remove button. Defaults to "Remove from list". */
   removeLabel?: string;
 }
 
@@ -31,13 +31,12 @@ export function SelectionActionBar({
       </span>
       <div className="hp-selection-actions">
         {onRemove && (
-          <button type="button" className="secondary-btn hp-selection-btn" onClick={onRemove}>
-            {removeLabel}
+          <button type="button" className="secondary-btn icon-btn" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+            <ListMinus size={18} aria-hidden="true" />
           </button>
         )}
-        <button type="button" className="primary-btn hp-selection-btn" onClick={onPrimary}>
-          <ListPlus size={15} aria-hidden="true" />
-          {primaryLabel}
+        <button type="button" className="primary-btn icon-btn" aria-label={primaryLabel} title={primaryLabel} onClick={onPrimary}>
+          <ListPlus size={18} aria-hidden="true" />
         </button>
         <button type="button" className="sheet-close-x" aria-label="Cancel selection" title="Cancel selection" onClick={onExit}>
           <X size={18} aria-hidden="true" />

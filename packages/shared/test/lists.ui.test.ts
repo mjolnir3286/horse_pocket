@@ -48,6 +48,13 @@ test('tap-and-hold selects, taps toggle, and Escape or Back exits', { skip: brow
     await hold(page, '#a .open');
     assert.equal(await page.ev<string>("document.querySelector('.hp-selection-count').textContent"), '1 selected');
     assert.equal(await page.ev<number>('window.opened'), 1, 'the click after the hold opens nothing');
+    assert.deepEqual(
+      await page.ev("[...document.querySelectorAll('.hp-selection-bar button')].map((b) => [b.getAttribute('aria-label'), b.title, b.textContent, !!b.querySelector('svg')])"),
+      ['Remove from list', 'Add to list', 'Cancel selection'].map((label) => [label, label, '', true]),
+      'icon-only buttons with names'
+    );
+    await click(page, '.hp-selection-bar [aria-label="Remove from list"]');
+    assert.equal(await page.ev<number>('window.removed'), 1);
     await click(page, '#b .open');
     assert.equal(await count(page, '[data-selected]'), 2);
     assert.equal(await page.ev<number>('window.opened'), 1);

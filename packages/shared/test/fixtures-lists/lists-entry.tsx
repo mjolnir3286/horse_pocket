@@ -10,6 +10,7 @@ import { ListManagerSheet } from '../../src/ui/components/ListManagerSheet.tsx';
 
 const w = window as any;
 w.opened = 0;
+w.removed = 0;
 
 function App() {
   const [lists, setLists] = useState<NamedList[]>([]);
@@ -28,7 +29,7 @@ function App() {
           </button>
         </div>
       ))}
-      <SelectionActionBar count={select.count} onExit={select.exit} onPrimary={() => setPicking(true)} />
+      <SelectionActionBar count={select.count} onExit={select.exit} onPrimary={() => setPicking(true)} onRemove={() => w.removed++} />
       <ListPickerSheet
         open={picking}
         onClose={() => setPicking(false)}

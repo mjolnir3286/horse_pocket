@@ -2215,16 +2215,6 @@ summary:focus-visible {
   margin-left: auto;
 }
 
-.hp-selection-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
 /* The bar takes the floating add button's place. */
 body:has(.hp-selection-bar) .hp-fab-area {
   display: none;

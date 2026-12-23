@@ -748,7 +748,7 @@ const select = useMultiSelect();
 
 - Call `select.exit()` when the tab or filter changes, or `select.prune(visibleIds)` after a search. Add `data-no-select` to a control that a hold should ignore.
 - Holding is about 450 ms; moving more than 10 px is a scroll. Shift+Enter on a focused card does the same.
-- `SelectionActionBar` hides the floating add button while it shows.
+- `SelectionActionBar` shows icon buttons only (list-minus for remove, list-plus for add); `removeLabel` and `primaryLabel` set their accessible names and tooltips. It hides the floating add button while it shows.
 - Put `<ListsMenuEntry>` in `SideMenu`'s `extraItems` to open `ListManagerSheet`.
 - `ListPickerSheet` takes `categories` (`{ value, label }`) to group lists such as meals. `ListManagerSheet` takes `category` to show one group (for example, the meals tab on screen) and `categories` (the values) to check imports.
 

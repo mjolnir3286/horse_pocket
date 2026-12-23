@@ -49,8 +49,9 @@ For apps where people group their own items (#444). Use the shared pieces (share
 new ones.
 
 - Main tabs show **All** first, each item once. `ListFilterBar` appears at the top only once a list exists.
-- Tap and hold a card to select, tap others to toggle. The pinned `SelectionActionBar` holds **Add to list**,
-  **Remove from list** (only while a list is showing), and a circle `X`. Escape and Back exit.
+- Tap and hold a card to select, tap others to toggle. The pinned `SelectionActionBar` shows the count, then
+  icon buttons: list-minus for **Remove from list** (only while a list is showing), list-plus for **Add to list**,
+  and a circle `X`. Escape and Back exit.
 - **Add to list** opens the full-screen `ListPickerSheet` (checkboxes, new list, pinned Cancel / Done).
 - Removing an item from its only list removes it from All too, with Undo. Deleting a list keeps its items.
   Meals never delete the saved foods they point at.

@@ -31,7 +31,7 @@ icons and service worker cache bumps (`pwa-icons-and-cache`) live under
 - `.github/workflows/app-build.yml` — the reusable per-app build both of those call (see "CI and deploy per app" below).
 - `.github/ci-apps.json` and `scripts/ci/` — the list of apps and the script that decides what changed.
 - `scripts/release/` — the auditor's release script (`plan`, `prepare`, `publish`, `tag`, `merge-back`) and its tests. See "Release batches" in `docs/auditor.md`.
-- `.github/workflows/deploy-cloudflare-pages.yml` — builds all 13 apps for their subdomains and deploys them to Cloudflare Pages at `<app>.horsepocket.com` (see "Cloudflare Pages subdomains" below).
+- `.github/workflows/deploy-cloudflare-pages.yml` — builds the apps that changed for their subdomains and deploys them to Cloudflare Pages at `<app>.horsepocket.com` (see "Cloudflare Pages subdomains" below).
 - `.github/workflows/collect.yml` — runs daily at 12:00 UTC (7:00 AM America/New_York). Couch's collector commits `apps/couch/public/data/upcoming-releases.json` when it changes. The same workflow then runs Loft's collector, which commits `apps/loft/public/data/open-library-lists.json` when a list was fetched. A failed Loft step does not block the Couch commit. Either change calls deploy.
 
 Each app has its own `package.json` and lockfile. The Portal's Vite base is `/`, and every other app's is `/<name>/`. Each app's `BASE_PATH` in `src/config/site.ts` and the paths in its `public/manifest.webmanifest` must match its base. Build output: `dist/` in every app. Those folders are gitignored.
@@ -73,7 +73,7 @@ The relay is deployed separately with `npx wrangler deploy` from `apps/couch-rel
 
 ### Cloudflare Pages subdomains (#228)
 
-All 13 apps are hosted on Cloudflare Pages, each on its own subdomain, `<app>.horsepocket.com`. The portal stays on GitHub Pages at `horsepocket.com`. Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them, builds each with `HP_SUBDOMAIN=1`, and deploys to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token.
+All 13 apps are hosted on Cloudflare Pages, each on its own subdomain, `<app>.horsepocket.com`. The portal stays on GitHub Pages at `horsepocket.com`. Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them. Its `plan` job uses `scripts/cloudflare/changed-apps.mjs` to list the apps that changed (an app's folder, or the published `@hp/shared` snapshot it pins; a change to the workflow, `app-build.yml`, or `scripts/cloudflare/` selects all 13, and a missing base commit does too). It builds only those with `HP_SUBDOMAIN=1` and deploys only those to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token. When no app changed, the build and deploy jobs are skipped, so no approval is asked for.
 
 On GitHub Pages, `deploy.yml` runs `scripts/cloudflare/bridge.mjs` after assembling the site: each `/<app>/` path ships a temporary one-time bridge page (from `scripts/cloudflare/bridge/`) in place of the app, keeping the icons and manifest. The bridge moves saved data to the subdomain and never deletes the old copy. Its Export uses `BACKUP_LAYOUT` in `bridge.mjs`, so update that when an app's stores or data version change. To roll back, remove the `bridge.mjs` step from `deploy.yml`.
 

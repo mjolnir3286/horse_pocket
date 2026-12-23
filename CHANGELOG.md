@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23e] - 2026-12-23
+
+Couch 0.12.4. Fixes title card header action alignment and Alerts toolbar overlap (#459).
+
 ## [batch-2026-12-23d] - 2026-12-23
 
 Couch 0.12.3. Turns Lists rows into tappable items with an ellipsis menu and full-screen list view, and adds multi-select to Discover and list detail view (#458).

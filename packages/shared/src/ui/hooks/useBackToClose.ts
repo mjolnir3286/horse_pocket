@@ -17,6 +17,8 @@ let pendingBacks = 0;
 /** Overlay entries waiting for pending backs to finish before they are pushed. */
 const waiting: (() => void)[] = [];
 let counter = 0;
+/** Entries of overlays closed while another entry was on top, to step over when Back reaches them (0.30.0). */
+const dead = new Set<string>();
 
 const STATE_KEY = 'hpOverlayId';
 
@@ -34,16 +36,27 @@ function flushWaiting(): void {
   while (waiting.length > 0) waiting.shift()!();
 }
 
+/** Steps over an already-closed overlay's entry. True when it did. */
+function skipDead(): boolean {
+  const id = stateId();
+  if (typeof id !== 'string' || !dead.delete(id)) return false;
+  pendingBacks++;
+  window.history.back();
+  return true;
+}
+
 function onPopState(): void {
   if (pendingBacks > 0) {
     // Our own history.back() after a UI close: don't close the overlay underneath.
     pendingBacks--;
+    if (pendingBacks === 0 && skipDead()) return;
     flushWaiting();
     stopListening();
     return;
   }
   const top = stack.pop();
   if (top) top.close();
+  skipDead();
   stopListening();
 }
 
@@ -107,6 +120,9 @@ export function useBackToClose(active: boolean, onClose: () => void): void {
         // Closed with a button, Escape, or a backdrop tap: drop this overlay's history entry.
         pendingBacks++;
         window.history.back();
+      } else if (pushed && !closedByPop) {
+        // Two overlays closed at once (such as a picker and the selection it came from).
+        dead.add(id);
       }
       stopListening();
     };

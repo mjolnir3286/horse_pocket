@@ -43,6 +43,20 @@ purpose are welcome when noted in the PR.
   `BookmarkMarkerButton` (saved) with a clear `label`, like Sift's chapter and book markers, instead of
   a new toggle style.
 
+## Custom lists and multi-select (opt-in)
+
+For apps where people group their own items (#444). Use the shared pieces (shared README, "Custom lists") rather than
+new ones.
+
+- Main tabs show **All** first, each item once. `ListFilterBar` appears at the top only once a list exists.
+- Tap and hold a card to select, tap others to toggle. The pinned `SelectionActionBar` holds **Add to list**,
+  **Remove from list** (only while a list is showing), and a circle `X`. Escape and Back exit.
+- **Add to list** opens the full-screen `ListPickerSheet` (checkboxes, new list, pinned Cancel / Done).
+- Removing an item from its only list removes it from All too, with Undo. Deleting a list keeps its items.
+  Meals never delete the saved foods they point at.
+- Creating, renaming, deleting, exporting and importing lists live in the side menu (`ListManagerSheet`).
+- A shared list file is separate from a backup: one list per file, importing only adds.
+
 ## Sheets and forms
 
 - Use `ModalSheet` from `@hp/shared` for popup cards and `FullScreenView` for full-screen views (#404).

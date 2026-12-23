@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
-import { ChevronLeft, CircleHelp, Download, FileDown, FileUp, Info, RotateCcw, Share2, X } from 'lucide-react';
+import { ChevronLeft, CircleHelp, Download, FileDown, FileUp, Info, RotateCcw, X } from 'lucide-react';
 import { backupFilename, buildBackup, readBackup, type ReadBackupResult } from '../../core/backup/format.ts';
 import { decryptBackup, encryptBackup, isEncryptedBackup } from '../../core/backup/crypto.ts';
 import {
@@ -24,6 +24,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock.ts';
 import { useBackToClose } from '../hooks/useBackToClose.ts';
 import { ConfirmSheet } from './ConfirmSheet.tsx';
+import { SaveShareChooser } from './SaveShareChooser.tsx';
 
 /** A backup file ready to save or share, waiting in the Export chooser. */
 interface PreparedExport {
@@ -267,22 +268,15 @@ export function SideMenu({
 
   const exportChooser = () =>
     preparedExport ? (
-      <div className="drawer-confirm-box" role="group" aria-label="Export backup">
-        {showSharePasswordNote(preparedExport.encrypted) && <p className="drawer-data-note text-danger">Unencrypted</p>}
-        <div className="drawer-data-actions">
-          <button ref={saveExportRef} type="button" className="secondary-btn drawer-data-btn" disabled={sharing} onClick={savePreparedExport}>
-            <FileDown size={15} aria-hidden="true" />
-            Save file
-          </button>
-          <button type="button" className="secondary-btn drawer-data-btn" disabled={sharing} onClick={() => void sharePreparedExport()}>
-            <Share2 size={15} aria-hidden="true" />
-            Share
-          </button>
-        </div>
-        <button type="button" className="secondary-btn drawer-data-btn" disabled={sharing} onClick={closeExportChooser}>
-          Cancel
-        </button>
-      </div>
+      <SaveShareChooser
+        label="Export backup"
+        unencrypted={showSharePasswordNote(preparedExport.encrypted)}
+        sharing={sharing}
+        saveRef={saveExportRef}
+        onSave={savePreparedExport}
+        onShare={() => void sharePreparedExport()}
+        onCancel={closeExportChooser}
+      />
     ) : null;
 
   const checkText = (text: string) => {

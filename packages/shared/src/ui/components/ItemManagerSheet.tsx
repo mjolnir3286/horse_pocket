@@ -62,6 +62,12 @@ export interface ItemManagerSheetProps<T extends ManagedItem = ManagedItem> {
   /** Extra per-item rule for showing the delete button. `locked` items never show it. */
   canDelete?: (item: T) => boolean;
   intro?: ReactNode;
+  /** Content between the add row and the items, such as an Import button (0.30.0). */
+  toolbar?: ReactNode;
+  /** Extra row buttons before the delete button (0.30.0). */
+  rowActions?: (item: T) => ReactNode;
+  /** Content under a row, such as an export choice (0.30.0). */
+  rowExtra?: (item: T) => ReactNode;
   /** Defaults to `'x'`, the pinned top-right circle X like Bleat's Tags sheet. `'bottom'` pins a Close/Done button instead. */
   dismissStyle?: SheetDismissStyle;
   /** Text of the pinned bottom button when `dismissStyle="bottom"`, such as "Done". */
@@ -109,6 +115,9 @@ export function ItemManagerSheet<T extends ManagedItem = ManagedItem>({
   countLabel,
   canDelete,
   intro,
+  toolbar,
+  rowActions,
+  rowExtra,
   dismissStyle = 'x',
   closeButtonText,
   className,
@@ -129,6 +138,7 @@ export function ItemManagerSheet<T extends ManagedItem = ManagedItem>({
       className={`hp-item-manager${className ? ` ${className}` : ''}`}
     >
       <NewItem {...shared} items={items} placeholder={addPlaceholder ?? `New ${itemNoun}`} onAdd={onAdd} />
+      {toolbar}
       {items.length === 0 ? (
         <p className="muted">{emptyText ?? `No ${plural} yet.`}</p>
       ) : (
@@ -143,6 +153,8 @@ export function ItemManagerSheet<T extends ManagedItem = ManagedItem>({
               deletable={!item.locked && (canDelete ? canDelete(item) : true)}
               onChange={onChange}
               onDelete={onDelete}
+              actions={rowActions?.(item)}
+              extra={rowExtra?.(item)}
             />
           ))}
         </ul>
@@ -226,6 +238,8 @@ function ItemRow<T extends ManagedItem>({
   deletable,
   onChange,
   onDelete,
+  actions,
+  extra,
   ...s
 }: SharedRowProps & {
   item: T;
@@ -234,6 +248,8 @@ function ItemRow<T extends ManagedItem>({
   deletable: boolean;
   onChange: (item: T) => void;
   onDelete: (item: T) => void;
+  actions?: ReactNode;
+  extra?: ReactNode;
 }) {
   const [name, setName] = useState(item.name);
   // Follow renames made elsewhere (such as an Undo) without clobbering typing in progress.
@@ -267,10 +283,12 @@ function ItemRow<T extends ManagedItem>({
             {item.count}
           </span>
         )}
+        {actions}
         {deletable && <TrashDeleteButton className="row-delete" label={`Delete ${s.itemNoun} ${item.name}`} onClick={() => onDelete(item)} />}
       </div>
       {s.showDefault && <DefaultCheck label={s.defaultLabel} name={`${s.itemNoun} ${item.name}`} checked={!!item.isDefault} onChange={(isDefault) => onChange({ ...item, isDefault })} />}
       {clash && <p className="hp-form-error">{s.duplicateText}</p>}
+      {extra}
     </li>
   );
 }

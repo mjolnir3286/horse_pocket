@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23c] - 2026-12-23
+
+Couch 0.12.2. Puts the ellipsis menu on every title across Couch tabs, moves the title card actions into the header, and removes the Watchlist tab count badge (#457).
+
 ## [batch-2026-12-23b] - 2026-12-23
 
 Couch 0.12.1. Polishes custom watchlists with @hp/shared 0.31.0 (full-screen Lists, list dropdown, row and title card menus, file share fix), and Cloudflare Pages deploys only the apps that changed (#455, #456).

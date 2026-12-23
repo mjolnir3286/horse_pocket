@@ -8,6 +8,7 @@ import {
   Library,
   Pencil,
   RotateCcw,
+  Share2,
   Shuffle,
 } from 'lucide-react';
 import {
@@ -32,6 +33,7 @@ import {
   useToast,
   useBackToClose,
   TrashDeleteButton,
+  useSaveOrShare,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -53,7 +55,14 @@ import { HELP } from './config/help';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { captureDeletedQuestion, captureDeletedResult, restoreDeletedQuestion, restoreDeletedResult } from './lib/undo';
 import { LEAF_ACHIEVEMENTS } from './lib/achievements';
-import { serializeBankJson, slugifyFilename, type SkippedQuestion } from './lib/bankJson';
+import {
+  bankImportMessage,
+  bankShareFilename,
+  planBankImport,
+  serializeBankJson,
+  slugifyFilename,
+  type SkippedQuestion,
+} from './lib/bankJson';
 import {
   DATA_STORE,
   DATA_VERSION,
@@ -370,35 +379,38 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     questions: Question[];
     skipped: SkippedQuestion[];
   }) => {
-    const now = new Date().toISOString();
-    if (payload.bankId) {
-      const nextBanks = data.banks.map((b) =>
-        b.id === payload.bankId
-          ? { ...b, questions: [...b.questions, ...payload.questions], updatedAt: now }
-          : b
-      );
-      updateData({ ...data, banks: nextBanks });
-      setSelectedBankId(payload.bankId);
-    } else {
-      const created: Bank = {
-        id: newId('bank'),
-        name: payload.newBankName,
-        questions: payload.questions,
-        createdAt: now,
-        updatedAt: now,
-      };
-      updateData({ ...data, banks: [created, ...data.banks] });
-      achievements.earn('bank-builder');
-      setSelectedBankId(created.id);
+    // Additive: questions go into the chosen bank, or into a bank with the same name, and questions
+    // already there are skipped instead of added twice.
+    const plan = planBankImport(data.banks, payload, new Date().toISOString());
+    if (plan.bankId === null) {
+      showToast('Bank limit reached.');
+      return;
     }
-    const count = payload.questions.length;
-    const skipNote = payload.skipped.length > 0 ? ` (${payload.skipped.length} skipped)` : '';
-    showToast(`Imported ${count} ${count === 1 ? 'question' : 'questions'}${skipNote}.`);
+    if (plan.added > 0) updateData({ ...data, banks: plan.banks });
+    if (!plan.merged) achievements.earn('bank-builder');
+    setSelectedBankId(plan.bankId);
+    showToast(bankImportMessage(plan, payload.skipped.length));
   };
 
-  const exportBank = (bank: Bank) => {
-    downloadTextFile(slugifyFilename(bank.name), serializeBankJson(bank.name, bank.questions));
-  };
+  /**
+   * Share on a bank, like Share on a Couch or Loft list: the Save file / Share chooser where files can
+   * be shared, otherwise a download. The file is the bank's clean Leaf JSON, without flags or stats.
+   */
+  const bankShare = useSaveOrShare();
+  const shareBank = (bank: Bank) =>
+    bankShare.start(
+      () => ({
+        filename: bankShareFilename(bank.name),
+        text: serializeBankJson(bank.name, bank.questions),
+        title: bank.name,
+      }),
+      bank.id
+    );
+  const bankShareError = bankShare.error && (
+    <p className="hp-form-error" role="status">
+      {bankShare.error}
+    </p>
+  );
 
   const exportQuiz = (quiz: Quiz) => {
     const qs = resolveQuizQuestions(quiz, data.banks);
@@ -890,9 +902,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                           <button
                             type="button"
                             className="ghost-btn small-btn"
-                            onClick={() => exportBank(bank)}
+                            aria-label={`Share ${bank.name}`}
+                            onClick={() => shareBank(bank)}
                           >
-                            <FileDown size={15} aria-hidden="true" /> Export
+                            <Share2 size={15} aria-hidden="true" /> Share
                           </button>
                           <button
                             type="button"
@@ -908,6 +921,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                             onClick={() => askDeleteBank(bank.id)}
                           />
                         </div>
+                        {!bankDetailOpen && bankShare.chooser(bank.id)}
+                        {!bankDetailOpen && bankShareError}
                       </article>
                     );
                   })}
@@ -1010,13 +1025,16 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <button
                 type="button"
                 className="secondary-btn small-btn"
-                onClick={() => exportBank(selectedBank)}
+                aria-label={`Share ${selectedBank.name}`}
+                onClick={() => shareBank(selectedBank)}
               >
-                <FileDown size={15} aria-hidden="true" /> Export
+                <Share2 size={15} aria-hidden="true" /> Share
               </button>
             </div>
           }
         >
+          {bankShare.chooser(selectedBank.id)}
+          {bankShareError}
           <div className="view bank-detail-body">
             {selectedBank.questions.length > 0 && (
               <HeaderSearch

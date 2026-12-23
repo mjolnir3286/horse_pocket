@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- Banks: Share on a bank card and in a bank's header replaces Export, like Share on Couch and Loft lists. Where files can be shared it offers Save file or Share; otherwise it saves the file. Shared bank files are named `hp-leaf-bank-<name>-YYYY-MM-DD.json` and hold the bank's questions without flags or scores.
+
+### Changed
+- Importing into a bank, or importing a bank whose name matches an existing bank, adds only the questions that bank doesn't have yet (same question text and choices, ignoring case and spacing). Existing questions, flags, and stats stay as they are. The message says how many questions were added or imported, and how many were already in the bank or skipped.
+- Service worker shell cache `leaf-shell-v13` to `leaf-shell-v14`.
+
 ## [0.1.9] - 2026-12-23
 
 ### Changed

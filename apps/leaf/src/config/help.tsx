@@ -1,4 +1,4 @@
-import { BookOpenCheck, ClipboardList, FileUp, Flag, Library } from 'lucide-react';
+import { BookOpenCheck, ClipboardList, FileUp, Flag, Library, Share2 } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
@@ -7,6 +7,7 @@ const HELP_ICONS = {
   Library: <Library size={18} />,
   ClipboardList: <ClipboardList size={18} />,
   FileUp: <FileUp size={18} />,
+  Share2: <Share2 size={18} />,
   Flag: <Flag size={18} />,
 };
 

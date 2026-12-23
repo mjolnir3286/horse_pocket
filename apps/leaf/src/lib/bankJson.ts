@@ -10,9 +10,11 @@ import {
   MIN_CHOICES,
   NAME_MAX,
   PROMPT_MAX,
+  MAX_BANKS,
   cleanText,
   inferQuestionType,
   newId,
+  type Bank,
   type Question,
 } from './data.ts';
 
@@ -291,4 +293,147 @@ export function slugifyFilename(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   return (slug || 'leaf-bank') + '.json';
+}
+
+// ---------- Bank sharing: additive import with duplicate skipping ----------
+
+function normalizeForMatch(text: string): string {
+  return text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * What makes two questions the same: the same question text and the same choices, ignoring case and
+ * spacing. Answers, explanations, and the lock-order setting don't count, so an edited copy of a
+ * question that is already in the bank isn't added a second time.
+ */
+export function questionMatchKey(q: Pick<Question, 'prompt' | 'choices'>): string {
+  return JSON.stringify([normalizeForMatch(q.prompt), q.choices.map(normalizeForMatch)]);
+}
+
+/** Adds the questions the bank doesn't have yet. Existing questions are never changed, so flags stay. */
+export function addNewQuestions(
+  existing: readonly Question[],
+  incoming: readonly Question[]
+): { questions: Question[]; added: number; duplicates: number; overflow: number } {
+  const seen = new Set(existing.map(questionMatchKey));
+  const added: Question[] = [];
+  let duplicates = 0;
+  let overflow = 0;
+  for (const q of incoming) {
+    const key = questionMatchKey(q);
+    if (seen.has(key)) {
+      duplicates++;
+      continue;
+    }
+    if (existing.length + added.length >= MAX_QUESTIONS_PER_BANK) {
+      overflow++;
+      continue;
+    }
+    seen.add(key);
+    added.push({ ...q, flagged: false });
+  }
+  return { questions: [...existing, ...added], added: added.length, duplicates, overflow };
+}
+
+/** A bank with this name, ignoring case and spacing, like the shared lists' same-name match. */
+export function findBankByName(banks: readonly Bank[], name: string): Bank | undefined {
+  const key = normalizeForMatch(name);
+  if (!key) return undefined;
+  return banks.find((b) => normalizeForMatch(b.name) === key);
+}
+
+export interface BankImportPlan {
+  banks: Bank[];
+  /** The bank the questions went into, or null when no bank could take them (bank limit reached). */
+  bankId: string | null;
+  /** True when the questions were merged into a bank that already existed. */
+  merged: boolean;
+  added: number;
+  duplicates: number;
+  /** Questions left out because the bank is full, or because the bank limit was reached. */
+  skipped: number;
+}
+
+/**
+ * Plans one bank import. Questions picked for an existing bank go into it. A new bank whose name
+ * matches an existing bank is merged into that bank; otherwise a new bank is made. Only questions
+ * the target bank doesn't already have are added, and nothing already saved is changed or removed.
+ */
+export function planBankImport(
+  banks: readonly Bank[],
+  target: { bankId: string | null; newBankName: string; questions: readonly Question[] },
+  now: string,
+  makeId: () => string = () => newId('bank')
+): BankImportPlan {
+  const targetBank = target.bankId
+    ? banks.find((b) => b.id === target.bankId)
+    : findBankByName(banks, target.newBankName);
+
+  if (targetBank) {
+    const id = targetBank.id;
+    const result = addNewQuestions(targetBank.questions, target.questions);
+    const next =
+      result.added > 0
+        ? banks.map((b) => (b.id === id ? { ...b, questions: result.questions, updatedAt: now } : b))
+        : [...banks];
+    return {
+      banks: next,
+      bankId: id,
+      merged: true,
+      added: result.added,
+      duplicates: result.duplicates,
+      skipped: result.overflow,
+    };
+  }
+
+  if (banks.length >= MAX_BANKS) {
+    return { banks: [...banks], bankId: null, merged: false, added: 0, duplicates: 0, skipped: target.questions.length };
+  }
+  const result = addNewQuestions([], target.questions);
+  const created: Bank = {
+    id: makeId(),
+    name: target.newBankName,
+    questions: result.questions,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return {
+    banks: [created, ...banks],
+    bankId: created.id,
+    merged: false,
+    added: result.added,
+    duplicates: result.duplicates,
+    skipped: result.overflow,
+  };
+}
+
+/** Leaf's short import feedback, such as "Added 3 questions (2 already in bank, 1 skipped)." */
+export function bankImportMessage(
+  plan: Pick<BankImportPlan, 'merged' | 'added' | 'duplicates' | 'skipped'>,
+  invalid: number
+): string {
+  const skipped = invalid + plan.skipped;
+  const notes: string[] = [];
+  if (plan.duplicates > 0) notes.push(`${plan.duplicates} already in bank`);
+  if (skipped > 0) notes.push(`${skipped} skipped`);
+  const note = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+  if (plan.added === 0) return `No new questions${note}.`;
+  return `${plan.merged ? 'Added' : 'Imported'} ${plan.added} ${plan.added === 1 ? 'question' : 'questions'}${note}.`;
+}
+
+function localDayKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Shared bank file name, following the shared list files: `hp-leaf-bank-<name>-YYYY-MM-DD.json`. */
+export function bankShareFilename(name: string, now: Date = new Date()): string {
+  const slug = name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, '');
+  return `hp-leaf-bank-${slug || 'bank'}-${localDayKey(now)}.json`;
 }

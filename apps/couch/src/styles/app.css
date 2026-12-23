@@ -560,7 +560,7 @@
   flex-shrink: 0;
 }
 
-.top3-item .watched-btn {
+.top3-item .hp-action-menu-trigger {
   flex-shrink: 0;
 }
 
@@ -810,11 +810,8 @@
 .detail-title { margin: 0; font-size: 1.12rem; }
 .detail-overview { font-size: 0.86rem; color: var(--text-muted); margin: 12px 0; line-height: 1.45; }
 .detail-section-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin: 4px 0 8px; }
-.detail-actions { display: flex; gap: 10px; margin-top: 16px; }
-.detail-actions { justify-content: flex-end; align-items: center; }
-.detail-actions .detail-watched.is-watched { color: var(--accent); }
-/* The watched toggle and ellipsis menu stay pinned at the bottom of the title card (#404). */
-.modal-sheet .hp-form-actions.detail-actions { justify-content: flex-start; }
+/* The title card's ⋮ menu and watched eye sit in the pinned header, before the circle X (#444). */
+.detail-watched.is-watched { color: var(--accent); }
 .title-detail .detail-poster { width: 84px; height: 126px; }
 
 .watch-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1494,22 +1491,26 @@
   opacity: 0.72;
 }
 
-.watch-next-watched,
-.watch-next-follow {
+/* The one ⋮ menu sits in the poster's top-right corner, on a dark translucent circle so it reads over bright posters (#444). */
+.watch-next-menu {
   position: absolute;
   top: 2px;
+  right: 2px;
   width: 36px;
+  min-width: 36px;
   height: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   z-index: 1;
 }
 
-.watch-next-watched {
-  left: 2px;
-}
-
-.watch-next-follow {
-  right: 2px;
+.watch-next-menu:hover {
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

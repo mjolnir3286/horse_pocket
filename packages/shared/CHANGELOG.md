@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-23
+
+### Added
+- `ModalSheet` takes optional `headerActions`, controls shown in the pinned header just before the circle X when `dismissStyle="x"`, such as a detail card's ellipsis menu and quick action (#444).
+
 ## [0.31.0] - 2026-12-23
 
 ### Added

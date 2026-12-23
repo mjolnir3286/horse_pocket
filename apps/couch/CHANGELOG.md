@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.31.1.
+- Every title on Discover, search results, Watch Next, More like this, Upcoming, and Platforms has one ⋮ menu instead of the watched check and bookmark buttons: Add to Watchlist, Add to..., Remove from..., and Mark watched or unwatched. Upcoming names with no match offer Add to Watchlist or Remove from Watchlist, plus Mark watched or unwatched (#444).
+- A title's details show the ⋮ menu, the watched eye, and the X together at the top right, and no longer have a button bar at the bottom (#444).
+- The Watchlist tab in the bottom navigation no longer shows a count badge (#444).
+
 ## [0.12.1] - 2026-12-23
 
 ### Changed

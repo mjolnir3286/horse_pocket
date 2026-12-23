@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bookmark, BookmarkCheck, Calendar, ExternalLink } from 'lucide-react';
+import { Calendar, ExternalLink } from 'lucide-react';
 import type { CollectorOutput, UpcomingReleaseLead } from '../types/collector';
 import type { PlatformId, StreamingPlatform } from '../types/streaming';
 import { PlatformFilterMenu } from './PlatformFilterMenu';
 import { HideWatchedToggle } from './HideWatchedToggle';
 import { WatchlistOnlyToggle } from './WatchlistOnlyToggle';
-import { WatchedButton } from './WatchedButton';
+import { TitleActionsMenu, type TitleListActions } from './TitleActionsMenu';
 import { EmptyMatches, foldSearchText, itemMatchesQuery, useMediaQuery, safeHttpUrl } from '@hp/shared';
 import { useMyServices } from '../services/myServices';
 import { episodeLine, leadDateDisplay } from '../lib/leadDate';
@@ -47,11 +47,15 @@ interface UpcomingViewProps {
   /** Upcoming US theatrical movies from TMDB (#173). Empty when the relay has none or can't be reached. */
   movies: UpcomingMovie[];
   isMovieFollowed: (movie: UpcomingMovie) => boolean;
-  onToggleFollowMovie: (movie: UpcomingMovie) => void;
   isMovieWatched: (movie: UpcomingMovie) => boolean;
   onToggleMovieWatched: (movie: UpcomingMovie) => void;
   onOpenMovie: (movie: UpcomingMovie) => void;
   onHideWatchedChange: (hide: boolean) => void;
+  /** ⋮ menu actions for Upcoming movies and matched release leads, which map to a Watchlist title. */
+  movieActions: TitleListActions<UpcomingMovie>;
+  leadActions: TitleListActions<UpcomingReleaseLead>;
+  /** The Watchlist key a matched lead maps to, or null when the lead has no TVmaze match (or is only a saved name). */
+  leadListKey: (lead: UpcomingReleaseLead) => string | null;
 }
 
 export const UpcomingView: React.FC<UpcomingViewProps> = ({
@@ -68,10 +72,12 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   onHideWatchedChange,
   movies,
   isMovieFollowed,
-  onToggleFollowMovie,
   isMovieWatched,
   onToggleMovieWatched,
   onOpenMovie,
+  movieActions,
+  leadActions,
+  leadListKey,
 }) => {
   const compactSort = useMediaQuery('(max-width: 520px)');
   const [watchlistOnly, setWatchlistOnly] = useState<boolean>(() => readWatchlistOnly());
@@ -326,16 +332,7 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
                         </h3>
                       </div>
                       <div className="card-actions">
-                        <WatchedButton watched={watched} title={movie.title} onToggle={() => onToggleMovieWatched(movie)} />
-                        <button
-                          type="button"
-                          className={'follow-icon-btn ' + (followed ? 'following' : '')}
-                          aria-label={followed ? 'Remove ' + movie.title + ' from Watchlist' : 'Add ' + movie.title + ' to Watchlist'}
-                          title={followed ? 'In your Watchlist' : 'Add to Watchlist'}
-                          onClick={() => onToggleFollowMovie(movie)}
-                        >
-                          {followed ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-                        </button>
+                        <TitleActionsMenu item={movie} title={movie.title} followed={followed} watched={watched} actions={movieActions} onToggleWatched={onToggleMovieWatched} />
                       </div>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: '0.78rem' }}>
@@ -388,17 +385,16 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
                   </div>
 
                   <div className="card-actions">
-                  <WatchedButton watched={watched} title={lead.showTitle} onToggle={() => onToggleLeadWatched(lead)} />
-
-                  <button
-                    type="button"
-                    className={`follow-icon-btn ${followed ? 'following' : ''}`}
-                    aria-label={followed ? `Remove ${lead.showTitle} from Watchlist` : `Add ${lead.showTitle} to Watchlist`}
-                    title={followed ? 'In your Watchlist' : 'Add to Watchlist'}
-                    onClick={() => onToggleFollowLead(lead)}
-                  >
-                    {followed ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-                  </button>
+                    <TitleActionsMenu
+                      item={lead}
+                      title={lead.showTitle}
+                      followed={followed}
+                      watched={watched}
+                      actions={leadActions}
+                      onToggleWatched={onToggleLeadWatched}
+                      lists={leadListKey(lead) != null}
+                      onRemoveFromWatchlist={onToggleFollowLead}
+                    />
                   </div>
                 </div>
 

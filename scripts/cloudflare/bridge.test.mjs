@@ -279,7 +279,8 @@ test("Export gives a file Leaf's Import reads back unchanged", () => {
 
 test("Export gives a file Loft's Import reads back with its library and follows", () => {
   const library = [{ key: '/works/OL893414W', title: 'Dune', authors: [{ key: 'OL79034A', name: 'Frank Herbert' }], year: 1965, coverId: 11481354, editionKey: null, isbn: null, formats: [] }];
-  const follows = [{ key: 'OL1A', name: 'Frank Herbert' }];
+  // A fixed followedAt, so both reads keep it instead of each stamping the current time (which could differ by 1 ms).
+  const follows = [{ key: 'OL1A', name: 'Frank Herbert', followedAt: '2026-12-01T00:00:00.000Z' }];
   const view = { hideFinished: false };
   const stores = { library: collectionRecords(library, (b) => b.key), follows: collectionRecords(follows, (f) => f.key), view: fieldRecords(view) };
   const read = readBackup(backupFile(bridgeConfig('loft'), stores).text, 'loft');
@@ -289,6 +290,7 @@ test("Export gives a file Loft's Import reads back with its library and follows"
   assert.deepEqual(back.library.map((b) => b.key), ['/works/OL893414W']);
   assert.equal(back.library[0].title, 'Dune');
   assert.deepEqual(back.follows, want.follows);
+  assert.equal(back.follows[0].followedAt, '2026-12-01T00:00:00.000Z');
   assert.equal(back.library.length, 1);
   const old = backupData(bridgeConfig('loft'), { ...stores, view: [{ key: 'doc', value: view }] });
   assert.deepEqual(old.view, view);

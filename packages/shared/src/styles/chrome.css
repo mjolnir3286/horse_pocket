@@ -559,6 +559,26 @@ summary:focus-visible {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Header controls beside the circle X (ModalSheet headerActions, 0.31.1): same 34px circle size, compact gap. */
+.sheet-header-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sheet-header-actions > .icon-btn,
+.sheet-header-actions > .hp-action-menu-trigger {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--subtle-fill);
+}
+
 /* The scrolling part of a sheet: intro and content. The header above and the actions below stay pinned.
    It reaches into the sheet's side padding so a sticky .hp-form-actions bar can still span the full width. */
 .sheet-body {

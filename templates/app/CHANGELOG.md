@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.31.1, which adds optional `headerActions` beside the circle X in `ModalSheet`.
+
 - Upgraded `@hp/shared` to 0.31.0: full-screen Lists manager, list dropdown, ellipsis `ActionMenu`, and Share for `.json` files on Chromium.
 
 - Upgraded `@hp/shared` to 0.30.0, which adds optional custom lists, multi-select, and list sharing (see TEMPLATE.md).

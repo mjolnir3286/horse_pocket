@@ -50,6 +50,12 @@ export interface ModalSheetProps {
    * read-only and detail popup cards (#404). Defaults to `'bottom'`, the pinned bottom button.
    */
   dismissStyle?: SheetDismissStyle;
+  /**
+   * Optional controls shown in the pinned header just before the circle X, such as a detail card's
+   * quick action and ellipsis menu (0.31.1). Only rendered with dismissStyle="x". Omit it and the
+   * header markup stays the same, so other apps are unchanged.
+   */
+  headerActions?: ReactNode;
 }
 
 /**
@@ -73,6 +79,7 @@ export function ModalSheet({
   showDismissButton = true,
   dismissDisabled = false,
   dismissStyle = 'bottom',
+  headerActions,
 }: ModalSheetProps) {
   const titleId = useId();
   const descId = useId();
@@ -116,7 +123,14 @@ export function ModalSheet({
               </h2>
             )}
           </div>
-          {circleX ? (
+          {circleX && headerActions ? (
+            <div className="sheet-header-actions">
+              {headerActions}
+              <button type="button" className="sheet-close-x" aria-label={closeLabel || 'Close'} title={closeLabel || 'Close'} onClick={onClose}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          ) : circleX ? (
             <button type="button" className="sheet-close-x" aria-label={closeLabel || 'Close'} title={closeLabel || 'Close'} onClick={onClose}>
               <X size={18} aria-hidden="true" />
             </button>

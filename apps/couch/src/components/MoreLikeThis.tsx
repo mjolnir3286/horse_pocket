@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { ChevronDown, Sparkles } from 'lucide-react';
 import { getRecommendations, peekRecommendations, type TmdbMediaType, type TmdbTitle } from '../services/tmdb';
 import { PosterCard } from './PosterCard';
+import type { TitleListActions } from './TitleActionsMenu';
 
 interface MoreLikeThisProps {
   mediaType: TmdbMediaType;
@@ -10,7 +11,7 @@ interface MoreLikeThisProps {
   isHidden: (t: TmdbTitle) => boolean;
   isFollowed: (t: TmdbTitle) => boolean;
   isWatched: (t: TmdbTitle) => boolean;
-  onToggleFollow: (t: TmdbTitle) => void;
+  actions: TitleListActions<TmdbTitle>;
   onToggleWatched: (t: TmdbTitle) => void;
   onSelect: (t: TmdbTitle) => void;
   /** Called when the person opens the list. */
@@ -18,7 +19,7 @@ interface MoreLikeThisProps {
 }
 
 /** TMDB recommendations for one title, loaded only when the user opens it (cached 24 hours). */
-export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title, isHidden, isFollowed, isWatched, onToggleFollow, onToggleWatched, onSelect, onOpened }) => {
+export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title, isHidden, isFollowed, isWatched, actions, onToggleWatched, onSelect, onOpened }) => {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [titles, setTitles] = useState<TmdbTitle[] | null | undefined>(undefined);
@@ -72,7 +73,7 @@ export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title
           ) : (
             <div className="title-row" role="list" aria-label={`More like ${title}`}>
               {visible.map((t) => (
-                <PosterCard key={`${t.mediaType}-${t.id}`} title={t} followed={isFollowed(t)} watched={isWatched(t)} onSelect={onSelect} onToggleFollow={onToggleFollow} onToggleWatched={onToggleWatched} />
+                <PosterCard key={`${t.mediaType}-${t.id}`} title={t} followed={isFollowed(t)} watched={isWatched(t)} onSelect={onSelect} actions={actions} onToggleWatched={onToggleWatched} />
               ))}
             </div>
           )}

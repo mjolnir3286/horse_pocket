@@ -81,6 +81,7 @@ import { UpcomingView } from './components/UpcomingView';
 import { getUpcomingMovies, type UpcomingMovie } from './lib/upcomingMovies';
 import { readWelcomeDismissed, WelcomeModal } from './components/WelcomeModal';
 import { WatchlistView } from './components/WatchlistView';
+import type { TitleListActions } from './components/TitleActionsMenu';
 import {
   applyCouchSettingsToStorage,
   buildCouchData,
@@ -567,6 +568,34 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     return followKey(item.mediaType, item.id);
   };
 
+  /** Adds a TMDB title to the Watchlist from a ⋮ menu (does nothing if it is already there). */
+  const addTitleToWatchlist = (t: TmdbTitle) => {
+    if (!followsByKey.has(followKey(t.mediaType, t.id))) void toggleFollowTitle(t);
+  };
+
+  /** ⋮ menu actions shared by every TMDB title on Discover, Watch Next, search results, More like this, and Platforms. */
+  const titleActions: TitleListActions<TmdbTitle> = {
+    onAddToWatchlist: addTitleToWatchlist,
+    onAddToLists: (t) => {
+      addTitleToWatchlist(t);
+      setListSheet({ mode: 'add', keys: [followKey(t.mediaType, t.id)], fromSelection: false });
+    },
+    onRemoveFromLists: (t) => setListSheet({ mode: 'remove', keys: [followKey(t.mediaType, t.id)], fromSelection: false }),
+  };
+
+  /** Watch Next also counts a title added to the Watchlist from its suggestions toward an achievement. */
+  const watchNextActions: TitleListActions<TmdbTitle> = {
+    ...titleActions,
+    onAddToWatchlist: (t) => {
+      if (!isTmdbFollowed(t)) earn(ACH.nextUp);
+      addTitleToWatchlist(t);
+    },
+    onAddToLists: (t) => {
+      if (!isTmdbFollowed(t)) earn(ACH.nextUp);
+      titleActions.onAddToLists(t);
+    },
+  };
+
   const toggleFollowTitle = async (item: TmdbTitle) => {
     const key = followKey(item.mediaType, item.id);
     if (followsByKey.has(key)) {
@@ -734,6 +763,48 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     popularity: movie.popularity,
   });
   const isMovieFollowed = (movie: UpcomingMovie) => followsByKey.has(followKey('movie', movie.id));
+  /**
+   * The Watchlist key an Upcoming lead maps to: the followed title with its TVmaze id if there is one,
+   * otherwise tvmaze-<id>. Null for a lead with no TVmaze match, and for one saved only as a name,
+   * which isn't a Watchlist row and can't go on lists.
+   */
+  const leadListKey = (lead: UpcomingReleaseLead): string | null => {
+    const showId = lead.tvmaze?.showId;
+    if (showId == null) return null;
+    const known = followsRef.current.find((f) => f.tvmazeId === showId);
+    if (known) return known.key;
+    if (followedLeadNamesRef.current.some((n) => normalizeTitle(n) === normalizeTitle(lead.showTitle))) return null;
+    return `tvmaze-${showId}`;
+  };
+
+  /** Adds a matched lead's show to the Watchlist if needed and returns its key. */
+  const ensureLeadFollowed = (lead: UpcomingReleaseLead): string | null => {
+    const key = leadListKey(lead);
+    const showId = lead.tvmaze?.showId;
+    if (key && showId != null && !followsRef.current.some((f) => f.key === key)) addTvmazeFollow(showId, lead.showTitle);
+    return key;
+  };
+
+  const movieActions: TitleListActions<UpcomingMovie> = {
+    onAddToWatchlist: (movie) => addTitleToWatchlist(movieTitle(movie)),
+    onAddToLists: (movie) => titleActions.onAddToLists(movieTitle(movie)),
+    onRemoveFromLists: (movie) => titleActions.onRemoveFromLists(movieTitle(movie)),
+  };
+
+  const leadActions: TitleListActions<UpcomingReleaseLead> = {
+    onAddToWatchlist: (lead) => {
+      if (!isLeadFollowed(lead)) toggleFollowLead(lead);
+    },
+    onAddToLists: (lead) => {
+      const key = ensureLeadFollowed(lead);
+      if (key) setListSheet({ mode: 'add', keys: [key], fromSelection: false });
+    },
+    onRemoveFromLists: (lead) => {
+      const key = leadListKey(lead);
+      if (key) setListSheet({ mode: 'remove', keys: [key], fromSelection: false });
+    },
+  };
+
   const isMovieWatched = (movie: UpcomingMovie) => isTitleWatched(findWatched(watched, movieRef(movie)));
   const toggleMovieWatched = (movie: UpcomingMovie) =>
     toggleWatchedRef(movieRef(movie), () => undefined, undefined, []);
@@ -1054,17 +1125,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     }
   };
 
-  // Tab badges: shown by the number, "99+" above 99. Watchlist counts new-episode alerts, or saved titles when there are none.
+  // Tab badges: shown by the number, "99+" above 99. Upcoming counts upcoming titles on your Watchlist.
 
   const tabDefs: readonly TabDef<TabId>[] = [
     { key: 'upcoming', label: 'Upcoming', icon: Rss, badge: matchedUpcomingLeads.length },
     { key: 'discover', label: 'Discover', icon: Film },
-    {
-      key: 'watchlist',
-      label: 'Watchlist',
-      icon: Bookmark,
-      badge: follows.length,
-    },
+    { key: 'watchlist', label: 'Watchlist', icon: Bookmark },
     { key: 'platforms', label: 'Platforms', icon: Layers },
   ];
 
@@ -1139,7 +1205,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                 isHidden={isRowHidden}
                 isFollowed={isTmdbFollowed}
                 isWatched={isTmdbCaughtUp}
-                onToggleFollow={(t) => void toggleFollowTitle(t)}
+                actions={titleActions}
                 onToggleWatched={(t) => toggleTitleWatched(t)}
                 onSelect={setSelected}
                 onOpenPlatforms={() => setActiveTab('platforms')}
@@ -1165,7 +1231,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                           options={optionsByKey[key]}
                           isFollowed={followsByKey.has(key)}
                           isWatched={isTitleWatched(findWatched(watched, { key, mediaType: item.mediaType, tmdbId: item.id }), discoverEpisodes[key])}
-                          onToggleFollow={toggleFollowTitle}
+                          actions={titleActions}
                           onToggleWatched={(item) => toggleTitleWatched(item, isTitleWatched(findWatched(watched, { key, mediaType: item.mediaType, tmdbId: item.id }), discoverEpisodes[key]), discoverEpisodes[key])}
                           onSelect={setSelected}
                         />
@@ -1195,10 +1261,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             query={queryText}
             movies={upcomingMovies}
             isMovieFollowed={isMovieFollowed}
-            onToggleFollowMovie={(movie) => void toggleFollowTitle(movieTitle(movie))}
             isMovieWatched={isMovieWatched}
             onToggleMovieWatched={toggleMovieWatched}
             onOpenMovie={openMovie}
+            movieActions={movieActions}
+            leadActions={leadActions}
+            leadListKey={leadListKey}
           />
         )}
 
@@ -1223,10 +1291,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                 sources={sources}
                 isWatched={isTmdbCaughtUp}
                 isFollowed={isTmdbFollowed}
-                onToggleFollow={(t) => {
-                  if (!isTmdbFollowed(t)) earn(ACH.nextUp);
-                  void toggleFollowTitle(t);
-                }}
+                actions={watchNextActions}
                 onToggleWatched={(t) => toggleTitleWatched(t)}
                 onSelect={setSelected}
               />
@@ -1235,7 +1300,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         )}
 
         {activeTab === 'platforms' && (
-          <PlatformPage platforms={platforms} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} query={queryText} />
+          <PlatformPage platforms={platforms} isFollowed={isTmdbFollowed} actions={titleActions} onSelectTitle={setSelected} onToggleService={toggleService} isWatched={isTmdbCaughtUp} onToggleWatched={(t) => toggleTitleWatched(t)} query={queryText} />
         )}
       </main>
 
@@ -1449,7 +1514,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onClose={closeDetail}
         onSelectTitle={setSelected}
         isTitleFollowed={isTmdbFollowed}
-        onToggleFollowTitle={(t) => void toggleFollowTitle(t)}
+        titleActions={titleActions}
         isTitleHidden={isRowHidden}
         isTitleWatchedMark={isTmdbCaughtUp}
         onToggleWatchedTitle={(t) => toggleTitleWatched(t)}

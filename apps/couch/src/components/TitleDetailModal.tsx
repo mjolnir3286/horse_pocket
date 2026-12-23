@@ -9,6 +9,7 @@ import { isTitleWatched, type WatchedEntry } from '../services/watched';
 import { EpisodesSection } from './EpisodesSection';
 import { WatchOptionsFull } from './WatchOptions';
 import { MoreLikeThis } from './MoreLikeThis';
+import type { TitleListActions } from './TitleActionsMenu';
 import { TopCastSection } from './TopCastSection';
 
 /** A TMDB title, or a TVmaze-only show from the Upcoming feed (tmdbless). */
@@ -36,7 +37,7 @@ interface TitleDetailModalProps {
   /** More like this: open another title in this sheet, and its Watchlist / hide-watched state. */
   onSelectTitle?: (t: TmdbTitle) => void;
   isTitleFollowed?: (t: TmdbTitle) => boolean;
-  onToggleFollowTitle?: (t: TmdbTitle) => void;
+  titleActions?: TitleListActions<TmdbTitle>;
   isTitleHidden?: (t: TmdbTitle) => boolean;
   isTitleWatchedMark?: (t: TmdbTitle) => boolean;
   onToggleWatchedTitle?: (t: TmdbTitle) => void;
@@ -126,7 +127,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   onOptionsLoaded,
   onSelectTitle,
   isTitleFollowed,
-  onToggleFollowTitle,
+  titleActions,
   isTitleHidden,
   isTitleWatchedMark,
   onToggleWatchedTitle,
@@ -191,6 +192,21 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
       title={item.title}
       dismissStyle="x"
       className="title-detail"
+      headerActions={
+        <>
+          <ActionMenu label={`More actions for ${item.title}`} size={18} items={menuItems} />
+          <button
+            type="button"
+            className={`ghost-btn icon-btn detail-watched ${watched ? 'is-watched' : ''}`}
+            aria-pressed={watched}
+            aria-label={watched ? 'Mark unwatched' : 'Mark watched'}
+            title={watched ? 'Mark unwatched' : 'Mark watched'}
+            onClick={() => onToggleWatched(item, watched)}
+          >
+            {watched ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        </>
+      }
     >
       <div ref={bodyRef} className="detail-head">
         <div className="detail-identity">
@@ -271,7 +287,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
         />
       )}
 
-      {!item.tmdbless && onSelectTitle && onToggleFollowTitle && onToggleWatchedTitle && (
+      {!item.tmdbless && onSelectTitle && titleActions && onToggleWatchedTitle && (
         <MoreLikeThis
           mediaType={item.mediaType}
           id={item.id}
@@ -279,26 +295,13 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
           isHidden={isTitleHidden ?? (() => false)}
           isFollowed={isTitleFollowed ?? (() => false)}
           isWatched={isTitleWatchedMark ?? (() => false)}
-          onToggleFollow={onToggleFollowTitle}
+          actions={titleActions}
           onToggleWatched={onToggleWatchedTitle}
           onSelect={onSelectTitle}
           onOpened={onSimilarOpened}
         />
       )}
 
-      <div className="hp-form-actions detail-actions" role="group" aria-label={`${item.title} actions`}>
-        <button
-          type="button"
-          className={`ghost-btn icon-btn detail-watched ${watched ? 'is-watched' : ''}`}
-          aria-pressed={watched}
-          aria-label={watched ? 'Mark unwatched' : 'Mark watched'}
-          title={watched ? 'Mark unwatched' : 'Mark watched'}
-          onClick={() => onToggleWatched(item, watched)}
-        >
-          {watched ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
-        </button>
-        <ActionMenu label={`More actions for ${item.title}`} size={20} items={menuItems} />
-      </div>
     </ModalSheet>
   );
 };

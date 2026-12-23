@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addItemsToLists, buildListFile, createList, parseSharedListImport, removeItemsFromAllLists, type NamedList } from '@hp/shared/lists';
 // The shared backup reader and writer, by path: the package entry also loads React, which these Node tests don't need.
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.0/src/core/backup/format.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.1/src/core/backup/format.ts';
 import { MAX_FOLLOWS, mergeImportedWatchlist, parseSharedTitle, planListRemoval, planListsRemoval, listsHolding, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './lists.ts';
 import { DATA_VERSION, buildCouchData, readCouchData } from './backup.ts';
 import { loadCouchLists, saveFollows, saveLists, STORES, type CouchDatabase } from './persist.ts';

@@ -6,6 +6,10 @@ name: Deploy to Cloudflare Pages
 # Runs only on a push to main. The deploy job uses the cloudflare-pages environment, which is
 # limited to main and waits for a required reviewer. Its secrets reach only the two steps that
 # talk to Cloudflare.
+#
+# Only the apps that changed are built and deployed: `plan` lists them with
+# scripts/cloudflare/changed-apps.mjs (an app's folder, the shared snapshot it pins, or the deploy
+# files). When none changed, `apps` and `deploy` are skipped, so no approval is asked for.
 on:
   push:
     branches: [main]
@@ -38,25 +42,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
-    name: Test the subdomain scripts
+  plan:
+    name: Plan app deploys
     runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+      has-apps: ${{ steps.plan.outputs.has-apps }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - name: Test
+      - name: Test the subdomain scripts
         run: node --test scripts/cloudflare/*.test.mjs
+      - name: Work out which apps changed
+        id: plan
+        env:
+          BASE: ${{ github.event.before }}
+        run: node scripts/cloudflare/changed-apps.mjs plan --base "$BASE" --head "$GITHUB_SHA"
 
   apps:
     name: App ${{ matrix.name }}
-    needs: check
+    needs: plan
+    if: needs.plan.outputs.has-apps == 'true'
     strategy:
       matrix:
-        name: [bleat, couch, founding, leaf, loft, pffft, shed, sift, stable, stall, tencryption, turn, wad]
+        name: ${{ fromJSON(needs.plan.outputs.apps) }}
     uses: ./.github/workflows/app-build.yml
     with:
       app-path: apps/${{ matrix.name }}
@@ -65,7 +80,8 @@ jobs:
 
   deploy:
     name: Deploy subdomains
-    needs: apps
+    needs: [plan, apps]
+    if: needs.plan.outputs.has-apps == 'true'
     runs-on: ubuntu-latest
     environment: cloudflare-pages
     steps:
@@ -75,67 +91,83 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # Only the planned apps were built, so only their artifacts are downloaded. Each one is
+      # downloaded by name into its own folder, which keeps the layout the same whether one app
+      # or all 13 are deployed.
       - name: Download bleat
+        if: contains(fromJSON(needs.plan.outputs.apps), 'bleat')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-bleat
           path: cloudflare/bleat
       - name: Download couch
+        if: contains(fromJSON(needs.plan.outputs.apps), 'couch')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-couch
           path: cloudflare/couch
       - name: Download founding
+        if: contains(fromJSON(needs.plan.outputs.apps), 'founding')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-founding
           path: cloudflare/founding
       - name: Download leaf
+        if: contains(fromJSON(needs.plan.outputs.apps), 'leaf')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-leaf
           path: cloudflare/leaf
       - name: Download loft
+        if: contains(fromJSON(needs.plan.outputs.apps), 'loft')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-loft
           path: cloudflare/loft
       - name: Download pffft
+        if: contains(fromJSON(needs.plan.outputs.apps), 'pffft')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-pffft
           path: cloudflare/pffft
       - name: Download shed
+        if: contains(fromJSON(needs.plan.outputs.apps), 'shed')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-shed
           path: cloudflare/shed
       - name: Download sift
+        if: contains(fromJSON(needs.plan.outputs.apps), 'sift')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-sift
           path: cloudflare/sift
       - name: Download stable
+        if: contains(fromJSON(needs.plan.outputs.apps), 'stable')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-stable
           path: cloudflare/stable
       - name: Download stall
+        if: contains(fromJSON(needs.plan.outputs.apps), 'stall')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-stall
           path: cloudflare/stall
       - name: Download tencryption
+        if: contains(fromJSON(needs.plan.outputs.apps), 'tencryption')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-tencryption
           path: cloudflare/tencryption
       - name: Download turn
+        if: contains(fromJSON(needs.plan.outputs.apps), 'turn')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-turn
           path: cloudflare/turn
       - name: Download wad
+        if: contains(fromJSON(needs.plan.outputs.apps), 'wad')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cloudflare-wad
@@ -147,37 +179,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APPS: ${{ needs.plan.outputs.apps }}
         run: |
           export WRANGLER="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
-          node scripts/cloudflare/ensure-project.mjs hp-bleat
-          node scripts/cloudflare/ensure-project.mjs hp-couch
-          node scripts/cloudflare/ensure-project.mjs hp-founding
-          node scripts/cloudflare/ensure-project.mjs hp-leaf
-          node scripts/cloudflare/ensure-project.mjs hp-loft
-          node scripts/cloudflare/ensure-project.mjs hp-pffft
-          node scripts/cloudflare/ensure-project.mjs hp-shed
-          node scripts/cloudflare/ensure-project.mjs hp-sift
-          node scripts/cloudflare/ensure-project.mjs hp-stable
-          node scripts/cloudflare/ensure-project.mjs hp-stall
-          node scripts/cloudflare/ensure-project.mjs hp-tencryption
-          node scripts/cloudflare/ensure-project.mjs hp-turn
-          node scripts/cloudflare/ensure-project.mjs hp-wad
+          node scripts/cloudflare/changed-apps.mjs names > "$RUNNER_TEMP/cf-apps.txt"
+          while IFS= read -r app; do
+            node scripts/cloudflare/ensure-project.mjs "hp-$app"
+          done < "$RUNNER_TEMP/cf-apps.txt"
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APPS: ${{ needs.plan.outputs.apps }}
         run: |
           wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
-          "$wrangler" pages deploy cloudflare/bleat --project-name=hp-bleat --branch=main
-          "$wrangler" pages deploy cloudflare/couch --project-name=hp-couch --branch=main
-          "$wrangler" pages deploy cloudflare/founding --project-name=hp-founding --branch=main
-          "$wrangler" pages deploy cloudflare/leaf --project-name=hp-leaf --branch=main
-          "$wrangler" pages deploy cloudflare/loft --project-name=hp-loft --branch=main
-          "$wrangler" pages deploy cloudflare/pffft --project-name=hp-pffft --branch=main
-          "$wrangler" pages deploy cloudflare/shed --project-name=hp-shed --branch=main
-          "$wrangler" pages deploy cloudflare/sift --project-name=hp-sift --branch=main
-          "$wrangler" pages deploy cloudflare/stable --project-name=hp-stable --branch=main
-          "$wrangler" pages deploy cloudflare/stall --project-name=hp-stall --branch=main
-          "$wrangler" pages deploy cloudflare/tencryption --project-name=hp-tencryption --branch=main
-          "$wrangler" pages deploy cloudflare/turn --project-name=hp-turn --branch=main
-          "$wrangler" pages deploy cloudflare/wad --project-name=hp-wad --branch=main
+          node scripts/cloudflare/changed-apps.mjs names > "$RUNNER_TEMP/cf-apps.txt"
+          while IFS= read -r app; do
+            test -f "cloudflare/$app/index.html" || { echo "::error::Missing build output for $app"; exit 1; }
+            "$wrangler" pages deploy "cloudflare/$app" --project-name="hp-$app" --branch=main
+          done < "$RUNNER_TEMP/cf-apps.txt"

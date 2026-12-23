@@ -31,7 +31,7 @@ until the bridges are retired.
 
 - `.github/workflows/deploy-cloudflare-pages.yml` runs on a push to `main` that touches one of the
   apps, the published shared snapshots, `scripts/cloudflare/`, or the build workflows. It tests the
-  subdomain scripts, builds each app with `HP_SUBDOMAIN=1`, and deploys each to its Pages project
+  subdomain scripts, works out which apps changed with `scripts/cloudflare/changed-apps.mjs`, builds only those with `HP_SUBDOMAIN=1`, and deploys each of them to its Pages project
   `hp-<app>`, creating the project if it doesn't exist yet.
 - The deploy job uses the `cloudflare-pages` environment, which is limited to `main` and waits for a
   required reviewer (Kale). The Cloudflare token is only available to that job's Cloudflare steps.

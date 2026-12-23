@@ -3,7 +3,7 @@ Expand the sections below for help with how to use this app.
 ## Tabs
 
 - [History] **History**: Your log for any day, by meal, with calories against your target, a protein, carbs, and fat summary, and a water counter. Step week by week, or use the calendar to jump to any day.
-- [CalendarDays] **Plan**: Meals you plan ahead, from today up to 4 weeks. Tap a day to see or change it.
+- [CalendarDays] **Plan**: Meals you plan ahead, from today up to 4 weeks. Tap a day to see or change it. The plus on a meal adds a saved food, or a saved meal from **Meals**.
 - [BookOpen] **Journal**: Medications, thoughts, and notes, by day, week, or month.
 - [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. Water settings are here too.
 
@@ -17,7 +17,7 @@ Expand the sections below for help with how to use this app.
 - [Check] **Planned meals**: On Plan, **I ate this** copies a planned meal into your log. After a planned day passes, History asks about it.
 - [Pill] **Journal**: When you add a medication, start typing its name to reuse one you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
 - [Apple] **Saved foods**: Saved foods in the menu lists every food you've added. Open a food's ⋮ menu to add it to a meal, see its details, or delete it. Search finds a saved food by name. Tap a food to see its details: **Log** adds it to today after you pick the meal and servings, the pencil edits it (past log entries stay as they were), and the trash can deletes it. Touch and hold a food to select several. Import and Export share the whole list; importing adds foods without replacing anything.
-- [Utensils] **Meals**: Meals in the menu groups meals under Breakfast, Lunch, Dinner, and Snacks. Add foods to a meal from Saved foods. Tap a meal to change servings or remove foods. Log meal adds every food in the meal to your log under that meal.
+- [Utensils] **Meals**: Meals in the menu groups meals under Breakfast, Lunch, Dinner, and Snacks. Add foods to a meal from Saved foods, or with **Add food** inside a meal. Tap a meal to change servings or remove foods. Log meal adds every food in the meal to your log under that meal.
 - [FileDown] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s data on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the menu to add Shed to your home screen and open it like an app.

@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
-import { MessageSquareText, NotebookPen, Pill, Plus, StickyNote, Utensils } from 'lucide-react';
-import type { NamedList } from '@hp/shared';
+import { MessageSquareText, NotebookPen, Pill, StickyNote, Utensils } from 'lucide-react';
 import { FullScreenView, ModalSheet, useBodyScrollLock } from '@hp/shared';
 import { emptyJournalForm, JOURNAL_KINDS, type JournalEntry, type JournalForm, type JournalKind } from '../lib/journal';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
@@ -26,9 +25,6 @@ interface AddSheetProps {
   journalEntries: readonly JournalEntry[];
   onAddFood: (payload: AddPayload) => void;
   onAddJournal: (entry: JournalEntry) => void;
-  /** Saved meals (#444): one tap logs a whole meal to the day being added to. */
-  meals: readonly NamedList[];
-  onLogMeal: (meal: NamedList) => void;
   onClose: () => void;
   /** Achievements (#128). */
   onEarn?: (id: string) => void;
@@ -60,7 +56,7 @@ if (typeof window !== 'undefined') {
  * buttons (#404). Escape and the X close it. Back steps back one popup at a time: journal form > journal type
  * chooser > Add chooser > closed. Cancel on Add food closes it.
  */
-export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, meals, onLogMeal, onClose, onEarn, restoreFocusRef }) => {
+export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, defaultMeal, foods, log, journalEntries, onAddFood, onAddJournal, onClose, onEarn, restoreFocusRef }) => {
   const foodFormId = useId();
   const journalFormId = useId();
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -156,19 +152,6 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
           </div>
         }
       >
-        {meals.length > 0 && (
-          <div className="shed-meal-shortcuts" role="group" aria-label="Log a meal">
-            <Utensils size={16} aria-hidden="true" className="shed-meal-shortcuts-icon" />
-            <div className="shed-meal-shortcuts-scroll hp-chip-scroll">
-              {meals.map((meal) => (
-                <button key={meal.id} type="button" className="chip shed-meal-chip" aria-label={'Log meal ' + meal.name} title={'Log meal ' + meal.name} onClick={() => onLogMeal(meal)}>
-                  <Plus size={14} aria-hidden="true" />
-                  <span>{meal.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         <AddView
           formId={foodFormId}
           onMealLabelChange={setFoodMealLabel}

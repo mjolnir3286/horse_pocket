@@ -1,6 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
-import { CalendarDays, Check, ChevronDown, IdCard, Info, Link2, Mail, MapPin, NotebookPen, Pencil, Phone } from 'lucide-react';
-import { ModalSheet, TrashDeleteButton } from '@hp/shared';
+import { useState } from 'react';
+import { CalendarDays, Check, IdCard, Info, Link2, Mail, MapPin, NotebookPen, Pencil, Phone } from 'lucide-react';
+import { DetailRow, DetailSection, DetailSections, ModalSheet, SectionHeadAction, TrashDeleteButton } from '@hp/shared';
 import {
   CADENCES,
   cardPill,
@@ -20,65 +20,7 @@ import { Avatar } from './Avatar';
 import { TagDot } from './TagDot';
 import type { FormSection } from './PersonForm';
 
-/**
- * One collapsible section of the title card. Starts closed, like the Help sections, with a count on its
- * header. The section's icon-only action (edit, or link for Connections) sits on the header line.
- */
-function Section({ icon, title, count, action, children }: { icon: ReactNode; title: string; count: number; action?: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const bodyId = useId();
-  return (
-    <section className="help-section person-section">
-      <div className="person-section-head">
-        <button type="button" className="help-section-toggle person-section-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
-          <span className="person-section-title">
-            <span className="person-section-icon" aria-hidden="true">
-              {icon}
-            </span>
-            {title}
-            <span className="count-badge" aria-label={`${count} ${count === 1 ? 'item' : 'items'}`}>
-              {count}
-            </span>
-          </span>
-          <ChevronDown size={18} className={`help-chevron${open ? ' is-open' : ''}`} aria-hidden="true" />
-        </button>
-        {action}
-      </div>
-      <div id={bodyId} role="region" hidden={!open} className="help-section-body person-section-body">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="info-row">
-      <span className="info-label">{label}</span>
-      <span className="info-value">{children}</span>
-    </div>
-  );
-}
-
 const telHref = (value: string) => 'tel:' + value.replace(/[^\d+*#,;]/g, '');
-
-/** The compact icon button on a section's header line. Doesn't open or close the section. */
-function HeadAction({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      className="ghost-btn icon-btn section-head-action"
-      aria-label={label}
-      title={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      {icon}
-    </button>
-  );
-}
 
 interface Props {
   person: Person;
@@ -179,66 +121,66 @@ export function PersonCard({ person, people, tags, fields, dateFields, meName, t
         </div>
       </div>
 
-      <div className="person-sections">
-        <Section icon={<IdCard size={17} />} title="Details" count={detailCount} action={<HeadAction label="Edit details" icon={editIcon} onClick={() => onEdit('details')} />}>
+      <DetailSections>
+        <DetailSection icon={<IdCard size={17} />} title="Details" count={detailCount} action={<SectionHeadAction label="Edit details" icon={editIcon} onClick={() => onEdit('details')} />}>
           {detailCount === 0 && <p className="muted small">No details yet.</p>}
           {person.phones.map((p, i) => (
-            <Row key={'p' + i} label={p.label}>
+            <DetailRow key={'p' + i} label={p.label}>
               <a className="contact-link" href={telHref(p.value)}>
                 <Phone size={14} aria-hidden="true" />
                 {p.value}
               </a>
-            </Row>
+            </DetailRow>
           ))}
           {person.emails.map((p, i) => (
-            <Row key={'e' + i} label={p.label}>
+            <DetailRow key={'e' + i} label={p.label}>
               <a className="contact-link" href={'mailto:' + p.value}>
                 <Mail size={14} aria-hidden="true" />
                 {p.value}
               </a>
-            </Row>
+            </DetailRow>
           ))}
           {person.address && (
-            <Row label="Home">
+            <DetailRow label="Home">
               <span className="contact-link plain">
                 <MapPin size={14} aria-hidden="true" />
                 <span className="pre-line">{person.address}</span>
               </span>
-            </Row>
+            </DetailRow>
           )}
-        </Section>
+        </DetailSection>
 
-        <Section icon={<Info size={17} />} title="Info" count={infoRows.length} action={<HeadAction label="Edit info" icon={editIcon} onClick={() => onEdit('info')} />}>
+        <DetailSection icon={<Info size={17} />} title="Info" count={infoRows.length} action={<SectionHeadAction label="Edit info" icon={editIcon} onClick={() => onEdit('info')} />}>
           {infoRows.length === 0 && <p className="muted small">No info yet.</p>}
           {infoRows.map(({ def, value }) => (
-            <Row key={def.id} label={def.name}>
+            <DetailRow key={def.id} label={def.name}>
               <span className="pre-line">{value}</span>
-            </Row>
+            </DetailRow>
           ))}
-        </Section>
+        </DetailSection>
 
-        <Section icon={<CalendarDays size={17} />} title="Important dates" count={dateCount} action={<HeadAction label="Edit important dates" icon={editIcon} onClick={() => onEdit('dates')} />}>
-          {person.birthday && <Row label="Birthday">{dateLine(person.birthday, 'birthday')}</Row>}
+        <DetailSection icon={<CalendarDays size={17} />} title="Important dates" count={dateCount} action={<SectionHeadAction label="Edit important dates" icon={editIcon} onClick={() => onEdit('dates')} />}>
+          {person.birthday && <DetailRow label="Birthday">{dateLine(person.birthday, 'birthday')}</DetailRow>}
           {dateRows.map(({ def, date }) => (
-            <Row key={def.id} label={def.name}>
+            <DetailRow key={def.id} label={def.name}>
               {dateLine(date, 'date', def.name)}
-            </Row>
+            </DetailRow>
           ))}
-          <Row label="Check in">
+          <DetailRow label="Check in">
             {CADENCES.find((c) => c.key === person.cadence)?.label}
             {due && <span className="muted small"> · {whenText(due, today, 'checkin')}</span>}
-          </Row>
-          <Row label="Last check-in">{person.lastCheckIn ? formatDate(person.lastCheckIn) : 'Not yet'}</Row>
+          </DetailRow>
+          <DetailRow label="Last check-in">{person.lastCheckIn ? formatDate(person.lastCheckIn) : 'Not yet'}</DetailRow>
           <div className="section-actions">
             <button type="button" className="primary-btn" onClick={onCheckIn}>
               <Check size={16} aria-hidden="true" />
               Checked in today
             </button>
           </div>
-        </Section>
+        </DetailSection>
 
-        <Section icon={<Link2 size={17} />} title="Connections" count={connectionCount} action={<HeadAction label="Link people" icon={<Link2 size={16} aria-hidden="true" />} onClick={() => onEdit('connections')} />}>
-          {person.relationshipToMe && <Row label={`To ${meLabel(meName)}`}>{person.relationshipToMe}</Row>}
+        <DetailSection icon={<Link2 size={17} />} title="Connections" count={connectionCount} action={<SectionHeadAction label="Link people" icon={<Link2 size={16} aria-hidden="true" />} onClick={() => onEdit('connections')} />}>
+          {person.relationshipToMe && <DetailRow label={`To ${meLabel(meName)}`}>{person.relationshipToMe}</DetailRow>}
           {connectionCount === 0 && <p className="muted small">Not linked to anyone yet.</p>}
           <ul className="link-list">
             {person.links.map((l) => {
@@ -258,9 +200,9 @@ export function PersonCard({ person, people, tags, fields, dateFields, meName, t
               );
             })}
           </ul>
-        </Section>
+        </DetailSection>
 
-        <Section icon={<NotebookPen size={17} />} title="Notes" count={person.notes.length} action={<HeadAction label="Edit notes" icon={editIcon} onClick={() => onEdit('notes')} />}>
+        <DetailSection icon={<NotebookPen size={17} />} title="Notes" count={person.notes.length} action={<SectionHeadAction label="Edit notes" icon={editIcon} onClick={() => onEdit('notes')} />}>
           <form
             className="note-add"
             onSubmit={(e) => {
@@ -295,8 +237,8 @@ export function PersonCard({ person, people, tags, fields, dateFields, meName, t
               </li>
             ))}
           </ul>
-        </Section>
-      </div>
+        </DetailSection>
+      </DetailSections>
     </ModalSheet>
   );
 }

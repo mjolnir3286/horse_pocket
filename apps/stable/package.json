@@ -1,6 +1,6 @@
 {
   "name": "stable",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "license": "MIT",
   "private": true,
   "description": "Stable: an on-device notebook for the people in your life",
@@ -13,7 +13,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.29.2",
+    "@hp/shared": "file:../../packages/shared/published/0.32.0",
     "lucide-react": "^1.91.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

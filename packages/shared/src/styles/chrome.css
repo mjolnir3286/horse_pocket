@@ -2509,3 +2509,80 @@ body:has(.hp-list-detail) .hp-selection-bar {
 body:has(.hp-list-picker) .hp-selection-bar {
   z-index: 65;
 }
+
+/* ---------- Detail card sections (0.32.0), from Stable's person card ---------- */
+.hp-detail-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--mint-text, var(--accent));
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.hp-detail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The section's toggle and its icon-only action (edit, or add) share the header line. */
+.hp-detail-section-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-detail-section-head > .hp-detail-section-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hp-section-head-action {
+  flex-shrink: 0;
+}
+
+.hp-detail-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-detail-section-icon {
+  display: inline-flex;
+  color: var(--lavender, var(--accent));
+}
+
+.hp-detail-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hp-detail-section-body[hidden] {
+  display: none;
+}
+
+.hp-detail-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 30%) 1fr;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.hp-detail-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding-top: 1px;
+}
+
+.hp-detail-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

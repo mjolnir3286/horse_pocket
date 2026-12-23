@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Backup file names are now `hp-<app>-YYYY-MM-DD.json` (or `.encrypted.json`), with `@hp/shared` 0.29.2.
 
+## [0.2.7] - 2026-12-23
+
+### Changed
+- The person card's collapsible sections now come from `@hp/shared` 0.32.0. They look and work the same. Service worker shell cache `shell-v7` to `shell-v8`.
+
 ## [0.2.6] - 2026-12-22
 
 ### Changed

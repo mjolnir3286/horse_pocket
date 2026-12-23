@@ -10,13 +10,13 @@ Expand the sections below for help with how to use this app.
 ## Tips
 
 - [Plus] **Add**: The round plus button opens the add sheet: choose Food or Journal. Press and hold it to drag it to another spot.
-- [Camera] **Add food**: Type the food name and search, or scan its barcode or label. Change anything in the form, then say how much you ate and pick the meal. Check the numbers before you add.
+- [Camera] **Add food**: Type the food name and search, or scan its barcode or label. Change anything in the form, then say how much you ate and pick the meal. Check the numbers before you add. Turn off **Log to day** to only save the food to Saved foods.
 - [Search] **Find a food**: Tap a result to fill in the form. Names are shortened, and a result shows its package size when USDA lists it. If a barcode isn’t found, enter the food yourself or search by name.
-- [Search] **Search**: The field at the top finds foods and entries on the tab you’re on.
+- [Search] **Search**: The field at the top finds entries on the tab you’re on. Saved foods has its own search.
 - [Camera] **Label scanning**: Lay the package flat, fill the frame with the label, and use bright, even light without glare. Reading happens on your device; the first scan downloads the reader (about 7 MB) to your device. Photos are processed on your device.
 - [Check] **Planned meals**: On Plan, **I ate this** copies a planned meal into your log. After a planned day passes, History asks about it.
 - [Pill] **Journal**: When you add a medication, start typing its name to reuse one you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
-- [Apple] **Saved foods**: Saved foods in the menu lists every food you've added. Open a food's ⋮ menu to add it to a meal, see its details, or delete it. Touch and hold a food to select several. Import and Export share the whole list; importing adds foods without replacing anything.
+- [Apple] **Saved foods**: Saved foods in the menu lists every food you've added. Open a food's ⋮ menu to add it to a meal, see its details, or delete it. Search finds a saved food by name. Tap a food to see its details: **Log** adds it to today after you pick the meal and servings, the pencil edits it (past log entries stay as they were), and the trash can deletes it. Touch and hold a food to select several. Import and Export share the whole list; importing adds foods without replacing anything.
 - [Utensils] **Meals**: Meals in the menu groups meals under Breakfast, Lunch, Dinner, and Snacks. Add foods to a meal from Saved foods. Tap a meal to change servings or remove foods. Log meal adds every food in the meal to your log under that meal.
 - [FileDown] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Shed’s data on this device and starts fresh. Export first to keep a copy.

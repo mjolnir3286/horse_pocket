@@ -67,6 +67,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
   // Starts as the meal AddView starts on, so the pinned Add button never flashes an empty label.
   const startMeal = flow.step === 'food' ? (flow.initial?.meal ?? flow.meal ?? defaultMeal) : defaultMeal;
   const [foodMealLabel, setFoodMealLabel] = useState(() => MEALS.find((m) => m.key === startMeal)?.label ?? '');
+  const [logToDay, setLogToDay] = useState(true);
   // Keeps the page locked while one overlay swaps for the next between steps.
   useBodyScrollLock(true);
 
@@ -150,7 +151,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
               Cancel
             </button>
             <button type="submit" form={foodFormId} className="primary-btn">
-              Add to {foodMealLabel}
+              {logToDay ? 'Add to ' + foodMealLabel : 'Save food'}
             </button>
           </div>
         }
@@ -171,6 +172,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({ flow, onStep, today, default
         <AddView
           formId={foodFormId}
           onMealLabelChange={setFoodMealLabel}
+          onLogToDayChange={setLogToDay}
           today={today}
           defaultMeal={flow.meal ?? defaultMeal}
           initialDate={flow.date}

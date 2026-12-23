@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { Info, ListPlus, Trash2 } from 'lucide-react';
 import {
   ActionMenu,
@@ -10,7 +11,10 @@ import {
   catalogFilename,
   parseSharedCatalogImport,
   useMultiSelect,
+  EmptyMatches,
+  applyListQuery,
 } from '@hp/shared';
+import { savedFoodsQuery } from '../lib/listSearch';
 import type { FoodItem } from '../lib/storage';
 import { SAVED_FOODS_LIST_TYPE, parseSharedFood, toSharedFood } from '../lib/meals';
 
@@ -34,9 +38,14 @@ const count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one
 export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFood, onAddToMeal, onDelete, onImport }: SavedFoodsViewProps) {
   const select = useMultiSelect();
   const { prune, exit } = select;
-  useEffect(() => prune(foods.map((f) => f.id)), [foods, prune]);
+  const [query, setQuery] = useState('');
+  const shown = useMemo(() => (query.trim() ? applyListQuery(foods, savedFoodsQuery(query)) : foods), [foods, query]);
+  useEffect(() => prune(shown.map((f) => f.id)), [shown, prune]);
   useEffect(() => {
-    if (!open) exit();
+    if (!open) {
+      exit();
+      setQuery('');
+    }
   }, [open, exit]);
 
   return (
@@ -58,11 +67,19 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
             }}
           />
         </div>
+        {foods.length > 0 && (
+          <label className="shed-library-search">
+            <Search size={16} aria-hidden="true" />
+            <input className="input" type="search" value={query} placeholder="Search saved foods" aria-label="Search saved foods" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+          </label>
+        )}
         {foods.length === 0 ? (
           <p className="muted">No saved foods yet.</p>
+        ) : shown.length === 0 ? (
+          <EmptyMatches listName="saved foods" />
         ) : (
           <ul className="hp-item-manager-list hp-list-manager-list" aria-label="Saved foods">
-            {foods.map((food) => (
+            {shown.map((food) => (
               <li key={food.id} className="hp-item-manager-row hp-list-manager-row shed-food-row" {...select.itemProps(food.id)}>
                 <div className="hp-item-manager-line hp-list-manager-line">
                   <button

@@ -41,7 +41,7 @@ import { forgetCachedBarcodeMiss } from './config/foodSearch';
 import { computeEnergy, type Profile } from './lib/energy';
 import { loadAddButton, saveAddButton } from './lib/addButton';
 import { newId } from '@hp/shared/ids';
-import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, type FoodItem, type LogEntry, type PlanEntry } from './lib/storage';
+import { cleanProfile, logEntryFromPlan, MEALS, mealForNow, type FoodItem, type LogEntry, type Meal, type PlanEntry } from './lib/storage';
 import {
   STORE_NAMES,
   DB_VERSION,
@@ -66,11 +66,12 @@ import { useAutoSave } from './lib/useAutoSave';
 import { cleanJournal, indexJournalByDate, lastTakenNote, type JournalData, type JournalEntry, type JournalKind } from './lib/journal';
 import { firstMealByFood, resolveTags, type FoodTags } from './lib/tags';
 import { propagateFoodEdit } from './lib/editEntry';
-import { foodForEntry, foodsWithLogged, journalFormAgain } from './lib/logAgain';
+import { foodForEntry, journalFormAgain } from './lib/logAgain';
 import { adjustWater, cleanWater, waterFor, type WaterData, type WaterSettings } from './lib/water';
 import { DATA_VERSION, importSummary, readShedData, type ShedData } from './lib/backup';
 import { SHED_RESET_PLAN } from './lib/reset';
 import { dayKey, formatDay, startOfWeek } from './lib/dates';
+import { formatAmount, scaleNutrients } from './lib/nutrition';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
 import { ShedMark } from './components/ShedMark';
@@ -78,7 +79,7 @@ import { captureAt, captureWhere, restoreAt, restoreManyAt } from './lib/undo';
 import { HistoryView } from './components/HistoryView';
 import { type AddPayload } from './components/AddView';
 import { AddSheet, type AddFlow } from './components/AddSheet';
-import { FoodDetailsModal } from './components/FoodDetailsModal';
+import { FoodDetailsModal, type FoodEdit } from './components/FoodDetailsModal';
 import { JournalView } from './components/JournalView';
 import { JournalEntryModal } from './components/JournalEntryModal';
 import { PlanView } from './components/PlanView';
@@ -292,7 +293,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
   const journalIndex = useMemo(() => indexJournalByDate(journalEntries), [journalEntries]);
   const historyRange = useMemo(() => historyBounds(logIndex, today), [logIndex, today]);
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
-  const searchFoods = useMemo(() => foodsWithLogged(foods, log), [foods, log]);
   const tagsFor = useCallback((food: FoodItem) => resolveTags(food, firstMeals), [firstMeals]);
   const weekSummaries = useMemo(() => summarizeWeek(logIndex, startOfWeek(date)), [logIndex, date]);
   const dayEntries = useMemo(() => entriesForDay(logIndex, date), [logIndex, date]);
@@ -331,6 +331,11 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     setFoods(existing ? foods.map((f) => (f.id === existing.id ? saved : f)) : [saved, ...foods]);
     // A saved food wins over the cache anyway (checked first); this just drops a cached miss for its barcode.
     if (p.food.barcode) forgetCachedBarcodeMiss(p.food.barcode);
+    if (!p.log) {
+      setAddFlow(null);
+      showToast(`Saved ${p.food.name} to Saved foods.`);
+      return;
+    }
     const entry: LogEntry = {
       id: newId(),
       date: p.date,
@@ -382,13 +387,34 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
     showToast(`Added ${entry.name} to today.`);
   };
 
-  const handleSaveFoodTags = (food: FoodItem, tags: FoodTags) => {
-    // A food that was logged but is no longer saved is saved again when its tags are kept.
-    setFoods((list) =>
-      list.some((f) => f.id === food.id) ? list.map((f) => (f.id === food.id ? { ...f, tags } : f)) : [{ ...food, tags }, ...list]
-    );
+  /** Logs a saved food to today under a meal slot, with Undo. */
+  const handleQuickLogFood = (food: FoodItem, meal: Meal, servings: number) => {
+    const entry: LogEntry = {
+      id: newId(),
+      date: today,
+      meal,
+      foodId: food.id,
+      name: food.name,
+      servings,
+      amountText: servings === 1 ? '' : formatAmount(servings, 'servings'),
+      nutrients: scaleNutrients(food.per, servings),
+      createdAt: new Date().toISOString(),
+    };
+    setLog((l) => [...l, entry]);
+    earnAll(loggedFoodAchievements(log.length, 1));
     setFoodDetails(null);
-    showToast(`Saved tags for ${food.name}.`);
+    showToast('Logged ' + food.name + ' to ' + mealSlotLabel(meal).toLowerCase() + ' today.', {
+      action: { label: 'Undo', onAction: () => setLog((l) => l.filter((e) => e.id !== entry.id)) },
+    });
+  };
+
+  /** Edits a saved food in place. Past log entries keep the values they were logged with. */
+  const handleEditFood = (food: FoodItem, edit: FoodEdit) => {
+    const next: FoodItem = { ...food, ...edit, barcode: edit.barcode ?? undefined };
+    if (next.barcode === undefined) delete next.barcode;
+    setFoods((list) => (list.some((f) => f.id === food.id) ? list.map((f) => (f.id === food.id ? next : f)) : [next, ...list]));
+    setFoodDetails(next);
+    showToast('Saved ' + next.name + '.');
   };
 
   const handleLogAgain = (entry: LogEntry) => {
@@ -631,7 +657,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         menuButtonRef={menuButtonRef}
         menuOpen={menuOpen}
         menuId="shed-side-menu"
-        headerBelowHidden={tab === 'profile'}
+        headerBelowHidden={tab === 'profile' || tab === 'history'}
         headerBelow={
           /* Stay mounted on every tab, including Profile, so a remount cannot miss a tab change. */
           <HeaderSearch tabKey={tab} mode="local" value={query} onValueChange={setQuery} />
@@ -657,12 +683,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             water={{ settings: water.settings, flOz: waterFor(water.days, date) }}
             onWaterAdjust={handleWaterAdjust}
             onWaterToggleCollapsed={() => handleWaterSettings({ ...water.settings, collapsed: !water.settings.collapsed })}
-            foods={searchFoods}
-            tagsFor={tagsFor}
-            onOpenFood={(food, trigger) => {
-              foodTriggerRef.current = trigger;
-              setFoodDetails(food);
-            }}
             onAddToMeal={(m) => setAddFlow({ step: 'food', meal: m, date })}
             onEdit={(entry, trigger) => {
               editTriggerRef.current = trigger;
@@ -673,7 +693,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             pendingPlan={pendingPlan}
             onLogPendingPlan={handleLogPendingPlan}
             onDismissPendingPlan={handleDismissPendingPlan}
-            query={query}
           />
         )}
         {tab === 'plan' && (
@@ -821,13 +840,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
           food={foodDetails}
           saved={foods.some((f) => f.id === foodDetails.id)}
           tags={tagsFor(foodDetails)}
+          storedMeal={foodDetails.tags?.meal ?? null}
+          timeMeal={mealForNow()}
           today={today}
+          meals={meals}
           onClose={() => setFoodDetails(null)}
-          onSaveTags={handleSaveFoodTags}
-          onLogAgain={(food) => {
-            setFoodDetails(null);
-            setAddFlow({ step: 'food', initial: { food } });
-          }}
+          onQuickLog={handleQuickLogFood}
+          onSaveFood={handleEditFood}
+          onAddToMeal={(food) => setMealPick({ foodIds: [food.id] })}
           onDelete={handleDeleteFood}
           restoreFocusRef={foodTriggerRef}
         />

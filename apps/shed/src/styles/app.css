@@ -1913,3 +1913,27 @@ select.input {
   gap: 4px;
   white-space: nowrap;
 }
+
+/* Detail card header actions, Saved foods search, and the Add food Log to day toggle (0.17.0 refinements, #444). */
+.card-title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shed-library-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.shed-library-search .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.shed-log-toggle {
+  margin: 4px 0 12px;
+}
+

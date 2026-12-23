@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.31.3] - 2026-12-23
+
+### Fixed
+- `ModalSheet` header controls passed as `headerActions` (with the circle X) sit in the top-right corner of the header again, instead of right beside the title (#444).
+- Alerts: the first alert is no longer partly hidden under the pinned range/tools toolbar, and no gap opens above the toolbar while the list scrolls. The toolbar is now pinned outside the scrolling list (#330).
+
 ## [0.31.2] - 2026-12-23
 
 ### Added

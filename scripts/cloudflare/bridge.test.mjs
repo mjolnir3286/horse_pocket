@@ -71,7 +71,7 @@ test('BACKUP_LAYOUT matches each app: data version and stores', () => {
     const used = [fields, doc, legacy?.store, ...lists, ...Object.values(collections)].filter(Boolean);
     if (config.backup.shape === 'loft') used.push('library', 'follows', 'view');
     if (config.backup.shape === 'shed') used.push('profile', 'foods', 'log', 'plan', 'water_days', 'water_settings', 'journal', 'journal_filter');
-    if (config.backup.shape === 'couch') used.push('follows', 'watched', 'leads');
+    if (config.backup.shape === 'couch') used.push('follows', 'watched', 'leads', 'lists');
     for (const name of used) assert.ok(config.stores.includes(name), appId + ': ' + name);
   }
 });
@@ -205,7 +205,7 @@ import { start } from './bridge/page.mjs';
 // data versions are checked against the values in their code (bleat/src/lib/data.ts, couch/src/services/backup.ts,
 // shed/src/lib/backup.ts).
 const versions = {
-  bleat: 1, couch: 1, founding: founding.DATA_VERSION, leaf: leaf.DATA_VERSION,
+  bleat: 1, couch: 2, founding: founding.DATA_VERSION, leaf: leaf.DATA_VERSION,
   loft: loft.DATA_VERSION, pffft: pffft.DATA_VERSION, shed: 1, sift: sift.DATA_VERSION,
   stable: stable.DATA_VERSION, stall: stall.DATA_VERSION, tencryption: tencryption.DATA_VERSION,
   turn: turn.DATA_VERSION, wad: wad.DATA_VERSION,
@@ -246,6 +246,7 @@ test("Couch's Export writes its watchlist, watched marks and lead names in Couch
     follows: collectionRecords(follows, (f) => f.key),
     watched: collectionRecords([watchedEntry], (w) => w.key),
     leads: [{ key: 'names', value: ['Ada Lovelace'] }],
+    lists: [{ key: 'lists', value: [{ id: 'l1', name: 'Date night', itemIds: ['tv-1'] }] }],
   };
   const local = { couch_last_episode_check_v1: at2, couch_hide_watched_v1: 'true', couch_watchlist_only_v1: 'true' };
   const data = JSON.parse(backupFile(bridgeConfig('couch'), stores, new Date(), local).text).apps.couch.data;
@@ -253,6 +254,7 @@ test("Couch's Export writes its watchlist, watched marks and lead names in Couch
   assert.deepEqual(data.watchlist.followedLeadNames, ['Ada Lovelace']);
   assert.equal(data.watchlist.lastCheckedAt, at2);
   assert.deepEqual(data.watched, { 'movie-9': watchedEntry });
+  assert.deepEqual(data.watchlist.lists, stores.lists[0].value);
   assert.equal(data.settings.hideWatched, true);
   assert.equal(typeof data.settings.welcomeDismissed, 'boolean');
   assert.equal(data.filters.watchlistOnly, true);

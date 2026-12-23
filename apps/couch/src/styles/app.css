@@ -1892,3 +1892,8 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Room to scroll the last Watchlist row clear of the selection bar (#444). */
+body:has(.hp-selection-bar) .app-main {
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 88px);
+}

@@ -1,3 +1,4 @@
+import type { NamedList } from '@hp/shared/lists';
 import type { FollowedTitle } from '../services/follows.ts';
 import type { NewEpisodeAlert } from '../types/streaming.ts';
 
@@ -42,6 +43,25 @@ export function restoreWatchlistFollows(follows: readonly FollowedTitle[], remov
 
 export function restoreWatchlistLeadNames(leadNames: readonly string[], removed: RemovedWatchlist): string[] {
   return restoreMissing(leadNames, removed.leadNames, (a, b) => normalizeTitle(a) === normalizeTitle(b));
+}
+
+/** Where removed titles sat on each list, so Undo can put them back (#444). */
+export type RemovedMemberships = { listId: string; entries: { item: string; index: number }[] }[];
+
+export function captureMemberships(lists: readonly NamedList[], keys: readonly string[]): RemovedMemberships {
+  const gone = new Set(keys);
+  return lists.flatMap((list) => {
+    const entries = list.itemIds.flatMap((item, index) => (gone.has(item) ? [{ item, index }] : []));
+    return entries.length ? [{ listId: list.id, entries }] : [];
+  });
+}
+
+/** Changes made since the removal stay; a list deleted in the meantime is not brought back. */
+export function restoreMemberships(lists: readonly NamedList[], removed: RemovedMemberships): NamedList[] {
+  return lists.map((list) => {
+    const hit = removed.find((entry) => entry.listId === list.id);
+    return hit ? { ...list, itemIds: restoreMissing(list.itemIds, hit.entries, (a, b) => a === b) } : list;
+  });
 }
 
 /** Alerts removed by a row delete or Clear read, each with its old spot. */

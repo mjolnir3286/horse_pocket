@@ -10,6 +10,10 @@ Expand the sections below for help with how to use this app.
 ## Tips
 
 - [Film] **Search**: The bar at the top searches the tab you’re on. On Upcoming, Watchlist, and Platforms it filters that list as you type, on this device only. On Discover it searches online when you press Enter or tap the magnifier. Escape or the x clears it, and it clears when you switch tabs.
+- [ListMusic] **Lists**: Make your own watchlists under Lists in the menu. Pick one at the top of the Watchlist tab; All shows every title once. Deleting a list keeps its titles.
+- [ListPlus] **Add to a list**: Touch and hold a title on your Watchlist, tap any others, then tap the list button with the plus.
+- [ListMinus] **Remove from a list**: While viewing a list, use the trash icon, or touch and hold and tap the list button with the minus. A title that isn't on another list leaves your Watchlist too.
+- [FileDown] **Share a list**: Under Lists, export one list to send to someone. Watched marks stay with you. Importing a list adds it without replacing anything.
 - [SquareCheck] **My services**: Check your services on the Platforms tab. Discover shows a Popular row for each, Upcoming starts filtered to them (Platforms: Mine), and where-to-watch lists them first with a check.
 - [Check] **Watched**: Tap the check on a title to mark it watched, including on Popular rows, More like this, and Watch Next. For a show, that marks every aired episode and adds it to your Watchlist. Marking one episode only affects that episode.
 - [BellRing] **New episodes**: A watched mark means you’re caught up as of then. New episodes show as unwatched, and Hide watched leaves them visible.
@@ -19,7 +23,7 @@ Expand the sections below for help with how to use this app.
 - [Sparkles] **More like this**: Open any title and tap More like this for similar shows or movies.
 - [ArrowLeftRight] **Swipe tabs**: On a phone, swipe sideways on the bottom tab bar to switch tabs.
 - [Season] **Seasons**: Open a show to see each season’s episodes and where it streams.
-- [Backup] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what’s saved now. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered. To move a backup to another device, share or save the exported file, then use Import on the other device.
+- [Backup] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it, replacing what’s saved now. Your lists are included. To lock the file, tick **Protect with a password** first. A forgotten password can't be recovered. To move a backup to another device, share or save the exported file, then use Import on the other device.
 - [RotateCcw] **Reset**: Reset app data in the menu erases Couch’s saved lists and settings on this device and starts fresh. Export first to keep a copy.
 - [Download] **Install**: Use Install in the menu, or Add to Home screen.
 

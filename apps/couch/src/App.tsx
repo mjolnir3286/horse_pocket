@@ -14,6 +14,18 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  ListManagerSheet,
+  ListPickerSheet,
+  ListsMenuEntry,
+  SelectionActionBar,
+  useMultiSelect,
+  addItemsToLists,
+  createList,
+  removeItemsFromAllLists,
+  visibleItemsForList,
+  ALL_LISTS,
+  type NamedList,
+  type SharedList,
   StartupScreen,
   acknowledgeLegalNotice,
   alertsWindowEdge,
@@ -97,14 +109,18 @@ import { setSaveReporter } from './lib/saveReport';
 import { useAutoSave } from './lib/useAutoSave';
 import { ACH, COUCH_ACHIEVEMENTS, achievementsForWatchedMark } from './lib/achievements';
 import {
+  captureMemberships,
   captureRemovedAlerts,
   captureRemovedFollows,
+  restoreMemberships,
   forgetRemovedAlertIds,
   restoreRemovedAlerts,
   restoreWatchlistFollows,
   restoreWatchlistLeadNames,
+  type RemovedMemberships,
   type RemovedWatchlist,
 } from './lib/undo';
+import { mergeImportedWatchlist, parseSharedTitle, planListRemoval, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './services/lists';
 import {
   LEGACY_KEY_LIST,
   STORE_NAMES,
@@ -118,6 +134,7 @@ import {
   saveAlerts,
   saveFollows,
   saveLeadNames,
+  saveLists,
   saveWatched,
   type CouchLists,
 } from './services/persist';
@@ -252,6 +269,21 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   useAutoSave(alerts, (v) => saveAlerts(database, v));
   useAutoSave(watched, (v) => saveWatched(database, v));
   useAutoSave(followedLeadNames, (v) => saveLeadNames(database, v));
+  // Custom watchlists (#444). Saved after follows, so another tab never reads a list ahead of its titles.
+  const [lists, setLists] = useState<NamedList[]>(initial.lists);
+  const listsRef = useRef(lists);
+  listsRef.current = lists;
+  useAutoSave(lists, (v) => saveLists(database, v));
+  const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const select = useMultiSelect();
+  const { exit: exitSelection, active: selecting } = select;
+  useEffect(() => exitSelection(), [activeTab, activeListId, exitSelection]);
+  useEffect(() => {
+    if (!selecting) setPickerOpen(false);
+  }, [selecting]);
+  const activeList = lists.find((list) => list.id === activeListId);
 
   // Another tab saved its lists: show them here, so this tab doesn't save over them with an older copy (#152).
   useEffect(
@@ -263,6 +295,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           setAlerts(lists.alerts);
           setWatched(lists.watched);
           setFollowedLeadNames(lists.followedLeadNames);
+          setLists(lists.lists);
         });
       }),
     [database]
@@ -450,22 +483,42 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const followedLeadNamesRef = useRef(followedLeadNames);
   followedLeadNamesRef.current = followedLeadNames;
 
-  /** Removes Watchlist items, with an Undo toast that puts them back where they were. */
+  /** An Undo toast that puts removed Watchlist items and list places back where they were. */
+  const showRemovedToast = (message: string, removed: RemovedWatchlist, memberships: RemovedMemberships) =>
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          setFollows((prev) => restoreWatchlistFollows(prev, removed));
+          setFollowedLeadNames((prev) => restoreWatchlistLeadNames(prev, removed));
+          setLists((prev) => restoreMemberships(prev, memberships));
+        },
+      },
+    });
+
+  /** Removes Watchlist items, and takes them off every list. */
   const removeFromWatchlist = (title: string, removed: RemovedWatchlist) => {
     if (removed.follows.length === 0 && removed.leadNames.length === 0) return;
     const keys = new Set(removed.follows.map((f) => f.item.key));
     const names = new Set(removed.leadNames.map((n) => n.item));
     if (keys.size) setFollows((prev) => prev.filter((f) => !keys.has(f.key)));
     if (names.size) setFollowedLeadNames((prev) => prev.filter((x) => !names.has(x)));
-    showToast(`Removed “${title}” from your Watchlist`, {
-      action: {
-        label: 'Undo',
-        onAction: () => {
-          setFollows((prev) => restoreWatchlistFollows(prev, removed));
-          setFollowedLeadNames((prev) => restoreWatchlistLeadNames(prev, removed));
-        },
-      },
-    });
+    const memberships = captureMemberships(listsRef.current, [...keys]);
+    if (memberships.length) setLists((prev) => removeItemsFromAllLists(prev, [...keys]));
+    showRemovedToast(`Removed “${title}” from your Watchlist`, removed, memberships);
+  };
+
+  /** Takes titles off the list being shown. A title on no other list leaves the Watchlist too. */
+  const removeFromList = (list: NamedList, keys: readonly string[]) => {
+    const plan = planListRemoval(followsRef.current, listsRef.current, list.id, keys);
+    if (plan.memberships.length === 0) return;
+    const gone = new Set(plan.removed.follows.map((f) => f.item.key));
+    setLists(plan.lists);
+    if (gone.size) setFollows((prev) => prev.filter((f) => !gone.has(f.key)));
+    const ids = plan.memberships[0].entries.map((entry) => entry.item);
+    const what = ids.length === 1 ? `“${followsRef.current.find((f) => f.key === ids[0])?.title ?? ''}”` : `${ids.length} titles`;
+    const from = gone.size === ids.length ? 'your Watchlist' : `“${list.name}”`;
+    showRemovedToast(`Removed ${what} from ${from}`, plan.removed, plan.memberships);
   };
 
   const toggleFollowTitle = async (item: TmdbTitle) => {
@@ -506,6 +559,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const unfollow = (key: string) => {
     const follow = followsRef.current.find((f) => f.key === key);
     if (!follow) return;
+    if (activeList) return removeFromList(activeList, [key]);
     removeFromWatchlist(follow.title, captureRemovedFollows(followsRef.current, followedLeadNamesRef.current, (f) => f.key === key));
   };
 
@@ -829,6 +883,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       version: DATA_VERSION,
       data: buildCouchData({
         follows,
+        lists,
         followedLeadNames,
         lastCheckedAt,
         watched,
@@ -855,6 +910,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           apply: () => {
             applyCouchSettingsToStorage(data);
             setFollows(data.watchlist.follows);
+            setLists(data.watchlist.lists);
             setFollowedLeadNames(data.watchlist.followedLeadNames);
             setLastCheckedAt(data.watchlist.lastCheckedAt);
             setTypeFilter(data.settings.discoverTypeFilter);
@@ -867,6 +923,18 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         },
       };
     },
+  };
+
+  const listShareItems = (list: NamedList) => visibleItemsForList(follows, lists, list.id, (f) => f.key).map(toSharedTitle);
+
+  /** Adds one shared list. Nothing already saved is changed or removed. */
+  const importList = (shared: SharedList<SharedTitle>) => {
+    const merged = mergeImportedWatchlist(followsRef.current, listsRef.current, shared);
+    followsRef.current = merged.follows;
+    listsRef.current = merged.lists;
+    setFollows(merged.follows);
+    setLists(merged.lists);
+    if (merged.added.length) setCheckRequest((n) => n + 1);
   };
 
   const handleInstallClick = async () => {
@@ -960,7 +1028,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             <CouchMarkIcon />
           </span>
         }
-        onOpenMenu={() => setMenuOpen(true)}
+        onOpenMenu={() => {
+          exitSelection();
+          setMenuOpen(true);
+        }}
         menuButtonRef={menuButtonRef}
         menuOpen={menuOpen}
         menuId="couch-side-menu"
@@ -1085,6 +1156,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
             key={backupGeneration}
             follows={follows}
             onUnfollow={unfollow}
+            lists={lists}
+            activeListId={activeListId}
+            onListChange={setActiveListId}
+            select={select}
             onOpen={openFollow}
             watchedState={watchedFollowState}
             onToggleWatched={toggleFollowWatched}
@@ -1162,15 +1237,66 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         resetPlan={COUCH_RESET_PLAN}
         database={database}
         extraItems={
-          <AchievementsMenuEntry
-            achievements={achievements}
-            onOpen={() => {
-              setMenuOpen(false);
-              setAchievementsOpen(true);
-            }}
-          />
+          <>
+            <ListsMenuEntry
+              onClick={() => {
+                setMenuOpen(false);
+                setListsOpen(true);
+              }}
+            />
+            <AchievementsMenuEntry
+              achievements={achievements}
+              onOpen={() => {
+                setMenuOpen(false);
+                setAchievementsOpen(true);
+              }}
+            />
+          </>
         }
         {...menuProps}
+      />
+      <ListManagerSheet
+        open={listsOpen}
+        onClose={() => setListsOpen(false)}
+        lists={lists}
+        onListsChange={setLists}
+        appId={APP_ID}
+        appName={SITE.name}
+        listType={WATCHLIST_LIST_TYPE}
+        getShareItems={listShareItems}
+        parseItem={parseSharedTitle}
+        onImport={importList}
+        restoreFocusRef={menuButtonRef}
+      />
+      <SelectionActionBar
+        count={activeTab === 'watchlist' ? select.count : 0}
+        onExit={exitSelection}
+        onPrimary={() => setPickerOpen(true)}
+        onRemove={
+          activeList
+            ? () => {
+                removeFromList(activeList, select.selectedIds);
+                exitSelection();
+              }
+            : undefined
+        }
+      />
+      <ListPickerSheet
+        open={pickerOpen && selecting}
+        onClose={() => setPickerOpen(false)}
+        lists={lists}
+        onCreate={(name) => {
+          const made = createList(listsRef.current, name);
+          if (!made) return null;
+          listsRef.current = made.lists;
+          setLists(made.lists);
+          return made.list.id;
+        }}
+        onDone={(listIds) => {
+          setLists((prev) => addItemsToLists(prev, listIds, select.selectedIds));
+          setPickerOpen(false);
+          exitSelection();
+        }}
       />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
       <Toast toast={toast} onDismiss={dismissToast} />

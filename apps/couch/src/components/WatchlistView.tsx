@@ -1,7 +1,18 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
-import { EmptyMatches, TrashDeleteButton, foldSearchText, itemMatchesQuery, useMediaQuery } from '@hp/shared';
+import {
+  ALL_LISTS,
+  EmptyMatches,
+  ListFilterBar,
+  TrashDeleteButton,
+  foldSearchText,
+  itemMatchesQuery,
+  useMediaQuery,
+  visibleItemsForList,
+  type NamedList,
+  type UseMultiSelectResult,
+} from '@hp/shared';
 import {
   applyWatchlistView,
   parseWatchlistSortKey,
@@ -16,7 +27,12 @@ import { WatchedButton } from './WatchedButton';
 
 interface WatchlistViewProps {
   follows: FollowedTitle[];
+  /** Removes a title: from the list being shown, or from the whole Watchlist under All. */
   onUnfollow: (key: string) => void;
+  lists: NamedList[];
+  activeListId: string;
+  onListChange: (listId: string) => void;
+  select: UseMultiSelectResult;
   onOpen: (follow: FollowedTitle) => void;
   watchedState: (follow: FollowedTitle) => { watched: boolean; partial: string | null; caughtUp: boolean };
   onToggleWatched: (follow: FollowedTitle) => void;
@@ -46,6 +62,10 @@ function episodeLine(f: FollowedTitle): string {
 export const WatchlistView: React.FC<WatchlistViewProps> = ({
   follows,
   onUnfollow,
+  lists,
+  activeListId,
+  onListChange,
+  select,
   onOpen,
   watchedState,
   onToggleWatched,
@@ -63,17 +83,28 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
   }, [view]);
 
   const searching = foldSearchText(query) !== '';
+  const activeList = lists.find((list) => list.id === activeListId);
+  // Every title once under All, or the titles on the chosen list.
+  const listItems = useMemo(
+    () => visibleItemsForList(follows, lists, activeList?.id ?? ALL_LISTS, (f) => f.key),
+    [follows, lists, activeList]
+  );
+  const listName = activeList ? 'this list' : 'your Watchlist';
   const { typeFilteredCount, matchedCount, items: visible } = useMemo(
     () =>
       applyWatchlistView(
-        follows,
+        listItems,
         view,
         hideWatched ? (f) => watchedState(f).caughtUp : undefined,
         new Date(),
         searching ? (f) => itemMatchesQuery(query, [f.title]) : undefined
       ),
-    [follows, view, hideWatched, watchedState, query, searching]
+    [listItems, view, hideWatched, watchedState, query, searching]
   );
+
+  // A title that a search or filter hides is no longer selected.
+  const { prune } = select;
+  useEffect(() => prune(visible.map((f) => f.key)), [visible, prune]);
 
   return (
     <div>
@@ -85,6 +116,8 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
           <span className="section-meta">Saved on this device</span>
         </div>
       </div>
+
+      <ListFilterBar lists={lists} value={activeListId} onChange={onListChange} />
 
       {follows.length > 0 && (
         <div className="watchlist-controls">
@@ -129,10 +162,12 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
         <div className="panel empty-panel">
           Nothing here yet. Open a show or movie and tap Add to Watchlist.
         </div>
+      ) : listItems.length === 0 ? (
+        <div className="panel empty-panel">Nothing on this list yet.</div>
       ) : visible.length === 0 ? (
         typeFilteredCount === 0 ? (
           <div className="panel empty-panel">
-            No {view.typeFilter === 'tv' ? 'shows' : 'movies'} on your Watchlist.
+            No {view.typeFilter === 'tv' ? 'shows' : 'movies'} on {listName}.
             <button type="button" className="text-btn" onClick={() => setView((prev) => ({ ...prev, typeFilter: 'all' }))}>
               Show all
             </button>
@@ -153,7 +188,13 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
             const poster = posterUrl(f.posterPath, 'w92');
             const ws = watchedState(f);
             return (
-              <div key={f.key} className={`watch-row ${ws.watched ? 'is-watched' : ''}`} data-watch-key={f.key} data-title={f.title}>
+              <div
+                key={f.key}
+                className={`watch-row ${ws.watched ? 'is-watched' : ''}`}
+                data-watch-key={f.key}
+                data-title={f.title}
+                {...select.itemProps(f.key)}
+              >
                 <button type="button" className="watch-row-main" onClick={() => onOpen(f)}>
                   <span className="watch-thumb">
                     {poster ? <img src={poster} alt="" loading="lazy" /> : <span>{f.title.slice(0, 2).toUpperCase()}</span>}
@@ -175,7 +216,7 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                 <WatchedButton watched={ws.watched} partial={ws.partial} title={f.title} onToggle={() => onToggleWatched(f)} />
                 <TrashDeleteButton
                   className="row-delete"
-                  label={`Remove ${f.title} from Watchlist`}
+                  label={`Remove ${f.title} from ${activeList ? activeList.name : 'Watchlist'}`}
                   onClick={() => onUnfollow(f.key)}
                 />
               </div>

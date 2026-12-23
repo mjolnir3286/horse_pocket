@@ -26,7 +26,7 @@ const APPS = [
 // the app passes no version. Update subdomain.json and this table together.
 const DATABASES = {
   bleat: { dbVersion: 2, stores: ['_meta', 'notes', 'tags', 'achievements'] },
-  couch: { dbVersion: 2, stores: ['_meta', 'follows', 'alerts', 'watched', 'leads', 'achievements'] },
+  couch: { dbVersion: 3, stores: ['_meta', 'follows', 'alerts', 'watched', 'leads', 'lists', 'achievements'] },
   founding: { dbVersion: 1, stores: ['_meta', 'fields', 'bookmarks', 'highlights', 'notes', 'achievements'] },
   leaf: { dbVersion: 1, stores: ['_meta', 'leaf', 'achievements'] },
   loft: { dbVersion: 2, stores: ['_meta', 'library', 'follows', 'view', 'achievements'] },

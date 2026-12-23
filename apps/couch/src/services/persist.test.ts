@@ -96,7 +96,7 @@ test('follows and alerts load newest first, whatever order the database returns'
 });
 
 test('an empty database loads empty lists', async () => {
-  assert.deepEqual(await loadCouchLists(new FakeDatabase()), { follows: [], alerts: [], watched: {}, followedLeadNames: [] });
+  assert.deepEqual(await loadCouchLists(new FakeDatabase()), { follows: [], lists: [], alerts: [], watched: {}, followedLeadNames: [] });
 });
 
 test('watched marks and lead names round-trip', async () => {

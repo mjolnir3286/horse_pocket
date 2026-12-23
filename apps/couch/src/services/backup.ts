@@ -2,16 +2,17 @@
  * Couch's saved data as it goes into a backup, and the checks on the way back in. The shared
  * `@hp/shared` code handles the file format, the size cap, unsafe keys, and the app check; this
  * rebuilds everything from known fields and runs URLs through safeHttpUrl. Follows, alerts, watched
- * marks, and lead names go back through persist.ts (IndexedDB); the small settings go to localStorage.
+ * marks, lead names, and custom lists go back through persist.ts (IndexedDB); the small settings go to localStorage.
  * No React or `@hp/shared` package-entry imports (only React-free files), so the tests can run it in Node.
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
-import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.29.2/src/core/alertsRange.ts';
-import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.29.2/src/core/alertsMerge.ts';
+import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.30.0/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.30.0/src/core/alertsMerge.ts';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { hasUnsafeKeys } from '@hp/shared/safety';
-import { safeHttpUrl } from '../../../../packages/shared/published/0.29.2/src/core/url.ts';
+import { sanitizeLists, type NamedList } from '@hp/shared/lists';
+import { safeHttpUrl } from '../../../../packages/shared/published/0.30.0/src/core/url.ts';
 import type { TvmazeEpisode } from './tvmaze';
 import { isPlatformId } from '../data/platforms';
 import { sanitizeMyServices, saveMyServices } from './myServices';
@@ -98,7 +99,7 @@ export function writeWatchlistOnly(value: boolean) {
 }
 
 /** Couch's own data version, written into backups. Bump it when the shape changes. */
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 /** Couch's section of a backup file. */
 export interface CouchData {
@@ -107,6 +108,8 @@ export interface CouchData {
     followedLeadNames: string[];
     // Alert items (#330) are device-local and not in backups; older backups' `alerts` are ignored.
     lastCheckedAt: string | null;
+    /** Custom watchlists (#444), from data version 2. */
+    lists: NamedList[];
   };
   watched: Record<string, unknown>;
   settings: {
@@ -128,6 +131,7 @@ export interface CouchData {
 
 export interface CouchExportInput {
   follows: FollowedTitle[];
+  lists: NamedList[];
   followedLeadNames: string[];
   lastCheckedAt: string | null;
   watched: WatchedStore;
@@ -145,6 +149,7 @@ export function buildCouchData(input: CouchExportInput): CouchData {
       follows: input.follows,
       followedLeadNames: input.followedLeadNames,
       lastCheckedAt: input.lastCheckedAt,
+      lists: input.lists,
     },
     watched: input.watched,
     settings: {
@@ -332,6 +337,8 @@ export function readCouchData(parsed: unknown): { ok: true; data: CouchData } | 
         follows: wl.follows.map(rebuildFollow),
         followedLeadNames: wl.followedLeadNames.slice(),
         lastCheckedAt: typeof wl.lastCheckedAt === 'string' ? wl.lastCheckedAt.slice(0, 40) : null,
+        // Older backups have no lists. Ids with no saved title are dropped.
+        lists: sanitizeLists(wl.lists, { itemIds: wl.follows.map((f) => (f as FollowedTitle).key.slice(0, 200)) }),
       },
       watched: sanitizeWatched(watched),
       settings: {

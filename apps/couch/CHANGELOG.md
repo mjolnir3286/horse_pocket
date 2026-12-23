@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
+### Added
+
+- Custom watchlists (#444): make, rename, and delete lists under **Lists** in the menu, filter the Watchlist tab by list, touch and hold titles to add them to lists, and remove them from a list with Undo. A title on no other list leaves the Watchlist too.
+- Export or share one list as its own file, without watched marks, and import one without replacing anything.
+- Full backups include lists. The backup data version is 2; older backups still import.
+
+### Changed
+
+- Upgraded `@hp/shared` to 0.30.0.
+- IndexedDB `couch_data` version 3 (adds the `lists` store). Service worker shell cache `couch-shell-v60` to `couch-shell-v61`.
+
 ## [0.11.6] - 2026-12-22
 
 ### Changed

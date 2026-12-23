@@ -4,24 +4,26 @@
  * imports, so the tests can run it in Node. The database comes in as a small interface.
  *
  * Stores: `follows`, `alerts`, and `watched` hold one record per item (keyed by follow key, alert id,
- * and watched key), and `leads` holds the followed lead names as field records, one record (`names`). A collection comes back in key
+ * and watched key), `leads` holds the followed lead names as field records, one record (`names`), and `lists` holds the custom watchlists
+ * the same way, one record (`lists`), which keeps their order. A collection comes back in key
  * order, so follows and alerts are sorted again on load. The small settings (filters, sort, Hide
  * watched, My services, the welcome card, the last check time) stay in `localStorage`.
  */
+import { sanitizeLists, type NamedList } from '@hp/shared/lists';
 import type { NewEpisodeAlert } from '../types/streaming';
 import { cleanAlert, cleanFollow } from './backup';
 import type { FollowedTitle } from './follows';
 import { sanitizeWatched, type WatchedStore } from './watched';
 
-export const STORES = { follows: 'follows', alerts: 'alerts', watched: 'watched', leads: 'leads' } as const;
+export const STORES = { follows: 'follows', alerts: 'alerts', watched: 'watched', leads: 'leads', lists: 'lists' } as const;
 /**
  * The shared achievements store (`ACHIEVEMENTS_STORE` in `@hp/shared`, checked by a test), kept out of backups.
  * Added in database version 2; version 1 databases get it, and keep every other store, on the upgrade.
  */
 export const ACHIEVEMENTS_STORE_NAME = 'achievements';
 export const STORE_NAMES: readonly string[] = [...Object.values(STORES), ACHIEVEMENTS_STORE_NAME];
-/** IndexedDB version of `couch_data`. 1: the four list stores. 2: adds the achievements store (#127). */
-export const DB_VERSION = 2;
+/** IndexedDB version of `couch_data`. 1: the first four stores. 2: adds the achievements store (#127). 3: adds custom lists (#444). */
+export const DB_VERSION = 3;
 
 const LEGACY_KEYS = {
   follows: 'couch_follows_v1',
@@ -56,6 +58,7 @@ export interface CouchLists {
   alerts: NewEpisodeAlert[];
   watched: WatchedStore;
   followedLeadNames: string[];
+  lists: NamedList[];
 }
 
 const MAX_ALERTS = 30;
@@ -114,14 +117,17 @@ function watchedFromRecords(records: readonly unknown[]): WatchedStore {
 }
 
 export async function loadCouchLists(db: CouchDatabase): Promise<CouchLists> {
-  const [follows, alerts, watched, leads] = await Promise.all([
+  const [follows, alerts, watched, leads, lists] = await Promise.all([
     db.loadCollection<unknown>(STORES.follows),
     db.loadCollection<unknown>(STORES.alerts),
     db.loadCollection<unknown>(STORES.watched),
     db.loadFields(STORES.leads),
+    db.loadFields(STORES.lists),
   ]);
+  const cleanFollows = cleanFollowList(follows).sort(newestFollowFirst);
   return {
-    follows: cleanFollowList(follows).sort(newestFollowFirst),
+    follows: cleanFollows,
+    lists: sanitizeLists(lists.lists, { itemIds: cleanFollows.map((f) => f.key) }),
     alerts: cleanAlertList(alerts).sort(newestAlertFirst).slice(0, MAX_ALERTS),
     watched: watchedFromRecords(watched),
     followedLeadNames: leadsFromFields(leads),
@@ -136,6 +142,8 @@ export const saveWatched = (db: CouchDatabase, watched: WatchedStore) => db.save
 export const leadFields = (names: readonly string[]): Record<string, unknown> => ({ names: [...names] });
 
 export const saveLeadNames = (db: CouchDatabase, names: readonly string[]) => db.saveFields(STORES.leads, leadFields(names));
+
+export const saveLists = (db: CouchDatabase, lists: readonly NamedList[]) => db.saveFields(STORES.lists, { lists: [...lists] });
 
 /**
  * Reads the followed lead names from the `leads` field records. Before the one-time move (#152) they

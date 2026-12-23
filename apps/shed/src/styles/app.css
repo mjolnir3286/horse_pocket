@@ -1921,19 +1921,51 @@ select.input {
   gap: 2px;
 }
 
-.shed-library-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-
-.shed-library-search .input {
-  flex: 1;
-  min-width: 0;
-}
-
 .shed-log-toggle {
   margin: 4px 0 12px;
 }
 
+/* Live-test polish (0.17.1, #444). */
+
+/* Saved foods: the search sits in the pinned header area, like a main tab's header search, so opening
+   Import or Export below it never moves it. The view's own body becomes the scroll area under it. */
+.shed-library-view > .hp-fs-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-width: none;
+  padding: 0;
+}
+
+.shed-library-header-search {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 16px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.shed-library-header-search .hp-header-search {
+  width: 100%;
+  max-width: 720px;
+  margin: 8px auto 0;
+}
+
+.shed-library-view .shed-library-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+/* "Add to meal..." is a full-screen view (z-index 68); above the food details card (70) it opens on top. */
+.hp-fs-view.hp-list-picker {
+  z-index: 72;
+}

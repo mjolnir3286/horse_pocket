@@ -15,6 +15,7 @@ import { parseNutritionLabel } from '../lib/parseLabel';
 import { labelScanAchievement } from '../lib/achievements';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
 import { firstMealByFood, guessFoodType, resolveTags, type FoodTags, type FoodType } from '../lib/tags';
+import { formatDay } from '../lib/dates';
 import { Segmented } from './Segmented';
 import { TagFields } from './TagFields';
 import { CameraScanner, type CameraProblem } from './CameraScanner';
@@ -133,7 +134,8 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
   const startTags = initial ? resolveTags(initial.food, firstMeals) : null;
   const [meal, setMeal] = useState<Meal>(initial?.meal ?? defaultMeal);
-  const [date, setDate] = useState(initialDate ?? today);
+  /** The day this form logs to: today, or the History day it was opened from. Not editable (#444). */
+  const date = initialDate ?? today;
   /** Set once the user picks a tag, or a saved food is loaded. Until then the tag follows the meal and the nutrition. */
   const [tagMeal, setTagMeal] = useState<Meal | null>(startTags?.meal ?? null);
   const [tagType, setTagType] = useState<FoodType | null>(startTags?.type ?? null);
@@ -639,10 +641,9 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
             if (p.type) setTagType(p.type);
           }} />
 
-          <label className="field">
-            <span className="field-label">Day</span>
-            <input className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
+          {initialDate && initialDate !== today && (
+            <p className="muted small shed-log-day">Day: {formatDay(date, today)}</p>
+          )}
 
           <Segmented<Meal>
             label="Log under"

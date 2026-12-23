@@ -1,6 +1,6 @@
 {
   "name": "stall",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "license": "MIT",
   "private": true,
   "description": "Keep track of things coming up and add them to your calendar.",
@@ -13,7 +13,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.29.2",
+    "@hp/shared": "file:../../packages/shared/published/0.33.1",
     "lucide-react": "^1.88.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

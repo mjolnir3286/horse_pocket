@@ -1,6 +1,6 @@
 {
   "name": "wad",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.29.2",
+    "@hp/shared": "file:../../packages/shared/published/0.33.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

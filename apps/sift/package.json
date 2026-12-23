@@ -1,6 +1,6 @@
 {
   "name": "sift",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "license": "MIT",
   "private": true,
   "description": "Sift: an offline Bible study app with WEB and KJV text",
@@ -14,7 +14,7 @@
     "bible": "node scripts/bible.mjs"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.29.2",
+    "@hp/shared": "file:../../packages/shared/published/0.33.1",
     "lucide-react": "^1.91.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

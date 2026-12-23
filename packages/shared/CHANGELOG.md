@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-23
+
+### Removed
+- `AchievementsScreen`: the line at the top ("X of Y earned. Each one unlocks the first time you try a feature. Nothing leaves this device.") is gone, so the screen starts with the list.
+
 ## [0.33.0] - 2026-12-23
 
 ### Added

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23] - 2026-12-23
+
+Couch 0.12.0. Custom watchlists in Couch, with @hp/shared 0.30.0 list primitives, and dependency updates.
+
 ## [batch-2026-12-22k] - 2026-12-22
 
 Update the repo docs for the app subdomains and Cloudflare Pages hosting, and update Wad's es-toolkit to 1.54.0 (#443).

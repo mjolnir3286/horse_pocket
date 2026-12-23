@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 // By path: the package entry also loads React, which these Node tests don't need.
-import { ACHIEVEMENTS_STORE } from '../../../../packages/shared/published/0.30.0/src/core/achievements.ts';
-import { openAppDatabase } from '../../../../packages/shared/published/0.30.0/src/core/appDatabase.ts';
+import { ACHIEVEMENTS_STORE } from '../../../../packages/shared/published/0.31.0/src/core/achievements.ts';
+import { openAppDatabase } from '../../../../packages/shared/published/0.31.0/src/core/appDatabase.ts';
 import { ACHIEVEMENTS_STORE_NAME, DB_VERSION, STORES, STORE_NAMES } from './persist.ts';
 
 /**

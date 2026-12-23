@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Film, Layers, Rss } from 'lucide-react';
+import { Bookmark, Eye, EyeOff, Film, Layers, Rss } from 'lucide-react';
 import {
   AboutSheet,
   AppChrome,
@@ -16,6 +16,7 @@ import {
   SideMenu,
   ListManagerSheet,
   ListPickerSheet,
+  ALL_OPTION,
   ListsMenuEntry,
   SelectionActionBar,
   useMultiSelect,
@@ -120,7 +121,7 @@ import {
   type RemovedMemberships,
   type RemovedWatchlist,
 } from './lib/undo';
-import { mergeImportedWatchlist, parseSharedTitle, planListRemoval, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './services/lists';
+import { listsHolding, mergeImportedWatchlist, parseSharedTitle, planListRemoval, planListsRemoval, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './services/lists';
 import {
   LEGACY_KEY_LIST,
   STORE_NAMES,
@@ -276,12 +277,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   useAutoSave(lists, (v) => saveLists(database, v));
   const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
   const [listsOpen, setListsOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  /** The open "Add to…" / "Remove from…" picker, and the titles it acts on. */
+  const [listSheet, setListSheet] = useState<{ mode: 'add' | 'remove'; keys: string[]; fromSelection: boolean } | null>(null);
   const select = useMultiSelect();
   const { exit: exitSelection, active: selecting } = select;
   useEffect(() => exitSelection(), [activeTab, activeListId, exitSelection]);
   useEffect(() => {
-    if (!selecting) setPickerOpen(false);
+    setListSheet((current) => (current?.fromSelection && !selecting ? null : current));
   }, [selecting]);
   const activeList = lists.find((list) => list.id === activeListId);
 
@@ -521,6 +523,50 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     showRemovedToast(`Removed ${what} from ${from}`, plan.removed, plan.memberships);
   };
 
+  /** "Remove from…": Watchlist takes the titles off the Watchlist and every list; custom lists follow the list rule. */
+  const removeFromChosen = (chosen: readonly string[], keys: readonly string[]) => {
+    if (chosen.length === 0 || keys.length === 0) return;
+    if (chosen.includes(ALL_OPTION)) {
+      const keySet = new Set(keys);
+      const removed = captureRemovedFollows(followsRef.current, followedLeadNamesRef.current, (f) => keySet.has(f.key));
+      if (removed.follows.length === 0) return;
+      const gone = removed.follows.map((f) => f.item.key);
+      setFollows((prev) => prev.filter((f) => !keySet.has(f.key)));
+      const memberships = captureMemberships(listsRef.current, gone);
+      if (memberships.length) setLists((prev) => removeItemsFromAllLists(prev, gone));
+      const what = gone.length === 1 ? `“${removed.follows[0].item.title}”` : `${gone.length} titles`;
+      showRemovedToast(`Removed ${what} from your Watchlist`, removed, memberships);
+      return;
+    }
+    const plan = planListsRemoval(followsRef.current, listsRef.current, chosen, keys);
+    if (plan.memberships.length === 0) return;
+    const gone = new Set(plan.removed.follows.map((f) => f.item.key));
+    setLists(plan.lists);
+    if (gone.size) setFollows((prev) => prev.filter((f) => !gone.has(f.key)));
+    const ids = [...new Set(plan.memberships.flatMap((m) => m.entries.map((entry) => entry.item)))];
+    const what = ids.length === 1 ? `“${followsRef.current.find((f) => f.key === ids[0])?.title ?? ''}”` : `${ids.length} titles`;
+    const named = listsRef.current.find((list) => list.id === chosen[0]);
+    const from = gone.size === ids.length ? 'your Watchlist' : chosen.length === 1 && named ? `“${named.name}”` : `${chosen.length} lists`;
+    showRemovedToast(`Removed ${what} from ${from}`, plan.removed, plan.memberships);
+  };
+
+  /** The Watchlist key of the title card's item, if it is on the Watchlist. */
+  const detailKey = (item: DetailItem): string | undefined =>
+    item.tmdbless ? followsRef.current.find((f) => f.tvmazeId === item.tvmazeId)?.key : followKey(item.mediaType, item.id);
+
+  /** Adds the title card's item to the Watchlist if it isn't there, and returns its key. */
+  const ensureDetailFollowed = (item: DetailItem): string | null => {
+    const existing = detailKey(item);
+    if (existing && followsRef.current.some((f) => f.key === existing)) return existing;
+    if (item.tmdbless) {
+      if (item.tvmazeId == null) return null;
+      addTvmazeFollow(item.tvmazeId, item.title);
+      return `tvmaze-${item.tvmazeId}`;
+    }
+    void toggleFollowTitle(item);
+    return followKey(item.mediaType, item.id);
+  };
+
   const toggleFollowTitle = async (item: TmdbTitle) => {
     const key = followKey(item.mediaType, item.id);
     if (followsByKey.has(key)) {
@@ -556,12 +602,6 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     }
   };
 
-  const unfollow = (key: string) => {
-    const follow = followsRef.current.find((f) => f.key === key);
-    if (!follow) return;
-    if (activeList) return removeFromList(activeList, [key]);
-    removeFromWatchlist(follow.title, captureRemovedFollows(followsRef.current, followedLeadNamesRef.current, (f) => f.key === key));
-  };
 
   const openFollow = (f: FollowedTitle) => {
     if (f.tmdbId != null) {
@@ -865,6 +905,17 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     [watched, followsByKey, followEpisodes, discoverEpisodes]
   );
   /** Discover rows and More like this hide titles you're caught up on when Hide watched is on. */
+  /** Bulk watched toggle: marks all selected watched unless every one already is, then marks them all unwatched. */
+  const selectedFollows = () => follows.filter((f) => select.selectedIds.includes(f.key));
+  const allSelectedWatched = selectedFollows().length > 0 && selectedFollows().every((f) => watchedFollowState(f).watched);
+  const toggleSelectedWatched = () => {
+    const targets = selectedFollows();
+    const markWatched = !targets.every((f) => watchedFollowState(f).watched);
+    for (const f of targets) {
+      if (watchedFollowState(f).watched !== markWatched) toggleFollowWatched(f);
+    }
+  };
+
   const isRowHidden = useCallback((t: TmdbTitle) => hideWatched && isTmdbCaughtUp(t), [hideWatched, isTmdbCaughtUp]);
 
   const detailFollow = selected
@@ -1155,7 +1206,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           <WatchlistView
             key={backupGeneration}
             follows={follows}
-            onUnfollow={unfollow}
+            onAddToLists={(key) => setListSheet({ mode: 'add', keys: [key], fromSelection: false })}
+            onRemoveFromLists={(key) => setListSheet({ mode: 'remove', keys: [key], fromSelection: false })}
             lists={lists}
             activeListId={activeListId}
             onListChange={setActiveListId}
@@ -1271,19 +1323,33 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       <SelectionActionBar
         count={activeTab === 'watchlist' ? select.count : 0}
         onExit={exitSelection}
-        onPrimary={() => setPickerOpen(true)}
+        primaryLabel="Add to..."
+        onPrimary={() => setListSheet({ mode: 'add', keys: select.selectedIds, fromSelection: true })}
+        removeLabel="Remove from..."
         onRemove={
           activeList
             ? () => {
                 removeFromList(activeList, select.selectedIds);
                 exitSelection();
               }
-            : undefined
+            : () => setListSheet({ mode: 'remove', keys: select.selectedIds, fromSelection: true })
+        }
+        extraActions={
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label={allSelectedWatched ? 'Mark unwatched' : 'Mark watched'}
+            title={allSelectedWatched ? 'Mark unwatched' : 'Mark watched'}
+            onClick={toggleSelectedWatched}
+          >
+            {allSelectedWatched ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
         }
       />
       <ListPickerSheet
-        open={pickerOpen && selecting}
-        onClose={() => setPickerOpen(false)}
+        open={listSheet?.mode === 'add'}
+        title="Add to..."
+        onClose={() => setListSheet(null)}
         lists={lists}
         onCreate={(name) => {
           const made = createList(listsRef.current, name);
@@ -1293,9 +1359,25 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           return made.list.id;
         }}
         onDone={(listIds) => {
-          setLists((prev) => addItemsToLists(prev, listIds, select.selectedIds));
-          setPickerOpen(false);
-          exitSelection();
+          if (listSheet && listIds.length) setLists((prev) => addItemsToLists(prev, listIds, listSheet.keys));
+          const fromSelection = listSheet?.fromSelection;
+          setListSheet(null);
+          if (fromSelection) exitSelection();
+        }}
+      />
+      <ListPickerSheet
+        open={listSheet?.mode === 'remove'}
+        title="Remove from..."
+        onClose={() => setListSheet(null)}
+        lists={listSheet ? listsHolding(lists, listSheet.keys) : []}
+        onCreate={() => null}
+        hideNewList
+        allOptionLabel="Watchlist"
+        onDone={(chosen) => {
+          if (listSheet) removeFromChosen(chosen, listSheet.keys);
+          const fromSelection = listSheet?.fromSelection;
+          setListSheet(null);
+          if (fromSelection) exitSelection();
         }}
       />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />
@@ -1348,11 +1430,16 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         item={selected}
         follow={detailFollow}
         watchedEntry={selected ? findWatched(watched, refForTitle(selected)) : undefined}
-        onToggleFollow={(item) => {
-          if (!item.tmdbless) return void toggleFollowTitle(item);
-          const existing = follows.find((f) => f.tvmazeId === item.tvmazeId);
-          if (existing) unfollow(existing.key);
-          else if (item.tvmazeId != null) addTvmazeFollow(item.tvmazeId, item.title);
+        onAddToWatchlist={(item) => {
+          ensureDetailFollowed(item);
+        }}
+        onAddToLists={(item) => {
+          const key = ensureDetailFollowed(item);
+          if (key) setListSheet({ mode: 'add', keys: [key], fromSelection: false });
+        }}
+        onRemoveFromLists={(item) => {
+          const key = detailKey(item);
+          if (key) setListSheet({ mode: 'remove', keys: [key], fromSelection: false });
         }}
         onToggleWatched={toggleTitleWatched}
         onSetEpisodes={setDetailEpisodes}

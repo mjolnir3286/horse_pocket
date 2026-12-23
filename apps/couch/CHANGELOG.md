@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.31.0.
+- The Watchlist tab picks a list from a compact dropdown, with **Watchlist** as the first choice instead of All (#444).
+- Watchlist rows have one ⋮ menu instead of the watched and trash buttons: Add to..., Remove from..., and Mark watched or unwatched (#444).
+- A title's details show an eye button for watched and a ⋮ menu: Add to Watchlist (when it isn't saved), Add to..., Remove from... (when it is saved), and Mark watched or unwatched (#444).
+- While selecting on the Watchlist, the bottom bar adds a watched button next to remove, add, and the X. On Watchlist, remove opens Remove from... (#444).
+- Lists in the menu opens full screen, and sharing a list works on Chrome and Edge for Android (#444).
+- Service worker shell cache `couch-shell-v61` to `couch-shell-v62`.
+
 ## [0.12.0] - 2026-12-23
 
 ### Added

@@ -254,12 +254,14 @@ export function SideMenu({
     const current = preparedExport;
     clearMessages();
     setSharing(true);
-    const outcome = afterShare(await shareFile(current.file, `${appName} backup`));
+    const result = await shareFile(current.file, `${appName} backup`);
     setSharing(false);
-    if (outcome.error) {
-      setError(outcome.error);
+    // A share the browser refuses still hands over the backup, by saving it.
+    if (result === 'failed') {
+      savePreparedExport();
       return;
     }
+    const outcome = afterShare(result);
     if (outcome.close) {
       setPreparedExport(null);
       focusExportButton();

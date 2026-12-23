@@ -10,9 +10,9 @@ Expand the sections below for help with how to use this app.
 ## Tips
 
 - [Film] **Search**: The bar at the top searches the tab you’re on. On Upcoming, Watchlist, and Platforms it filters that list as you type, on this device only. On Discover it searches online when you press Enter or tap the magnifier. Escape or the x clears it, and it clears when you switch tabs.
-- [ListMusic] **Lists**: Make your own watchlists under Lists in the menu. Pick one at the top of the Watchlist tab; All shows every title once. Deleting a list keeps its titles.
-- [ListPlus] **Add to a list**: Touch and hold a title on your Watchlist, tap any others, then tap the list button with the plus.
-- [ListMinus] **Remove from a list**: While viewing a list, use the trash icon, or touch and hold and tap the list button with the minus. A title that isn't on another list leaves your Watchlist too.
+- [ListMusic] **Lists**: Make your own watchlists under Lists in the menu. Pick one from the list menu at the top of the Watchlist tab; Watchlist shows every title once. Deleting a list keeps its titles.
+- [ListPlus] **Add to a list**: Open a title’s ⋮ menu and choose Add to... Adding to a list also puts the title on your Watchlist. To do several at once, touch and hold a title on your Watchlist, tap any others, then tap the list button with the plus.
+- [ListMinus] **Remove from a list**: Choose Remove from... in a title’s ⋮ menu, then pick Watchlist or a list. Watchlist removes the title everywhere. A title taken off its only list leaves your Watchlist too. Touch and hold also works: the list button with the minus removes from the list you’re viewing, or opens Remove from... on Watchlist.
 - [FileDown] **Share a list**: Under Lists, export one list to send to someone. Watched marks stay with you. Importing a list adds it without replacing anything.
 - [SquareCheck] **My services**: Check your services on the Platforms tab. Discover shows a Popular row for each, Upcoming starts filtered to them (Platforms: Mine), and where-to-watch lists them first with a check.
 - [Check] **Watched**: Tap the check on a title to mark it watched, including on Popular rows, More like this, and Watch Next. For a show, that marks every aired episode and adds it to your Watchlist. Marking one episode only affects that episode.
@@ -31,7 +31,8 @@ Expand the sections below for help with how to use this app.
 
 - [Bookmark] **Bookmark**: Adds a title to your Watchlist. A filled bookmark with a check means it’s already on your Watchlist; tap it again to remove it.
 - [Check] **Check mark**: Marks a title or episode watched. Tap it again to unmark.
-- [CheckCircle2] **Watched**: In a title’s details, a filled circle means you’ve marked it watched.
+- [MoreVertical] **⋮ menu**: On Watchlist rows and in a title’s details: Add to..., Remove from..., and Mark watched or unwatched. A title not on your Watchlist also has Add to Watchlist.
+- [Eye] **Watched**: In a title’s details, the eye marks it watched or unwatched.
 - [Bell] **Bell**: In the header, opens your new-episode alerts. Its number counts unread alerts. Tap an alert to open the show, the check mark to mark it read or unread, and the trash icon to delete it.
 - **Alerts range**: In the Alerts sheet, pick how far back new episodes count: Off, Past day, Past week, Past month, or Past year. When Off, the bell is crossed out. The refresh icon checks again.
 - **Pop-up notifications**: Turn them on or change them in your device or app settings.

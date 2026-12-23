@@ -48,14 +48,18 @@ purpose are welcome when noted in the PR.
 For apps where people group their own items (#444). Use the shared pieces (shared README, "Custom lists") rather than
 new ones.
 
-- Main tabs show **All** first, each item once. `ListFilterBar` appears at the top only once a list exists.
+- Main tabs show every item once under **All** (or the app's own name for it, such as **Watchlist**). `ListFilterBar`
+  is a compact dropdown with that first choice, then each list, and appears only once a list exists (0.31.0).
 - Tap and hold a card to select, tap others to toggle. The pinned `SelectionActionBar` shows the count, then
   icon buttons: list-minus for **Remove from list** (only while a list is showing), list-plus for **Add to list**,
   and a circle `X`. Escape and Back exit.
 - **Add to list** opens the full-screen `ListPickerSheet` (checkboxes, new list, pinned Cancel / Done).
 - Removing an item from its only list removes it from All too, with Undo. Deleting a list keeps its items.
   Meals never delete the saved foods they point at.
-- Creating, renaming, deleting, exporting and importing lists live in the side menu (`ListManagerSheet`).
+- Creating, renaming, deleting, exporting and importing lists live in the side menu (`ListManagerSheet`), which opens
+  full screen with the pinned back arrow (0.31.0).
+- `ActionMenu` is the ellipsis (⋮) button with a small menu of labeled actions, each with a mini icon (0.31.0). When
+  an action also appears as an icon button, such as on the selection bar, use the same icon.
 - A shared list file is separate from a backup: one list per file, importing only adds.
 
 ## Sheets and forms

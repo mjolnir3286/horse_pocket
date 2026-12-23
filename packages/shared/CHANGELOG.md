@@ -11,6 +11,23 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-23
+
+### Added
+- `ActionMenu`: an icon-only ellipsis button that opens a small menu of labeled actions, each with a mini icon (`danger` for destructive ones). It stays inside the screen, and closes on an outside tap, Escape, Back, or after picking an item (#444).
+- `ListFilterBar` takes `allLabel` for its first option (default "All").
+- `SelectionActionBar` takes `extraActions`, extra icon buttons before the remove button.
+- `ListPickerSheet` takes `allOptionLabel` (a first choice such as "Watchlist", returned as `ALL_OPTION`) and `hideNewList`.
+- `ItemManagerSheet` takes `presentation="fullscreen"`.
+
+### Changed
+- `ListManagerSheet` is full screen with the pinned back arrow, like Help (#444).
+- `ListFilterBar` is a compact dropdown like the sort menu instead of a row of chips (#444).
+- `ListPickerSheet` uses the full-screen view with the pinned back arrow, and Cancel / Done stay pinned at the bottom.
+
+### Fixed
+- Share for list files and backups on Chrome, Edge, and other Chromium browsers: Chromium refuses to share `.json` files, so Share ended with "Couldn't share the file." A `.json` file is now shared as a `text/plain` copy named `<name>.json.txt` with the same contents, and if the browser still refuses, the file is saved instead (#444).
+
 ### Changed
 - Backup file names from `backupFilename` are now `hp-<appId>-YYYY-MM-DD.json`, or `hp-<appId>-YYYY-MM-DD.encrypted.json` for password-protected backups, instead of `horse-pocket-backup-<appId>-...`.
 - The Your Data menu (`SideMenu`) backup buttons now read **Export** (`FileDown`) and **Import** (`FileUp`) instead of Export JSON and Import JSON. Backups are still JSON files.

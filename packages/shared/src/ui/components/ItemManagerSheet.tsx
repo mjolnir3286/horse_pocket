@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
 import { newId } from '../../core/ids.ts';
 import { ColorSelect, type ColorOption } from './ColorSelect.tsx';
+import { FullScreenView } from './FullScreenView.tsx';
 import { ModalSheet, type SheetDismissStyle } from './ModalSheet.tsx';
 import { TrashDeleteButton } from './TrashDeleteButton.tsx';
 
@@ -73,6 +74,11 @@ export interface ItemManagerSheetProps<T extends ManagedItem = ManagedItem> {
   /** Text of the pinned bottom button when `dismissStyle="bottom"`, such as "Done". */
   closeButtonText?: string;
   className?: string;
+  /**
+   * 'sheet' (default) is the bottom sheet. 'fullscreen' uses FullScreenView with the pinned back
+   * arrow, like Help (0.31.0).
+   */
+  presentation?: 'sheet' | 'fullscreen';
 }
 
 /** Trims a name and collapses inner spaces, like Bleat's tags. */
@@ -121,22 +127,13 @@ export function ItemManagerSheet<T extends ManagedItem = ManagedItem>({
   dismissStyle = 'x',
   closeButtonText,
   className,
+  presentation = 'sheet',
 }: ItemManagerSheetProps<T>) {
   const plural = itemNounPlural ?? `${itemNoun}s`;
   const duplicateText = `There’s already ${/^[aeiou]/i.test(itemNoun) ? 'an' : 'a'} ${itemNoun} with that name.`;
   const shared = { itemNoun, colors, noneLabel, showDefault, defaultLabel, maxLength, duplicateText };
-  return (
-    <ModalSheet
-      open={open}
-      onClose={onClose}
-      kicker={kicker}
-      title={title}
-      intro={intro}
-      dismissStyle={dismissStyle}
-      closeButtonText={closeButtonText}
-      restoreFocusRef={restoreFocusRef}
-      className={`hp-item-manager${className ? ` ${className}` : ''}`}
-    >
+  const content = (
+    <>
       <NewItem {...shared} items={items} placeholder={addPlaceholder ?? `New ${itemNoun}`} onAdd={onAdd} />
       {toolbar}
       {items.length === 0 ? (
@@ -159,6 +156,36 @@ export function ItemManagerSheet<T extends ManagedItem = ManagedItem>({
           ))}
         </ul>
       )}
+    </>
+  );
+  if (presentation === 'fullscreen') {
+    return (
+      <FullScreenView
+        open={open}
+        onClose={onClose}
+        kicker={kicker}
+        title={title}
+        restoreFocusRef={restoreFocusRef}
+        className={'hp-item-manager hp-item-manager-full' + (className ? ' ' + className : '')}
+      >
+        {intro}
+        {content}
+      </FullScreenView>
+    );
+  }
+  return (
+    <ModalSheet
+      open={open}
+      onClose={onClose}
+      kicker={kicker}
+      title={title}
+      intro={intro}
+      dismissStyle={dismissStyle}
+      closeButtonText={closeButtonText}
+      restoreFocusRef={restoreFocusRef}
+      className={'hp-item-manager' + (className ? ' ' + className : '')}
+    >
+      {content}
     </ModalSheet>
   );
 }

@@ -122,3 +122,36 @@ export function planListRemoval(
     memberships: captureMemberships(lists.filter((list) => list.id === listId), keys),
   };
 }
+
+/**
+ * Takes titles off several custom lists at once ("Remove from…"). A title that was on one of those
+ * lists and is left on no list also leaves the Watchlist. Returns what Undo needs to put back both.
+ */
+export function planListsRemoval(
+  follows: readonly FollowedTitle[],
+  lists: readonly NamedList[],
+  listIds: readonly string[],
+  keys: readonly string[]
+): { lists: NamedList[]; removed: RemovedWatchlist; memberships: RemovedMemberships } {
+  let next = [...lists];
+  const chosen = new Set(listIds);
+  const touched = new Set<string>();
+  for (const list of lists) {
+    if (!chosen.has(list.id)) continue;
+    for (const key of keys) if (list.itemIds.includes(key)) touched.add(key);
+  }
+  for (const listId of chosen) next = removeItemsFromList(next, listId, keys).lists;
+  const stillListed = new Set(next.flatMap((list) => list.itemIds));
+  const orphaned = new Set([...touched].filter((key) => !stillListed.has(key)));
+  return {
+    lists: next,
+    removed: { follows: follows.flatMap((item, index) => (orphaned.has(item.key) ? [{ item, index }] : [])), leadNames: [] },
+    memberships: captureMemberships(lists.filter((list) => chosen.has(list.id)), keys),
+  };
+}
+
+/** The custom lists any of these titles is on, in list order. */
+export function listsHolding(lists: readonly NamedList[], keys: readonly string[]): NamedList[] {
+  const wanted = new Set(keys);
+  return lists.filter((list) => list.itemIds.some((id) => wanted.has(id)));
+}

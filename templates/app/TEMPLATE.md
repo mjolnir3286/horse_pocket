@@ -7,7 +7,7 @@ listed in any workflow**. It is a starting point to copy, not a live app.
 The existing apps in `apps/` are the working examples.
 
 It uses `@hp/shared` through a pinned snapshot
-(`packages/shared/published/0.30.0`). The portal is not involved.
+(`packages/shared/published/0.31.0`). The portal is not involved.
 
 ## What you get
 
@@ -83,6 +83,6 @@ shared API and the `resolve.dedupe` / `paths` setup, and
 ## Optional: custom lists
 
 The template doesn't include them. An app where people group their own items can add tap-and-hold multi-select,
-a list filter row, a side menu lists manager, and single-list export/import from `@hp/shared` (0.30.0). Follow
+a list dropdown, a full-screen side menu lists manager, the ellipsis `ActionMenu`, and single-list export/import from `@hp/shared` (0.31.0). Follow
 "Custom lists" in [packages/shared/README.md](../../packages/shared/README.md) and
 [docs/ux-patterns.md](../../docs/ux-patterns.md), and include the lists in the app's backup and Reset.

@@ -27,12 +27,37 @@ export function canShareFile(file: File): boolean {
 
 export type ShareFileResult = 'shared' | 'cancelled' | 'failed';
 
+/**
+ * Chromium (Chrome, Edge, Samsung Internet, and so on, except on iOS) only shares files whose
+ * extension and MIME type are on its allowlist, and `.json` / `application/json` isn't on it. `canShare`
+ * doesn't check that list, so it says yes and `share` then rejects with NotAllowedError ("Permission denied").
+ */
+export function isChromiumShare(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent ?? '';
+  // Every browser on iPhone and iPad uses WebKit, which has no such list.
+  if (/iPhone|iPad|iPod/.test(ua)) return false;
+  return /Chrome\/|Chromium\/|Edg(A|iOS)?\/|SamsungBrowser\//.test(ua);
+}
+
+/**
+ * The file to hand to the share sheet. A `.json` file becomes a `text/plain` copy named `<name>.json.txt`
+ * on Chromium, which refuses `.json` but allows `.txt`. The copy holds the same text.
+ */
+export function shareableFile(file: File, chromium: boolean = isChromiumShare()): File {
+  const json = /\.json$/i.test(file.name) || file.type === 'application/json';
+  if (!chromium || !json) return file;
+  const name = /\.json$/i.test(file.name) ? `${file.name}.txt` : `${file.name.replace(/\.[^.]*$/, '')}.txt`;
+  return new File([file], name, { type: 'text/plain' });
+}
+
 /** Opens the share sheet with the file. A closed or cancelled share sheet is 'cancelled', not a failure. */
 export async function shareFile(file: File, title?: string): Promise<ShareFileResult> {
   const nav = shareNavigator();
   if (!nav || typeof nav.share !== 'function') return 'failed';
+  const shared = shareableFile(file);
   try {
-    await nav.share(title ? { files: [file], title } : { files: [file] });
+    await nav.share(title ? { files: [shared], title } : { files: [shared] });
     return 'shared';
   } catch (error) {
     return (error as { name?: unknown } | null)?.name === 'AbortError' ? 'cancelled' : 'failed';

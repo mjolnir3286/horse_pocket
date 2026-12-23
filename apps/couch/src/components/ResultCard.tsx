@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type HTMLAttributes } from 'react';
 import { posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
 import { WatchOptionsSummary } from './WatchOptions';
 import { TitleActionsMenu, type TitleListActions } from './TitleActionsMenu';
@@ -11,9 +11,11 @@ interface ResultCardProps {
   actions: TitleListActions<TmdbTitle>;
   onToggleWatched: (item: TmdbTitle) => void;
   onSelect: (item: TmdbTitle) => void;
+  /** Tap-and-hold multi-select props for the card. */
+  selectProps?: HTMLAttributes<HTMLDivElement>;
 }
 
-export const ResultCard: React.FC<ResultCardProps> = ({ item, options, isFollowed, isWatched, actions, onToggleWatched, onSelect }) => {
+export const ResultCard: React.FC<ResultCardProps> = ({ item, options, isFollowed, isWatched, actions, onToggleWatched, onSelect, selectProps }) => {
   const poster = posterUrl(item.posterPath);
   const typeLabel = item.mediaType === 'tv' ? 'Show' : 'Movie';
   return (
@@ -22,6 +24,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({ item, options, isFollowe
       role="button"
       tabIndex={0}
       onClick={() => onSelect(item)}
+      {...selectProps}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();

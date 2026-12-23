@@ -13,6 +13,7 @@ import {
 } from '../services/tmdb';
 import type { StreamingPlatform } from '../types/streaming';
 import { PosterCard } from './PosterCard';
+import type { HTMLAttributes } from 'react';
 import type { TitleListActions } from './TitleActionsMenu';
 
 interface DiscoverHomeProps {
@@ -24,6 +25,8 @@ interface DiscoverHomeProps {
   onToggleWatched: (t: TmdbTitle) => void;
   onSelect: (t: TmdbTitle) => void;
   onOpenPlatforms: () => void;
+  /** Multi-select props for a poster card, when Discover supports selection. */
+  selectProps?: (t: TmdbTitle) => HTMLAttributes<HTMLDivElement>;
 }
 
 /** Load when the row is near the viewport, so a long list of services stays light on data. */
@@ -61,7 +64,7 @@ interface RowProps extends Omit<DiscoverHomeProps, 'onOpenPlatforms' | 'type'> {
   emptyText: string;
 }
 
-const TitleRowSection: React.FC<RowProps> = ({ id, heading, label, peek, fetchRow, emptyText, isHidden, isFollowed, isWatched, actions, onToggleWatched, onSelect }) => {
+const TitleRowSection: React.FC<RowProps> = ({ id, heading, label, peek, fetchRow, emptyText, isHidden, isFollowed, isWatched, actions, onToggleWatched, onSelect, selectProps }) => {
   const [ref, near] = useNearViewport<HTMLElement>();
   const [titles, setTitles] = useState<TmdbTitle[] | null | undefined>(() => peek());
   const [loading, setLoading] = useState(false);
@@ -116,7 +119,7 @@ const TitleRowSection: React.FC<RowProps> = ({ id, heading, label, peek, fetchRo
       ) : (
         <div className="title-row" role="list" aria-label={label}>
           {visible.map((t) => (
-            <PosterCard key={`${t.mediaType}-${t.id}`} title={t} followed={isFollowed(t)} watched={isWatched(t)} onSelect={onSelect} actions={actions} onToggleWatched={onToggleWatched} />
+            <PosterCard key={`${t.mediaType}-${t.id}`} title={t} followed={isFollowed(t)} watched={isWatched(t)} onSelect={onSelect} actions={actions} onToggleWatched={onToggleWatched} selectProps={selectProps?.(t)} />
           ))}
         </div>
       )}

@@ -11,6 +11,15 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-23
+
+### Added
+- `ListManagerSheet` takes optional `renderListContent`, which draws a list's items in a full-screen view of that list, and `emptyListText` (#444).
+
+### Changed
+- `ListManagerSheet` rows show the list name and a ⋮ menu (Rename, Share, Delete) instead of an always-editable name, an item count, and separate export and delete buttons. Rename turns the row into a name field with save and cancel buttons. With `renderListContent`, tapping a list opens it full screen, with the list name, Rename list, Share list, and a circle X in the pinned header (#444).
+- While a full-screen list view is open, the selection bar shows above it and stays under the list picker (#444).
+
 ## [0.31.1] - 2026-12-23
 
 ### Added

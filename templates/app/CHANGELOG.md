@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.31.2, which gives `ListManagerSheet` rows a ⋮ menu and an optional full-screen view of each list.
+
 - Upgraded `@hp/shared` to 0.31.1, which adds optional `headerActions` beside the circle X in `ModalSheet`.
 
 - Upgraded `@hp/shared` to 0.31.0: full-screen Lists manager, list dropdown, ellipsis `ActionMenu`, and Share for `.json` files on Chromium.

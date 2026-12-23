@@ -118,15 +118,88 @@ test('manager: delete asks first and keeps items; a shared file imports; a wrong
     assert.equal(await count(page, '.hp-item-manager-row'), 0);
     assert.match(await send('demo'), /Imported “Shared”\./);
     assert.equal(await count(page, '.hp-item-manager-row'), 1);
-    assert.equal(await count(page, '.hp-item-manager-row [aria-label="Export Shared"]'), 1);
-    await click(page, '.hp-item-manager-row .row-delete');
+    assert.equal(await count(page, '.hp-list-manager-row input'), 0, 'names are not always editable');
+    assert.equal(await count(page, '.hp-item-manager-count'), 0, 'no item count');
+    const menu = async (label: string) => {
+      await click(page, '.hp-list-manager-row .hp-action-menu-trigger');
+      await click(page, `.hp-action-menu [role="menuitem"]`);
+      void label;
+    };
+    void menu;
+    await click(page, '.hp-list-manager-row .hp-action-menu-trigger');
+    assert.deepEqual(await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].map((b) => b.textContent)"), ['Rename', 'Share', 'Delete']);
+    await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].find((b) => b.textContent === 'Delete').click()");
+    await sleep(150);
     assert.equal(await count(page, '.hp-confirm-bar'), 1);
     await escape(page);
     assert.equal(await count(page, '.hp-item-manager-row'), 1, 'Escape cancels only the confirm bar');
-    await click(page, '.hp-item-manager-row .row-delete');
+    await click(page, '.hp-list-manager-row .hp-action-menu-trigger');
+    await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].find((b) => b.textContent === 'Delete').click()");
+    await sleep(150);
     await click(page, '.hp-confirm-ok');
     assert.equal(await count(page, '.hp-item-manager-row'), 0);
     assert.equal(await count(page, '.hp-list-manager'), 1);
+  } finally {
+    await stop();
+  }
+});
+
+test('lists rows: ⋮ menu renames, tapping a name opens the list full screen, Back returns to Lists', { skip: browserSkip }, async () => {
+  const { page, stop } = await setup();
+  const pick = async (label: string) => {
+    await click(page, '.hp-list-manager-row .hp-action-menu-trigger');
+    await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].find((b) => b.textContent === '" + label + "').click()");
+    await sleep(200);
+  };
+  const type = async (selector: string, value: string) => {
+    await page.ev("(() => { const i = document.querySelector('" + selector + "'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, " + JSON.stringify(value) + "); i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    await sleep(100);
+  };
+  const add = async (name: string) => {
+    await type('.hp-list-manager .hp-item-manager-add input', name);
+    await click(page, '.hp-list-manager .hp-item-manager-add-btn');
+  };
+  try {
+    await page.ev('window.setManager(true)');
+    await sleep(150);
+    await add('Sci-fi');
+    await add('Drama');
+    assert.equal(await count(page, '.hp-list-manager-row'), 2);
+    await pick('Rename');
+    assert.equal(await count(page, '.hp-list-manager-row .hp-list-rename input'), 1);
+    await type('.hp-list-rename input', 'drama');
+    assert.equal(await page.ev<boolean>("document.querySelector('.hp-list-rename [aria-label=\"Save name\"]').disabled"), true, 'duplicate names cannot be saved');
+    await type('.hp-list-rename input', 'Comedy');
+    await click(page, '.hp-list-rename [aria-label="Save name"]');
+    assert.deepEqual(await page.ev('window.lists.map((l) => l.name)'), ['Comedy', 'Drama']);
+    await pick('Rename');
+    await escape(page);
+    assert.equal(await count(page, '.hp-list-rename'), 0);
+    assert.equal(await count(page, '.hp-list-manager'), 1, 'Escape cancels only the rename');
+
+    await click(page, '.hp-list-manager-row .hp-list-manager-open');
+    assert.equal(await count(page, '.hp-list-detail'), 1);
+    assert.equal(await page.ev<string>("document.querySelector('.hp-list-detail-title').textContent"), 'Comedy');
+    assert.deepEqual(
+      await page.ev("[...document.querySelectorAll('.hp-list-detail-actions button')].map((b) => b.getAttribute('aria-label'))"),
+      ['Rename list', 'Share list', 'Close']
+    );
+    await click(page, '.hp-list-detail [aria-label="Rename list"]');
+    await type('.hp-list-detail .hp-list-rename input', 'Funny');
+    await click(page, '.hp-list-detail [aria-label="Save name"]');
+    assert.equal(await page.ev<string>("document.querySelector('.hp-list-detail-title').textContent"), 'Funny');
+    await back(page);
+    await sleep(200);
+    assert.equal(await count(page, '.hp-list-detail'), 0, 'Back closes the list view');
+    assert.equal(await count(page, '.hp-list-manager'), 1, 'and returns to Lists');
+    await click(page, '.hp-list-manager-row .hp-list-manager-open');
+    await click(page, '.hp-list-detail [aria-label="Close"]');
+    await sleep(300);
+    assert.equal(await count(page, '.hp-list-detail'), 0);
+    assert.equal(await count(page, '.hp-list-manager'), 1);
+    await back(page);
+    await sleep(200);
+    assert.equal(await count(page, '.hp-list-manager'), 0, 'next Back closes Lists');
   } finally {
     await stop();
   }

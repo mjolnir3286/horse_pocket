@@ -45,13 +45,13 @@ interface WatchlistViewProps {
   query: string;
 }
 
-function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined): string {
   if (!iso) return 'TBA';
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function episodeLine(f: FollowedTitle): string {
+export function episodeLine(f: FollowedTitle): string {
   if (f.mediaType === 'movie') return 'Movie • saved';
   if (f.untracked) return 'No TVmaze match, so no episode alerts';
   const s = f.lastStatus;

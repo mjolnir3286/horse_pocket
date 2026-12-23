@@ -7,6 +7,8 @@ import { SelectionActionBar } from '../../src/ui/components/SelectionActionBar.t
 import { ListPickerSheet } from '../../src/ui/components/ListPickerSheet.tsx';
 import { ListFilterBar } from '../../src/ui/components/ListFilterBar.tsx';
 import { ListManagerSheet } from '../../src/ui/components/ListManagerSheet.tsx';
+import { ActionMenu } from '../../src/ui/components/ActionMenu.tsx';
+import { Pencil } from 'lucide-react';
 
 const w = window as any;
 w.opened = 0;
@@ -56,6 +58,18 @@ function App() {
         getShareItems={(list) => list.itemIds}
         parseItem={(raw) => (typeof raw === 'string' ? raw : null)}
         onImport={(shared) => setLists((current) => createList(current, shared.name, { itemIds: shared.items })?.lists ?? current)}
+        renderListContent={(list) => (
+          <ul className="fixture-list-items">
+            {list.itemIds.map((id) => (
+              <li key={id}>
+                <button type="button" className="fixture-item" onClick={() => w.opened++}>
+                  Item {id}
+                </button>
+                <ActionMenu label={`More actions for ${id}`} items={[{ label: 'Open', icon: Pencil, onSelect: () => w.opened++ }]} />
+              </li>
+            ))}
+          </ul>
+        )}
       />
     </div>
   );

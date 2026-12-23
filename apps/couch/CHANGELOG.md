@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-23
+
+### Changed
+- Moved to `@hp/shared` 0.31.2.
+- In Lists, each list shows its name and a ⋮ menu with Rename, Share, and Delete, instead of an editable name, an item count, and separate export and delete buttons. Tapping a list opens it full screen with its titles, which work like Watchlist rows. The pinned header has the list name, a pencil to rename it, Share, and an X (#444).
+- Touch and hold a title on Discover (rows and search results) or in a list opened from Lists to select several. The bottom bar marks them watched or unwatched, adds them to lists, removes saved ones, and cancels. On Discover, unsaved titles are saved to the Watchlist first, Add to... also offers Watchlist, and remove shows only when a selected title is saved. Back clears the selection first (#444).
+- Service worker shell cache `couch-shell-v63` to `couch-shell-v64`.
+
 ## [0.12.2] - 2026-12-23
 
 ### Changed

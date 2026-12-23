@@ -2388,3 +2388,110 @@ body:has(.hp-selection-bar) .hp-fab-area {
 .hp-action-menu-item.is-danger svg {
   color: var(--danger-text);
 }
+
+/* ---------- Lists manager rows and full-screen list view (0.31.2) ---------- */
+.hp-list-manager-line {
+  gap: 4px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hp-list-manager-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hp-list-manager-open.is-static {
+  cursor: default;
+}
+
+.hp-list-manager-open:not(.is-static):hover,
+.hp-list-manager-open:focus-visible {
+  background: var(--accent-soft);
+}
+
+.hp-list-manager-open:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.hp-list-manager-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hp-list-manager-row > .drawer-confirm-box,
+.hp-list-detail .drawer-confirm-box {
+  margin: 6px 0;
+}
+
+.hp-list-rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hp-list-rename-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-list-rename-line > .hp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hp-list-rename p {
+  margin: 0;
+}
+
+.hp-list-detail-header {
+  padding-left: 16px;
+  padding-right: 10px;
+}
+
+.hp-list-detail-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+
+.hp-list-detail-actions {
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.hp-list-detail-actions .sheet-close-x {
+  margin-left: 4px;
+}
+
+.hp-list-detail-rename {
+  width: 100%;
+}
+
+/* The selection bar sits above the full-screen list view, but under the list picker and title cards. */
+body:has(.hp-list-detail) .hp-selection-bar {
+  z-index: 69;
+}
+
+body:has(.hp-list-picker) .hp-selection-bar {
+  z-index: 65;
+}

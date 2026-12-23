@@ -58,6 +58,7 @@ import {
 import { PlatformPage } from './components/PlatformPage';
 import { ResultCard } from './components/ResultCard';
 import { TitleDetailModal, type DetailItem } from './components/TitleDetailModal';
+import { ListDetailContent } from './components/ListDetailContent';
 import { HideWatchedToggle } from './components/HideWatchedToggle';
 import { WatchNext } from './components/WatchNext';
 import { DiscoverHome } from './components/DiscoverHome';
@@ -279,10 +280,21 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
   const [listsOpen, setListsOpen] = useState(false);
   /** The open "Add to…" / "Remove from…" picker, and the titles it acts on. */
-  const [listSheet, setListSheet] = useState<{ mode: 'add' | 'remove'; keys: string[]; fromSelection: boolean } | null>(null);
+  const [listSheet, setListSheet] = useState<{ mode: 'add' | 'remove'; keys: string[]; fromSelection: boolean; discover?: boolean; listDetail?: boolean } | null>(null);
   const select = useMultiSelect();
   const { exit: exitSelection, active: selecting } = select;
+  /** Discover's own tap-and-hold selection, separate from the Watchlist's (#444). */
+  const discoverSelect = useMultiSelect();
+  const { exit: exitDiscoverSelection } = discoverSelect;
+  /** Titles seen on Discover, by Watchlist key, so selected unsaved titles can be saved. */
+  const discoverTitlesRef = useRef(new Map<string, TmdbTitle>());
+  const discoverSelectProps = (t: TmdbTitle) => {
+    const key = followKey(t.mediaType, t.id);
+    discoverTitlesRef.current.set(key, t);
+    return discoverSelect.itemProps(key);
+  };
   useEffect(() => exitSelection(), [activeTab, activeListId, exitSelection]);
+  useEffect(() => exitDiscoverSelection(), [activeTab, exitDiscoverSelection]);
   useEffect(() => {
     setListSheet((current) => (current?.fromSelection && !selecting ? null : current));
   }, [selecting]);
@@ -480,6 +492,12 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       ),
     [results, typeFilter, hideWatched, watched, discoverEpisodes]
   );
+
+  // A search result that a new search or the type filter hides is no longer selected.
+  const { prune: pruneDiscover } = discoverSelect;
+  useEffect(() => {
+    if (activeTab === 'discover' && submittedQuery && !searching) pruneDiscover(visibleResults.map((t) => followKey(t.mediaType, t.id)));
+  }, [activeTab, submittedQuery, searching, visibleResults, pruneDiscover]);
 
   const followsByKey = useMemo(() => new Map(follows.map((f) => [f.key, f])), [follows]);
 
@@ -987,6 +1005,50 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     }
   };
 
+  /** Saves a Discover title to the Watchlist if it isn't there yet, keeping the ref current for loops. */
+  const saveDiscoverTitle = (key: string) => {
+    if (followsRef.current.some((f) => f.key === key)) return;
+    const t = discoverTitlesRef.current.get(key);
+    if (!t) return;
+    followsRef.current = [
+      {
+        key,
+        mediaType: t.mediaType,
+        tmdbId: t.id,
+        tvmazeId: null,
+        title: t.title,
+        year: t.year,
+        releaseDate: t.releaseDate ?? null,
+        posterPath: t.posterPath,
+        followedAt: new Date().toISOString(),
+        lastNotifiedEpisodeId: null,
+        lastNotifiedAirstamp: null,
+      },
+      ...followsRef.current,
+    ];
+    addTitleToWatchlist(t);
+  };
+  const discoverSelectedTitles = () =>
+    discoverSelect.selectedIds.map((key) => discoverTitlesRef.current.get(key)).filter((t): t is TmdbTitle => !!t);
+  const discoverTitleWatched = (t: TmdbTitle) => isTmdbCaughtUp(t);
+  const allDiscoverSelectedWatched =
+    discoverSelect.count > 0 && discoverSelectedTitles().length > 0 && discoverSelectedTitles().every(discoverTitleWatched);
+  /** Bulk watched on Discover: unsaved titles are saved to the Watchlist first, like the ⋮ menu. */
+  const toggleDiscoverSelectedWatched = () => {
+    const targets = discoverSelectedTitles();
+    const markWatched = !targets.every(discoverTitleWatched);
+    for (const t of targets) {
+      if (discoverTitleWatched(t) !== markWatched) toggleTitleWatched(t, discoverTitleWatched(t));
+    }
+  };
+  const listDetailExitRef = useRef<(() => void) | null>(null);
+  const onListDetailSelecting = useCallback((selectingNow: boolean, exit: () => void) => {
+    listDetailExitRef.current = selectingNow ? exit : null;
+  }, []);
+  const exitListDetailSelection = () => listDetailExitRef.current?.();
+
+  const discoverSelectedSavedKeys = () => discoverSelect.selectedIds.filter((key) => follows.some((f) => f.key === key));
+
   const isRowHidden = useCallback((t: TmdbTitle) => hideWatched && isTmdbCaughtUp(t), [hideWatched, isTmdbCaughtUp]);
 
   const detailFollow = selected
@@ -1147,6 +1209,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         }
         onOpenMenu={() => {
           exitSelection();
+          exitDiscoverSelection();
           setMenuOpen(true);
         }}
         menuButtonRef={menuButtonRef}
@@ -1208,6 +1271,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                 actions={titleActions}
                 onToggleWatched={(t) => toggleTitleWatched(t)}
                 onSelect={setSelected}
+                selectProps={discoverSelectProps}
                 onOpenPlatforms={() => setActiveTab('platforms')}
               />
             ) : searchError ? (
@@ -1234,6 +1298,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                           actions={titleActions}
                           onToggleWatched={(item) => toggleTitleWatched(item, isTitleWatched(findWatched(watched, { key, mediaType: item.mediaType, tmdbId: item.id }), discoverEpisodes[key]), discoverEpisodes[key])}
                           onSelect={setSelected}
+                          selectProps={discoverSelectProps(item)}
                         />
                       );
                     })}
@@ -1384,6 +1449,22 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         parseItem={parseSharedTitle}
         onImport={importList}
         restoreFocusRef={menuButtonRef}
+        emptyListText="No titles in this list yet."
+        renderListContent={(list) => (
+          <ListDetailContent
+            list={list}
+            follows={follows}
+            lists={lists}
+            onAddToLists={(key) => setListSheet({ mode: 'add', keys: [key], fromSelection: false })}
+            onRemoveFromLists={(key) => setListSheet({ mode: 'remove', keys: [key], fromSelection: false })}
+            onAddSelectedToLists={(keys) => setListSheet({ mode: 'add', keys, fromSelection: true, listDetail: true })}
+            onRemoveSelected={(keys) => removeFromList(list, keys)}
+            onSelectingChange={onListDetailSelecting}
+            onOpen={openFollow}
+            watchedState={watchedFollowState}
+            onToggleWatched={toggleFollowWatched}
+          />
+        )}
       />
       <SelectionActionBar
         count={activeTab === 'watchlist' ? select.count : 0}
@@ -1411,6 +1492,29 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           </button>
         }
       />
+      <SelectionActionBar
+        count={activeTab === 'discover' ? discoverSelect.count : 0}
+        onExit={exitDiscoverSelection}
+        primaryLabel="Add to..."
+        onPrimary={() => setListSheet({ mode: 'add', keys: discoverSelect.selectedIds, fromSelection: true, discover: true })}
+        removeLabel="Remove from..."
+        onRemove={
+          discoverSelectedSavedKeys().length > 0
+            ? () => setListSheet({ mode: 'remove', keys: discoverSelectedSavedKeys(), fromSelection: true, discover: true })
+            : undefined
+        }
+        extraActions={
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label={allDiscoverSelectedWatched ? 'Mark unwatched' : 'Mark watched'}
+            title={allDiscoverSelectedWatched ? 'Mark unwatched' : 'Mark watched'}
+            onClick={toggleDiscoverSelectedWatched}
+          >
+            {allDiscoverSelectedWatched ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        }
+      />
       <ListPickerSheet
         open={listSheet?.mode === 'add'}
         title="Add to..."
@@ -1423,11 +1527,16 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
           setLists(made.lists);
           return made.list.id;
         }}
+        allOptionLabel={listSheet?.discover ? 'Watchlist' : undefined}
         onDone={(listIds) => {
-          if (listSheet && listIds.length) setLists((prev) => addItemsToLists(prev, listIds, listSheet.keys));
+          if (listSheet?.discover) for (const key of listSheet.keys) saveDiscoverTitle(key);
+          const customIds = listIds.filter((id) => id !== ALL_OPTION);
+          if (listSheet && customIds.length) setLists((prev) => addItemsToLists(prev, customIds, listSheet.keys));
           const fromSelection = listSheet?.fromSelection;
+          const fromDiscover = listSheet?.discover;
+          const fromListDetail = listSheet?.listDetail;
           setListSheet(null);
-          if (fromSelection) exitSelection();
+          if (fromSelection) (fromDiscover ? exitDiscoverSelection : fromListDetail ? exitListDetailSelection : exitSelection)();
         }}
       />
       <ListPickerSheet
@@ -1441,8 +1550,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         onDone={(chosen) => {
           if (listSheet) removeFromChosen(chosen, listSheet.keys);
           const fromSelection = listSheet?.fromSelection;
+          const fromDiscover = listSheet?.discover;
+          const fromListDetail = listSheet?.listDetail;
           setListSheet(null);
-          if (fromSelection) exitSelection();
+          if (fromSelection) (fromDiscover ? exitDiscoverSelection : fromListDetail ? exitListDetailSelection : exitSelection)();
         }}
       />
       <AchievementsScreen achievements={achievements} open={achievementsOpen} onClose={() => setAchievementsOpen(false)} restoreFocusRef={menuButtonRef} />

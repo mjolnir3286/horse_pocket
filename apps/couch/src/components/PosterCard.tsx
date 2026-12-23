@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type HTMLAttributes } from 'react';
 import { posterUrl, type TmdbTitle } from '../services/tmdb';
 import { TitleActionsMenu, type TitleListActions } from './TitleActionsMenu';
 
@@ -11,13 +11,15 @@ interface PosterCardProps {
   onToggleWatched: (t: TmdbTitle) => void;
   /** Optional second muted line, e.g. "Similar to The Bear". Reserves two lines either way. */
   note?: string;
+  /** Tap-and-hold multi-select props for the card (Discover). */
+  selectProps?: HTMLAttributes<HTMLDivElement>;
 }
 
 /** Poster card used by Watch Next, the Discover rows, and More like this. */
-export const PosterCard: React.FC<PosterCardProps> = ({ title: t, followed, watched, onSelect, actions, onToggleWatched, note }) => {
+export const PosterCard: React.FC<PosterCardProps> = ({ title: t, followed, watched, onSelect, actions, onToggleWatched, note, selectProps }) => {
   const poster = posterUrl(t.posterPath, 'w185');
   return (
-    <div className={`watch-next-card ${watched ? 'is-watched' : ''}`} role="listitem">
+    <div className={`watch-next-card ${watched ? 'is-watched' : ''}`} role="listitem" {...selectProps}>
       <button type="button" className="watch-next-poster" onClick={() => onSelect(t)} aria-label={`${t.title}, details`}>
         {poster ? <img src={poster} alt="" loading="lazy" /> : <span>{t.title.slice(0, 2).toUpperCase()}</span>}
       </button>

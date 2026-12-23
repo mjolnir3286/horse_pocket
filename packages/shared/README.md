@@ -748,11 +748,17 @@ const select = useMultiSelect();
 
 - Call `select.exit()` when the tab or filter changes, or `select.prune(visibleIds)` after a search. Add `data-no-select` to a control that a hold should ignore.
 - Holding is about 450 ms; moving more than 10 px is a scroll. Shift+Enter on a focused card does the same.
-- `SelectionActionBar` shows icon buttons only (list-minus for remove, list-plus for add); `removeLabel` and `primaryLabel` set their accessible names and tooltips. It hides the floating add button while it shows.
+- `SelectionActionBar` shows icon buttons only (list-minus for remove, list-plus for add); `removeLabel` and `primaryLabel` set their accessible names and tooltips. It hides the floating add button while it shows. `extraActions` adds icon buttons before remove, such as a watched toggle (0.31.0).
+- `ListFilterBar` is a compact dropdown since 0.31.0. `allLabel` names its first option (default "All").
+- `ActionMenu` (0.31.0) is an icon-only ellipsis button (`aria-haspopup="menu"`) that opens a small menu inside the screen. Each item is `{ label, icon, onSelect, danger? }`. It closes on an outside tap, Escape, Back, or after an item is picked, and its taps don't reach the row underneath.
+- `ListManagerSheet` is full screen with the pinned back arrow since 0.31.0.
+- `ListPickerSheet` takes `allOptionLabel` to put a choice such as "Watchlist" first (returned as `ALL_OPTION`), and `hideNewList` to leave out the new-list row, for a "Remove from…" picker (0.31.0).
 - Put `<ListsMenuEntry>` in `SideMenu`'s `extraItems` to open `ListManagerSheet`.
 - `ListPickerSheet` takes `categories` (`{ value, label }`) to group lists such as meals. `ListManagerSheet` takes `category` to show one group (for example, the meals tab on screen) and `categories` (the values) to check imports.
 
 ### Share files
+
+Share: on Chromium browsers, which refuse `.json` files, a list or backup is shared as a `text/plain` copy named `<name>.json.txt`, and a refused share saves the file instead (0.31.0).
 
 One list per file, never part of a backup, and importing only adds. `ListManagerSheet` handles the buttons, file, and checks; the app supplies the items:
 

@@ -7,6 +7,8 @@ import {
   canShareFile,
   exportStep,
   shareFile,
+  isChromiumShare,
+  shareableFile,
   showSharePasswordNote,
 } from '../src/web/shareFile.ts';
 
@@ -114,4 +116,40 @@ test('after Share the chooser closes on success, stays quietly on cancel, and sh
   assert.deepEqual(afterShare('cancelled'), { close: false, error: null });
   assert.deepEqual(afterShare('failed'), { close: false, error: "Couldn't share the file." });
   assert.equal(SHARE_BACKUP_FAILED, "Couldn't share the file.");
+});
+
+test('Chromium is detected except on iOS, where every browser uses WebKit', () => {
+  setNavigator({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36 EdgA/157.0.0.0' });
+  assert.equal(isChromiumShare(), true);
+  setNavigator({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36' });
+  assert.equal(isChromiumShare(), true);
+  setNavigator({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/157.0.0.0 Mobile/15E148 Safari/604.1' });
+  assert.equal(isChromiumShare(), false);
+  setNavigator({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  assert.equal(isChromiumShare(), false);
+});
+
+test('a .json file is shared as a text/plain .json.txt copy on Chromium, and unchanged elsewhere', async () => {
+  const json = new File(['{"a":1}'], 'hp-couch-list-share-test-2026-12-23.json', { type: 'application/json' });
+  const copy = shareableFile(json, true);
+  assert.equal(copy.name, 'hp-couch-list-share-test-2026-12-23.json.txt');
+  assert.equal(copy.type, 'text/plain');
+  assert.equal(await copy.text(), '{"a":1}');
+  assert.equal(shareableFile(json, false), json);
+  const png = new File(['x'], 'pic.png', { type: 'image/png' });
+  assert.equal(shareableFile(png, true), png);
+});
+
+test('shareFile hands Chromium the .txt copy of a .json file', async () => {
+  let sent: File | undefined;
+  setNavigator({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36',
+    share: async (data: { files: File[] }) => {
+      sent = data.files[0];
+    },
+    canShare: () => true,
+  });
+  assert.equal(await shareFile(new File(['{}'], 'list.json', { type: 'application/json' })), 'shared');
+  assert.equal(sent?.name, 'list.json.txt');
+  assert.equal(sent?.type, 'text/plain');
 });

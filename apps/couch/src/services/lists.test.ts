@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addItemsToLists, buildListFile, createList, parseSharedListImport, removeItemsFromAllLists, type NamedList } from '@hp/shared/lists';
 // The shared backup reader and writer, by path: the package entry also loads React, which these Node tests don't need.
-import { buildBackup, readBackup } from '../../../../packages/shared/published/0.30.0/src/core/backup/format.ts';
-import { MAX_FOLLOWS, mergeImportedWatchlist, parseSharedTitle, planListRemoval, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './lists.ts';
+import { buildBackup, readBackup } from '../../../../packages/shared/published/0.31.0/src/core/backup/format.ts';
+import { MAX_FOLLOWS, mergeImportedWatchlist, parseSharedTitle, planListRemoval, planListsRemoval, listsHolding, toSharedTitle, WATCHLIST_LIST_TYPE, type SharedTitle } from './lists.ts';
 import { DATA_VERSION, buildCouchData, readCouchData } from './backup.ts';
 import { loadCouchLists, saveFollows, saveLists, STORES, type CouchDatabase } from './persist.ts';
 import { captureMemberships, restoreMemberships, restoreWatchlistFollows } from '../lib/undo.ts';
@@ -163,4 +163,17 @@ test('import never takes the Watchlist past what a backup accepts', () => {
 test('adding to lists does not duplicate', () => {
   const made = createList([], 'A', { id: 'a', itemIds: ['tv-1'] });
   assert.deepEqual(addItemsToLists(made!.lists, ['a'], ['tv-1', 'tv-2'])[0].itemIds, ['tv-1', 'tv-2']);
+});
+
+test('removing from several lists leaves the Watchlist only for titles left on no list, and Undo restores both', () => {
+  const follows = [follow(1), follow(2), follow(3)];
+  const lists = [list('a', 'A', ['tv-1', 'tv-2']), list('b', 'B', ['tv-2', 'tv-3']), list('c', 'C', ['tv-3'])];
+  const plan = planListsRemoval(follows, lists, ['a', 'b'], ['tv-1', 'tv-2', 'tv-3']);
+  assert.deepEqual(plan.lists, [list('a', 'A', []), list('b', 'B', []), list('c', 'C', ['tv-3'])]);
+  assert.deepEqual(plan.removed.follows.map((f) => f.item.key), ['tv-1', 'tv-2']);
+  assert.deepEqual(restoreMemberships(plan.lists, plan.memberships), lists);
+  // A title on none of the chosen lists stays on the Watchlist.
+  const untouched = planListsRemoval(follows, lists, ['a'], ['tv-3']);
+  assert.deepEqual(untouched.removed.follows, []);
+  assert.deepEqual(listsHolding(lists, ['tv-3']).map((l) => l.id), ['b', 'c']);
 });

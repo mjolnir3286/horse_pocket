@@ -46,6 +46,7 @@ const HELP_ICON_NAMES = [
   'ListMinus',
   'ListMusic',
   'ListPlus',
+  'MoreVertical',
   'RotateCcw',
   'Rss',
   'Season',

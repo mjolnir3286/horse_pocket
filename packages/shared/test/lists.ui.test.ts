@@ -36,7 +36,7 @@ async function setup() {
 test('tap-and-hold selects, taps toggle, and Escape or Back exits', { skip: browserSkip }, async () => {
   const { page, stop } = await setup();
   try {
-    assert.equal(await count(page, '.hp-chip-scroll'), 0, 'no filter row without lists');
+    assert.equal(await count(page, '.hp-list-select'), 0, 'no list dropdown without lists');
     await click(page, '#a .open');
     assert.equal(await page.ev<number>('window.opened'), 1);
 
@@ -94,7 +94,7 @@ test('picker: new list is checked, Done closes picker and selection, and no dead
     assert.equal(await count(page, '.hp-list-picker'), 0);
     assert.equal(await count(page, '.hp-selection-bar'), 0);
     assert.deepEqual(await page.ev('window.lists.map((l) => [l.name, l.itemIds])'), [['Sci-fi', ['a']]]);
-    assert.equal(await count(page, '.hp-chip-scroll .filter-chip'), 2);
+    assert.deepEqual(await page.ev("[...document.querySelectorAll('.hp-list-select option')].map((o) => o.textContent)"), ['Everything', 'Sci-fi']);
     assert.equal(await page.ev<string>('history.state.tab'), 'two');
     assert.equal(await overlayEntry(page), false);
     await back(page);

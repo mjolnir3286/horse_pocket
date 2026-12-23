@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
+import { Eye, EyeOff, ListMinus, ListPlus } from 'lucide-react';
 import {
+  ActionMenu,
   ALL_LISTS,
   EmptyMatches,
   ListFilterBar,
-  TrashDeleteButton,
   foldSearchText,
   itemMatchesQuery,
   useMediaQuery,
@@ -23,12 +24,13 @@ import {
   type WatchlistViewState,
 } from '../lib/watchlistView';
 import { HideWatchedToggle } from './HideWatchedToggle';
-import { WatchedButton } from './WatchedButton';
 
 interface WatchlistViewProps {
   follows: FollowedTitle[];
-  /** Removes a title: from the list being shown, or from the whole Watchlist under All. */
-  onUnfollow: (key: string) => void;
+  /** Opens "Add to…" for one title. */
+  onAddToLists: (key: string) => void;
+  /** Opens "Remove from…" for one title. */
+  onRemoveFromLists: (key: string) => void;
   lists: NamedList[];
   activeListId: string;
   onListChange: (listId: string) => void;
@@ -61,7 +63,8 @@ function episodeLine(f: FollowedTitle): string {
 
 export const WatchlistView: React.FC<WatchlistViewProps> = ({
   follows,
-  onUnfollow,
+  onAddToLists,
+  onRemoveFromLists,
   lists,
   activeListId,
   onListChange,
@@ -117,10 +120,11 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
         </div>
       </div>
 
-      <ListFilterBar lists={lists} value={activeListId} onChange={onListChange} />
-
-      {follows.length > 0 && (
+      {(follows.length > 0 || lists.length > 0) && (
         <div className="watchlist-controls">
+          <ListFilterBar lists={lists} value={activeListId} onChange={onListChange} allLabel="Watchlist" />
+          {follows.length > 0 && (
+          <>
           <div className="chip-scroll" role="group" aria-label="Filter watchlist by type">
             {WATCHLIST_TYPE_FILTERS.map(({ value, label }) => (
               <button
@@ -155,6 +159,8 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
             </div>
             <HideWatchedToggle hidden={hideWatched} onChange={onHideWatchedChange} />
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -213,11 +219,17 @@ export const WatchlistView: React.FC<WatchlistViewProps> = ({
                     )}
                   </span>
                 </button>
-                <WatchedButton watched={ws.watched} partial={ws.partial} title={f.title} onToggle={() => onToggleWatched(f)} />
-                <TrashDeleteButton
-                  className="row-delete"
-                  label={`Remove ${f.title} from ${activeList ? activeList.name : 'Watchlist'}`}
-                  onClick={() => onUnfollow(f.key)}
+                <ActionMenu
+                  label={`More actions for ${f.title}`}
+                  items={[
+                    { label: 'Add to...', icon: ListPlus, onSelect: () => onAddToLists(f.key) },
+                    { label: 'Remove from...', icon: ListMinus, onSelect: () => onRemoveFromLists(f.key) },
+                    {
+                      label: ws.watched ? 'Mark unwatched' : 'Mark watched',
+                      icon: ws.watched ? EyeOff : Eye,
+                      onSelect: () => onToggleWatched(f),
+                    },
+                  ]}
                 />
               </div>
             );

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Upgraded `@hp/shared` to 0.31.0: full-screen Lists manager, list dropdown, ellipsis `ActionMenu`, and Share for `.json` files on Chromium.
+
 - Upgraded `@hp/shared` to 0.30.0, which adds optional custom lists, multi-select, and list sharing (see TEMPLATE.md).
 - The example text areas use the shared `hp-input` form class, the `any` icons are transparent outside the frame like `favicon.svg` and the other apps, and the README names the pinned `@hp/shared` version.
 - Upgraded `@hp/shared` to 0.29.1, so the side menu's Reset confirm bar says "All your data will be cleared. Are you sure?", and dropped the `resetDescription` it no longer shows.

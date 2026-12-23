@@ -21,7 +21,7 @@ function App() {
   w.setManager = setManager;
   return (
     <div>
-      <ListFilterBar lists={lists} value="all" onChange={() => {}} />
+      <ListFilterBar lists={lists} value="all" onChange={() => {}} allLabel="Everything" />
       {['a', 'b'].map((id) => (
         <div key={id} id={id} className="card" {...select.itemProps(id)}>
           <button type="button" className="open" onClick={() => w.opened++}>

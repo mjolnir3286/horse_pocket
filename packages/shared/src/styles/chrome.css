@@ -2290,3 +2290,81 @@ body:has(.hp-selection-bar) .hp-fab-area {
 .hp-list-manager-tools {
   margin: 8px 0;
 }
+
+/* ---------- Lists manager and list picker, full screen (0.31.0) ---------- */
+.hp-fs-view.hp-item-manager-full .hp-fs-body,
+.hp-fs-view.hp-list-picker .hp-fs-body {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.hp-fs-view.hp-list-picker .hp-fs-footer .hp-form-actions {
+  margin: 0;
+}
+
+/* ---------- List dropdown (0.31.0) ---------- */
+.hp-list-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hp-list-select .sort-select {
+  max-width: min(60vw, 240px);
+  text-overflow: ellipsis;
+}
+
+/* ---------- Ellipsis action menu (0.31.0) ---------- */
+.hp-action-menu-trigger {
+  flex-shrink: 0;
+}
+
+.hp-action-menu {
+  position: fixed;
+  z-index: 92;
+  min-width: 190px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.hp-action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hp-action-menu-item svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.hp-action-menu-item:hover,
+.hp-action-menu-item:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+}
+
+.hp-action-menu-item.is-danger,
+.hp-action-menu-item.is-danger svg {
+  color: var(--danger-text);
+}

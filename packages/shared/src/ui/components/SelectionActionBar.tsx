@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ListMinus, ListPlus, X } from 'lucide-react';
 
@@ -8,10 +9,12 @@ export interface SelectionActionBarProps {
   onPrimary: () => void;
   /** Accessible name and tooltip of the add button. Defaults to "Add to list". */
   primaryLabel?: string;
-  /** Pass only while a specific list is showing. */
+  /** Pass only while a specific list is showing, or whenever removing should be offered. */
   onRemove?: () => void;
   /** Accessible name and tooltip of the remove button. Defaults to "Remove from list". */
   removeLabel?: string;
+  /** Extra icon buttons before the remove button, such as a watched toggle (0.31.0). Use the same icon-only button style. */
+  extraActions?: ReactNode;
 }
 
 /** The pinned bar above the tab bar while multi-selecting (0.30.0, #444). Hides the floating add button. */
@@ -22,6 +25,7 @@ export function SelectionActionBar({
   primaryLabel = 'Add to list',
   onRemove,
   removeLabel = 'Remove from list',
+  extraActions,
 }: SelectionActionBarProps) {
   if (count <= 0) return null;
   const bar = (
@@ -30,6 +34,7 @@ export function SelectionActionBar({
         {count} selected
       </span>
       <div className="hp-selection-actions">
+        {extraActions}
         {onRemove && (
           <button type="button" className="secondary-btn icon-btn" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
             <ListMinus size={18} aria-hidden="true" />

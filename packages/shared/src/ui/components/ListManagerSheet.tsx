@@ -43,7 +43,8 @@ export interface ListManagerSheetProps<T> {
 
 /**
  * The side menu's lists manager (0.30.0, #444), on `ItemManagerSheet`: add, rename inline, delete with
- * a confirm bar, export one list, and import a shared list file. Full backups stay in the menu's Data section.
+ * a confirm bar, export one list, and import a shared list file. Full screen with the pinned back
+ * arrow since 0.31.0. Full backups stay in the menu's Data section.
  */
 export function ListManagerSheet<T>({
   open,
@@ -92,6 +93,7 @@ export function ListManagerSheet<T>({
         maxLength={MAX_LIST_NAME}
         restoreFocusRef={restoreFocusRef}
         className="hp-list-manager"
+        presentation="fullscreen"
         items={shown.map((list) => ({ id: list.id, name: list.name, count: list.itemIds.length }))}
         countLabel={(count) => (count === 1 ? '1 item' : `${count} items`)}
         onAdd={(item) => {

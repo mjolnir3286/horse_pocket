@@ -13,7 +13,10 @@ export interface ListFile {
   title: string;
 }
 
-/** Export for a list file: the Save file / Share chooser where files can be shared, else a download. */
+/**
+ * Export for a list file: the Save file / Share chooser where files can be shared, else a download.
+ * If the browser refuses the share, the file is saved instead (0.31.0).
+ */
 export function useSaveOrShare() {
   const [prepared, setPrepared] = useState<(ListFile & { file: File; key: string }) | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -53,7 +56,9 @@ export function useSaveOrShare() {
           setSharing(true);
           void shareFile(prepared.file, prepared.title).then((result) => {
             setSharing(false);
-            const outcome = afterShare(result);
+            // A share the browser refuses still hands over the file, by saving it.
+            if (result === 'failed') downloadTextFile(prepared.filename, prepared.text);
+            const outcome = afterShare(result === 'failed' ? 'shared' : result);
             setError(outcome.error);
             if (outcome.close) setPrepared(null);
           });

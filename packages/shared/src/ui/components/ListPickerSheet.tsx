@@ -1,7 +1,7 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
 import { cleanListName, findListByName, MAX_LIST_NAME, type NamedList } from '../../core/namedLists.ts';
-import { ModalSheet } from './ModalSheet.tsx';
+import { FullScreenView } from './FullScreenView.tsx';
 
 export interface ListCategory {
   value: string;
@@ -25,15 +25,45 @@ export interface ListPickerSheetProps {
   /** Singular name, such as "list" or "meal". */
   listNoun?: string;
   restoreFocusRef?: RefObject<HTMLElement | null>;
+  /** Adds a first choice for everything, such as "Watchlist", returned as `allOptionId` (0.31.0). */
+  allOptionLabel?: string;
+  /** Id returned for the `allOptionLabel` choice. Defaults to `ALL_OPTION` ("__all__"). */
+  allOptionId?: string;
+  /** Hides the new-list row, for "Remove from…" (0.31.0). */
+  hideNewList?: boolean;
 }
 
-/** Full-screen list of lists with checkboxes, a new-list row, and pinned Cancel / Done (0.30.0, #444). */
+/** The id `ListPickerSheet` returns for its `allOptionLabel` choice. Never a list id. */
+export const ALL_OPTION = '__all__';
+
+/**
+ * Full-screen list of lists with checkboxes, a new-list row, and pinned Cancel / Done (0.30.0, #444).
+ * Since 0.31.0 it uses FullScreenView with the pinned back arrow and Cancel / Done in a pinned bottom bar.
+ */
 export function ListPickerSheet({ open, onClose, title = 'Add to list', kicker = 'Lists', restoreFocusRef, ...body }: ListPickerSheetProps) {
+  const doneRef = useRef<() => void>(() => {});
   return (
-    <ModalSheet open={open} onClose={onClose} kicker={kicker} title={title} dismissStyle="x" restoreFocusRef={restoreFocusRef} className="hp-list-picker">
+    <FullScreenView
+      open={open}
+      onClose={onClose}
+      kicker={kicker}
+      title={title}
+      restoreFocusRef={restoreFocusRef}
+      className="hp-list-picker"
+      footer={
+        <div className="hp-form-actions">
+          <button type="button" className="secondary-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="primary-btn" onClick={() => doneRef.current()}>
+            Done
+          </button>
+        </div>
+      }
+    >
       {/* Mounted only while open, so the checks start empty each time. */}
-      <PickerBody {...body} onClose={onClose} />
-    </ModalSheet>
+      <PickerBody {...body} doneRef={doneRef} />
+    </FullScreenView>
   );
 }
 
@@ -41,10 +71,16 @@ function PickerBody({
   lists,
   onCreate,
   onDone,
-  onClose,
   categories,
   listNoun = 'list',
-}: Pick<ListPickerSheetProps, 'lists' | 'onCreate' | 'onDone' | 'onClose' | 'categories' | 'listNoun'>) {
+  allOptionLabel,
+  allOptionId = ALL_OPTION,
+  hideNewList = false,
+  doneRef,
+}: Pick<
+  ListPickerSheetProps,
+  'lists' | 'onCreate' | 'onDone' | 'categories' | 'listNoun' | 'allOptionLabel' | 'allOptionId' | 'hideNewList'
+> & { doneRef: RefObject<() => void> }) {
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [name, setName] = useState('');
   const [category, setCategory] = useState(categories?.[0]?.value);
@@ -58,6 +94,15 @@ function PickerBody({
     setChecked((current) => new Set(current).add(id));
     setName('');
   };
+  // The pinned Done button in the footer reads the latest checks through this ref.
+  useEffect(() => {
+    doneRef.current = () =>
+      onDone([
+        ...(allOptionLabel && checked.has(allOptionId) ? [allOptionId] : []),
+        ...lists.filter((list) => checked.has(list.id)).map((list) => list.id),
+      ]);
+  });
+
   const set = (id: string, on: boolean) =>
     setChecked((current) => {
       const next = new Set(current);
@@ -82,13 +127,14 @@ function PickerBody({
 
   return (
     <>
-      <div className="hp-item-manager-add">
-        <div className="hp-item-manager-line">
-          <input
-            className="hp-input"
-            value={name}
-            maxLength={MAX_LIST_NAME}
-            placeholder={`New ${listNoun}`}
+      {!hideNewList && (
+        <div className="hp-item-manager-add">
+          <div className="hp-item-manager-line">
+            <input
+              className="hp-input"
+              value={name}
+              maxLength={MAX_LIST_NAME}
+              placeholder={`New ${listNoun}`}
             aria-label={`New ${listNoun}`}
             autoComplete="off"
             onChange={(e) => setName(e.target.value)}
@@ -112,10 +158,21 @@ function PickerBody({
             <Plus size={16} aria-hidden="true" /> New {listNoun}
           </button>
         </div>
-        {clash && <p className="hp-form-error">{`There’s already a ${listNoun} with that name.`}</p>}
-      </div>
+          {clash && <p className="hp-form-error">{`There’s already a ${listNoun} with that name.`}</p>}
+        </div>
+      )}
+      {allOptionLabel && (
+        <ul className="hp-list-picker-list">
+          <li>
+            <label className="hp-list-picker-row">
+              <input type="checkbox" checked={checked.has(allOptionId)} onChange={(e) => set(allOptionId, e.target.checked)} />
+              <span className="hp-list-picker-name">{allOptionLabel}</span>
+            </label>
+          </li>
+        </ul>
+      )}
       {lists.length === 0 ? (
-        <p className="muted">{`No ${listNoun}s yet.`}</p>
+        allOptionLabel ? null : <p className="muted">{`No ${listNoun}s yet.`}</p>
       ) : categories ? (
         categories.map((entry) => {
           const group = lists.filter((list) => list.category === entry.value);
@@ -129,14 +186,6 @@ function PickerBody({
       ) : (
         rows(lists)
       )}
-      <div className="hp-form-actions">
-        <button type="button" className="secondary-btn" onClick={onClose}>
-          Cancel
-        </button>
-        <button type="button" className="primary-btn" onClick={() => onDone(lists.filter((list) => checked.has(list.id)).map((list) => list.id))}>
-          Done
-        </button>
-      </div>
     </>
   );
 }

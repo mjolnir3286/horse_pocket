@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { BellRing, Bookmark, Check, CheckCircle2, ChevronDown, Circle, ExternalLink } from 'lucide-react';
+import { BookmarkPlus, ChevronDown, ExternalLink, Eye, EyeOff, ListMinus, ListPlus } from 'lucide-react';
+import { ActionMenu, type ActionMenuItem } from '@hp/shared';
 import { ModalSheet, safeHttpUrl } from '@hp/shared';
 import { getTitleOverview, getWatchOptions, posterUrl, type TmdbTitle, type WatchOptions } from '../services/tmdb';
 import { getTvmazeSummary, type TvmazeEpisode } from '../services/tvmaze';
@@ -17,7 +18,12 @@ interface TitleDetailModalProps {
   item: DetailItem | null;
   follow: FollowedTitle | undefined;
   watchedEntry: WatchedEntry | undefined;
-  onToggleFollow: (item: DetailItem) => void;
+  /** Adds the title to the Watchlist (from the menu's "Add to Watchlist"). */
+  onAddToWatchlist: (item: DetailItem) => void;
+  /** Opens "Add to…" for this title. */
+  onAddToLists: (item: DetailItem) => void;
+  /** Opens "Remove from…" for this title. */
+  onRemoveFromLists: (item: DetailItem) => void;
   onToggleWatched: (item: DetailItem, currentlyWatched: boolean) => void;
   onSetEpisodes: (item: DetailItem, episodes: TvmazeEpisode[], watched: boolean) => void;
   /** An episode's own checkbox was ticked (not a season's mark-all). */
@@ -108,7 +114,9 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   item,
   follow,
   watchedEntry,
-  onToggleFollow,
+  onAddToWatchlist,
+  onAddToLists,
+  onRemoveFromLists,
   onToggleWatched,
   onSetEpisodes,
   onEpisodeChecked,
@@ -168,6 +176,12 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   const tvmazeId = item.tvmazeId ?? follow?.tvmazeId ?? watchedEntry?.tvmazeId ?? null;
   // Shows on the user's list keep the TVmaze caught-up check, so the Watched button stays accurate.
   const onList = isFollowed || Boolean(watchedEntry);
+  const menuItems: ActionMenuItem[] = [
+    ...(!isFollowed ? [{ label: 'Add to Watchlist', icon: BookmarkPlus, onSelect: () => onAddToWatchlist(item) }] : []),
+    { label: 'Add to...', icon: ListPlus, onSelect: () => onAddToLists(item) },
+    ...(isFollowed ? [{ label: 'Remove from...', icon: ListMinus, onSelect: () => onRemoveFromLists(item) }] : []),
+    { label: watched ? 'Mark unwatched' : 'Mark watched', icon: watched ? EyeOff : Eye, onSelect: () => onToggleWatched(item, watched) },
+  ];
 
   return (
     <ModalSheet
@@ -272,32 +286,18 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
         />
       )}
 
-      <div className="hp-form-actions detail-actions">
-        <button type="button" className="primary-btn" onClick={() => onToggleFollow(item)}>
-          {isFollowed ? (
-            <>
-              <Check size={16} /> Watchlisted
-            </>
-          ) : item.mediaType === 'tv' ? (
-            <>
-              <BellRing size={16} /> Add to Watchlist
-            </>
-          ) : (
-            <>
-              <Bookmark size={16} /> Add to Watchlist
-            </>
-          )}
-        </button>
+      <div className="hp-form-actions detail-actions" role="group" aria-label={`${item.title} actions`}>
         <button
           type="button"
-          className={`secondary-btn watched-action ${watched ? 'is-watched' : ''}`}
+          className={`ghost-btn icon-btn detail-watched ${watched ? 'is-watched' : ''}`}
           aria-pressed={watched}
-          aria-label={watched ? 'Unmark watched' : item.mediaType === 'tv' ? 'Mark show watched' : 'Mark watched'}
+          aria-label={watched ? 'Mark unwatched' : 'Mark watched'}
+          title={watched ? 'Mark unwatched' : 'Mark watched'}
           onClick={() => onToggleWatched(item, watched)}
-          title={item.mediaType === 'tv' && !watched ? 'Marks every aired episode watched and adds the show to your Watchlist' : undefined}
         >
-          {watched ? <CheckCircle2 size={16} /> : <Circle size={16} />} Watched
+          {watched ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
         </button>
+        <ActionMenu label={`More actions for ${item.title}`} size={20} items={menuItems} />
       </div>
     </ModalSheet>
   );

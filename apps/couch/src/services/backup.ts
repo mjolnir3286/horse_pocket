@@ -7,12 +7,12 @@
  */
 import { LAST_CHECK_KEY, type FollowedTitle } from './follows';
 import type { NewEpisodeAlert, PlatformId } from '../types/streaming';
-import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.30.0/src/core/alertsRange.ts';
-import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.30.0/src/core/alertsMerge.ts';
+import { normalizeAlertsRange, type AlertsRange } from '../../../../packages/shared/published/0.31.0/src/core/alertsRange.ts';
+import { sanitizeDeletedAlertIds as sanitizeIds } from '../../../../packages/shared/published/0.31.0/src/core/alertsMerge.ts';
 import { HIDE_WATCHED_KEY, sanitizeWatched, UNSAFE_KEYS, type WatchedStore } from './watched';
 import { hasUnsafeKeys } from '@hp/shared/safety';
 import { sanitizeLists, type NamedList } from '@hp/shared/lists';
-import { safeHttpUrl } from '../../../../packages/shared/published/0.30.0/src/core/url.ts';
+import { safeHttpUrl } from '../../../../packages/shared/published/0.31.0/src/core/url.ts';
 import type { TvmazeEpisode } from './tvmaze';
 import { isPlatformId } from '../data/platforms';
 import { sanitizeMyServices, saveMyServices } from './myServices';

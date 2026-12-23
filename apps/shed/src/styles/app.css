@@ -1965,7 +1965,3 @@ select.input {
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
 }
 
-/* "Add to meal..." is a full-screen view (z-index 68); above the food details card (70) it opens on top. */
-.hp-fs-view.hp-list-picker {
-  z-index: 72;
-}

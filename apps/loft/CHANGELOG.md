@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-23
+
+### Fixed
+- Moved to `@hp/shared` 0.32.1.
+- On a book card, **Add to...** and **Remove from...** in the ellipsis menu now open the list picker on top of the card instead of behind it, so a list can be picked without closing the card first. Choosing lists and tapping Done returns to the book card (#444).
+- Service worker shell cache `loft-shell-v34` to `loft-shell-v35`.
+
 ## [0.11.0] - 2026-12-23
 
 ### Added

@@ -2510,6 +2510,11 @@ body:has(.hp-list-picker) .hp-selection-bar {
   z-index: 65;
 }
 
+/* The list/meal picker can open from a title, book, or food details card (z-index 70), so it sits above those cards. */
+.hp-fs-view.hp-list-picker {
+  z-index: 72;
+}
+
 /* ---------- Detail card sections (0.32.0), from Stable's person card ---------- */
 .hp-detail-count {
   display: inline-flex;

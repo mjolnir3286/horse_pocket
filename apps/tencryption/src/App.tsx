@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Sparkles, Stamp, Volume2, VolumeX } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Copy, FolderOpen, Lock, NotebookPen, Pencil, Play, Sparkles, Stamp } from 'lucide-react';
 import {
   AboutSheet,
   AppChrome,
@@ -11,6 +11,7 @@ import {
   StartupScreen,
   Toast,
   acknowledgeLegalNotice,
+  useBackToClose,
   createResetPlan,
   discussionsCategoryUrl,
   hasAcknowledgedLegalNotice,
@@ -29,10 +30,13 @@ import { HELP } from './config/help';
 import { bonusBrief, campaignBrief, dailyBrief } from './config/briefs';
 import { AnyPuzzle } from './components/AnyPuzzle';
 import { Intro } from './components/Intro';
+import { OptionsSheet } from './components/OptionsSheet';
+import { StartScreen } from './components/StartScreen';
 import { TitleReveal } from './components/TitleReveal';
 import {
   DATA_STORE,
   DATA_VERSION,
+  continueLevel,
   EMPTY_DATA,
   isLevelOpen,
   isRevealUnlocked,
@@ -47,8 +51,9 @@ import { EXPLAINERS, SEED_NOTE } from './lib/explainers';
 import { newRunSeed } from './lib/newSeed';
 import { BONUS_FILES, FINAL_LEVEL, KIND_LABEL, LEVELS, bonusPuzzle, campaignPuzzle, dailyPuzzle, type BonusId, type CipherKind } from './lib/puzzles';
 import { formatSeed, localDateKey, parseSeed } from './lib/random';
+import { music } from './lib/music';
 
-type TabKey = 'files' | 'daily' | 'notebook';
+type TabKey = 'start' | 'files' | 'daily' | 'notebook';
 
 const TABS: readonly TabDef<TabKey>[] = [
   { key: 'files', label: 'Files', icon: FolderOpen },
@@ -89,7 +94,8 @@ export default function App() {
 }
 
 function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
-  const [tab, setTab] = useState<TabKey>('files');
+  // The start screen is the landing view; Files, Daily and Notebook open from it.
+  const [tab, setTab] = useState<TabKey>('start');
   const [data, setData] = useState<AppData>(initialData);
   const [level, setLevel] = useState<number | null>(null);
   const [bonus, setBonus] = useState<BonusId | null>(null);
@@ -101,6 +107,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [seedOpen, setSeedOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [seedDraft, setSeedDraft] = useState('');
   const [seedError, setSeedError] = useState('');
   const [explain, setExplain] = useState<CipherKind | null>(null);
@@ -138,6 +145,32 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       }),
     [database]
   );
+
+  // Back from Files, Daily, Notebook or an open file returns to the start screen; Back on the start
+  // screen itself is the normal browser Back. Popups and the intro stack on top of this entry.
+  const awayFromStart = tab !== 'start';
+  useBackToClose(awayFromStart, () => {
+    setTab('start');
+    setLevel(null);
+    setBonus(null);
+    setReplay({ key: '', count: 0 });
+  });
+
+  const goToStart = () => {
+    if (awayFromStart) window.history.back();
+  };
+
+  // Title music: starts on the first tap or key press, pauses while hidden, and plays softer in puzzles.
+  useEffect(() => {
+    music.listen();
+  }, []);
+  useEffect(() => {
+    music.setEnabled(data.music);
+  }, [data.music]);
+  const inPuzzle = (tab === 'files' && (level !== null || bonus !== null)) || tab === 'daily';
+  useEffect(() => {
+    music.setGameplay(inPuzzle);
+  }, [inPuzzle]);
 
   const menuProps = useMemo(
     () => ({
@@ -207,7 +240,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const nextLevel = level !== null && level < LEVELS.length ? level + 1 : null;
 
   return (
-    <div className="app-shell">
+    <div className={'app-shell' + (tab === 'start' ? ' is-start' : '')}>
       <AppChrome
         appName={SITE.name}
         byline={SITE.brandLine}
@@ -215,27 +248,35 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenMenu={() => setMenuOpen(true)}
         menuButtonRef={menuButtonRef}
         menuOpen={menuOpen}
-        actions={
-          <button
-            type="button"
-            className="menu-btn"
-            aria-label="Sound"
-            aria-pressed={data.sound}
-            onClick={() => updateData({ ...data, sound: !data.sound })}
-          >
-            {data.sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
-          </button>
-        }
-        tabs={TABS}
-        activeTab={tab}
+        tabs={tab === 'start' ? undefined : TABS}
+        activeTab={tab === 'start' ? undefined : tab}
         onTabChange={(t) => {
           setTab(t);
           endReplay();
         }}
-        swipe={isPhone}
+        swipe={isPhone && tab !== 'start'}
       />
 
       <main className="app-main">
+        {tab === 'start' && (
+          <StartScreen
+            continueTo={continueLevel(data)}
+            dailySolved={dailyDone}
+            onContinue={() => {
+              const next = continueLevel(data);
+              if (next === null) return;
+              setTab('files');
+              setLevel(next);
+              setBonus(null);
+              endReplay();
+            }}
+            onFiles={() => setTab('files')}
+            onDaily={() => setTab('daily')}
+            onNotebook={() => setTab('notebook')}
+            onOptions={() => setOptionsOpen(true)}
+          />
+        )}
+
         {tab === 'files' &&
           (level !== null && filesPuzzle ? (
             <div className="view">
@@ -297,9 +338,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             </div>
           ) : (
             <section className="view" aria-labelledby="files-title">
-              <h2 id="files-title" className="view-title">
-                Files
-              </h2>
+              <div className="view-head">
+                <button type="button" className="ghost-btn icon-btn" aria-label="Back to start screen" title="Back" onClick={goToStart}>
+                  <ChevronLeft size={20} aria-hidden="true" />
+                </button>
+                <h2 id="files-title" className="view-title">
+                  Files
+                </h2>
+              </div>
               <div className="card seed-card">
                 <div className="seed-text">
                   <span className="small muted">Run seed</span>
@@ -360,6 +406,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
         {tab === 'daily' && (
           <div className="view">
+            <button type="button" className="ghost-btn back-btn start-back" onClick={goToStart}>
+              <ChevronLeft size={17} aria-hidden="true" /> Start
+            </button>
             <AnyPuzzle
               showToast={showToast}
               key={dailyKey + ':' + replayCount(dailyKey)}
@@ -381,9 +430,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
         {tab === 'notebook' && (
           <section className="view" aria-labelledby="notebook-title">
-            <h2 id="notebook-title" className="view-title">
-              Field Notebook
-            </h2>
+            <div className="view-head">
+              <button type="button" className="ghost-btn icon-btn" aria-label="Back to start screen" title="Back" onClick={goToStart}>
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <h2 id="notebook-title" className="view-title">
+                Field Notebook
+              </h2>
+            </div>
             {LEVELS.map((l) => {
               const e = EXPLAINERS[l.kind];
               return data.notebook.includes(l.level) ? (
@@ -433,6 +487,26 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           </section>
         )}
       </main>
+
+      <OptionsSheet
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        music={data.music}
+        sound={data.sound}
+        seed={formatSeed(data.seed)}
+        onMusicChange={(on) => updateData({ ...data, music: on })}
+        onSoundChange={(on) => updateData({ ...data, sound: on })}
+        onCopySeed={() => void copySeed()}
+        onChangeSeed={openSeedSheet}
+        onBackup={() => {
+          setOptionsOpen(false);
+          setMenuOpen(true);
+        }}
+        onReset={() => {
+          setOptionsOpen(false);
+          setMenuOpen(true);
+        }}
+      />
 
       <ModalSheet
         open={seedOpen}

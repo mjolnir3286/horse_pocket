@@ -4,7 +4,7 @@
  *
  * One field store (saveFields): the run seed, the files cracked in this run, the files ever
  * cracked (the Field Notebook), the bonus files solved, the daily dates solved, whether the intro
- * was seen, and sound. Saves and backups from 0.1.x (no bonusDone) load as they are.
+ * was seen, sound effects (kept under the old `sound` name) and music. Saves and backups from 0.1.x (no bonusDone) load as they are.
  * All of it goes in backups. Reset app data deletes the whole tencryption_data database.
  */
 import { BONUS_FILES, FINAL_LEVEL, LEVELS, type BonusId } from './puzzles.ts';
@@ -30,10 +30,13 @@ export interface AppData {
   /** Daily puzzles solved, as local dates (YYYY-MM-DD), oldest first. */
   dailyDone: string[];
   introSeen: boolean;
+  /** Sound effects (ticks, clacks, chimes). Named `sound` since 0.1.0, so older saves keep their choice. */
   sound: boolean;
+  /** Title music. On unless turned off. */
+  music: boolean;
 }
 
-export const EMPTY_DATA: AppData = { seed: '', solved: [], notebook: [], bonusDone: [], dailyDone: [], introSeen: false, sound: true };
+export const EMPTY_DATA: AppData = { seed: '', solved: [], notebook: [], bonusDone: [], dailyDone: [], introSeen: false, sound: true, music: true };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -73,6 +76,7 @@ export function sanitizeData(raw: unknown): AppData | null {
     dailyDone: dateList(raw.dailyDone),
     introSeen: raw.introSeen === true,
     sound: raw.sound !== false,
+    music: raw.music !== false,
   };
 }
 
@@ -97,6 +101,16 @@ export function isRevealUnlocked(data: Pick<AppData, 'notebook'>): boolean {
 
 export function markDailyDone(data: AppData, dateKey: string): AppData {
   return { ...data, dailyDone: dateList([...data.dailyDone, dateKey]) };
+}
+
+/**
+ * Continue on the start screen: the next file to crack in this run. Null until a file is cracked
+ * in this run, and once every file is cracked.
+ */
+export function continueLevel(data: Pick<AppData, 'solved'>): number | null {
+  if (data.solved.length === 0) return null;
+  const next = LEVELS.find((l) => !data.solved.includes(l.level) && isLevelOpen(data, l.level));
+  return next ? next.level : null;
 }
 
 /** Starts a new run on another seed. The notebook and dailies stay. */

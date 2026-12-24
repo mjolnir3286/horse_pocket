@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- Start screen: Tencryption opens on a title screen with Continue, Files, Daily, Notebook and Options, over a looped animation of turning cipher rotors, scrolling ciphertext and dim pulsing lamps. With reduced motion it stays still.
+- Continue shows while a run is under way and opens the next file to crack.
+- Daily on the start screen shows whether today's puzzle is solved.
+- Music: a moody 16-bar D minor chiptune loop made with Web Audio, no audio files. It starts on the first tap or key press, plays softer while solving a puzzle, and pauses while the app is hidden.
+- Options on the start screen: separate Music and Sound effects switches, the run seed (copy or change), and Backup and Reset app data in the side menu.
+
+### Changed
+
+- Back from Files, Daily, Notebook or an open file returns to the start screen. The tabs show once a section is open.
+- The header speaker button is gone; Sound effects is in Options. The saved `sound` setting carries over as Sound effects.
+- Service worker shell cache `tencryption-shell-v10` to `tencryption-shell-v11`.
+
 ## [0.2.7] - 2026-12-22
 
 ### Changed

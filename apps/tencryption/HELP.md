@@ -8,7 +8,8 @@ Tencryption is a cipher puzzle game. Crack intercepted messages and build the ma
 - [Lightbulb] **Hints**: Free. Each one points to the next clue.
 - [NotebookPen] **Notebook**: Fills in as you crack files. Tap What you just did after a solve for the same notes.
 - [KeyRound] **Run seed**: The same seed makes the same files. Copy it to share a run, or tap the pencil to type a friend's seed or pick a new one.
-- [Volume2] **Sound**: Tap the speaker at the top to mute or unmute.
+- [Settings] **Options**: On the start screen. Turn Music and Sound effects on or off, and see, copy or change the run seed.
+- [Music] **Music**: Starts after your first tap.
 
 ## Your data
 

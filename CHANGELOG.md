@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-24c] - 2026-12-24
+
+Couch 0.12.7, Shed 0.18.2, Loft 0.11.3, Turn 0.8.0, Leaf 0.2.1. split Share and Save file actions in shared lists, Shed and Leaf; Leaf card menus; Turn d100 Slot mode and sticky default-on vibration
+
 ## [batch-2026-12-24b] - 2026-12-24
 
 Stall 0.6.1. direct Share and separate Save file actions, removing inline share panel

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-24
+
+### Fixed
+- Edit and Copy opened from the event details card now show on top of the card instead of behind it.
+- Service worker shell cache stall-shell-v31 to stall-shell-v32.
+
 ## [0.6.1] - 2026-12-24
 
 ### Changed

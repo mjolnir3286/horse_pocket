@@ -84,6 +84,12 @@
   gap: 2px;
 }
 
+/* A rolled d100: its two d10s sit side by side, each with its own tumble and shadow. */
+.d100-pair.is-rolled {
+  gap: 6px;
+  align-items: flex-end;
+}
+
 /* ---------- Tabletop ---------- */
 
 .switch-row {

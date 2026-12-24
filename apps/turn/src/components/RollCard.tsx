@@ -12,12 +12,15 @@ import {
   d2Tone,
   formatPercent,
   type D20Crits,
+  type SlotStats,
 } from '../lib/stats';
 import { requestRoll, type RollSource } from '../lib/rollSource';
 import { FRESH_TURN, YACHT_DICE, YACHT_ROLLS, canEndTurn, canHold, endTurn, tapRollArea, toggleHold, yachtReference, type YachtTurn } from '../lib/yacht';
 
 export type { RollSource };
 import { RolledDie, type RollPhase } from './RolledDie';
+import { SlotMachine } from './SlotMachine';
+import type { SlotRoll } from '../lib/slot';
 
 export type RollTarget = { kind: 'single'; die: DieKind } | { kind: 'group'; counts: GroupCounts };
 
@@ -34,6 +37,10 @@ export interface RollCardProps {
   vibrate: boolean;
   /** Saved d20 critical counters, shown on the d20 roll card (#250). */
   d20Crits: D20Crits;
+  /** Saved d100 Slot stats, shown on the d100 roll card in Slot mode. */
+  slotStats: SlotStats;
+  /** A Slot pull landed. */
+  onSlotLanded: (value: number) => void;
 }
 
 /** The dice a target rolls, smallest first. */
@@ -53,7 +60,7 @@ function dieSize(count: number): number {
  * The full-screen roll card (#158), inside the app. The result is picked first with the shared
  * fair pick, then the dice tumble and land on it. With reduced motion the result shows at once.
  */
-export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate, shakeSignal = false, d20Crits }: RollCardProps) {
+export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose, vibrate, shakeSignal = false, d20Crits, slotStats, onSlotLanded }: RollCardProps) {
   const dice = diceOf(target);
   const [phase, setPhase] = useState<RollPhase>('idle');
   const [shown, setShown] = useState<DieRoll[] | null>(null);
@@ -80,6 +87,11 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   // Which dice were held when the current Yacht roll started, so they stay still while the others tumble.
   const [heldAtRoll, setHeldAtRoll] = useState<boolean[]>(FRESH_TURN.held);
   const yachtActive = isD6 && yachtOn;
+  // Slot mode on the d100: a 3-reel slot machine with a pull lever. Off each time the card opens, like Yacht.
+  const isD100 = target.kind === 'single' && target.die === 'd100';
+  const [slotOn, setSlotOn] = useState(false);
+  const [slotBusy, setSlotBusy] = useState(false);
+  const slotActive = isD100 && slotOn;
   const busy = phase === 'rolling' || phase === 'settling';
   // FullScreenView traps focus, locks background scroll, and lets Escape or Back close the card (#404).
 
@@ -88,11 +100,13 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
   // What started each roll: a tap on the die, or a shake (the signal effect below).
   const source = useRef<RollSource>('tap');
   const roll = useCallback(() => {
-    const attempt = requestRoll(source.current, busy);
+    const attempt = requestRoll(source.current, busy || slotBusy);
     // Used up or dropped: whatever happens, no label is left for a later roll.
     source.current = attempt.pending;
     if (attempt.source === null) return;
     const from = attempt.source;
+    // In Slot mode the Slot machine takes the roll signal itself (a shake).
+    if (slotActive) return;
     if (yachtActive) {
       const step = tapRollArea(yachtNow.current, randomIndex);
       if (!step.rolled) {
@@ -139,7 +153,7 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       setPhase('settling');
     });
     at(ROLL_MS, land);
-  }, [busy, target, reducedMotion, onLanded, vibrate, isD2, statsOn, yachtActive]);
+  }, [busy, target, reducedMotion, onLanded, vibrate, isD2, statsOn, yachtActive, slotActive, slotBusy]);
 
   const lastSignal = useRef(0);
   useEffect(() => {
@@ -159,10 +173,10 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
       open
       onClose={onClose}
       title={title}
-      backDisabled={busy}
+      backDisabled={busy || slotBusy}
       className="roll-view"
       headerActions={
-        isD6 || isD2 ? (
+        isD6 || isD2 || isD100 ? (
           <>
         {isD6 && (
           <div className="roll-card-d2-switches">
@@ -178,6 +192,26 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
                   // Switching on or off starts a fresh turn.
                   setYachtOn(e.target.checked);
                   setYachtTurn(FRESH_TURN);
+                  setShown(null);
+                  setResult(null);
+                  setPhase('idle');
+                }}
+              />
+            </label>
+          </div>
+        )}
+        {isD100 && (
+          <div className="roll-card-d2-switches">
+            <label className="switch-row">
+              <span>Slot</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={slotOn}
+                disabled={busy || slotBusy}
+                onChange={(e) => {
+                  setSlotOn(e.target.checked);
                   setShown(null);
                   setResult(null);
                   setPhase('idle');
@@ -218,7 +252,20 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
         ) : undefined
       }
     >
-      {yachtActive ? (
+      {slotActive ? (
+        <SlotMachine
+          reducedMotion={reducedMotion}
+          vibrate={vibrate}
+          random={randomIndex}
+          rollSignal={rollSignal}
+          shakeSignal={shakeSignal}
+          onBusyChange={setSlotBusy}
+          onLanded={(res: SlotRoll, shake: boolean) => {
+            onLanded([res.roll], res.value, shake ? 'shake' : 'tap');
+            onSlotLanded(res.value);
+          }}
+        />
+      ) : yachtActive ? (
         <YachtDice
           areaRef={diceRef}
           turn={yacht}
@@ -269,8 +316,14 @@ export function RollCard({ target, rollSignal, reducedMotion, onLanded, onClose,
           </>
         )}
         {yachtActive && !busy && yacht.dice && <YachtHands turn={yacht} />}
-        {!yachtActive && !result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
+        {!yachtActive && !slotActive && !result && !busy && <p className="muted">Tap the {dice.length > 1 ? 'dice' : 'die'} to roll</p>}
         {isD2 && statsOn && <D2StatsLine stats={d2Stats} headsTails={headsTails} />}
+        {slotActive && !slotBusy && (
+          <p className="crit-counts slot-stats">
+            <span className="crit-count">Pulls: {slotStats.pulls}</span>
+            <span className="crit-count is-success">Jackpots: {slotStats.jackpots}</span>
+          </p>
+        )}
         {isD20 && (
           <p className="crit-counts">
             <span className="crit-count is-success">Critical success: {d20Crits.successes}</span>

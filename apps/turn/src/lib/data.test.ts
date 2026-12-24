@@ -24,13 +24,14 @@ test('sanitizeData keeps known fields only and refuses non-objects', () => {
     wheel: ['A', 'B'],
     lists: [{ id: 'l1', name: 'Food', entries: ['Pizza'] }],
     recent: ['C'],
-    settings: { vibrate: false },
+    settings: { vibrate: true },
     d20Crits: { successes: 0, failures: 0 },
+    slotStats: { pulls: 0, jackpots: 0 },
   });
   assert.equal(sanitizeData(null), null);
   assert.equal(sanitizeData([]), null);
   assert.equal(sanitizeData('x'), null);
-  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [], settings: { vibrate: false }, d20Crits: { successes: 0, failures: 0 } });
+  assert.deepEqual(sanitizeData({}), { wheel: [], lists: [], recent: [], settings: { vibrate: true }, d20Crits: { successes: 0, failures: 0 }, slotStats: { pulls: 0, jackpots: 0 } });
 });
 
 test('sanitizeData drops bad lists, repeated ids, and too many lists', () => {
@@ -89,16 +90,18 @@ test('renameList refuses an empty name or one another list uses; deleteList remo
   assert.deepEqual(deleteList(lists, 'a'), [lists[1]]);
 });
 
-test('vibration is off by default, and only a real true turns it on', () => {
-  assert.equal(EMPTY_DATA.settings.vibrate, false);
+test('vibration is on by default and sticky: only a real false turns it off', () => {
+  assert.equal(EMPTY_DATA.settings.vibrate, true);
+  assert.deepEqual(sanitizeSettings({ vibrate: false }), { vibrate: false });
   assert.deepEqual(sanitizeSettings({ vibrate: true }), { vibrate: true });
-  for (const bad of [undefined, null, 'true', 1, [], { vibrate: 'yes' }, { vibrate: 1 }]) {
-    assert.deepEqual(sanitizeSettings(bad), { vibrate: false });
+  for (const missing of [undefined, null, 'true', 1, [], { vibrate: 'yes' }, { vibrate: 1 }, {}]) {
+    assert.deepEqual(sanitizeSettings(missing), { vibrate: true });
   }
-  assert.deepEqual(sanitizeSettings({ vibrate: true, extra: 1 }), { vibrate: true });
-  // A backup with the setting on restores it; older backups without settings import with it off.
+  assert.deepEqual(sanitizeSettings({ vibrate: false, extra: 1 }), { vibrate: false });
+  // A saved or imported choice, on or off, is kept; data without settings starts on.
+  assert.equal(sanitizeData({ settings: { vibrate: false } })?.settings.vibrate, false);
   assert.equal(sanitizeData({ settings: { vibrate: true } })?.settings.vibrate, true);
-  assert.equal(sanitizeData({ wheel: ['A'] })?.settings.vibrate, false);
+  assert.equal(sanitizeData({ wheel: ['A'] })?.settings.vibrate, true);
 });
 
 test('starterData starts a first visit with Foods on the wheel and both starter lists (#246)', async () => {

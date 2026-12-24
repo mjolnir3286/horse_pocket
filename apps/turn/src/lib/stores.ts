@@ -1,6 +1,6 @@
 /**
  * Turn's store layout (#266): saved lists one record each, and the separate values (the wheel,
- * recent entries, settings, d20 counters) in a field store. Pure TypeScript, so `node --test` can run it.
+ * recent entries, settings, d20 counters, d100 Slot stats) in a field store. Pure TypeScript, so `node --test` can run it.
  *
  * Turn 0.4.x and earlier saved everything as one document in the `data` store. The first start of
  * this version moves it with `splitDocStore` (see App.tsx), which deletes the old document only
@@ -10,7 +10,7 @@ import { sanitizeData, starterData, type AppData } from './data.ts';
 
 export const STORES = {
   lists: 'lists',
-  /** `wheel`, `recent`, `settings` and `d20Crits`, one record each. */
+  /** `wheel`, `recent`, `settings`, `d20Crits` and `slotStats`, one record each. */
   fields: 'fields',
 } as const;
 
@@ -27,7 +27,7 @@ export function splitData(data: AppData): Map<string, Map<string, unknown>> {
 
 /** The field store's values. */
 export function dataFields(data: AppData): Record<string, unknown> {
-  return { wheel: data.wheel, recent: data.recent, settings: data.settings, d20Crits: data.d20Crits };
+  return { wheel: data.wheel, recent: data.recent, settings: data.settings, d20Crits: data.d20Crits, slotStats: data.slotStats };
 }
 
 /** Rebuilds the data from the loaded stores. Nothing saved yet (first visit, after Reset) gives the starter lists (#246). */

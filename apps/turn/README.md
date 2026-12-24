@@ -20,7 +20,8 @@ npm run dev
 | `src/components/RollCard.tsx`, `RolledDie.tsx`, `DieShape.tsx` | The roll card (shared `FullScreenView` with the pinned `←` arrow), the tumble, and the flat SVG dice. |
 | `src/components/SpinnerView.tsx`, `Wheel.tsx`, `EditListSheet.tsx` | The wheel, Spin with the pencil Edit button beside it, and the Edit the wheel full-screen view (shared `FullScreenView`). |
 | `src/hooks/useShake.ts` | `devicemotion` listener for Shake to roll. |
-| `src/lib/` | Pure rules with tests: `dice.ts`, `stats.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
+| `src/components/SlotMachine.tsx` | The d100 Slot machine: 3 reels, marquee lights and the pull lever. |
+| `src/lib/` | Pure rules with tests: `dice.ts`, `stats.ts`, `slot.ts`, `spinner.ts`, `shake.ts`, `animation.ts`, `colors.ts`, `data.ts`. |
 
 ## Fairness
 
@@ -44,6 +45,7 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 - **Groups:** + and − on each card, up to `MAX_GROUP_DICE` (10). The summary bar shows `formatGroup` ("2d6 + 1d8"),
   the last group total, Clear and Roll. Changing the group clears its last total. No bonus adder yet.
 - **d2 Heads/Tails (#338):** the single d2 roll card has a **Heads/Tails** switch beside **Stats**. Off each time the card opens and not saved, like Stats. When on, the coin shows the Horse Pocket horse head for Heads (1) and a horse tail for Tails (2) during the flicker and on landing, inside the coin's inner ring, the d2 stats line reads `Heads`/`Tails` instead of `1s`/`2s`, and the screen-reader result says `Rolled Heads` or `Rolled Tails`. The d2 rolls with a vertical end-over-end coin flip (`turn-coin-flip`) instead of the tumble. Only labels change; the roll is still picked by `randomIndex` first. Group rolls and the Tabletop cards stay numeric (`d2FaceLabel` and `d2StatsLabels` in `stats.ts`).
+- **d100 Slot:** the single d100 roll card has a **Slot** switch in its pinned header. Off each time the card opens and not saved, like Yacht. When on, the card shows a cabinet with three reels (hundreds, tens, ones) and a pull lever on the right. The result is a normal d100 roll from `rollDie` (`rollSlot` in `slot.ts`), shown as three digits, 001 to 100. The lever can be dragged down (past `LEVER_THRESHOLD` of its travel), tapped, clicked or pressed with Space or Enter; a tap plays a quick pull and spring back. Pulls while a spin is running are ignored. The reels spin and stop right to left (`slotStopTimes`): ones, tens, then hundreds, each settling in `SLOT_SETTLE_MS`. When ones and tens both land on 0 (only 100), the hundreds reel waits `SLOT_JACKPOT_BEAT_MS` longer. A normal roll takes about 1.7 s, a 100 about 2.05 s. Tapping the cabinet during a spin settles every reel at once. The result shows below the cabinet, and a 100 adds "Jackpot!" and a chasing light animation on the marquee bulbs (a steady glow with reduced motion). Reduced motion shows the result at once. Vibration, when on, gives light ticks while the reels spin, a tick as each reel stops, and a longer pulse on 100. **Pulls** and **Jackpots** are shown under the machine, saved in `slotStats`, and included in backups. A Slot roll counts as a d100 roll for Last and achievements, with shake counted as a shake.
 - **Last results:** each die card shows its last single roll and the bar its last group total. Memory only.
 - **Shake to roll:** shown on touch devices with `DeviceMotionEvent`. Off on every open, and turned off when the
   page is hidden. A jolt is 15 m/s² without gravity (24 m/s² with it), with a 1.2 s cooldown. A shake rolls the
@@ -57,16 +59,16 @@ and tests pass scripted draws or the pinned snapshot's `randomIndex` (`src/lib/t
 - **Roll card (#404):** the shared `FullScreenView`; the `←` arrow is disabled mid-roll, and Back or Escape closes the card.
 - **Reduced motion:** no tumble, shine, or wheel transition; results show at once. No sound. A 25 ms vibration on
   landing where `navigator.vibrate` exists, only when the menu setting **Vibrate when a roll or
-  spin lands** is on (`buzz(enabled)` in `buzz.ts`). The setting is in the side menu (`extraItems`), off by default.
+  spin lands** is on (`buzz(enabled)` in `buzz.ts`). The setting is in the side menu (`extraItems`), on by default, and the choice is saved.
 
 ## Data
 
 The `turn_data` IndexedDB database (version 3, #266) holds the saved lists one record each in `lists` (each record
-holds its place, `saveList`) and the separate values in `fields` (`wheel`, `recent`, `settings`, `d20Crits`, one
+holds its place, `saveList`) and the separate values in `fields` (`wheel`, `recent`, `settings`, `d20Crits`, `slotStats`, one
 record each, `saveFields`). `src/lib/stores.ts` splits and joins them. The app data, and the backup (`DATA_VERSION` 1), keep this shape:
 
 ```ts
-{ wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean }; d20Crits: { successes, failures } }
+{ wheel: string[]; lists: { id, name, entries }[]; recent: string[]; settings: { vibrate: boolean }; d20Crits: { successes, failures }; slotStats: { pulls, jackpots } }
 ```
 
 Turn 0.4 saved it all as one document in the `data` store. The first start moves it once with `splitDocStore`
@@ -74,7 +76,7 @@ Turn 0.4 saved it all as one document in the `data` store. The first start moves
 only what changed, and another tab's save reloads the data (`onChangedElsewhere`), so two tabs don't overwrite
 each other (#152). `sanitizeData` rebuilds the data from known fields for storage and imports. Backups use the shared
 `horse-pocket-backup` format; Reset app data deletes the database and the `turn_` keys and `turn-` caches.
-`settings.vibrate` is `true` only when stored or imported as a real `true`. The d20 critical counters (#250) are the only saved results; they count single d20 rolls of 20 and 1,
+`settings.vibrate` is on by default and `false` only when stored or imported as a real `false`. The d20 critical counters (#250) and the d100 Slot stats are the only saved results; they count single d20 rolls of 20 and 1,
 and data saved before #250 reads them as 0. Nothing else is stored: no other results, no d2 stats,
 no Shake setting, no d2 Heads/Tails choice. No network calls; the CSP allows only `'self'`.
 

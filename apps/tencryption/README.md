@@ -15,7 +15,9 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell: header (app icon, sound toggle), Files (campaign and Bonus files) / Daily / Notebook tabs, the seed sheet, the "What you just did" sheet, the title reveal, side menu (Replay intro), Help, About, legal notice, backup and Reset. Since #404, the seed sheet and the "What you just did" sheet are `ModalSheet` popups with `dismissStyle="x"`. |
+| `src/App.tsx` | Shell: start screen, header, Files (campaign and Bonus files) / Daily / Notebook tabs (shown once a section is open; Back returns to the start screen), Options, the seed sheet, the "What you just did" sheet, the title reveal, side menu (Replay intro), Help, About, legal notice, backup and Reset. Since #404, the seed sheet and the "What you just did" sheet are `ModalSheet` popups with `dismissStyle="x"`. |
+| `src/components/StartScreen.tsx` | Title screen with Continue, Files, Daily, Notebook and Options, and the looped canvas cipher animation behind them (still with reduced motion). |
+| `src/components/OptionsSheet.tsx` | Start screen Options: Music and Sound effects switches, the run seed, and Backup / Reset app data (opens the side menu). |
 | `src/components/Intro.tsx` | Opening animation: HORSE POCKET feeds through the machine and comes out as TENCRYPTION. Skip/Continue; reduced motion shows the result at once. |
 | `src/components/AnyPuzzle.tsx` | Picks the screen for a puzzle's kind. Keyed by puzzle so state starts fresh. |
 | `src/components/PuzzleView.tsx` | Strip puzzles (files 1–6 and their dailies): brief, intercept strip, machine part, Toolbox (`StripTools`), free hints, solved card. |
@@ -35,6 +37,7 @@ npm run dev
 | `src/lib/hints.ts` | Escalating hints that never give away the full answer. |
 | `src/lib/explainers.ts` | "What you just did" text and the Field Notebook notes. |
 | `src/lib/sound.ts` | Web Audio ticks, clacks and a solve chime. No audio files. |
+| `src/lib/music.ts` | Title music: a 16-bar D minor chiptune loop (pulse lead, triangle bass, arpeggio, low-pass filter). Starts on the first tap, ducks during puzzles, pauses while hidden. |
 | `src/lib/data.ts` | Saved data shape and `sanitizeData`. |
 
 ## Puzzles
@@ -57,7 +60,7 @@ The daily picks one of eight single-screen kinds (Caesar, substitution, frequenc
 
 ## Data
 
-The `tencryption_data` IndexedDB database, field store `fields` (`seed`, `solved`, `notebook`, `bonusDone`, `dailyDone`, `introSeen`, `sound`), `DATA_VERSION` 2. Saves and version 1 backups from 0.1.x load as they are, with `bonusDone` empty.
+The `tencryption_data` IndexedDB database, field store `fields` (`seed`, `solved`, `notebook`, `bonusDone`, `dailyDone`, `introSeen`, `sound`, `music`). `sound` is the Sound effects setting; `music` defaults on. `DATA_VERSION` 2. Saves and version 1 backups from 0.1.x load as they are, with `bonusDone` empty.
 `sanitizeData` rebuilds it from known fields for storage and imports; backups use the shared `horse-pocket-backup` format.
 Reset app data deletes the database, the `tencryption_` keys (including `tencryption_legal_ack_v1`) and `tencryption-` caches.
 No network calls: the CSP allows only `'self'` (`connect-src 'self'`).

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23n] - 2026-12-23
+
+Pffft 0.2.0. Pffft! 0.2.0: start screen, looped balloon animation, amusement-park 8-bit music, sound effects, and separate Music/SFX options
+
 ## [batch-2026-12-23m] - 2026-12-23
 
 Tencryption 0.3.0. Tencryption 0.3.0: start screen, looped cipher animation, moody 8-bit music, and separate Music/SFX options

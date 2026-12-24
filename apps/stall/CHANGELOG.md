@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-24
+
+### Changed
+- Share opens the share sheet directly, or saves the file where sharing files isn't supported. The Save file / Share panel is gone, so the list no longer jumps and the panel no longer stays open when the details card is reopened.
+- Save file is a separate item in the event ... menu and in the details card's ... menu.
+- Service worker shell cache stall-shell-v30 to stall-shell-v31.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

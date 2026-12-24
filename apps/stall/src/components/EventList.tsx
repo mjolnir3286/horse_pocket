@@ -1,4 +1,4 @@
-import { CalendarPlus, Copy, MapPin, Pencil, Repeat as RepeatIcon, Share2, Trash2 } from 'lucide-react';
+import { CalendarPlus, Copy, FileDown, MapPin, Pencil, Repeat as RepeatIcon, Share2, Trash2 } from 'lucide-react';
 import { ActionMenu, type useMultiSelect } from '@hp/shared';
 import { formatListed, isDueSoon, repeatLabel, type Listed, type StallEvent } from '../lib/events';
 
@@ -14,12 +14,13 @@ interface EventListProps {
   onEdit: (event: StallEvent) => void;
   onCopy: (event: StallEvent) => void;
   onShare: (event: StallEvent) => void;
+  onSave: (event: StallEvent) => void;
   onCalendar: (event: StallEvent) => void;
   onDelete: (event: StallEvent) => void;
 }
 
 /** Event cards: tap to open the details card, a ⋯ menu of actions, and touch-and-hold multi-select. */
-export function EventList({ items, empty, openedAt, highlightDueSoon, upcoming, select, onOpen, onEdit, onCopy, onShare, onCalendar, onDelete }: EventListProps) {
+export function EventList({ items, empty, openedAt, highlightDueSoon, upcoming, select, onOpen, onEdit, onCopy, onShare, onSave, onCalendar, onDelete }: EventListProps) {
   if (items.length === 0) return <p className="muted">{empty}</p>;
   return (
     <ul className="event-list">
@@ -57,6 +58,7 @@ export function EventList({ items, empty, openedAt, highlightDueSoon, upcoming, 
                   ...(upcoming ? [{ label: 'Edit', icon: Pencil, onSelect: () => onEdit(event) }] : []),
                   { label: 'Copy', icon: Copy, onSelect: () => onCopy(event) },
                   { label: 'Share', icon: Share2, onSelect: () => onShare(event) },
+                  { label: 'Save file', icon: FileDown, onSelect: () => onSave(event) },
                   ...(upcoming ? [{ label: 'Add to calendar', icon: CalendarPlus, onSelect: () => onCalendar(event) }] : []),
                   { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(event) },
                 ]}

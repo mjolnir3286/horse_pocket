@@ -17,7 +17,9 @@ import {
   SelectionActionBar,
   TrashDeleteButton,
   useMultiSelect,
-  useSaveOrShare,
+  canShareFile,
+  downloadTextFile,
+  shareFile,
   FloatingAddButton,
   HeaderSearch,
   StartupScreen,
@@ -69,7 +71,10 @@ import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
 import { EventDetailsModal } from './components/EventDetailsModal';
 import { CalendarSheet } from './components/CalendarSheet';
-import { applyMerge, importMessage, mergeEvents, parseImportText, shareFileText, shareFilename } from './lib/shareImport';
+import { applyMerge, importMessage, mergeEvents, parseImportText } from './lib/shareImport';
+import { eventFile, saveEventFile, shareEventFile, type ShareDeps } from './lib/shareFile';
+
+const SHARE_DEPS: ShareDeps = { canShare: canShareFile, share: shareFile, download: downloadTextFile };
 
 type TabKey = 'upcoming' | 'history';
 
@@ -159,7 +164,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [calendarId, setCalendarId] = useState<string | null>(null);
   const select = useMultiSelect();
-  const sharer = useSaveOrShare();
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -441,10 +445,25 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     if (detailsId === event.id) setDetailsId(null);
   };
 
-  /** Share one event or several as a Stall file: the Save file / Share chooser, or a download. */
-  const shareEvents = (events: StallEvent[]) => {
+  /** Share one event or several as a Stall file through the browser's share sheet, or download it where files can't be shared. Resolves false on a cancelled share. */
+  const shareEvents = async (events: StallEvent[]): Promise<boolean> => {
+    if (events.length === 0) return false;
+    try {
+      return await shareEventFile(eventFile(events, SITE.name), SHARE_DEPS);
+    } catch {
+      showToast("Couldn't share the file.");
+      return false;
+    }
+  };
+
+  /** Save one event or several as a Stall file download. */
+  const saveEvents = (events: StallEvent[]) => {
     if (events.length === 0) return;
-    sharer.start(() => ({ filename: shareFilename(events), text: shareFileText(events), title: events.length === 1 ? events[0].title : SITE.name + ' events' }));
+    try {
+      saveEventFile(eventFile(events, SITE.name), SHARE_DEPS);
+    } catch {
+      showToast("Couldn't save the file.");
+    }
   };
 
   const deleteSelected = () => {
@@ -557,12 +576,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
                 ))}
               </div>
             </div>
-            {!detailsId && sharer.chooser()}
-            {!detailsId && sharer.error && (
-              <p className="hp-form-error" role="status">
-                {sharer.error}
-              </p>
-            )}
             <EventList
               items={upcoming}
               empty={data.events.length === 0 ? 'No events yet. Tap Add to make one.' : 'Nothing coming up here.'}
@@ -573,7 +586,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               onOpen={(event) => setDetailsId(event.id)}
               onEdit={openEdit}
               onCopy={openCopy}
-              onShare={(event) => shareEvents([event])}
+              onShare={(event) => void shareEvents([event])}
+              onSave={(event) => saveEvents([event])}
               onCalendar={(event) => setCalendarId(event.id)}
               onDelete={deleteEvent}
             />
@@ -585,12 +599,6 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
                 History
               </h2>
             </div>
-            {!detailsId && sharer.chooser()}
-            {!detailsId && sharer.error && (
-              <p className="hp-form-error" role="status">
-                {sharer.error}
-              </p>
-            )}
             <EventList
               items={history}
               empty="No past events yet."
@@ -601,7 +609,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               onOpen={(event) => setDetailsId(event.id)}
               onEdit={openEdit}
               onCopy={openCopy}
-              onShare={(event) => shareEvents([event])}
+              onShare={(event) => void shareEvents([event])}
+              onSave={(event) => saveEvents([event])}
               onCalendar={(event) => setCalendarId(event.id)}
               onDelete={deleteEvent}
             />
@@ -622,7 +631,11 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               className="secondary-btn icon-btn"
               aria-label="Share"
               title="Share"
-              onClick={() => shareEvents(data.events.filter((e) => select.selectedIds.includes(e.id)))}
+              onClick={() => {
+                void shareEvents(data.events.filter((e) => select.selectedIds.includes(e.id))).then((done) => {
+                  if (done) select.exit();
+                });
+              }}
             >
               <Share2 size={18} aria-hidden="true" />
             </button>
@@ -646,19 +659,10 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
               onClose={() => setDetailsId(null)}
               onEdit={openEdit}
               onCopy={openCopy}
-              onShare={(e) => shareEvents([e])}
+              onShare={(e) => void shareEvents([e])}
+              onSave={(e) => saveEvents([e])}
               onCalendar={(e) => setCalendarId(e.id)}
               onDelete={deleteEvent}
-              shareChooser={
-                <>
-                  {sharer.chooser()}
-                  {sharer.error && (
-                    <p className="hp-form-error" role="status">
-                      {sharer.error}
-                    </p>
-                  )}
-                </>
-              }
             />
           );
         })()}

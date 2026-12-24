@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { CalendarClock, CalendarPlus, Copy, MapPin, NotebookPen, Pencil, Repeat as RepeatIcon, Share2, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Copy, FileDown, MapPin, NotebookPen, Pencil, Repeat as RepeatIcon, Share2, Trash2 } from 'lucide-react';
 import { ActionMenu, DetailRow, DetailSection, DetailSections, ModalSheet } from '@hp/shared';
 import { formatListed, isAllDay, isDueSoon, repeatLabel, type Listed, type StallEvent } from '../lib/events';
 
@@ -12,14 +11,13 @@ interface EventDetailsModalProps {
   onEdit: (event: StallEvent) => void;
   onCopy: (event: StallEvent) => void;
   onShare: (event: StallEvent) => void;
+  onSave: (event: StallEvent) => void;
   onCalendar: (event: StallEvent) => void;
   onDelete: (event: StallEvent) => void;
-  /** The Save file / Share chooser, when sharing this event. */
-  shareChooser?: ReactNode;
 }
 
 /** An event's details card, like Shed's food card and Stable's person card: pinned header with Edit, Copy, Share, a ⋯ menu and the circle X. */
-export function EventDetailsModal({ item, openedAt, upcoming, onClose, onEdit, onCopy, onShare, onCalendar, onDelete, shareChooser }: EventDetailsModalProps) {
+export function EventDetailsModal({ item, openedAt, upcoming, onClose, onEdit, onCopy, onShare, onSave, onCalendar, onDelete }: EventDetailsModalProps) {
   const { event } = item;
   const due = upcoming && isDueSoon(item, openedAt);
   const allDay = isAllDay(event);
@@ -48,6 +46,7 @@ export function EventDetailsModal({ item, openedAt, upcoming, onClose, onEdit, o
           <ActionMenu
             label={'More actions for ' + event.title}
             items={[
+              { label: 'Save file', icon: FileDown, onSelect: () => onSave(event) },
               ...(upcoming ? [{ label: 'Add to calendar', icon: CalendarPlus, onSelect: () => onCalendar(event) }] : []),
               { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(event) },
             ]}
@@ -55,7 +54,6 @@ export function EventDetailsModal({ item, openedAt, upcoming, onClose, onEdit, o
         </>
       }
     >
-      {shareChooser}
       <div className="event-details-hero" style={{ '--event-color': event.color } as React.CSSProperties}>
         <span className="event-color-dot" aria-hidden="true" />
         <span className="event-details-when">{formatListed(item)}</span>

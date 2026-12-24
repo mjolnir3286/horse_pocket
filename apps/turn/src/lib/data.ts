@@ -81,8 +81,8 @@ export function starterData(): AppData {
     slotStats: { ...EMPTY_SLOT_STATS },
   };
 }
+
 /** Keeps only known settings; vibration is on unless stored as a real `false`. */
-/** Keeps only known settings; anything but `true` means off. */
 export function sanitizeSettings(raw: unknown): AppSettings {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...DEFAULT_SETTINGS };
   // On unless stored or imported as a real false.

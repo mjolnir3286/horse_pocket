@@ -39,9 +39,7 @@ export interface SlotMachineProps {
   /** Each new value asks for a pull (a shake). */
   rollSignal: number;
   shakeSignal: boolean;
-  /** A pull started: the result is known already, and the spin begins. */
-  /** One reel stopped. */
-  /** The hundreds reel settled. */
+  /** A Slot pull landed on its result. */
   onLanded: (result: SlotRoll, shake: boolean) => void;
   /** Reports whether a spin is in flight. */
   onBusyChange: (busy: boolean) => void;

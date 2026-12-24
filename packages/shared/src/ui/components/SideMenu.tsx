@@ -186,6 +186,7 @@ export function SideMenu({
       setError(null);
       setStatus(null);
       setPreparedExport(null);
+      setSharing(false);
     }
   }, [open]);
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-24
+
+### Changed
+- Moved to `@hp/shared` 0.33.3.
+- Lists: Share in a list's ... menu and the Share icon in an opened list open the share sheet directly, or save the file where sharing files isn't supported. Save file is a separate item in the ... menu and a separate icon in the opened list. The Save file / Share panel is gone, so lists no longer move down and the panel no longer stays open when Lists is reopened.
+- Service worker shell cache `loft-shell-v36` to `loft-shell-v37`.
+
 ## [0.11.2] - 2026-12-23
 
 ### Changed

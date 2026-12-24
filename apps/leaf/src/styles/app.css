@@ -63,6 +63,26 @@
   font-weight: 650;
 }
 
+/* Quiz and bank cards: the title block, then the quick actions and the ... menu in the top-right corner. */
+.item-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.item-card-top .card-main-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-card-quick {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin: -6px -8px 0 0;
+}
+
 .card-actions,
 .row-actions,
 .import-tools {

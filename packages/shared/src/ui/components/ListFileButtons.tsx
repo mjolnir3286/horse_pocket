@@ -16,6 +16,8 @@ export interface ListFile {
 /**
  * Export for a list file: the Save file / Share chooser where files can be shared, else a download.
  * If the browser refuses the share, the file is saved instead (0.31.0).
+ * Since 0.33.3, lists, meals, and banks share directly with shareOrDownloadTextFile and save with
+ * saveTextFile instead; this stays for older callers.
  */
 export function useSaveOrShare() {
   const [prepared, setPrepared] = useState<(ListFile & { file: File; key: string }) | null>(null);
@@ -67,7 +69,14 @@ export function useSaveOrShare() {
       />
     ) : null;
 
-  return { start, chooser, error };
+  /** Closes the chooser and clears its error, for example when the sheet showing it closes (0.33.3). */
+  const reset = () => {
+    setPrepared(null);
+    setError(null);
+    setSharing(false);
+  };
+
+  return { start, chooser, error, reset };
 }
 
 /** An **Export** button for one list file, such as Shed's whole saved foods list (`buildCatalogFile`). */

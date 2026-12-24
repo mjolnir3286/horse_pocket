@@ -38,5 +38,24 @@ test('Leaf uses shared full-screen views, circle X popups, pinned session nav, a
     assert.doesNotMatch(read(f), /back-btn/);
   }
   assert.match(read('src/styles/app.css'), /\.session-view \.session-nav \{\s*position: fixed/);
-  assert.match(read('package.json'), /published\/0\.33\.1/);
+  assert.match(read('package.json'), /published\/0\.33\.3/);
+});
+
+test('Quiz and bank cards use a top-right ... menu, and bank Share / Save file are split with no share panel', () => {
+  const app = read('src/App.tsx');
+  assert.doesNotMatch(app, /useSaveOrShare|\.chooser\(|bankShareError/);
+  assert.doesNotMatch(app, /className="card-actions">\s*\{\(quiz\.selectionMode/);
+  assert.equal((app.match(/className="item-card-top"/g) ?? []).length, 2);
+  assert.ok(app.includes('aria-label={`Reshuffle ${quiz.name}`}'));
+  const quizStart = app.indexOf('label={`More actions for ${quiz.name}`}');
+  const bankStart = app.indexOf('label={`More actions for ${bank.name}`}');
+  assert.ok(quizStart > 0 && bankStart > quizStart);
+  const labels = (s: string) => [...s.matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(labels(app.slice(quizStart, bankStart)), ['Export', 'Edit', 'Delete']);
+  const bankMenu = app.slice(bankStart);
+  assert.deepEqual(labels(bankMenu.slice(0, bankMenu.indexOf(']}'))), ['Edit', 'Share', 'Save file', 'Delete']);
+  assert.ok(app.includes('const shareBank = (bank: Bank) => void shareOrDownloadTextFile(bankFile(bank));'));
+  assert.ok(app.includes('const saveBank = (bank: Bank) => saveTextFile(bankFile(bank));'));
+  assert.ok(app.includes('aria-label={`Save file for ${selectedBank.name}`}'));
+  assert.match(read('src/styles/app.css'), /\.item-card-top \{\s*display: flex/);
 });

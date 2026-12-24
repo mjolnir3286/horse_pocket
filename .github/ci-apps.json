@@ -134,6 +134,14 @@
       ]
     },
     {
+      "name": "jockey",
+      "path": "apps/jockey",
+      "site": "jockey",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

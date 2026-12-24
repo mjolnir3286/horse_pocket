@@ -1,0 +1,16 @@
+{
+  "appId": "jockey",
+  "appName": "Jockey",
+  "appUrl": "https://jockey.horsepocket.com/",
+  "dbName": "jockey_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "sites",
+    "satellites",
+    "links",
+    "achievements"
+  ],
+  "localStoragePrefix": "jockey_"
+}

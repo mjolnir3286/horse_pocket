@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- Jockey 0.1.0: new app at `jockey.horsepocket.com` with calculators (math, area, volume, look angles, link budget, RF power, subnets) and quick reference charts, all on the device.
+
 ## [batch-2026-12-24d] - 2026-12-24
 
 Stall 0.6.2. Stall 0.6.2: fix Edit and Copy opening behind the event details card

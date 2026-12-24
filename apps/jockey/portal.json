@@ -1,0 +1,9 @@
+{
+  "id": "jockey",
+  "name": "Jockey",
+  "path": "jockey/",
+  "blurb": "Calculators and quick reference",
+  "category": "Tools & Reference",
+  "description": "Math, satellite, RF and network calculators, with touch friendly spectrum, subnet and pinout charts. Everything stays on your device.",
+  "cta": "Open Jockey"
+}

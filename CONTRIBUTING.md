@@ -97,7 +97,7 @@ fix(couch): keep shows visible until episodes load (#9)
 docs(repo): add the contribution guide (#47, #56)
 ```
 
-Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `bleat`, `leaf`, `pffft`, `tencryption`, `sift`, `stable`, `founding`, `shared`, `relay`, `ci`,
+Scopes we use: `portal`, `couch`, `shed`, `wad`, `loft`, `turn`, `stall`, `bleat`, `leaf`, `pffft`, `tencryption`, `sift`, `stable`, `founding`, `jockey`, `shared`, `relay`, `ci`,
 `repo`. Use `repo` for repository-wide docs and tooling.
 
 Keep commits focused. History before this guide was more informal; new work
@@ -230,7 +230,7 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
   that app's Content-Security-Policy only after it is approved. Test the
   built site for CSP violations.
 - Keep `localStorage` keys and Cache Storage names prefixed per app
-  (`bleat_`, `couch_`, `founding_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
+  (`bleat_`, `couch_`, `founding_`, `jockey_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
   `stable_`, `stall_`, `tencryption_`, `turn_`, `wad_`, `portal_`, and matching cache prefixes). Never call
   `localStorage.clear()` or delete every cache. New keys must be covered by
   **Reset app data** and by backup export/import.

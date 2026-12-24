@@ -24,6 +24,7 @@ export const BACKUP_LAYOUT = {
   // Couch's small settings live in localStorage; its unprefixed preference keys are left out.
   couch: { version: 2, shape: 'couch' },
   founding: { version: 1, fields: 'fields', lists: ['bookmarks', 'highlights', 'notes'] },
+  jockey: { version: 1, fields: 'fields', lists: ['sites', 'satellites', 'links'] },
   leaf: { version: 1, fields: 'leaf' },
   loft: { version: 2, shape: 'loft' },
   pffft: { version: 1, fields: 'fields', lists: ['creations'] },

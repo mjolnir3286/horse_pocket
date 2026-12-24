@@ -41,6 +41,7 @@ import {
 } from '../lib/pump';
 import { BURST_MS, draw, fitView, makeBurst, renderSilhouette, toWorld, type Burst, type View } from '../lib/render';
 import type { PffftAchievementId } from '../lib/achievements';
+import { sfx } from '../lib/sfx';
 
 export interface PlayAreaHandle {
   /** Finishes what's on the nozzle (as when the pump closes). */
@@ -110,6 +111,7 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
   const popWithBurst = useCallback((b: Balloon | undefined) => {
     if (!b) return;
     bursts.current.push(makeBurst(b, performance.now()));
+    sfx.play('pop');
     if (b.id === attachedId.current) attachedId.current = null;
     propsRef.current.onEarn('pffft');
     dirty.current = true;
@@ -306,6 +308,7 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
       }
       const b = findBalloon(s, id);
       const result = pump(s, id, amount, NOZZLE, GROW_DIR);
+      if (result !== 'popped') sfx.play('pump');
       if (result === 'popped') {
         propsRef.current.onEarn('hot-air');
         popWithBurst(b);
@@ -432,7 +435,10 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
     const last = lastTap.current;
     if (last && now - last.at < DOUBLE_TAP_MS && Math.hypot(last.p.x - p.x, last.p.y - p.y) < DOUBLE_TAP_REACH) {
       lastTap.current = null;
-      if (untwistAt(sceneRef.current, p)) changed();
+      if (untwistAt(sceneRef.current, p)) {
+        sfx.play('squeak');
+        changed();
+      }
       return true;
     }
     lastTap.current = { p, at: now };
@@ -471,7 +477,10 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
         const candidate = findJoin(s, a.balloonId, a.range, a.last);
         if (candidate) {
           const r = join(s, candidate.a, candidate.b);
-          if (r.result === 'joined') propsRef.current.onEarn('tied-together');
+          if (r.result === 'joined') {
+            propsRef.current.onEarn('tied-together');
+            sfx.play('squeak');
+          }
           if (r.result === 'popped') popWithBurst(r.popped);
         }
         changed();
@@ -483,7 +492,10 @@ export const PlayArea = forwardRef<PlayAreaHandle, Props>(function PlayArea({ sc
       if (cancelled) return;
       if (Math.hypot(a.to.x - a.from.x, a.to.y - a.from.y) > 14) {
         const r = slice(s, a.from, a.to, attachedId.current ?? undefined);
-        if (r.twisted > 0) propsRef.current.onEarn('first-twist');
+        if (r.twisted > 0) {
+          propsRef.current.onEarn('first-twist');
+          sfx.play('squeak');
+        }
         for (const b of r.popped) popWithBurst(b);
         if (r.twisted > 0 || r.popped.length > 0) changed();
       } else {

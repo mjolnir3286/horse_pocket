@@ -15,13 +15,17 @@ npm run dev     # port 4183
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell from the template (header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump slides up from the bottom edge of the play area, and a Clear balloons button sits in its top right corner. |
+| `src/App.tsx` | Shell from the template (start screen first, header with the app icon, side menu, Help, About, legal notice, backup, Reset, achievements). One full-height play screen with no tab bar. The side menu's `extraItems` hold Achievements, the Mode switch (Creative / Challenge), Levels (Challenge), Save creation and Creations (Creative), and Start over. The air pump slides up from the bottom edge of the play area, and a Clear balloons button sits in its top right corner. |
+| `src/components/StartScreen.tsx` | Title screen with Continue, Challenge, Creative, Creations and Options, and the looped canvas balloon animation behind them (still with reduced motion). |
+| `src/components/OptionsSheet.tsx` | Start screen Options: Music and Sound effects switches, and Backup / Reset app data (opens the side menu). |
 | `src/components/PlayArea.tsx` | The canvas: sizing at `devicePixelRatio`, the physics and drawing loop (idles once settled), and pointer handling for the pump, slicing, grabbing, joining and double-tap untwist. Mouse and touch go through the same pointer events. |
 | `src/components/LevelsSheet.tsx`, `CreationsSheet.tsx`, `ResultSheet.tsx`, `PumpIcon.tsx` | Level select (locked, stars, best), saved creations (open, delete), the Check result, and the pump icon (also a Help icon). Since #404, Levels and Creations are shared `FullScreenView`s with the pinned `←` arrow; Save creation, Start over, and the result are `ModalSheet` popups with `dismissStyle="x"`. |
 | `src/lib/balloon.ts` | Pure balloon model and physics (no DOM). |
 | `src/lib/pump.ts` | Pump, nozzle and uninflated-balloon positions and hit areas, in world units. |
 | `src/lib/levels.ts`, `src/lib/scoring.ts` | Challenge silhouettes and scoring. |
 | `src/lib/render.ts` | Canvas drawing: balloons, pump, silhouettes, pop bursts. |
+| `src/lib/music.ts` | Title music: a 16-bar F major chiptune loop (calliope pulse lead, oom-pah triangle bass, sparkle arpeggio, low-pass filter and limiter). Starts on the first tap, ducks during play, pauses while hidden. |
+| `src/lib/sfx.ts` | Sound effects: pump puffs, squeaks, pops and a star fanfare, made with Web Audio. Follows Sound effects. |
 | `src/lib/data.ts` | Saved data shape, sanitizers, level unlocks and best scores. |
 | `src/lib/achievements.ts` | The achievements list. |
 
@@ -42,7 +46,7 @@ The silhouette (thick strokes, `SILHOUETTE_RADIUS`) and the balloons are drawn o
 
 The `pffft_data` IndexedDB database:
 
-- `fields` (`saveFields`): `mode`, `levelId`, `progress` (best score and stars per level id), `workspace` (the Creative scene, saved 0.5 s after a change), `color`.
+- `fields` (`saveFields`): `mode`, `levelId`, `progress` (best score and stars per level id), `workspace` (the Creative scene, saved 0.5 s after a change), `color`, `music` and `sound` (Music and Sound effects, both on unless turned off).
 - `creations` (`saveList`): saved Creative creations (`id`, `name`, `savedAt`, `scene`), up to 100.
 - `achievements` (shared engine, not backed up).
 

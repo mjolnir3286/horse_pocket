@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- Start screen: Pffft! opens on a title screen with Continue, Challenge, Creative, Creations and Options, over a looped animation of drifting party balloons, a bobbing balloon dog and flower, bunting and sparkles. With reduced motion it stays still.
+- Continue shows while there are balloons on the Creative workspace or the Challenge level in play, and goes back to them.
+- Challenge on the start screen opens Levels, and Creations opens saved creations.
+- Music: a bright 16-bar F major amusement-park chiptune loop made with Web Audio, no audio files. It starts on the first tap or key press, plays softer during play, and pauses while the app is hidden.
+- Sound effects: pump puffs, squeaks for twists, joins and untwists, pops, and a short fanfare for a star in Challenge, made with Web Audio.
+- Options on the start screen: separate Music and Sound effects switches, and Backup and Reset app data in the side menu.
+- A Back button in the top left corner of play returns to the start screen.
+
+### Changed
+
+- Back from play returns to the start screen.
+- Service worker shell cache `pffft-shell-v8` to `pffft-shell-v9`.
+
 ## [0.1.8] - 2026-12-23
 
 ### Changed

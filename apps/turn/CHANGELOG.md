@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-23
+
+### Fixed
+- d100: the tens and ones d10s each tumble on their own center with their own shadow, instead of the pair spinning around a shared midpoint.
+- Service worker shell cache `turn-shell-v28` to `turn-shell-v29`.
+
 ## [0.7.8] - 2026-12-23
 
 ### Changed

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-24b] - 2026-12-24
+
+Stall 0.6.1. direct Share and separate Save file actions, removing inline share panel
+
 ## [batch-2026-12-24] - 2026-12-24
 
 Stall 0.6.0. Stall 0.6.0: event details view, single/multi-select sharing, additive .json/.ics import

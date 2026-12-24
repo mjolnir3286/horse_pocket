@@ -1,13 +1,20 @@
 /**
  * Turn's saved data: the list on the wheel, saved lists, recent entries for suggestions,
- * settings (vibration, off by default), and the d20 critical counters (#250).
+ * settings (vibration, on by default), the d20 critical counters (#250), and the d100 Slot stats.
  * Pure TypeScript with no React or `@hp/shared` imports, so `node --test` can run it.
  *
  * Dice results are never saved: the last result is kept in memory while the app is open.
- * The d20 critical counters are the one exception (#250).
+ * The d20 critical counters (#250) and the d100 Slot stats are the exceptions.
  */
 import { MAX_ENTRIES } from './spinner.ts';
-import { EMPTY_D20_CRITS, sanitizeD20Crits, type D20Crits } from './stats.ts';
+import {
+  EMPTY_D20_CRITS,
+  EMPTY_SLOT_STATS,
+  sanitizeD20Crits,
+  sanitizeSlotStats,
+  type D20Crits,
+  type SlotStats,
+} from './stats.ts';
 
 /**
  * The data lives in the app's own IndexedDB database (`turn_data`, named from `APP_ID`), as one
@@ -31,7 +38,7 @@ export interface SavedList {
 }
 
 export interface AppSettings {
-  /** Vibrate briefly when a roll or spin lands, where the device can vibrate. Off by default. */
+  /** Vibrate briefly when a roll or spin lands, where the device can vibrate. On by default. */
   vibrate: boolean;
 }
 
@@ -44,10 +51,12 @@ export interface AppData {
   settings: AppSettings;
   /** Critical successes (20) and failures (1) rolled on the d20 roll card (#250). */
   d20Crits: D20Crits;
+  /** Pulls and jackpots (100s) on the d100 Slot machine. */
+  slotStats: SlotStats;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { vibrate: false };
-export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS, d20Crits: EMPTY_D20_CRITS };
+export const DEFAULT_SETTINGS: AppSettings = { vibrate: true };
+export const EMPTY_DATA: AppData = { wheel: [], lists: [], recent: [], settings: DEFAULT_SETTINGS, d20Crits: EMPTY_D20_CRITS, slotStats: EMPTY_SLOT_STATS };
 
 /**
  * Starter saved lists for a first visit, before anything is saved (#246). They are ordinary saved
@@ -69,13 +78,15 @@ export function starterData(): AppData {
     recent: [],
     settings: { ...DEFAULT_SETTINGS },
     d20Crits: { ...EMPTY_D20_CRITS },
+    slotStats: { ...EMPTY_SLOT_STATS },
   };
 }
 
-/** Keeps only known settings; anything but `true` means off. */
+/** Keeps only known settings; vibration is on unless stored as a real `false`. */
 export function sanitizeSettings(raw: unknown): AppSettings {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...DEFAULT_SETTINGS };
-  return { vibrate: (raw as { vibrate?: unknown }).vibrate === true };
+  // On unless stored or imported as a real false.
+  return { vibrate: (raw as { vibrate?: unknown }).vibrate !== false };
 }
 
 const key = (text: string) => text.toLocaleLowerCase();
@@ -117,12 +128,13 @@ function sanitizeList(raw: unknown): SavedList | null {
  */
 export function sanitizeData(raw: unknown): AppData | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const { wheel, lists, recent, settings, d20Crits } = raw as {
+  const { wheel, lists, recent, settings, d20Crits, slotStats } = raw as {
     wheel?: unknown;
     lists?: unknown;
     recent?: unknown;
     settings?: unknown;
     d20Crits?: unknown;
+    slotStats?: unknown;
   };
   const ids = new Set<string>();
   const cleanLists: SavedList[] = [];
@@ -140,6 +152,8 @@ export function sanitizeData(raw: unknown): AppData | null {
     settings: sanitizeSettings(settings),
     // Saved before #250: no counters yet, so both start at 0. Everything else is kept as before.
     d20Crits: sanitizeD20Crits(d20Crits),
+    // Saved before the d100 Slot mode: no Slot stats yet, so both start at 0.
+    slotStats: sanitizeSlotStats(slotStats),
   };
 }
 

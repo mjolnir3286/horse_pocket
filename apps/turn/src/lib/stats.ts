@@ -46,6 +46,14 @@ export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
+/** Saved d100 Slot stats: pulls on the d100 Slot machine and how many landed on 100. */
+export interface SlotStats {
+  pulls: number;
+  jackpots: number;
+}
+
+export const EMPTY_SLOT_STATS: SlotStats = { pulls: 0, jackpots: 0 };
+
 /** Saved d20 critical counters: natural 20s and natural 1s on the d20 roll card. */
 export interface D20Crits {
   successes: number;
@@ -89,4 +97,20 @@ export function d2FaceLabel(value: number, headsTails: boolean): string {
 /** Labels for the two counts on the d2 stats line (#338). */
 export function d2StatsLabels(headsTails: boolean): { ones: string; twos: string } {
   return headsTails ? { ones: 'Heads', twos: 'Tails' } : { ones: '1s', twos: '2s' };
+}
+
+/** Rebuilds the Slot stats from known fields; anything missing or invalid reads as 0, and jackpots never exceed pulls. */
+export function sanitizeSlotStats(raw: unknown): SlotStats {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...EMPTY_SLOT_STATS };
+  const { pulls, jackpots } = raw as { pulls?: unknown; jackpots?: unknown };
+  const p = cleanCount(pulls);
+  return { pulls: p, jackpots: Math.min(cleanCount(jackpots), p) };
+}
+
+/** Adds one landed Slot result: every pull counts, and a 100 is a jackpot. */
+export function countSlotPull(stats: SlotStats, value: number): SlotStats {
+  return {
+    pulls: Math.min(stats.pulls + 1, MAX_CRIT_COUNT),
+    jackpots: value === 100 ? Math.min(stats.jackpots + 1, MAX_CRIT_COUNT) : stats.jackpots,
+  };
 }

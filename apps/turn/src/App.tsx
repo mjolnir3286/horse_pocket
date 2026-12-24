@@ -45,7 +45,7 @@ import {
 } from './lib/data';
 import { DB_VERSION, STORES, dataFields, joinData, splitData } from './lib/stores';
 import { changeCount, groupSize, type DieKind, type DieRoll, type GroupCounts } from './lib/dice';
-import { countD20Crit } from './lib/stats';
+import { countD20Crit, countSlotPull } from './lib/stats';
 import { shakeTarget } from './lib/shake';
 import { earnsFullyLoaded } from './lib/fullyLoaded';
 import { TURN_ACHIEVEMENTS, rollAchievements, savedListAchievements, spinAchievements, type TurnAchievementId } from './lib/achievements';
@@ -343,6 +343,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           onClose={() => setRollCard(null)}
           vibrate={data.settings.vibrate}
           d20Crits={data.d20Crits}
+          slotStats={data.slotStats}
+          onSlotLanded={(value) => updateData((current) => ({ ...current, slotStats: countSlotPull(current.slotStats, value) }))}
         />
       )}
       <EditListSheet

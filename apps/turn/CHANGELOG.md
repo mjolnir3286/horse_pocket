@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
+### Added
+- d100 Slot: a **Slot** switch on the d100 roll screen turns it into a 3-reel slot machine (001 to 100) with a pull lever on the right. Drag the lever down, tap it, or press Space or Enter to roll. The reels stop right to left, ones first and hundreds last, with an extra beat before the hundreds reel when it lands on 100. Tap the reels while they spin to settle them early. A 100 lights up the cabinet's marquee lights and shows "Jackpot!". Pulls and Jackpots are counted under the machine, saved and included in backups. Off each time the d100 opens. With reduced motion the result shows at once and the lights glow steadily.
+- Service worker shell cache `turn-shell-v29` to `turn-shell-v30`.
+
+### Changed
+- Vibration is on by default. Turning it off or on in the menu is saved and kept across reloads.
+
 ## [0.7.9] - 2026-12-23
 
 ### Fixed

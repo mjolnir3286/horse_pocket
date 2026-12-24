@@ -33,8 +33,8 @@ test('d20 critical counters count 20s and 1s only and sanitize bad values', () =
 
 test('saved data from before #250 keeps everything and starts the counters at 0', () => {
   const old = { wheel: ['A'], lists: [{ id: 'l1', name: 'Food', entries: ['Pizza'] }], recent: ['C'], settings: { vibrate: true } };
-  assert.deepEqual(sanitizeData(old), { ...old, d20Crits: { successes: 0, failures: 0 } });
-  const saved = { ...old, d20Crits: { successes: 3, failures: 2 } };
+  assert.deepEqual(sanitizeData(old), { ...old, d20Crits: { successes: 0, failures: 0 }, slotStats: { pulls: 0, jackpots: 0 } });
+  const saved = { ...old, d20Crits: { successes: 3, failures: 2 }, slotStats: { pulls: 0, jackpots: 0 } };
   assert.deepEqual(sanitizeData(JSON.parse(JSON.stringify(saved))), saved);
   assert.deepEqual(EMPTY_DATA.d20Crits, { successes: 0, failures: 0 });
   assert.deepEqual(starterData().d20Crits, { successes: 0, failures: 0 });
@@ -70,4 +70,20 @@ test('the Heads/Tails switch is only on the single d2 roll card, starts off, and
   for (const file of ['../components/TabletopView.tsx', '../App.tsx', './data.ts', './stores.ts']) {
     assert.doesNotMatch(read(file), /headsTails|Heads\/Tails/, file);
   }
+});
+
+test('d100 Slot stats count pulls and jackpots, and sanitize bad values', async () => {
+  const { countSlotPull, sanitizeSlotStats, EMPTY_SLOT_STATS } = await import('./stats.ts');
+  let stats = { ...EMPTY_SLOT_STATS };
+  for (const v of [42, 100, 1, 100]) stats = countSlotPull(stats, v);
+  assert.deepEqual(stats, { pulls: 4, jackpots: 2 });
+  assert.deepEqual(sanitizeSlotStats(undefined), { pulls: 0, jackpots: 0 });
+  assert.deepEqual(sanitizeSlotStats({ pulls: 5, jackpots: 2, extra: 1 }), { pulls: 5, jackpots: 2 });
+  assert.deepEqual(sanitizeSlotStats({ pulls: 1, jackpots: 3 }), { pulls: 1, jackpots: 1 });
+  assert.deepEqual(sanitizeSlotStats({ pulls: -2, jackpots: '1' }), { pulls: 0, jackpots: 0 });
+  // Saved before the Slot mode: everything kept, Slot stats start at 0. Saved Slot stats round-trip.
+  const old = { wheel: ['A'], lists: [], recent: [], settings: { vibrate: false }, d20Crits: { successes: 1, failures: 0 } };
+  assert.deepEqual(sanitizeData(old), { ...old, slotStats: { pulls: 0, jackpots: 0 } });
+  const withSlot = { ...old, slotStats: { pulls: 12, jackpots: 1 } };
+  assert.deepEqual(sanitizeData(JSON.parse(JSON.stringify(withSlot))), withSlot);
 });

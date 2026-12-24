@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### Added
+
+- Start screen: tapping a floating balloon pops it with a burst of rubber bits and confetti and the pop sound (when Sound effects are on), and a new balloon floats up from below. Menu buttons keep their own taps.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

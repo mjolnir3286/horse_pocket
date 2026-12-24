@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Added
+- Event details card: tapping an event on Upcoming or History opens its details (when, repeat, location, notes), with Edit, Copy and Share at the top and Add to calendar and Delete in the ... menu.
+- Share one event from its details or ... menu, or several with touch-and-hold multi-select, as a Stall file.
+- Import also takes shared Stall files (.json) and calendar files (.ics), adding their events and skipping ones already there.
+
+### Changed
+- Event rows have a ... menu instead of the Copy, Delete and Add to calendar row buttons.
+- Moved to @hp/shared 0.33.2.
+- Service worker shell cache stall-shell-v29 to stall-shell-v30.
+
 ## [0.5.10] - 2026-12-23
 
 ### Changed

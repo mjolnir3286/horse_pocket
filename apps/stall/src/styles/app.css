@@ -167,8 +167,29 @@
   gap: 6px;
 }
 
-.event-actions .pill-btn {
-  white-space: nowrap;
+/* ---------- Event details card ---------- */
+.event-details-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding-left: 10px;
+  border-left: 5px solid var(--event-color);
+}
+
+.event-details-when {
+  font-weight: 650;
+}
+
+.event-details-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.event-actions {
+  justify-content: flex-start;
 }
 
 /* ---------- Form ---------- */
@@ -212,7 +233,6 @@
   color: #b91c1c;
   font-size: 0.88rem;
 }
-
 
 .calendar-options {
   display: flex;

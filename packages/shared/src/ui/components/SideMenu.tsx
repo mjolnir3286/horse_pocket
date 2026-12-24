@@ -93,7 +93,17 @@ export interface SideMenuProps {
    * Rebuild the data from known fields only. Return `{ ok: false }` for a version or shape the app can't use.
    */
   prepareImport: (backup: ValidBackup) => { ok: true; pending: PendingImport } | { ok: false; error: string };
+  /** `accept` of the Import file picker. Defaults to `application/json,.json` (0.33.2). */
+  importAccept?: string;
+  /**
+   * Called with a chosen, unencrypted file's text before the backup checks (0.33.2). Return null to
+   * continue as a backup. Otherwise the file is handled by the app: `apply` runs right away (no
+   * Replace data confirm) and `message` is shown, or `error` is shown.
+   */
+  prepareFileImport?: (text: string, fileName: string) => { ok: true; message: string; apply: () => void } | { ok: false; error: string } | null;
 }
+
+export const DEFAULT_IMPORT_ACCEPT = 'application/json,.json';
 
 export function SideMenu({
   id,
@@ -116,6 +126,8 @@ export function SideMenu({
   resetPlan,
   exportData,
   prepareImport,
+  importAccept = DEFAULT_IMPORT_ACCEPT,
+  prepareFileImport,
 }: SideMenuProps) {
   const titleId = useId();
   const dataHeadingId = useId();
@@ -281,7 +293,18 @@ export function SideMenu({
       />
     ) : null;
 
-  const checkText = (text: string) => {
+  const checkText = (text: string, fileName = '') => {
+    const other = prepareFileImport?.(text, fileName);
+    if (other) {
+      setPending(null);
+      if (other.ok) {
+        other.apply();
+        setStatus(other.message);
+      } else {
+        setError(other.error);
+      }
+      return;
+    }
     const result = readBackup(text, appId, appName);
     if (!result.ok) {
       setPending(null);
@@ -314,7 +337,7 @@ export function SideMenu({
       setLockedText(read.text);
       return;
     }
-    checkText(read.text);
+    checkText(read.text, file.name);
   };
 
   const unlock = async () => {
@@ -496,7 +519,7 @@ export function SideMenu({
               <input
                 ref={fileRef}
                 type="file"
-                accept="application/json,.json"
+                accept={importAccept}
                 className="visually-hidden"
                 tabIndex={-1}
                 aria-hidden="true"

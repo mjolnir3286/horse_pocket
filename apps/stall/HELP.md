@@ -10,7 +10,10 @@ Expand the sections below for help with how to use this app.
 - **Add**: the round button in the corner opens the form: title, date, time, end, repeat, location, notes and color. As you type a title, Stall suggests titles you've used before; picking one fills in that event's location and notes if they're empty.
 - **Time and end**: check **All day** for an event with no time. Add an end date or end time for events that last longer, like a trip.
 - **Repeat**: hourly, daily, weekly, monthly or yearly, or every few of those, like every 2 weeks.
-- **Edit**: tap an event. **Delete** (trash icon) in the form removes it.
+- **Details**: tap an event to see its details: when, repeat, location and notes. The buttons at the top edit (upcoming events only), copy or share it. The **...** menu there has **Add to calendar** and **Delete**.
+- **Edit**: the pencil icon in the details, or **Edit** in the event's **...** menu. **Delete** (trash icon) in the form removes it.
+- **More actions**: each event has a **...** menu with Edit, Copy, Share, Add to calendar and Delete. On History it has Copy, Share and Delete.
+- [Share2] **Share**: saves or shares the event as a Stall file that another Stall can import. To share several, press and hold an event, tap the others, then tap the share icon in the bar at the bottom.
 - [Copy] **Copy**: opens the Add form filled in with that event, so you can change it and save it as a new event. Press and hold the Add button, then drag, to move it.
 - **Color**: picked for you, or choose one in the form.
 
@@ -29,3 +32,4 @@ Expand the sections below for help with how to use this app.
 ## Menu
 
 - **Your data**: saved on this device only. Export a JSON backup from the menu now and then. To move a backup to another device, share or save the exported file, then use Import on the other device.
+- [FileUp] **Import**: imports a Stall backup, which replaces your events after you confirm. A shared Stall file (.json) or a calendar file (.ics) is added to your events instead, skipping events you already have.

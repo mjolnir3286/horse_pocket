@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23l] - 2026-12-23
+
+Turn 0.7.9. Turn 0.7.9: tumble d100 tens and ones d10s independently
+
 ## [batch-2026-12-23k] - 2026-12-23
 
 Leaf 0.2.0. Leaf 0.2.0: bank sharing and duplicate-safe bank import

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-24] - 2026-12-24
+
+Stall 0.6.0. Stall 0.6.0: event details view, single/multi-select sharing, additive .json/.ics import
+
 ## [batch-2026-12-23o] - 2026-12-23
 
 Pffft 0.2.1. Pffft! 0.2.1: tappable popping balloons on the start screen

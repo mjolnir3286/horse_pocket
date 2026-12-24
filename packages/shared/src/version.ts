@@ -1,1 +1,1 @@
-export const SHARED_VERSION = '0.33.2';
+export const SHARED_VERSION = '0.33.3';

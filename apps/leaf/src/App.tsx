@@ -8,6 +8,7 @@ import {
   Library,
   Pencil,
   RotateCcw,
+  Trash2,
   Share2,
   Shuffle,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import {
   AchievementsScreen,
   EmptyMatches,
   FloatingAddButton,
+  ActionMenu,
   FullScreenView,
   HeaderSearch,
   HelpSheet,
@@ -33,7 +35,8 @@ import {
   useToast,
   useBackToClose,
   TrashDeleteButton,
-  useSaveOrShare,
+  saveTextFile,
+  shareOrDownloadTextFile,
   acknowledgeLegalNotice,
   createAchievements,
   createResetPlan,
@@ -393,24 +396,17 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   };
 
   /**
-   * Share on a bank, like Share on a Couch or Loft list: the Save file / Share chooser where files can
-   * be shared, otherwise a download. The file is the bank's clean Leaf JSON, without flags or stats.
+   * Share on a bank opens the share sheet directly with the bank's clean Leaf JSON (no flags or stats);
+   * where files can't be shared it saves the file, and closing the share sheet is a quiet cancel.
+   * Save file saves it straight away. No Save file / Share panel.
    */
-  const bankShare = useSaveOrShare();
-  const shareBank = (bank: Bank) =>
-    bankShare.start(
-      () => ({
-        filename: bankShareFilename(bank.name),
-        text: serializeBankJson(bank.name, bank.questions),
-        title: bank.name,
-      }),
-      bank.id
-    );
-  const bankShareError = bankShare.error && (
-    <p className="hp-form-error" role="status">
-      {bankShare.error}
-    </p>
-  );
+  const bankFile = (bank: Bank) => ({
+    filename: bankShareFilename(bank.name),
+    text: serializeBankJson(bank.name, bank.questions),
+    title: bank.name,
+  });
+  const shareBank = (bank: Bank) => void shareOrDownloadTextFile(bankFile(bank));
+  const saveBank = (bank: Bank) => saveTextFile(bankFile(bank));
 
   const exportQuiz = (quiz: Quiz) => {
     const qs = resolveQuizQuestions(quiz, data.banks);
@@ -805,6 +801,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                     .filter((n): n is string => Boolean(n));
                   return (
                     <article key={quiz.id} className="card item-card">
+                      <div className="item-card-top">
                       <button
                         type="button"
                         className="card-main-btn"
@@ -826,39 +823,34 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                         </span>
                       </button>
 
-                      <div className="card-actions">
+                      <div className="item-card-quick">
                         {(quiz.selectionMode === 'random' || quiz.selectionMode === 'most-missed') && (
                           <button
                             type="button"
-                            className="ghost-btn small-btn"
+                            className="ghost-btn icon-btn"
+                            aria-label={`Reshuffle ${quiz.name}`}
+                            title="Reshuffle"
                             onClick={() => reshuffleQuiz(quiz)}
                           >
-                            <Shuffle size={15} aria-hidden="true" /> Reshuffle
+                            <Shuffle size={18} aria-hidden="true" />
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="ghost-btn small-btn"
-                          onClick={() => exportQuiz(quiz)}
-                        >
-                          <FileDown size={15} aria-hidden="true" /> Export
-                        </button>
-                        <button
-                          type="button"
-                          className="ghost-btn icon-btn"
-                          aria-label={`Edit ${quiz.name}`}
-                          onClick={() => {
-                            setEditingQuiz(quiz);
-                            setQuizFormOpen(true);
-                          }}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <TrashDeleteButton
-                          className="row-delete"
-                          label={`Delete ${quiz.name}`}
-                          onClick={() => askDeleteQuiz(quiz.id)}
+                        <ActionMenu
+                          label={`More actions for ${quiz.name}`}
+                          items={[
+                            { label: 'Export', icon: FileDown, onSelect: () => exportQuiz(quiz) },
+                            {
+                              label: 'Edit',
+                              icon: Pencil,
+                              onSelect: () => {
+                                setEditingQuiz(quiz);
+                                setQuizFormOpen(true);
+                              },
+                            },
+                            { label: 'Delete', icon: Trash2, danger: true, onSelect: () => askDeleteQuiz(quiz.id) },
+                          ]}
                         />
+                      </div>
                       </div>
                     </article>
                   );
@@ -886,6 +878,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                     const flaggedCount = bank.questions.filter((q) => q.flagged).length;
                     return (
                       <article key={bank.id} className="card item-card">
+                        <div className="item-card-top">
                         <button
                           type="button"
                           className="card-main-btn"
@@ -898,31 +891,18 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                             {flaggedCount > 0 ? ` · ${flaggedCount} flagged` : ''}
                           </span>
                         </button>
-                        <div className="card-actions">
-                          <button
-                            type="button"
-                            className="ghost-btn small-btn"
-                            aria-label={`Share ${bank.name}`}
-                            onClick={() => shareBank(bank)}
-                          >
-                            <Share2 size={15} aria-hidden="true" /> Share
-                          </button>
-                          <button
-                            type="button"
-                            className="ghost-btn icon-btn"
-                            aria-label={`Rename ${bank.name}`}
-                            onClick={() => openEditBank(bank)}
-                          >
-                            <Pencil size={16} aria-hidden="true" />
-                          </button>
-                          <TrashDeleteButton
-                            className="row-delete"
-                            label={`Delete ${bank.name}`}
-                            onClick={() => askDeleteBank(bank.id)}
+                        <div className="item-card-quick">
+                          <ActionMenu
+                            label={`More actions for ${bank.name}`}
+                            items={[
+                              { label: 'Edit', icon: Pencil, onSelect: () => openEditBank(bank) },
+                              { label: 'Share', icon: Share2, onSelect: () => shareBank(bank) },
+                              { label: 'Save file', icon: FileDown, onSelect: () => saveBank(bank) },
+                              { label: 'Delete', icon: Trash2, danger: true, onSelect: () => askDeleteBank(bank.id) },
+                            ]}
                           />
                         </div>
-                        {!bankDetailOpen && bankShare.chooser(bank.id)}
-                        {!bankDetailOpen && bankShareError}
+                        </div>
                       </article>
                     );
                   })}
@@ -1024,17 +1004,25 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               </button>
               <button
                 type="button"
-                className="secondary-btn small-btn"
+                className="ghost-btn icon-btn"
                 aria-label={`Share ${selectedBank.name}`}
+                title="Share"
                 onClick={() => shareBank(selectedBank)}
               >
-                <Share2 size={15} aria-hidden="true" /> Share
+                <Share2 size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="ghost-btn icon-btn"
+                aria-label={`Save file for ${selectedBank.name}`}
+                title="Save file"
+                onClick={() => saveBank(selectedBank)}
+              >
+                <FileDown size={18} aria-hidden="true" />
               </button>
             </div>
           }
         >
-          {bankShare.chooser(selectedBank.id)}
-          {bankShareError}
           <div className="view bank-detail-body">
             {selectedBank.questions.length > 0 && (
               <HeaderSearch

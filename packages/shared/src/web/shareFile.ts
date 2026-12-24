@@ -4,6 +4,7 @@
  */
 
 import { checkExportProtection, type ExportProtection, type PasswordField } from '../core/backup/exportProtection.ts';
+import { downloadTextFile } from './download.ts';
 
 type ShareNavigator = {
   share?: (data: ShareData) => Promise<void>;
@@ -91,4 +92,50 @@ export function afterShare(result: ShareFileResult): { close: boolean; error: st
   if (result === 'shared') return { close: true, error: null };
   if (result === 'cancelled') return { close: false, error: null };
   return { close: false, error: SHARE_BACKUP_FAILED };
+}
+
+/** A text file (such as a shared list, meal, or bank) with the title the share sheet shows. */
+export interface ShareTextFile {
+  filename: string;
+  text: string;
+  /** Shown by the share sheet, such as the list's name. */
+  title?: string;
+}
+
+/**
+ * The browser pieces behind direct sharing. Left out, the real `canShareFile`, `shareFile` and
+ * `downloadTextFile` are used; tests pass fakes.
+ */
+export interface ShareTextFileDeps {
+  canShare: (file: File) => boolean;
+  share: (file: File, title?: string) => Promise<ShareFileResult>;
+  download: (filename: string, text: string) => void;
+}
+
+function shareTextFileDeps(deps?: ShareTextFileDeps): ShareTextFileDeps {
+  return deps ?? { canShare: canShareFile, share: shareFile, download: downloadTextFile };
+}
+
+/** Saves the file straight to the device (0.33.3). */
+export function saveTextFile(file: ShareTextFile, deps?: ShareTextFileDeps): void {
+  shareTextFileDeps(deps).download(file.filename, file.text);
+}
+
+/**
+ * Opens the browser's share sheet with the file, with no Save file / Share panel in between (0.33.3).
+ * Browsers that can't share files download it instead, and so does a share the browser refuses.
+ * Closing the share sheet is a quiet cancel.
+ * Resolves true when the file was shared or saved, false when the share was cancelled.
+ */
+export async function shareOrDownloadTextFile(file: ShareTextFile, deps?: ShareTextFileDeps): Promise<boolean> {
+  const d = shareTextFileDeps(deps);
+  const shared = new File([file.text], file.filename, { type: 'application/json' });
+  if (!d.canShare(shared)) {
+    d.download(file.filename, file.text);
+    return true;
+  }
+  const result = await d.share(shared, file.title);
+  if (result === 'cancelled') return false;
+  if (result === 'failed') d.download(file.filename, file.text);
+  return true;
 }

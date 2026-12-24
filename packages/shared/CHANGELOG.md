@@ -11,6 +11,16 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.33.3] - 2026-12-24
+
+### Added
+- shareOrDownloadTextFile and saveTextFile: Share opens the share sheet directly with a text file (downloads it where files can't be shared or the browser refuses the share; closing the share sheet is a quiet cancel), and Save file downloads it.
+- useSaveOrShare returns reset(), which closes its chooser and clears its error.
+
+### Changed
+- ListManagerSheet (Couch and Loft lists): Share in a list's ... menu and the Share icon in an opened list open the share sheet directly. A separate Save file item in the ... menu and a Save file icon in the opened list download the list. The Save file / Share panel under a list or at the top of an opened list is gone, so lists no longer move down and the panel no longer stays open when the screen is reopened.
+- SideMenu: closing the menu also clears a share still in progress in the Export chooser. The chooser itself was already closed when the menu closed.
+
 ## [0.33.2] - 2026-12-24
 
 ### Added

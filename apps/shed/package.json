@@ -1,6 +1,6 @@
 {
   "name": "shed",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "license": "MIT",
   "private": true,
   "description": "Shed — scan nutrition labels, do serving math, and log calories against a daily target",
@@ -13,7 +13,7 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.33.1",
+    "@hp/shared": "file:../../packages/shared/published/0.33.3",
     "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^1.94.0",
     "react": "^19.2.0",

@@ -127,7 +127,7 @@ test('manager: delete asks first and keeps items; a shared file imports; a wrong
     };
     void menu;
     await click(page, '.hp-list-manager-row .hp-action-menu-trigger');
-    assert.deepEqual(await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].map((b) => b.textContent)"), ['Rename', 'Share', 'Delete']);
+  assert.deepEqual(await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].map((b) => b.textContent)"), ['Rename', 'Share', 'Save file', 'Delete']);
     await page.ev("[...document.querySelectorAll('.hp-action-menu [role=menuitem]')].find((b) => b.textContent === 'Delete').click()");
     await sleep(150);
     assert.equal(await count(page, '.hp-confirm-bar'), 1);
@@ -182,7 +182,7 @@ test('lists rows: ⋮ menu renames, tapping a name opens the list full screen, B
     assert.equal(await page.ev<string>("document.querySelector('.hp-list-detail-title').textContent"), 'Comedy');
     assert.deepEqual(
       await page.ev("[...document.querySelectorAll('.hp-list-detail-actions button')].map((b) => b.getAttribute('aria-label'))"),
-      ['Rename list', 'Share list', 'Close']
+      ['Rename list', 'Share list', 'Save list file', 'Close']
     );
     await click(page, '.hp-list-detail [aria-label="Rename list"]');
     await type('.hp-list-detail .hp-list-rename input', 'Funny');

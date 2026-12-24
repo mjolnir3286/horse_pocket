@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-24
+
+### Changed
+- Moved to `@hp/shared` 0.33.3.
+- Meals: Share in a meal's ... menu and the Share icon in a meal open the share sheet directly, or save the file where sharing files isn't supported. Save file is a separate item in the ... menu and a separate icon in the meal's header. The Save file / Share panel is gone.
+- Saved foods: Import, Save file, and Share replace Import and Export. Save file saves the whole list, and Share opens the share sheet directly. The Save file / Share panel is gone.
+- Service worker shell cache `shed-shell-v54` to `shed-shell-v55`.
+
 ## [0.18.1] - 2026-12-23
 
 ### Changed

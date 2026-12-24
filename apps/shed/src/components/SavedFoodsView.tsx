@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileDown, Info, ListPlus, Trash2 } from 'lucide-react';
+import { FileDown, Info, ListPlus, Share2, Trash2 } from 'lucide-react';
 import {
   ActionMenu,
   FullScreenView,
   HeaderSearch,
-  useSaveOrShare,
+  downloadTextFile,
+  shareOrDownloadTextFile,
   ListImportButton,
   SelectionActionBar,
   buildCatalogFile,
@@ -34,12 +35,15 @@ interface SavedFoodsViewProps {
 
 const count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
-/** Saved foods from the side menu (#444): Import / Export the whole list, a ⋮ menu on each food, and touch-and-hold multi-select. */
+/** Saved foods from the side menu (#444): Import, Save file, and Share for the whole list, a ⋮ menu on each food, and touch-and-hold multi-select. */
 export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFood, onAddToMeal, onDelete, onImport }: SavedFoodsViewProps) {
   const select = useMultiSelect();
+  const catalogFile = () => {
+    const file = buildCatalogFile({ app: appId, listType: SAVED_FOODS_LIST_TYPE, items: foods.map(toSharedFood) });
+    return { filename: catalogFilename(appId, SAVED_FOODS_LIST_TYPE), text: JSON.stringify(file, null, 2), title: 'Saved foods' };
+  };
   const { prune, exit } = select;
   const [query, setQuery] = useState('');
-  const exporter = useSaveOrShare();
   const shown = useMemo(() => (query.trim() ? applyListQuery(foods, savedFoodsQuery(query)) : foods), [foods, query]);
   useEffect(() => prune(shown.map((f) => f.id)), [shown, prune]);
   useEffect(() => {
@@ -67,26 +71,15 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
               return { ok: true, message: added ? 'Imported ' + count(added, 'saved food', 'saved foods') + '.' : 'Every food in that file is already saved.' };
             }}
           />
-          <button
-            type="button"
-            className="secondary-btn drawer-data-btn"
-            onClick={() =>
-              exporter.start(() => {
-                const file = buildCatalogFile({ app: appId, listType: SAVED_FOODS_LIST_TYPE, items: foods.map(toSharedFood) });
-                return { filename: catalogFilename(appId, SAVED_FOODS_LIST_TYPE), text: JSON.stringify(file, null, 2), title: 'Saved foods' };
-              })
-            }
-          >
+          <button type="button" className="secondary-btn drawer-data-btn" onClick={() => { const file = catalogFile(); downloadTextFile(file.filename, file.text); }}>
             <FileDown size={15} aria-hidden="true" />
-            Export
+            Save file
+          </button>
+          <button type="button" className="secondary-btn drawer-data-btn" onClick={() => void shareOrDownloadTextFile(catalogFile())}>
+            <Share2 size={15} aria-hidden="true" />
+            Share
           </button>
         </div>
-        {exporter.chooser()}
-        {exporter.error && (
-          <p className="hp-form-error" role="status">
-            {exporter.error}
-          </p>
-        )}
         {foods.length === 0 ? (
           <p className="muted">No saved foods yet.</p>
         ) : shown.length === 0 ? (

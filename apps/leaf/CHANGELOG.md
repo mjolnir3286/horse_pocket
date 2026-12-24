@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+- Moved to `@hp/shared` 0.33.3.
+- Quiz cards: a Reshuffle icon and a ... menu sit in the top-right corner. The ... menu has Export, Edit, and Delete. The row of buttons under each quiz is gone.
+- Bank cards: a ... menu in the top-right corner has Edit, Share, Save file, and Delete. The row of buttons under each bank is gone.
+- Share on a bank, from its ... menu or the opened bank's header, opens the share sheet directly, or saves the file where sharing files isn't supported. Save file is separate. The Save file / Share panel is gone, so it no longer stays open when a bank is reopened. The opened bank's header shows Share and Save file as icons next to Import.
+- Service worker shell cache `leaf-shell-v14` to `leaf-shell-v15`.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

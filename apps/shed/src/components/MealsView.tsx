@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
-import { Check, ListPlus, Pencil, Plus, Share2, Trash2, Utensils, X } from 'lucide-react';
+import { Check, FileDown, ListPlus, Pencil, Plus, Share2, Trash2, Utensils, X } from 'lucide-react';
 import {
   ActionMenu,
   ConfirmSheet,
@@ -17,7 +17,9 @@ import {
   useBodyScrollLock,
   useFocusTrap,
   useMultiSelect,
-  useSaveOrShare,
+  saveTextFile,
+  shareOrDownloadTextFile,
+  type ListFile,
   type NamedList,
   type SharedList,
 } from '@hp/shared';
@@ -147,7 +149,7 @@ function ServingsField({ meal, food, onServings }: { meal: NamedList; food: Food
   );
 }
 
-/** One meal, full screen: name, Log, Pencil, Share, and a circle X in the pinned header. */
+/** One meal, full screen: name, Log, Pencil, Share, Save file, and a circle X in the pinned header. */
 function MealDetail({
   meal,
   meals,
@@ -180,7 +182,7 @@ function MealDetail({
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState(false);
   const addFoodRef = useRef<HTMLButtonElement>(null);
-  const { start, chooser, error } = useSaveOrShare();
+  const [error, setError] = useState<string | null>(null);
   const select = useMultiSelect();
   const items = foodsInMeal(meal, foods);
   const { prune, exit } = select;
@@ -215,11 +217,26 @@ function MealDetail({
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [renaming, onClose, select.active, picking]);
 
-  const share = () =>
-    start(() => {
+  const mealExportFile = (): ListFile | null => {
+    try {
       const file = mealFile(meal, foods, appId);
       return { filename: listFilename(appId, meal.name), text: JSON.stringify(file, null, 2), title: meal.name };
-    });
+    } catch {
+      setError('The file couldn’t be created.');
+      return null;
+    }
+  };
+  // Share opens the share sheet directly; Save file downloads. No Save file / Share panel.
+  const share = () => {
+    setError(null);
+    const file = mealExportFile();
+    if (file) void shareOrDownloadTextFile(file);
+  };
+  const save = () => {
+    setError(null);
+    const file = mealExportFile();
+    if (file) saveTextFile(file);
+  };
 
   return (
     <>
@@ -256,6 +273,9 @@ function MealDetail({
                 <button type="button" className="ghost-btn icon-btn" aria-label="Share meal" title="Share meal" onClick={share}>
                   <Share2 size={18} aria-hidden="true" />
                 </button>
+                <button type="button" className="ghost-btn icon-btn" aria-label="Save meal file" title="Save file" onClick={save}>
+                  <FileDown size={18} aria-hidden="true" />
+                </button>
                 <button type="button" className="sheet-close-x" aria-label="Close" title="Close" onClick={onClose}>
                   <X size={18} aria-hidden="true" />
                 </button>
@@ -264,7 +284,6 @@ function MealDetail({
           )}
         </div>
         <div className="hp-fs-body">
-          {chooser()}
           {error && (
             <p className="hp-form-error" role="status">
               {error}
@@ -338,7 +357,7 @@ export function MealsView(props: MealsViewProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [doomed, setDoomed] = useState<NamedList | null>(null);
-  const { start, chooser, error } = useSaveOrShare();
+  const [error, setError] = useState<string | null>(null);
   const shown = mealsInSlot(meals, slot);
   const opened = open && openId ? (meals.find((m) => m.id === openId) ?? null) : null;
 
@@ -349,6 +368,7 @@ export function MealsView(props: MealsViewProps) {
       setRenamingId(null);
       setDoomed(null);
       setName('');
+      setError(null);
     }
   }, [open, initialSlot]);
 
@@ -361,11 +381,26 @@ export function MealsView(props: MealsViewProps) {
     setName('');
   };
 
-  const share = (meal: NamedList) =>
-    start(() => {
+  const mealExportFile = (meal: NamedList): ListFile | null => {
+    try {
       const file = mealFile(meal, foods, appId);
       return { filename: listFilename(appId, meal.name), text: JSON.stringify(file, null, 2), title: meal.name };
-    }, meal.id);
+    } catch {
+      setError('The file couldn’t be created.');
+      return null;
+    }
+  };
+  // Share opens the share sheet directly; Save file downloads. No Save file / Share panel under the meal.
+  const share = (meal: NamedList) => {
+    setError(null);
+    const file = mealExportFile(meal);
+    if (file) void shareOrDownloadTextFile(file);
+  };
+  const save = (meal: NamedList) => {
+    setError(null);
+    const file = mealExportFile(meal);
+    if (file) saveTextFile(file);
+  };
 
   return (
     <>
@@ -445,12 +480,12 @@ export function MealsView(props: MealsViewProps) {
                         { label: 'Log meal', icon: Utensils, disabled: foodsInMeal(meal, foods).length === 0, onSelect: () => onLog(meal) },
                         { label: 'Rename', icon: Pencil, onSelect: () => setRenamingId(meal.id) },
                         { label: 'Share', icon: Share2, onSelect: () => share(meal) },
+                        { label: 'Save file', icon: FileDown, onSelect: () => save(meal) },
                         { label: 'Delete', icon: Trash2, danger: true, onSelect: () => setDoomed(meal) },
                       ]}
                     />
                   </div>
                 )}
-                {!opened && chooser(meal.id)}
               </li>
             ))}
           </ul>

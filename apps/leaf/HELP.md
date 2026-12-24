@@ -6,7 +6,8 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 - **Exam**: Pick an answer and submit to lock it in. Scores and explanations appear at the end.
 - **Flashcards**: Flip through questions and answers with an optional 5s or 10s auto-advance timer. Flashcards aren't graded or saved to Results.
 - **New quiz**: Tap + to make a quiz with Auto: Most Missed (questions you miss most often), Auto: Random, or Custom. Auto quizzes can use all banks or just the ones you pick.
-- **Reshuffle**: Draw a fresh set of questions for a random or Most Missed quiz from its banks.
+- **Reshuffle**: The shuffle icon in a quiz card's top-right corner draws a fresh set of questions for a random or Most Missed quiz from its banks.
+- [MoreVertical] **Quiz ... menu**: In a quiz card's top-right corner: Export (saves the quiz's questions), Edit, and Delete.
 
 ## Banks
 
@@ -17,9 +18,10 @@ Leaf runs Study sessions, Exam sessions, and flashcards from question banks save
 ## Import and export
 
 - [FileUp] **JSON format**: Banks and quizzes import and export as JSON files.
-- [Share2] **Share a bank**: Tap Share on a bank to send it to someone. Flags and scores stay with you.
+- [MoreVertical] **Bank ... menu**: In a bank card's top-right corner: Edit, Share, Save file, and Delete.
+- [Share2] **Share a bank**: Choose Share in a bank's ... menu, or tap the share icon in an opened bank's header, to send it to someone. It opens the share sheet, or saves the file where sharing files isn't supported. Save file saves the bank. Flags and scores stay with you.
 - **Import**: In Banks, tap + then Import, or tap Import inside a bank, to paste JSON or pick a `.json` file. Use Copy AI instructions to get a prompt that turns notes into Leaf's JSON format. Valid questions are saved even if a few items are skipped. Importing into a bank, or a bank with the same name, only adds questions it doesn't have yet.
-- **Export**: Export on a quiz saves its questions as JSON without scores or flags. Use Backup in the menu to save everything as a JSON file, including Results. To move a backup to another device, share or save the exported file, then use Import on the other device.
+- **Export**: Export in a quiz's ... menu saves its questions as JSON without scores or flags. Use Backup in the menu to save everything as a JSON file, including Results. To move a backup to another device, share or save the exported file, then use Import on the other device.
 
 ## Flagging questions
 

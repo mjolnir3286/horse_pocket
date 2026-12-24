@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Check, ListMusic, Pencil, Plus, Share2, Trash2, X } from 'lucide-react';
+import { Check, FileDown, ListMusic, Pencil, Plus, Share2, Trash2, X } from 'lucide-react';
 import { cleanListName, createList, deleteList, findListByName, MAX_LIST_NAME, renameList, type NamedList } from '../../core/namedLists.ts';
 import { newId } from '../../core/ids.ts';
 import { buildListFile, listFilename, parseSharedListImport, type SharedList } from '../../core/listFile.ts';
@@ -9,7 +9,8 @@ import { useBackToClose } from '../hooks/useBackToClose.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import { ConfirmSheet } from './ConfirmSheet.tsx';
 import { FullScreenView } from './FullScreenView.tsx';
-import { ListImportButton, useSaveOrShare } from './ListFileButtons.tsx';
+import { ListImportButton, type ListFile } from './ListFileButtons.tsx';
+import { saveTextFile, shareOrDownloadTextFile } from '../../web/shareFile.ts';
 
 export interface ListsChange {
   type: 'create' | 'rename' | 'delete';
@@ -180,7 +181,7 @@ function NewListRow({
 
 /**
  * The full-screen view of one list (0.31.2): a pinned header with the list name, then Pencil
- * (rename), Share, and a circle X, over the app's own items for that list.
+ * (rename), Share, Save file (0.33.3), and a circle X, over the app's own items for that list.
  */
 function ListDetailView({
   list,
@@ -191,7 +192,8 @@ function ListDetailView({
   onRenamingChange,
   onRename,
   onShare,
-  shareExtra,
+  onSave,
+  shareError,
   onClose,
   children,
 }: {
@@ -203,7 +205,8 @@ function ListDetailView({
   onRenamingChange: (renaming: boolean) => void;
   onRename: (name: string) => void;
   onShare: () => void;
-  shareExtra: ReactNode;
+  onSave: () => void;
+  shareError: string | null;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -299,6 +302,9 @@ function ListDetailView({
               <button type="button" className="ghost-btn icon-btn" aria-label="Share list" title="Share list" onClick={onShare}>
                 <Share2 size={18} aria-hidden="true" />
               </button>
+              <button type="button" className="ghost-btn icon-btn" aria-label="Save list file" title="Save file" onClick={onSave}>
+                <FileDown size={18} aria-hidden="true" />
+              </button>
               <button type="button" className="sheet-close-x" aria-label="Close" title="Close" onClick={onClose}>
                 <X size={18} aria-hidden="true" />
               </button>
@@ -307,7 +313,11 @@ function ListDetailView({
         )}
       </div>
       <div className="hp-fs-body">
-        {shareExtra}
+        {shareError && (
+          <p className="hp-form-error" role="status">
+            {shareError}
+          </p>
+        )}
         {children ?? <p className="muted">{emptyText}</p>}
       </div>
     </div>
@@ -344,7 +354,7 @@ export function ListManagerSheet<T>({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [detailRenaming, setDetailRenaming] = useState(false);
-  const { start, chooser, error } = useSaveOrShare();
+  const [error, setError] = useState<string | null>(null);
   const shown = category === undefined ? lists : lists.filter((list) => list.category === category);
   const opened = open && openId !== null ? (shown.find((list) => list.id === openId) ?? null) : null;
 
@@ -354,6 +364,7 @@ export function ListManagerSheet<T>({
       setRenamingId(null);
       setDetailRenaming(false);
       setDoomed(null);
+      setError(null);
     }
   }, [open]);
   // A list deleted or moved away while open returns to Lists.
@@ -364,11 +375,27 @@ export function ListManagerSheet<T>({
     }
   }, [openId, opened]);
 
-  const exportList = (list: NamedList) =>
-    start(() => {
+  // Share opens the share sheet directly (download where files can't be shared, quiet cancel), and
+  // Save file downloads, so no Save file / Share panel opens under the list (0.33.3).
+  const listFile = (list: NamedList): ListFile | null => {
+    try {
       const file = buildListFile({ app: appId, listType, name: list.name, category: list.category, items: getShareItems(list) });
       return { filename: listFilename(appId, list.name), text: JSON.stringify(file, null, 2), title: list.name };
-    }, list.id);
+    } catch {
+      setError('The file couldn’t be created.');
+      return null;
+    }
+  };
+  const exportList = (list: NamedList) => {
+    setError(null);
+    const file = listFile(list);
+    if (file) void shareOrDownloadTextFile(file);
+  };
+  const saveList = (list: NamedList) => {
+    setError(null);
+    const file = listFile(list);
+    if (file) saveTextFile(file);
+  };
 
   // Escape while renaming a row cancels only the rename, not the Lists screen.
   useEffect(() => {
@@ -458,12 +485,12 @@ export function ListManagerSheet<T>({
                       items={[
                         { label: 'Rename', icon: Pencil, onSelect: () => setRenamingId(list.id) },
                         { label: 'Share', icon: Share2, onSelect: () => exportList(list) },
+                        { label: 'Save file', icon: FileDown, onSelect: () => saveList(list) },
                         { label: 'Delete', icon: Trash2, danger: true, onSelect: () => setDoomed(list) },
                       ]}
                     />
                   </div>
                 )}
-                {!opened && chooser(list.id)}
               </li>
             ))}
           </ul>
@@ -479,16 +506,8 @@ export function ListManagerSheet<T>({
           onRenamingChange={setDetailRenaming}
           onRename={(name) => rename(opened, name)}
           onShare={() => exportList(opened)}
-          shareExtra={
-            <>
-              {chooser(opened.id)}
-              {error && (
-                <p className="hp-form-error" role="status">
-                  {error}
-                </p>
-              )}
-            </>
-          }
+          onSave={() => saveList(opened)}
+          shareError={error}
           onClose={() => {
             setOpenId(null);
             setDetailRenaming(false);

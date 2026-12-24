@@ -11,6 +11,12 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-24
+
+### Added
+- SideMenu: optional importAccept and prepareFileImport, so an app can accept and handle other import files (such as Stall's shared events and .ics files). Defaults are unchanged.
+- SelectionActionBar: optional primaryIcon and showPrimary.
+
 ## [0.33.1] - 2026-12-23
 
 ### Removed

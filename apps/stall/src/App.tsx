@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { History, ListTodo } from 'lucide-react';
+import { History, ListTodo, Share2 } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -14,6 +14,10 @@ import {
   LegalNotice,
   SaveFailureBanner,
   SideMenu,
+  SelectionActionBar,
+  TrashDeleteButton,
+  useMultiSelect,
+  useSaveOrShare,
   FloatingAddButton,
   HeaderSearch,
   StartupScreen,
@@ -50,7 +54,7 @@ import { DATA_STORE, DATA_VERSION, newId, sanitizeData, type AppData } from './l
 import { ALERT_ITEMS_STORE, DB_VERSION, EVENTS_STORE, joinData, splitData } from './lib/stores';
 import { STALL_ACHIEVEMENTS, achievementsFor, type StallAchievementEvent } from './lib/achievements';
 import { alertBody, alertCandidates, pruneAlertItems, pruneDeletedAlertIds, sanitizeAlertItems, type StallAlert } from './lib/alerts';
-import { RANGES, autoColor, dateString, formatListed, historyList, timeString, upcomingList, type Parts, type Range, type StallEvent } from './lib/events';
+import { RANGES, autoColor, dateString, formatListed, eventOver, historyList, nextOccurrence, partsOf, timeString, upcomingList, type Listed, type Parts, type Range, type StallEvent } from './lib/events';
 import {
   captureDeletedEvent,
   captureRemovedAlerts,
@@ -63,6 +67,9 @@ import {
 } from './lib/undo';
 import { EventForm, type FormMode } from './components/EventForm';
 import { EventList } from './components/EventList';
+import { EventDetailsModal } from './components/EventDetailsModal';
+import { CalendarSheet } from './components/CalendarSheet';
+import { applyMerge, importMessage, mergeEvents, parseImportText, shareFileText, shareFilename } from './lib/shareImport';
 
 type TabKey = 'upcoming' | 'history';
 
@@ -148,6 +155,11 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   const [range, setRange] = useState<Range>('all');
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
+  // The open details card, by event id, so it follows edits and closes when the event is deleted.
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [calendarId, setCalendarId] = useState<string | null>(null);
+  const select = useMultiSelect();
+  const sharer = useSaveOrShare();
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
@@ -299,7 +311,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     const event = alert && data.events.find((e) => e.id === alert.eventId);
     if (event) {
       setAlertsOpen(false);
-      openEdit(event);
+      setDetailsId(event.id);
     }
   };
 
@@ -318,10 +330,30 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
   }));
   const unreadAlerts = alertsRange === 'off' ? 0 : alertItems.filter((a) => !a.read).length;
 
+  // Shared events (.json without the backup format) and calendar files (.ics) are added to the saved events,
+  // skipping ones already there. Backups keep the menu's restore, which replaces the data.
+  const importAdded = useRef<StallEvent[] | null>(null);
+  const prepareFileImport = useCallback((text: string) => {
+    const parsed = parseImportText(text);
+    if (!parsed) return null;
+    if (!parsed.ok) return { ok: false as const, error: parsed.error };
+    importAdded.current = parsed.events;
+    return {
+      ok: true as const,
+      message: importMessage(mergeEvents(data.events, parsed.events)),
+      apply: () => {
+        const incoming = importAdded.current ?? [];
+        updateData((current) => applyMerge(current, incoming).data);
+      },
+    };
+  }, [data.events, updateData]);
+
   const menuProps = useMemo(
     () => ({
       // Alert state (range, alert rows, deleted alert IDs) stays on this device and isn't in backups.
       exportData: () => ({ version: DATA_VERSION, data }),
+      importAccept: 'application/json,.json,text/calendar,.ics',
+      prepareFileImport,
       // Only the shared checks have run. Check the version, then rebuild from known fields.
       prepareImport: (backup: ValidBackup) => {
         if (backup.dataVersion > DATA_VERSION) {
@@ -340,7 +372,7 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         };
       },
     }),
-    [data, updateData]
+    [data, updateData, prepareFileImport]
   );
 
   const exportData = menuProps.exportData;
@@ -404,8 +436,43 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
     setForm(null);
   };
 
-  /** Deletes a past event from its History row (past events can't be opened for editing). */
-  const deleteEvent = (event: StallEvent) => deleteEventById(event.id);
+  const deleteEvent = (event: StallEvent) => {
+    deleteEventById(event.id);
+    if (detailsId === event.id) setDetailsId(null);
+  };
+
+  /** Share one event or several as a Stall file: the Save file / Share chooser, or a download. */
+  const shareEvents = (events: StallEvent[]) => {
+    if (events.length === 0) return;
+    sharer.start(() => ({ filename: shareFilename(events), text: shareFileText(events), title: events.length === 1 ? events[0].title : SITE.name + ' events' }));
+  };
+
+  const deleteSelected = () => {
+    const ids = new Set(select.selectedIds);
+    const deleted = [...ids].flatMap((id) => {
+      const d = captureDeletedEvent(data, id, alertItemsRef.current, deletedIdsRef.current);
+      return d ? [d] : [];
+    });
+    if (deleted.length === 0) return;
+    updateData((current) => ({ ...current, events: current.events.filter((e) => !ids.has(e.id)) }));
+    select.exit();
+    const message = deleted.length === 1 ? 'Removed event.' : 'Removed ' + deleted.length + ' events.';
+    showToast(message, {
+      action: {
+        label: 'Undo',
+        onAction: () => {
+          for (const d of [...deleted].sort((a, b) => a.index - b.index)) {
+            updateData((current) => restoreDeletedEvent(current, d));
+            const alerts = restoreEventAlerts(alertItemsRef.current, d);
+            if (alerts.length !== alertItemsRef.current.length) saveAlertItems(alerts);
+            const kept = restoreEventDeletedIds(deletedIdsRef.current, d);
+            deletedIdsRef.current = kept;
+            saveDeletedAlertIds(kept);
+          }
+        },
+      },
+    });
+  };
 
   /** Deletes one alert, or every read alert with Clear read, with an Undo toast. */
   const removeAlerts = (ids: ReadonlySet<string>, message: string) => {
@@ -428,6 +495,8 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
 
   const upcoming = useMemo(() => upcomingList(data.events, openedAt, range, query), [data.events, openedAt, range, query]);
   const history = useMemo(() => historyList(data.events, openedAt, query), [data.events, openedAt, query]);
+  const { prune } = select;
+  useEffect(() => prune((tab === 'upcoming' ? upcoming : history).map((l) => l.event.id)), [tab, upcoming, history, prune]);
 
   return (
     <div className="app-shell">
@@ -458,7 +527,10 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
         }
         tabs={TABS}
         activeTab={tab}
-        onTabChange={setTab}
+        onTabChange={(next) => {
+          select.exit();
+          setTab(next);
+        }}
         swipe={isPhone}
       />
 
@@ -485,14 +557,25 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
                 ))}
               </div>
             </div>
+            {!detailsId && sharer.chooser()}
+            {!detailsId && sharer.error && (
+              <p className="hp-form-error" role="status">
+                {sharer.error}
+              </p>
+            )}
             <EventList
               items={upcoming}
               empty={data.events.length === 0 ? 'No events yet. Tap Add to make one.' : 'Nothing coming up here.'}
               openedAt={openedAt}
               highlightDueSoon
+              upcoming
+              select={select}
+              onOpen={(event) => setDetailsId(event.id)}
               onEdit={openEdit}
               onCopy={openCopy}
-              onCalendar={() => award({ type: 'calendar' })}
+              onShare={(event) => shareEvents([event])}
+              onCalendar={(event) => setCalendarId(event.id)}
+              onDelete={deleteEvent}
             />
           </section>
         ) : (
@@ -502,20 +585,89 @@ function MainApp({ database, initialData, initialAlertItems }: { database: AppDa
                 History
               </h2>
             </div>
+            {!detailsId && sharer.chooser()}
+            {!detailsId && sharer.error && (
+              <p className="hp-form-error" role="status">
+                {sharer.error}
+              </p>
+            )}
             <EventList
               items={history}
               empty="No past events yet."
               openedAt={openedAt}
               highlightDueSoon={false}
-              showCalendar={false}
-              onDelete={deleteEvent}
+              upcoming={false}
+              select={select}
+              onOpen={(event) => setDetailsId(event.id)}
+              onEdit={openEdit}
               onCopy={openCopy}
+              onShare={(event) => shareEvents([event])}
+              onCalendar={(event) => setCalendarId(event.id)}
+              onDelete={deleteEvent}
             />
           </section>
         )}
       </main>
 
       <FloatingAddButton label="Add" position={fabPosition} onPositionChange={handleFabMove} onPress={openAdd} />
+
+      <SelectionActionBar
+        count={select.count}
+        onExit={select.exit}
+        showPrimary={false}
+        extraActions={
+          <>
+            <button
+              type="button"
+              className="secondary-btn icon-btn"
+              aria-label="Share"
+              title="Share"
+              onClick={() => shareEvents(data.events.filter((e) => select.selectedIds.includes(e.id)))}
+            >
+              <Share2 size={18} aria-hidden="true" />
+            </button>
+            <TrashDeleteButton label="Delete" title="Delete" onClick={deleteSelected} />
+          </>
+        }
+      />
+
+      {detailsId &&
+        (() => {
+          const event = data.events.find((e) => e.id === detailsId);
+          if (!event) return null;
+          const listed = [...upcoming, ...history].find((l) => l.event.id === event.id);
+          const item: Listed = listed ?? { event, when: nextOccurrence(event, openedAt) ?? partsOf(event) };
+          const upcomingEvent = !!event.repeat || eventOver(event) > openedAt.getTime();
+          return (
+            <EventDetailsModal
+              item={item}
+              openedAt={openedAt}
+              upcoming={upcomingEvent}
+              onClose={() => setDetailsId(null)}
+              onEdit={openEdit}
+              onCopy={openCopy}
+              onShare={(e) => shareEvents([e])}
+              onCalendar={(e) => setCalendarId(e.id)}
+              onDelete={deleteEvent}
+              shareChooser={
+                <>
+                  {sharer.chooser()}
+                  {sharer.error && (
+                    <p className="hp-form-error" role="status">
+                      {sharer.error}
+                    </p>
+                  )}
+                </>
+              }
+            />
+          );
+        })()}
+
+      {calendarId &&
+        (() => {
+          const event = data.events.find((e) => e.id === calendarId);
+          return event ? <CalendarSheet event={event} onClose={() => setCalendarId(null)} onCalendar={() => award({ type: 'calendar' })} /> : null;
+        })()}
 
       {form && (
         <EventForm

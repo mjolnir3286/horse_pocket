@@ -33,7 +33,7 @@ export default defineConfig({
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
-  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['Bell', 'ListTodo', 'History', 'Copy', 'CalendarPlus'] }), licenseNotices({ appName: 'Stall' }), hpSubdomain(subdomain)],
+  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['Bell', 'ListTodo', 'History', 'Copy', 'CalendarPlus', 'Share2', 'FileUp'] }), licenseNotices({ appName: 'Stall' }), hpSubdomain(subdomain)],
   build: { outDir: 'dist' },
   server: { host: '0.0.0.0', port: 4180, fs: { allow: [appRoot, sharedRoot] } },
   preview: { host: '0.0.0.0', port: 4180 },

@@ -19,53 +19,55 @@ await build({
 process.on('exit', () => rmSync(out, { recursive: true, force: true }));
 const { EventList } = await import(pathToFileURL(join(out, 'EventList.js')).href);
 
-const event = { id: 'e1', title: 'Oil change', date: '2026-12-01', time: '09:00', endDate: '', endTime: '', repeat: null, location: '', notes: '', color: '#4f6fd8' };
+const event = { id: 'e1', title: 'Oil change', date: '2026-12-01', time: '09:00', endDate: '', endTime: '', repeat: null, location: '', notes: 'Bring receipt', color: '#4f6fd8' };
 const items = [{ event, when: { y: 2026, m: 12, d: 1, h: 9, min: 0 } }];
 const noop = () => {};
+const select = { itemProps: () => ({}) };
 const render = (props: Record<string, unknown>) =>
   renderToStaticMarkup(
-    createElement(EventList, { items, empty: 'none', openedAt: new Date('2026-12-17T12:00:00'), highlightDueSoon: false, onEdit: noop, onCopy: noop, ...props }),
+    createElement(EventList, {
+      items,
+      empty: 'none',
+      openedAt: new Date('2026-12-17T12:00:00'),
+      highlightDueSoon: false,
+      upcoming: true,
+      select,
+      onOpen: noop,
+      onEdit: noop,
+      onCopy: noop,
+      onShare: noop,
+      onCalendar: noop,
+      onDelete: noop,
+      ...props,
+    }),
   ) as string;
 
-test('Upcoming rows keep Add to calendar, and History rows leave it out but keep Copy', () => {
-  const upcoming = render({ highlightDueSoon: true });
-  assert.match(upcoming, /Add Oil change to calendar/);
-  assert.match(upcoming, /Copy Oil change/);
-  const history = render({ showCalendar: false });
-  assert.doesNotMatch(history, /to calendar/);
-  assert.match(history, /Copy Oil change/);
+test('rows open the details card, have a more-actions menu, and no longer show row buttons', () => {
+  const html = render({});
+  assert.match(html, /<button[^>]*aria-label="Details for Oil change"/);
+  assert.match(html, /aria-label="More actions for Oil change"/);
+  assert.doesNotMatch(html, /pill-btn|copy-icon-btn/);
 });
 
-test('the History tab passes showCalendar={false} and the Upcoming tab does not', () => {
+test('the Upcoming tab is upcoming and the History tab is not, and search is the header search on both tabs', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   const lists = app.split('<EventList').slice(1).map((s) => s.slice(0, s.indexOf('/>')));
   assert.equal(lists.length, 2);
   const [upcoming, history] = lists;
   assert.match(upcoming, /items=\{upcoming\}/);
-  assert.doesNotMatch(upcoming, /showCalendar/);
+  assert.match(upcoming, /\n\s+upcoming\n/);
   assert.match(history, /items=\{history\}/);
-  assert.match(history, /showCalendar=\{false\}/);
-});
-
-test('History rows cannot be opened for editing and have a trash icon to delete them (#404)', () => {
-  const upcoming = render({ highlightDueSoon: true });
-  assert.match(upcoming, /<button[^>]*aria-label="Edit Oil change"/);
-  assert.doesNotMatch(upcoming, /Delete Oil change/);
-  const history = render({ showCalendar: false, onEdit: undefined, onDelete: noop });
-  assert.doesNotMatch(history, /Edit Oil change/);
-  assert.doesNotMatch(history, /<button[^>]*class="event-main"/);
-  assert.match(history, /aria-label="Delete Oil change"/);
-  assert.match(history, /Copy Oil change/);
-});
-
-test('the History tab passes onDelete and no onEdit, and search is the header search on both tabs (#404)', () => {
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  const lists = app.split('<EventList').slice(1).map((s) => s.slice(0, s.indexOf('/>')));
-  const [upcoming, history] = lists;
-  assert.match(upcoming, /onEdit=\{openEdit\}/);
-  assert.doesNotMatch(history, /onEdit/);
-  assert.match(history, /onDelete=\{deleteEvent\}/);
-  assert.doesNotMatch(app, /search-box/);
+  assert.match(history, /upcoming=\{false\}/);
+  assert.match(history, /onOpen=/);
   assert.equal(app.split('<HeaderSearch').length - 1, 1);
-  assert.doesNotMatch(app, /header-below" hidden/);
+});
+
+test('History details leave out Edit and Add to calendar, and past events still cannot be edited (#404)', () => {
+  const details = readFileSync(new URL('../components/EventDetailsModal.tsx', import.meta.url), 'utf8');
+  assert.match(details, /\{upcoming && \(\s*<button[^>]*title="Edit"/);
+  assert.match(details, /upcoming \? \[\{ label: 'Add to calendar'/);
+  const list = readFileSync(new URL('../components/EventList.tsx', import.meta.url), 'utf8');
+  assert.match(list, /upcoming \? \[\{ label: 'Edit'/);
+  const history = render({ upcoming: false });
+  assert.match(history, /<button[^>]*aria-label="Details for Oil change"/);
 });

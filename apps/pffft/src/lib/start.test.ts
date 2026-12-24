@@ -57,3 +57,13 @@ test('Music and Sound effects default on, carry over older saves, and keep their
   assert.equal(off.sound, false);
   assert.equal(sanitizeData({ music: 'no' })!.music, true);
 });
+
+test('floating balloons on the start screen can be tapped to pop, with the pop sound, and buttons keep their taps', () => {
+  const start = read('../components/StartScreen.tsx');
+  assert.match(start, /addEventListener\('pointerdown', onPointerDown\)/);
+  assert.match(start, /hitFloater\(floaters/);
+  assert.match(start, /respawnFloater\(b, t, height/);
+  assert.match(start, /sfx\.play\('pop'\)/);
+  assert.match(start, /closest\('button, a, input/);
+  assert.match(start, /bursts\.push\(makeBurst/);
+});

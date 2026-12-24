@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ChevronRight, Images, Play, Settings, Sparkles, Trophy } from 'lucide-react';
 import type { ContinueTo } from '../lib/data';
+import { sfx } from '../lib/sfx';
+import { floaterSpot, hitFloater, respawnFloater, type Floater } from '../lib/startBalloons';
 
 interface StartScreenProps {
   /** Where Continue goes, or null when Continue is hidden. */
@@ -31,17 +33,6 @@ function lcg(seed: number): () => number {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}
-
-interface Floater {
-  x: number;
-  y: number;
-  size: number;
-  color: number;
-  speed: number;
-  sway: number;
-  phase: number;
-  depth: number;
 }
 
 /** A twisted balloon drawn as a run of round-capped strokes along a polyline. */
@@ -162,10 +153,81 @@ function bunting(ctx: CanvasRenderingContext2D, width: number, t: number, dark: 
   ctx.globalAlpha = 1;
 }
 
+interface BurstBit {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  spin: number;
+  angle: number;
+}
+
+interface Burst {
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  born: number;
+  bits: BurstBit[];
+}
+
+/** How long a pop burst lasts, in milliseconds. */
+const BURST_MS = 520;
+const BURST_MS_REDUCED = 260;
+
+/** A cheerful burst: rubber bits and confetti flying out, plus a small ring that spreads and fades. */
+function makeBurst(x: number, y: number, r: number, color: number, now: number): Burst {
+  const bits: BurstBit[] = [];
+  const count = 14;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const v = r * (3.2 + Math.random() * 3.2);
+    bits.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v - r * 1.2,
+      size: Math.max(2.5, r * (0.12 + Math.random() * 0.14)),
+      color: i % 3 === 2 ? BALLOON_COLORS[(color + 3) % BALLOON_COLORS.length] : i % 2 === 0 ? BALLOON_COLORS[color] : DARK_COLORS[color],
+      spin: (Math.random() - 0.5) * 14,
+      angle: Math.random() * Math.PI,
+    });
+  }
+  return { x, y, r, color: BALLOON_COLORS[color], born: now, bits };
+}
+
+function drawBurst(ctx: CanvasRenderingContext2D, burst: Burst, now: number, life: number) {
+  const age = (now - burst.born) / 1000;
+  const k = Math.min(1, (now - burst.born) / life);
+  const fade = 1 - k * k;
+  // Pop ring.
+  ctx.globalAlpha = fade * 0.9;
+  ctx.strokeStyle = burst.color;
+  ctx.lineWidth = Math.max(1.5, burst.r * 0.12 * (1 - k));
+  ctx.beginPath();
+  ctx.arc(burst.x, burst.y, burst.r * (0.6 + k * 1.3), 0, Math.PI * 2);
+  ctx.stroke();
+  // Rubber bits and confetti.
+  for (const bit of burst.bits) {
+    const x = bit.x + bit.vx * age;
+    const y = bit.y + bit.vy * age + 0.5 * burst.r * 9 * age * age;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(bit.angle + bit.spin * age);
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = bit.color;
+    ctx.fillRect(-bit.size, -bit.size * 0.55, bit.size * 2, bit.size * 1.1);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /**
  * Looped background for the start screen: a soft sky, party balloons drifting up and swaying, a
- * bobbing balloon dog and flower, bunting across the top, and little carnival sparkles. Draws a
- * single still frame when the device asks for reduced motion, and pauses while the page is hidden.
+ * bobbing balloon dog and flower, bunting across the top, and little carnival sparkles. Tapping a
+ * floating balloon pops it. Draws a single still frame when the device asks for reduced motion, and pauses while the page is hidden.
  */
 function BalloonBackdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -182,6 +244,7 @@ function BalloonBackdrop() {
     const darkQuery = window.matchMedia?.('(prefers-color-scheme: light)');
     let dark = prefersDark();
     const rand = lcg(20261223);
+    const bursts: Burst[] = [];
     const floaters: Floater[] = Array.from({ length: 11 }, (_, i) => ({
       x: rand(),
       y: rand(),
@@ -243,10 +306,8 @@ function BalloonBackdrop() {
       ctx.globalAlpha = 1;
 
       // Party balloons drifting slowly upward, wrapping around at the top.
-      const span = height + 160;
       for (const b of floaters) {
-        const y = span - (((b.y * span + t * b.speed) % span + span) % span) - 60;
-        const x = b.x * width + Math.sin(t * 0.7 + b.phase) * b.sway;
+        const { x, y } = floaterSpot(b, t, width, height);
         const tilt = Math.sin(t * 0.9 + b.phase) * 0.12;
         partyBalloon(ctx, x, y, b.size * b.depth, b.color, tilt, t + b.phase, dark ? 0.55 : 0.8);
       }
@@ -256,16 +317,24 @@ function BalloonBackdrop() {
       const top = Math.min(height * 0.2, 150);
       balloonDog(ctx, width * 0.3, top + Math.sin(t * 1.1) * 6, u, 1, dark ? 0.7 : 0.9);
       balloonFlower(ctx, width * 0.76, top - u * 0.35 + Math.sin(t * 1.1 + 1.6) * 6, u * 0.55, 6, t, dark ? 0.7 : 0.9);
+
+      // Pop bursts from tapped balloons, on top of everything.
+      const life = reduced ? BURST_MS_REDUCED : BURST_MS;
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        if (now - bursts[i].born >= life) bursts.splice(i, 1);
+        else drawBurst(ctx, bursts[i], now, life);
+      }
     };
 
     const loop = (now: number) => {
       draw(now);
-      frame = document.hidden ? 0 : window.requestAnimationFrame(loop);
+      // With reduced motion the scene stays still, but a pop burst still plays out briefly.
+      frame = document.hidden || (reduced && bursts.length === 0) ? 0 : window.requestAnimationFrame(loop);
     };
     const run = () => {
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
-      if (reduced || document.hidden) draw(performance.now());
+      if (document.hidden || (reduced && bursts.length === 0)) draw(performance.now());
       else frame = window.requestAnimationFrame(loop);
     };
     const onResize = () => {
@@ -277,6 +346,27 @@ function BalloonBackdrop() {
       if (reduced || document.hidden) draw(performance.now());
     };
 
+    // Tap a floating balloon to pop it: burst, pop sound (if Sound effects are on), and a new balloon
+    // floats up from below. Buttons and the menu sit on top and take their own taps.
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('button, a, input, select, textarea, [role="button"], [role="dialog"]')) return;
+      const rect = canvas.getBoundingClientRect();
+      const now = performance.now();
+      const t = reduced ? 3 : (now - start) / 1000;
+      const hit = hitFloater(floaters, event.clientX - rect.left, event.clientY - rect.top, t, width, height);
+      if (hit < 0) return;
+      const b = floaters[hit];
+      const spot = floaterSpot(b, t, width, height);
+      bursts.push(makeBurst(spot.x, spot.y, spot.r, b.color, now));
+      respawnFloater(b, t, height, 0.06 + Math.random() * 0.88);
+      sfx.play('pop');
+      run();
+    };
+    const screen = canvas.parentElement ?? canvas;
+    screen.addEventListener('pointerdown', onPointerDown);
+
     resize();
     run();
     window.addEventListener('resize', onResize);
@@ -285,6 +375,7 @@ function BalloonBackdrop() {
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
+      screen.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', run);
       darkQuery?.removeEventListener('change', onScheme);
     };

@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-23T12:07:55.298Z",
+  "generatedAt": "2026-12-24T12:07:56.284Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-23T12:07:55.298Z",
+    "fetchedAt": "2026-12-24T12:07:56.284Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-23T12:07:55.298Z",
+    "fetchedAt": "2026-12-24T12:07:56.284Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -789,11 +789,19 @@
           {
             "key": "OL242220A",
             "name": "Robert T. Kiyosaki"
+          },
+          {
+            "key": "OL2711033A",
+            "name": "Sharon L. Lechter"
+          },
+          {
+            "key": "OL7854295A",
+            "name": "Tim Wheeler"
           }
         ],
         "year": 1997,
-        "coverId": 8315603,
-        "editionKey": "OL26632040M",
+        "coverId": 8315302,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -838,42 +846,21 @@
         "series": null
       },
       {
-        "key": "/works/OL5735363W",
-        "title": "The Hunger Games",
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
           }
         ],
-        "year": 2008,
-        "coverId": 12646537,
-        "editionKey": null,
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
-        "series": "The Hunger Games"
-      },
-      {
-        "key": "/works/OL82563W",
-        "title": "Harry Potter and the Philosopher's Stone",
-        "authors": [
-          {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
-          }
-        ],
-        "year": 1997,
-        "coverId": 15155833,
-        "editionKey": "OL61027601M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Harry Potter"
+        "series": null
       },
       {
         "key": "/works/OL21640039W",
@@ -895,21 +882,42 @@
         "series": null
       },
       {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
+        "key": "/works/OL82563W",
+        "title": "Harry Potter and the Philosopher's Stone",
         "authors": [
           {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
           }
         ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
+        "year": 1997,
+        "coverId": 15155833,
+        "editionKey": "OL61027601M",
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
-        "series": null
+        "series": "Harry Potter"
+      },
+      {
+        "key": "/works/OL5735363W",
+        "title": "The Hunger Games",
+        "authors": [
+          {
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
+          }
+        ],
+        "year": 2008,
+        "coverId": 12646537,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "The Hunger Games"
       },
       {
         "key": "/works/OL24390422W",
@@ -948,44 +956,6 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
-        "authors": [
-          {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
-          }
-        ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
-        "authors": [
-          {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
-          }
-        ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL19761410W",
         "title": "The Laws of Human Nature",
         "authors": [
@@ -997,25 +967,6 @@
         "year": 2018,
         "coverId": 10170095,
         "editionKey": "OL28238975M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10079937,
-        "editionKey": "OL28136651M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1043,6 +994,67 @@
         "series": "Dune"
       },
       {
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
+        "authors": [
+          {
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
+          }
+        ],
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
+        "authors": [
+          {
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
+          }
+        ],
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          },
+          {
+            "key": "OL30179A",
+            "name": "Sean Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10858579,
+        "editionKey": "OL23814995M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL38128674W",
         "title": "Lights Out",
         "authors": [
@@ -1058,44 +1070,6 @@
         "formats": [],
         "subjects": [],
         "series": "Into Darkness"
-      },
-      {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
-        "authors": [
-          {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
-          }
-        ],
-        "year": 2016,
-        "coverId": 8231990,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Percy Jackson & the Olympians"
       },
       {
         "key": "/works/OL25740044W",
@@ -1136,21 +1110,36 @@
         "series": null
       },
       {
-        "key": "/works/OL19744000W",
-        "title": "嫌われる勇気",
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
         "authors": [
           {
-            "key": "OL7536525A",
-            "name": "Ichirō Kishimi"
-          },
-          {
-            "key": "OL8001807A",
-            "name": "Fumitake Koga"
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
           }
         ],
-        "year": 2013,
-        "coverId": 10873626,
-        "editionKey": "OL26957069M",
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
+        "authors": [
+          {
+            "key": "OL2964000A",
+            "name": "Mark Manson"
+          }
+        ],
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1178,23 +1167,46 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
+        "key": "/works/OL19744000W",
+        "title": "嫌われる勇気",
         "authors": [
           {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
+            "key": "OL7536525A",
+            "name": "Ichirō Kishimi"
+          },
+          {
+            "key": "OL8001807A",
+            "name": "Fumitake Koga"
           }
         ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
+        "year": 2013,
+        "coverId": 10873626,
+        "editionKey": "OL26957069M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
+        "authors": [
+          {
+            "key": "OL30765A",
+            "name": "Rick Riordan"
+          }
+        ],
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
       }
     ]
   },

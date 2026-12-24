@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Images, ListOrdered, RotateCcw, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { ArrowLeft, Check, Images, ListOrdered, RotateCcw, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -15,6 +15,7 @@ import {
   StartupScreen,
   Toast,
   acknowledgeLegalNotice,
+  useBackToClose,
   createAchievements,
   createResetPlan,
   discussionsCategoryUrl,
@@ -32,7 +33,9 @@ import { HELP } from './config/help';
 import { PlayArea, type PlayAreaHandle } from './components/PlayArea';
 import { LevelsSheet } from './components/LevelsSheet';
 import { CreationsSheet } from './components/CreationsSheet';
+import { OptionsSheet } from './components/OptionsSheet';
 import { ResultSheet } from './components/ResultSheet';
+import { StartScreen } from './components/StartScreen';
 import { PFFFT_ACHIEVEMENTS, type PffftAchievementId } from './lib/achievements';
 import { COLORS, emptyScene, newId, sceneFromSaved, serializeScene, type ColorId, type Scene } from './lib/balloon';
 import {
@@ -41,6 +44,7 @@ import {
   DATA_VERSION,
   EMPTY_DATA,
   NAME_MAX_LENGTH,
+  continueTarget,
   defaultCreationName,
   isUnlocked,
   nextLevelId,
@@ -57,6 +61,8 @@ import { LEVELS, levelById } from './lib/levels';
 import { captureCreation, restoreCreationAt } from './lib/undo';
 import { COLOR_NAMES, PALETTE } from './lib/render';
 import { scoreChallenge, type ChallengeScore } from './lib/scoring';
+import { music } from './lib/music';
+import { sfx } from './lib/sfx';
 
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 const ALL_STORES = [DATA_STORE, CREATIONS_STORE, ACHIEVEMENTS_STORE] as const;
@@ -99,6 +105,9 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  // The start screen is the landing view; Challenge, Creative and Creations open from it.
+  const [view, setView] = useState<'start' | 'play'>('start');
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [levelsOpen, setLevelsOpen] = useState(false);
   const [creationsOpen, setCreationsOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -129,6 +138,29 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
   const level = levelById(data.levelId) ?? LEVELS[0];
   const levelIndex = LEVELS.indexOf(level);
   const scene = mode === 'creative' ? creativeScene : challengeScene;
+  const onStart = view === 'start';
+  const continueTo = continueTarget(mode, creativeScene.balloons.length, challengeScene.balloons.length);
+
+  // Back from play returns to the start screen; Back on the start screen itself is the normal
+  // browser Back. Levels, Creations, Options and other popups stack on top of this entry.
+  useBackToClose(!onStart, () => setView('start'));
+  const goToStart = () => {
+    if (!onStart) window.history.back();
+  };
+
+  // Title music: starts on the first tap or key press, pauses while hidden, and plays softer in play.
+  useEffect(() => {
+    music.listen();
+  }, []);
+  useEffect(() => {
+    music.setEnabled(data.music);
+  }, [data.music]);
+  useEffect(() => {
+    sfx.setEnabled(data.sound);
+  }, [data.sound]);
+  useEffect(() => {
+    music.setGameplay(!onStart);
+  }, [onStart]);
 
   const updateData = useCallback(
     (change: (current: AppData) => AppData) => {
@@ -227,6 +259,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
 
   const playLevel = (levelId: string) => {
     closePump();
+    setView('play');
     setLevelsOpen(false);
     setResult(null);
     setChallengeScene(emptyScene());
@@ -240,6 +273,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     const { progress, newBest } = recordResult(data.progress, level.id, score.score, score.stars);
     updateData((d) => ({ ...d, progress }));
     if (score.stars === 3) earn('gold-star');
+    if (score.stars >= 1) sfx.play('win');
     setResult({ score, newBest });
   };
 
@@ -261,6 +295,7 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     if (!c) return;
     closePump();
     setCreationsOpen(false);
+    setView('play');
     if (mode !== 'creative') updateData((d) => ({ ...d, mode: 'creative' }));
     replaceCreative(sceneFromSaved(c.scene));
   };
@@ -395,6 +430,19 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
     </>
   );
 
+  const openCreative = () => {
+    closePump();
+    if (mode !== 'creative') updateData((d) => ({ ...d, mode: 'creative' }));
+    setView('play');
+  };
+
+  const continuePlay = () => {
+    if (continueTo === null) return;
+    closePump();
+    if (continueTo !== mode) updateData((d) => ({ ...d, mode: continueTo }));
+    setView('play');
+  };
+
   return (
     <div className="app-shell pffft-shell">
       <AppChrome
@@ -407,6 +455,17 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
       />
 
       <main className="app-main play-main">
+        {onStart ? (
+          <StartScreen
+            continueTo={continueTo}
+            onContinue={continuePlay}
+            onChallenge={() => setLevelsOpen(true)}
+            onCreative={openCreative}
+            onCreations={() => setCreationsOpen(true)}
+            onOptions={() => setOptionsOpen(true)}
+          />
+        ) : (
+          <>
         <PlayArea
           ref={playRef}
           scene={scene}
@@ -421,6 +480,9 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
           onPumpClose={closePump}
         />
         <div className="play-hud">
+          <button type="button" className="icon-btn back-start-btn" aria-label="Back to start screen" title="Back" onClick={goToStart}>
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="icon-btn clear-btn"
@@ -458,9 +520,27 @@ function MainApp({ database, data: initialData, creations: initialCreations }: L
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
 
 
+      <OptionsSheet
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        music={data.music}
+        sound={data.sound}
+        onMusicChange={(on) => updateData((d) => ({ ...d, music: on }))}
+        onSoundChange={(on) => updateData((d) => ({ ...d, sound: on }))}
+        onBackup={() => {
+          setOptionsOpen(false);
+          setMenuOpen(true);
+        }}
+        onReset={() => {
+          setOptionsOpen(false);
+          setMenuOpen(true);
+        }}
+      />
       <LevelsSheet
         open={levelsOpen}
         onClose={() => setLevelsOpen(false)}

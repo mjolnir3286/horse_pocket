@@ -3,7 +3,7 @@
  * so node --test can run it.
  *
  * - Field store fields (saveFields): mode, current level, Challenge progress, the Creative workspace
- *   and the pump color.
+ *   and the pump color, plus the Music and Sound effects settings.
  * - List store creations (saveList): saved Creative creations, one record each.
  * Both go in backups. Reset app data deletes the whole pffft_data database.
  */
@@ -29,6 +29,10 @@ export interface AppData {
   progress: Record<string, LevelProgress>;
   workspace: SavedScene;
   color: ColorId;
+  /** Title music. On unless turned off. */
+  music: boolean;
+  /** Sound effects (pump puffs, squeaks, pops, the star fanfare). On unless turned off. */
+  sound: boolean;
 }
 
 export interface Creation {
@@ -44,6 +48,8 @@ export const EMPTY_DATA: AppData = {
   progress: {},
   workspace: { balloons: [], joins: [] },
   color: COLORS[0],
+  music: true,
+  sound: true,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -72,6 +78,8 @@ export function sanitizeData(raw: unknown): AppData | null {
     progress: sanitizeProgress(raw.progress),
     workspace: sanitizeScene(raw.workspace),
     color: isColor(raw.color) ? raw.color : EMPTY_DATA.color,
+    music: raw.music !== false,
+    sound: raw.sound !== false,
   };
 }
 
@@ -135,4 +143,18 @@ export function nextLevelId(levelId: string): string | null {
 
 export function defaultCreationName(creations: readonly Creation[]): string {
   return 'Creation ' + (creations.length + 1);
+}
+
+export type ContinueTo = 'creative' | 'challenge';
+
+/**
+ * Continue on the start screen goes back to the last mode in play when it has balloons on it:
+ * the saved Creative workspace, or the Challenge level in play this session. When only the other
+ * mode has balloons, Continue opens that one. Null when there are no balloons anywhere.
+ */
+export function continueTarget(mode: Mode, creativeBalloons: number, challengeBalloons: number): ContinueTo | null {
+  if (mode === 'challenge' && challengeBalloons > 0) return 'challenge';
+  if (creativeBalloons > 0) return 'creative';
+  if (challengeBalloons > 0) return 'challenge';
+  return null;
 }

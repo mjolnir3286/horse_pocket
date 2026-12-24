@@ -10,6 +10,16 @@ Pffft! is a balloon-twisting game. Blow up long balloons, twist them, and join t
 - **Untwist**: Double-tap a twist to undo it.
 - **Room to play**: Fill the space as much as you like. Once it's packed, pumping a new balloon pops the fullest one.
 
+## Start screen
+
+- [Play] **Continue**: Goes back to the balloons you left, when there are any.
+- [Trophy] **Challenge**: Pick a level from Levels.
+- [Sparkles] **Creative**: Opens the Creative workspace.
+- [Images] **Creations**: Opens your saved creations.
+- [Settings] **Options**: Turn Music and Sound effects on or off.
+- [Music] **Music**: Starts after your first tap.
+- [ArrowLeft] **Back**: The arrow in the top left corner of play returns to the start screen.
+
 ## Modes
 
 - [Palette] **Creative**: Build anything. Use Save creation in the menu to keep a copy, and Creations to open or delete one. Opening one replaces what's on the workspace.

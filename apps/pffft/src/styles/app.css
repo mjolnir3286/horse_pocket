@@ -92,6 +92,8 @@
 }
 
 .swatches {
+  /* Clear of the Back button in the top left corner. */
+  margin-left: 46px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -308,6 +310,8 @@
 
 /* Challenge: keep the level pill and Check left of the Clear balloons button, which stays in the corner. */
 .hud-row {
+  /* Clear of the Back button on the left and Clear balloons on the right. */
+  padding-left: 46px;
   padding-right: 46px;
 }
 
@@ -349,4 +353,248 @@
 .pump-hide[hidden],
 .pump-peek[hidden] {
   display: none;
+}
+
+/* ---------- Start screen ---------- */
+
+.start-screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1;
+  min-width: 0;
+  padding: 16px 16px max(20px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  color: #f8fafc;
+}
+
+.start-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+/* Softens the lower part so the menu stays crisp over the balloons. */
+.start-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 30%, rgba(15, 23, 42, 0.45) 62%, rgba(15, 23, 42, 0.72) 100%);
+}
+
+.start-panel {
+  width: min(100%, 360px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.start-title {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: clamp(2.6rem, 13vw, 3.6rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #f9a8d4;
+  -webkit-text-stroke: 2px #0f172a;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #831843, 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.start-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.start-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(125, 211, 252, 0.4);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.3);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.start-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: rgba(125, 211, 252, 0.7);
+}
+
+.start-btn:focus-visible {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.start-btn.is-primary {
+  border-color: #f472b6;
+  background: rgba(157, 23, 77, 0.55);
+  color: #fdf2f8;
+}
+
+.start-btn-label {
+  flex: 1;
+}
+
+.start-btn-note {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f9a8d4;
+}
+
+.start-btn-chevron {
+  color: #94a3b8;
+}
+
+@media (prefers-color-scheme: light) {
+  .start-screen {
+    color: #0f172a;
+  }
+
+  .start-screen::after {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.45) 62%, rgba(255, 255, 255, 0.7) 100%);
+  }
+
+  .start-title {
+    color: #be185d;
+    -webkit-text-stroke-color: #fff;
+    text-shadow: 0 3px 0 #9d174d, 0 6px 14px rgba(15, 23, 42, 0.25);
+  }
+
+  .start-btn {
+    border-color: rgba(3, 105, 161, 0.35);
+    background: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    box-shadow: 0 2px 0 rgba(3, 105, 161, 0.25), 0 4px 10px rgba(15, 23, 42, 0.1);
+  }
+
+  .start-btn:hover {
+    background: #fff;
+    border-color: rgba(3, 105, 161, 0.6);
+  }
+
+  .start-btn:focus-visible {
+    outline-color: #0369a1;
+  }
+
+  .start-btn.is-primary {
+    border-color: #be185d;
+    background: #fce7f3;
+    color: #831843;
+  }
+
+  .start-btn-note {
+    color: #be185d;
+  }
+
+  .start-btn-chevron {
+    color: #64748b;
+  }
+}
+
+/* ---------- Options ---------- */
+
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+label.option-row,
+button.option-row {
+  cursor: pointer;
+}
+
+.option-label {
+  flex: 1;
+  font-weight: 600;
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+/* ---------- Back to the start screen ---------- */
+
+.back-start-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
 }

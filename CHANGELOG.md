@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-23m] - 2026-12-23
+
+Tencryption 0.3.0. Tencryption 0.3.0: start screen, looped cipher animation, moody 8-bit music, and separate Music/SFX options
+
 ## [batch-2026-12-23l] - 2026-12-23
 
 Turn 0.7.9. Turn 0.7.9: tumble d100 tens and ones d10s independently

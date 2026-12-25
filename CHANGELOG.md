@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-24e] - 2026-12-24
+
+Jockey 0.1.0. Add Jockey v1 modular calculator and quick-reference web app
+
 - Jockey 0.1.0: new app at `jockey.horsepocket.com` with calculators (math, area, volume, look angles, link budget, RF power, subnets) and quick reference charts, all on the device.
 
 ## [batch-2026-12-24d] - 2026-12-24

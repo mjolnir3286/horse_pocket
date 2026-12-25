@@ -64,18 +64,45 @@ export function footprint(w: number, d: number, rot: number): { w: number; d: nu
 const EPS = 1e-6;
 const center = (b: Box) => b.x0 + b.x1 + b.y0 + b.y1 + (b.z0 + b.z1) * 0.5;
 
-/** True when a must be painted before b. */
+/** How far up the screen one unit of height reaches, in floor units. */
+const RISE = TZ / TH;
+
+/** True when the two boxes cover some of the same screen. The outlines are hexagons with three edge directions. */
+export function screenOverlap(a: Box, b: Box): boolean {
+  const cross = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 - EPS && b0 < a1 - EPS;
+  return (
+    cross(a.x0 - a.y1, a.x1 - a.y0, b.x0 - b.y1, b.x1 - b.y0) &&
+    cross(a.x0 - a.z1 * RISE, a.x1 - a.z0 * RISE, b.x0 - b.z1 * RISE, b.x1 - b.z0 * RISE) &&
+    cross(a.y0 - a.z1 * RISE, a.y1 - a.z0 * RISE, b.y0 - b.z1 * RISE, b.y1 - b.z0 * RISE)
+  );
+}
+
+/** a lies wholly on the far side of b along some axis (the viewer looks from high x, y, and z). */
+const under = (a: Box, b: Box) => a.x1 <= b.x0 + EPS || a.y1 <= b.y0 + EPS || a.z1 <= b.z0 + EPS;
+
+/**
+ * True when a must be painted before b. Boxes that share no screen don't constrain each other. Boxes that
+ * cut into each other fall back to center depth.
+ */
 function behind(a: Box, b: Box): boolean {
-  if (a.z1 <= b.z0 + EPS && a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS) return true;
-  const sepAB = a.x1 <= b.x0 + EPS || a.y1 <= b.y0 + EPS;
-  const sepBA = b.x1 <= a.x0 + EPS || b.y1 <= a.y0 + EPS;
-  if (sepAB !== sepBA) return sepAB;
+  if (!screenOverlap(a, b)) return false;
+  const ab = under(a, b);
+  if (ab !== under(b, a)) return ab;
   return center(a) < center(b) - EPS;
 }
 
-/** Painter's order: far things first. Falls back to center depth if boxes overlap in a loop. */
-export function depthSort<T>(list: readonly T[], boxOf: (t: T) => Box): T[] {
+/**
+ * Painter's order: far things first. Falls back to center depth (then list order) if boxes block each
+ * other in a loop. Where `layerOf` gives two overlapping entries different layers, the higher one is in front.
+ */
+export function depthSort<T>(list: readonly T[], boxOf: (t: T) => Box, layerOf?: (t: T) => number | null): T[] {
   const boxes = list.map(boxOf);
+  const layers = list.map((t) => layerOf?.(t) ?? null);
+  const before = (i: number, j: number) => {
+    const a = layers[i];
+    const b = layers[j];
+    return a !== null && b !== null && a !== b && screenOverlap(boxes[i], boxes[j]) ? a < b : behind(boxes[i], boxes[j]);
+  };
   const left = new Set(list.map((_, i) => i));
   const out: T[] = [];
   while (left.size) {
@@ -83,7 +110,7 @@ export function depthSort<T>(list: readonly T[], boxOf: (t: T) => Box): T[] {
     for (const i of left) {
       let blocked = false;
       for (const j of left) {
-        if (i !== j && behind(boxes[j], boxes[i])) {
+        if (i !== j && before(j, i)) {
           blocked = true;
           break;
         }

@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { depthSort, footprint, nextRotation, project, resolveView, rotateBox, unprojectDelta, type Box } from './iso.ts';
+import { depthSort, screenOverlap, footprint, nextRotation, project, resolveView, rotateBox, unprojectDelta, type Box } from './iso.ts';
 import { moveOnFloor, moveOnWall, newRoom, presetTiles, PRESETS, setTile, wallsFor, findCustom, freeSpot } from './room.ts';
 import { gridSnap, mirrorShape, simplify, smoothSegments, snapStroke, hitShape, type Pt } from './stroke.ts';
 import { sanitizeData, sanitizeRoom, sanitizeShapes, type Item, type Pattern, type Prop, type Shape } from './data.ts';
-import { exportCreation, exportRoom, importCreation, importRoom, keepInRooms, saveToCreations } from './share.ts';
+import { exportCreation, deleteCreation, exportRoom, importCreation, importRoom, saveToCreations } from './share.ts';
 import { PATTERNS, PROPS, resolvePiece } from './catalog.ts';
 import { HANDKERCHIEF_ACHIEVEMENTS } from './achievements.ts';
-import { blockGroups, spinAt, SPIN_MS } from './startBlock.ts';
+import { blockScene, facing, fadeAt, FADE_MS, FIRST_BACKDROP, FLOOR_OUTLINE, spinAt, SPIN_MS, tapBackdrop } from './startBlock.ts';
+import { blockFaces, blockTop, STARTERS, turnedBoxes } from './blocks.ts';
+import { roomScene, type SceneEntry } from './scene.ts';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x0, y0, x1, y1, z0: 0, z1: 1 });
 const item = (ref: string, extra: Partial<Item> = {}): Item => ({ id: 'i-' + ref.replace(/\W/g, ''), ref, x: 1, y: 1, z: 0, rot: 0, scale: 1, layer: 0, ...extra });
@@ -144,12 +146,6 @@ test('a room file carries its custom pieces, which stay with the imported room u
   assert.equal(JSON.parse(exportRoom(kept.room, kept.library)).room.custom.length, 3);
 });
 
-test('deleting a creation leaves it in the rooms that use it', () => {
-  const [room] = keepInRooms([customRoom()], chair);
-  assert.deepEqual(room.custom, [chair]);
-  assert.deepEqual(keepInRooms([newRoom('Plain')], chair)[0].custom, []);
-});
-
 test('creation files round trip with a new id, and bad files are refused', () => {
   const copy = importCreation(exportCreation(chair))!;
   assert.notEqual(copy.id, chair.id);
@@ -187,7 +183,178 @@ test('the start block spins once and settles', () => {
   assert.equal(spinAt(-1).angle, 0);
   assert.equal(spinAt(SPIN_MS).angle, 0);
   assert.ok(Math.abs(spinAt(SPIN_MS / 2).angle - Math.PI) < 1e-9);
-  assert.ok(blockGroups().length > 3);
+});
+
+test('the start wallpaper changes only on a tap, and fades to the next one', () => {
+  assert.equal(fadeAt(FIRST_BACKDROP, 0), 1);
+  assert.deepEqual([FIRST_BACKDROP.from, FIRST_BACKDROP.to], [0, 0]);
+  const tapped = tapBackdrop(FIRST_BACKDROP, 1000, 3);
+  assert.deepEqual([tapped.from, tapped.to], [0, 1]);
+  assert.equal(fadeAt(tapped, 1000), 0);
+  assert.equal(fadeAt(tapped, 1000 + FADE_MS / 2), 0.5);
+  assert.equal(fadeAt(tapped, 1e9), 1);
+  assert.equal(tapped.to, 1);
+  assert.equal(tapBackdrop(tapBackdrop(tapped, 2000, 3), 3000, 3).to, 0);
+});
+
+test('the start block is one L floor and two walls, with only faces toward the viewer at every angle', () => {
+  assert.equal(FLOOR_OUTLINE.length, 6);
+  for (let angle = 0; angle < Math.PI * 2; angle += 0.05) {
+    const faces = blockScene(angle);
+    assert.ok(faces.every((f) => facing(f.normal, angle)));
+    const top = faces.filter((f) => f.part === 'floorTop');
+    assert.equal(top.length, 1);
+    assert.equal(top[0].pts.length, 6);
+    // A wall seen from inside is behind the floor, one seen from outside is in front.
+    const at = faces.indexOf(top[0]);
+    for (const [part, behind] of [['leftWall', Math.sin(angle) > 0], ['rightWall', Math.cos(angle) > 0]] as const) {
+      faces.forEach((f, i) => f.part === part && assert.equal(i < at, behind, part + ' at ' + angle));
+    }
+  }
+});
+
+const place = (ref: string, x: number, y: number, extra: Partial<Item> = {}): Item => item(ref, { id: 'i-' + ref.slice(2) + x + y, x, y, ...extra });
+
+/** Every pair that shares screen and is wholly separated must paint the far one first. */
+function assertDepthOrder(entries: SceneEntry[]) {
+  const far = (a: Box, b: Box) => a.x1 <= b.x0 + 1e-6 || a.y1 <= b.y0 + 1e-6 || a.z1 <= b.z0 + 1e-6;
+  entries.forEach((later, j) => {
+    for (const earlier of entries.slice(0, j)) {
+      const a = later.box;
+      const b = earlier.box;
+      assert.ok(!(screenOverlap(a, b) && far(a, b) && !far(b, a)), JSON.stringify([earlier.box, later.box]));
+    }
+  });
+}
+
+test('a C-shaped room cuts low the walls that would hide floor, and paints walls and pieces far to near', () => {
+  let tiles = presetTiles('square');
+  for (const [x, y] of [[0, 2], [1, 2], [0, 3], [1, 3]]) tiles = setTile(tiles, x, y, false);
+  const walls = wallsFor(tiles);
+  assert.deepEqual(walls.lowLeft, [{ y: 2, x: 2 }, { y: 3, x: 2 }]);
+  assert.deepEqual(walls.left.map((w) => w.y), [0, 1, 4, 5]);
+  assert.ok(walls.right.every((w) => w.y === 0) && walls.lowRight.length === 0);
+  const room = { ...newRoom('C'), tiles, items: [place('c:armchair', 2, 2), place('c:stool', 0, 1), place('c:dresser', 0, 4), place('c:clock', 0, 4.5, { wall: 'left', z: 1 })] };
+  const { entries } = roomScene(room, []);
+  assertDepthOrder(entries);
+  assert.equal(entries.filter((e) => e.kind === 'wall').length, 12);
+  const at = (test: (e: SceneEntry) => boolean) => entries.findIndex(test);
+  const lowWall = at((e) => e.kind === 'wall' && e.wall === 'left' && e.x === 2 && e.y === 2);
+  // The stool behind the low wall paints before it, the armchair in front of it after.
+  assert.ok(at((e) => e.kind === 'item' && e.item.ref === 'c:stool') < lowWall);
+  assert.ok(at((e) => e.kind === 'item' && e.item.ref === 'c:armchair') > lowWall);
+  // No preset loses a wall.
+  for (const p of PRESETS) assert.equal(wallsFor(presetTiles(p.id)).lowLeft.length, 0, p.id);
+});
+
+test('a sofa, bookshelf, coffee table, and a lamp on it paint in depth order', () => {
+  const room = { ...newRoom('R'), items: [place('c:desk-lamp', 2.5, 2), place('c:coffee-table', 2, 2), place('c:bookshelf', 4, 0), place('c:sofa', 2, 0), place('c:armchair', 0, 2)] };
+  const { entries } = roomScene(room, []);
+  assertDepthOrder(entries);
+  const order = entries.flatMap((e) => (e.kind === 'item' ? [e.item.ref] : []));
+  assert.ok(order.indexOf('c:sofa') < order.indexOf('c:coffee-table'));
+  assert.ok(order.indexOf('c:coffee-table') < order.indexOf('c:desk-lamp'));
+  const lamp = entries.find((e) => e.kind === 'item' && e.item.ref === 'c:desk-lamp')!;
+  assert.equal(lamp.box.z0, 0.48);
+});
+
+test('built-in solids never cut into each other, so every turn sorts cleanly', () => {
+  const cuts = (a: Box, b: Box) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6 && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 1e-6;
+  for (const piece of PROPS) {
+    const boxes = (piece.parts ?? []).flatMap((p) => (p.p === 'box' ? [{ x0: p.x, y0: p.y, z0: p.z, x1: p.x + p.w, y1: p.y + p.d, z1: p.z + p.h }] : []));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!cuts(a, b), piece.id + ' ' + JSON.stringify([a, b]))));
+    for (let rot = 0; rot < 4; rot++) {
+      const sorted = depthSort(boxes.map((b) => rotateBox(b, piece.w, piece.d, rot)), (b) => b);
+      sorted.forEach((later, j) => {
+        for (const earlier of sorted.slice(0, j)) {
+          const farther = later.x1 <= earlier.x0 + 1e-6 || later.y1 <= earlier.y0 + 1e-6 || later.z1 <= earlier.z0 + 1e-6;
+          assert.ok(!(farther && screenOverlap(later, earlier)), piece.id + ' rot ' + rot);
+        }
+      });
+    }
+  }
+});
+
+const table = STARTERS.find((s) => s.name === 'Table')!;
+const built: Prop = { id: 'u-table', kind: 'prop', name: 'My table', category: 'furniture', placement: 'floor', w: table.w, d: table.d, h: 0.6, front: [], back: null, blocks: table.blocks };
+
+test('a built piece is cleaned up, turns four ways, holds tabletop pieces, and travels in files', () => {
+  assert.deepEqual(sanitizeData({ rooms: [], creations: [built] })!.creations, [built]);
+  const wild = sanitizeData({ rooms: [], creations: [{ ...built, w: 1, d: 1, blocks: [{ x: 9, y: -4, z: 2.9, w: 9, d: 0, h: 1, color: 'red', extra: 1 }, null] }] })!.creations[0] as Prop;
+  assert.deepEqual(wild.blocks, [{ x: 0, y: 0, z: 2, w: 1, d: 0.05, h: 1, color: '#a96f42' }]);
+  assert.equal(wild.h, 3);
+  const size = resolvePiece(built.id, () => built)!.size;
+  assert.deepEqual([size.w, size.d, size.h, size.fourWay, size.top], [2, 1, 0.6, true, 0.6]);
+  assert.equal(blockTop({ ...built, category: 'decor' }), undefined);
+  for (let rot = 0; rot < 4; rot++) {
+    const fp = footprint(built.w, built.d!, rot);
+    const boxes = turnedBoxes(built.blocks!, built.w, built.d!, rot);
+    assert.ok(boxes.every((b) => b.x0 >= -1e-9 && b.y0 >= -1e-9 && b.x1 <= fp.w + 1e-9 && b.y1 <= fp.d + 1e-9));
+    assert.ok(blockFaces(boxes).length > 0);
+  }
+  const copy = importCreation(exportCreation(built))!;
+  assert.deepEqual({ ...copy, id: built.id }, built);
+  const room = importRoom(exportRoom({ ...newRoom('R'), items: [item(built.id)] }, [built]))!;
+  assert.equal((room.custom[0] as Prop).blocks!.length, table.blocks.length);
+});
+
+test('blocks that cut into each other show only their outer faces', () => {
+  const box = (x0: number, x1: number, color: string) => ({ x0, y0: 0, z0: 0, x1, y1: 1, z1: 1, color });
+  const faces = blockFaces([box(0, 2, '#000000'), box(1, 3, '#ffffff')]);
+  // Three cells in a row: each shows its front and top, and only the last one its end.
+  assert.equal(faces.filter((f) => f.side === 'x').length, 1);
+  assert.equal(faces.filter((f) => f.side === 'y').length, 3);
+  assert.equal(faces.find((f) => f.side === 'x')!.color, '#ffffff');
+  // A floor piece drawn in 0.1.0 still loads.
+  assert.equal((sanitizeData({ rooms: [], creations: [chair] })!.creations[0] as Prop).front.length, 1);
+});
+
+test('rugs are see-through unless a background was picked', () => {
+  const load = (p: object) => (sanitizeData({ rooms: [], creations: [p] })!.creations[0] as Pattern).bg;
+  assert.equal(load({ ...rug, bg: null }), null);
+  assert.equal(load({ ...rug, bg: '#f3e6cc' }), null);
+  assert.equal(load({ ...rug, bg: '#f3e6cc', fill: true }), '#f3e6cc');
+  assert.equal(load({ ...rug, bg: '#123456' }), '#123456');
+  assert.equal(load({ ...rug, type: 'flooring', bg: '#f3e6cc' }), '#f3e6cc');
+  assert.equal((importCreation(exportCreation({ ...rug, bg: null })) as Pattern).bg, null);
+});
+
+test('deleting a creation clears it from every room, Undo restores it, and files stay whole', () => {
+  const floorPaper: Pattern = { id: 'u-floor', kind: 'pattern', type: 'flooring', name: 'My floor', bg: '#000000', shapes: [] };
+  const library = [paper, floorPaper, built];
+  const room = { ...customRoom(), wallL: paper.id, wallR: paper.id, floor: floorPaper.id, items: [item('c:sofa'), item(built.id), item('c:stool')], custom: [] };
+  // A room left holding its own copy, as 0.1.0 did on delete.
+  const holder = { ...newRoom('Holder'), id: 'r-holder', wallL: paper.id, custom: [paper] };
+  const start = { rooms: [room, holder], creations: library };
+
+  let gone = deleteCreation(start, paper.id);
+  assert.deepEqual(gone.data.creations, [floorPaper, built]);
+  for (const r of gone.data.rooms) {
+    assert.equal(r.wallL, 'c:warm-cream');
+    assert.ok(!r.custom.some((c) => c.id === paper.id));
+  }
+  assert.equal(gone.data.rooms[0].wallR, 'c:warm-cream');
+  assert.ok(!exportRoom(gone.data.rooms[0], gone.data.creations).includes(paper.id));
+  assert.ok(!exportRoom(importRoom(exportRoom(gone.data.rooms[1], gone.data.creations))!, []).includes('My paper'));
+  assert.deepEqual(gone.restore(gone.data), start);
+
+  for (const id of [floorPaper.id, built.id]) {
+    gone = deleteCreation(start, id);
+    const out = gone.data.rooms[0];
+    assert.ok(!JSON.stringify(out).includes(id));
+    const back = importRoom(exportRoom(out, gone.data.creations))!;
+    assert.equal(back.items.length, out.items.length);
+    assert.deepEqual(gone.restore(gone.data), start);
+  }
+  assert.equal(deleteCreation(start, built.id).data.rooms[0].items.length, 2);
+  // Undo keeps what changed afterwards.
+  gone = deleteCreation(start, paper.id);
+  const repainted = { ...gone.data, rooms: gone.data.rooms.map((r, i) => (i ? r : { ...r, wallL: 'c:night-sky' })) };
+  const undone = gone.restore(repainted);
+  assert.equal(undone.rooms[0].wallL, 'c:night-sky');
+  assert.equal(undone.rooms[0].wallR, paper.id);
+  // An exported room that still uses a creation carries it.
+  assert.equal(importRoom(exportRoom(undone.rooms[0], undone.creations))!.custom.length, 3);
 });
 
 test('achievement hints are short and unique', () => {

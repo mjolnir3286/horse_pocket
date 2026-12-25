@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { FileUp } from 'lucide-react';
+import { FileUp, Home } from 'lucide-react';
 import { ModalSheet } from '@hp/shared';
 import { drawThumb } from '../lib/render';
 import type { BuiltIn } from '../lib/catalog';
@@ -30,6 +30,15 @@ export function ImportButton({ onText, label = 'Import' }: { onText: (text: stri
       </button>
       <input ref={input} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => void pick(e)} />
     </>
+  );
+}
+
+/** The small round way back to the start screen, left of a view's title. */
+export function HomeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="ghost-btn icon-btn hk-home" aria-label="Back to start screen" title="Start screen" onClick={onClick}>
+      <Home size={18} aria-hidden="true" />
+    </button>
   );
 }
 

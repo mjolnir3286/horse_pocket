@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Check, PackagePlus } from 'lucide-react';
 import { FullScreenView } from '@hp/shared';
-import { makeId, NAME_MAX, type Placement, type Prop, type PropCategory } from '../lib/data';
+import { makeId, MAX_HEIGHT, NAME_MAX, type Block, type Placement, type Prop, type PropCategory } from '../lib/data';
+import { BlockBuilder, type Build } from './BlockBuilder';
 import { DrawingPad } from './DrawingPad';
 import { useHistory } from './history';
 
@@ -22,33 +23,27 @@ const SIZES: [string, number][] = [
   ['Medium', 1.25],
   ['Large', 2],
 ];
+/** Windows and wall art only hang on walls. */
+const wallOnly = (c: PropCategory) => c === 'window' || c === 'wallart';
 
+const heightOf = (blocks: readonly Block[]) => Math.min(MAX_HEIGHT, Math.max(0, ...blocks.map((b) => b.z + b.h)));
+
+/** Wall pieces are drawn flat; floor and tabletop pieces are built from 3D blocks. */
 export function PropEditor({ initial, canPlace, onClose, onSave }: { initial: Prop | null; canPlace: boolean; onClose: () => void; onSave: (p: Prop, place: boolean) => void }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState<PropCategory>(initial?.category ?? 'furniture');
   const [placement, setPlacement] = useState<Placement>(initial?.placement ?? 'floor');
   const [width, setWidth] = useState(initial?.w ?? 1.25);
   const [height, setHeight] = useState(initial?.h ?? 1.25);
-  const [side, setSide] = useState<'front' | 'back'>('front');
-  const front = useHistory({ shapes: initial?.front ?? [], bg: '' });
-  const back = useHistory({ shapes: initial?.back ?? [], bg: '' });
-  const ready = front.value.shapes.length > 0;
-  const save = (place: boolean) =>
-    onSave(
-      {
-        id: initial?.id ?? makeId('u'),
-        kind: 'prop',
-        name: name.trim() || 'My prop',
-        category,
-        placement,
-        w: width,
-        h: height,
-        front: front.value.shapes,
-        back: placement !== 'wall' && back.value.shapes.length ? back.value.shapes : null,
-      },
-      place
-    );
-  const shown = placement === 'wall' ? 'front' : side;
+  const drawing = useHistory({ shapes: initial?.front ?? [], bg: '' });
+  const built = useHistory<Build>({ w: initial?.blocks ? initial.w : 1, d: initial?.d ?? 1, blocks: initial?.blocks ?? [] });
+  const onWall = placement === 'wall';
+  const ready = onWall ? drawing.value.shapes.length > 0 : built.value.blocks.length > 0;
+  const save = (place: boolean) => {
+    const base = { id: initial?.id ?? makeId('u'), kind: 'prop' as const, name: name.trim() || 'My prop', category, placement, back: null };
+    const { w, d, blocks } = built.value;
+    onSave(onWall ? { ...base, w: width, h: height, front: drawing.value.shapes } : { ...base, w, d, h: heightOf(blocks), front: [], blocks }, place);
+  };
   const select = (label: string, value: string | number, options: readonly (readonly [string | number, string])[], onChange: (v: string) => void) => (
     <label className="hk-select">
       <span>{label}</span>
@@ -70,7 +65,7 @@ export function PropEditor({ initial, canPlace, onClose, onSave }: { initial: Pr
       open
       onClose={onClose}
       kicker="Studio"
-      title="Prop Editor"
+      title={onWall ? 'Wall Editor' : 'Block Builder'}
       className="hk-studio"
       headerActions={
         <>
@@ -88,22 +83,18 @@ export function PropEditor({ initial, canPlace, onClose, onSave }: { initial: Pr
     >
       <input className="hp-input hk-name" aria-label="Name" placeholder="Name" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
       <div className="hk-selects">
-        {select('Kind', category, CATEGORIES, (v) => setCategory(v as PropCategory))}
-        {select('Goes on', placement, PLACEMENTS, (v) => setPlacement(v as Placement))}
-        {select('Width', width, sizeOptions(width), (v) => setWidth(Number(v)))}
-        {select('Height', height, sizeOptions(height), (v) => setHeight(Number(v)))}
+        {select('Kind', category, CATEGORIES, (v) => {
+          const next = v as PropCategory;
+          if (wallOnly(next)) setPlacement('wall');
+          else if (wallOnly(category)) setPlacement('floor');
+          setCategory(next);
+        })}
+        {select('Goes on', placement, wallOnly(category) ? PLACEMENTS.filter(([p]) => p === 'wall') : PLACEMENTS, (v) => setPlacement(v as Placement))}
+        {onWall && select('Width', width, sizeOptions(width), (v) => setWidth(Number(v)))}
+        {onWall && select('Height', height, sizeOptions(height), (v) => setHeight(Number(v)))}
       </div>
-      {placement !== 'wall' && (
-        <div className="hk-chips" role="group" aria-label="View">
-          <button type="button" className={'pill-btn' + (side === 'front' ? ' is-on' : '')} aria-pressed={side === 'front'} onClick={() => setSide('front')}>
-            Front view
-          </button>
-          <button type="button" className={'pill-btn' + (side === 'back' ? ' is-on' : '')} aria-pressed={side === 'back'} onClick={() => setSide('back')}>
-            Back view (optional)
-          </button>
-        </div>
-      )}
-      {shown === 'front' ? <DrawingPad key="front" history={front} background={false} /> : <DrawingPad key="back" history={back} background={false} ghost={front.value.shapes} />}
+      {!onWall && initial && !initial.blocks && initial.placement !== 'wall' && <p className="muted small">This piece was drawn flat. Saving replaces the drawing with blocks.</p>}
+      {onWall ? <DrawingPad history={drawing} background={false} outlined /> : <BlockBuilder history={built} />}
     </FullScreenView>
   );
 }

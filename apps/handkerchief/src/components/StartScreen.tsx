@@ -1,26 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Images, LayoutDashboard, PencilRuler, Play, Plus, Settings } from 'lucide-react';
 import { PATTERNS } from '../lib/catalog';
 import { patternTile, setupCanvas, shade } from '../lib/render';
-import { drawBlock, HOME_ANGLE, spinAt, SPIN_MS } from '../lib/startBlock';
+import { drawBlock, fadeAt, FIRST_BACKDROP, HOME_ANGLE, spinAt, SPIN_MS, tapBackdrop } from '../lib/startBlock';
 
 const PAPERS = PATTERNS.filter((p) => p.type === 'wallpaper' && !p.tall);
-const HOLD_MS = 6000;
-const FADE_MS = 1500;
 const PAPER = 120;
 
-/** Wallpaper scrolling and crossfading behind the floating room block. */
+/** Wallpaper scrolling behind the floating room block. Tapping the block spins it and changes the paper. */
 function Backdrop({ onTap }: { onTap: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const tapped = useRef(-Infinity);
+  const paperState = useRef(FIRST_BACKDROP);
 
-  useEffect(() => {
+  // A layout effect, so the first frame is on the canvas before the screen is first shown.
+  useLayoutEffect(() => {
     const canvas = ref.current!;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let ctx = setupCanvas(canvas, canvas.clientWidth, canvas.clientHeight);
     let frame = 0;
     const paper = (index: number, offset: number, alpha: number) => {
-      const tile = patternTile(PAPERS[index % PAPERS.length]);
+      const tile = patternTile(PAPERS[index]);
       ctx.globalAlpha = alpha;
       for (let x = -PAPER + offset; x < canvas.clientWidth; x += PAPER) {
         for (let y = -PAPER + offset; y < canvas.clientHeight; y += PAPER) ctx.drawImage(tile, x, y, PAPER + 0.5, PAPER + 0.5);
@@ -32,13 +31,13 @@ function Backdrop({ onTap }: { onTap: () => void }) {
       const height = canvas.clientHeight;
       const t = still ? 0 : now;
       const offset = (t / 60) % PAPER;
-      const index = Math.floor(t / HOLD_MS);
-      const into = t % HOLD_MS;
-      paper(index, offset, 1);
-      if (into > HOLD_MS - FADE_MS) paper(index + 1, offset, (into - (HOLD_MS - FADE_MS)) / FADE_MS);
+      const state = paperState.current;
+      const fade = fadeAt(state, now);
+      paper(state.from, offset, 1);
+      if (fade > 0) paper(state.to, offset, fade);
       ctx.fillStyle = window.matchMedia('(prefers-color-scheme: light)').matches ? 'rgba(250, 244, 235, 0.45)' : 'rgba(11, 14, 20, 0.55)';
       ctx.fillRect(0, 0, width, height);
-      const spin = spinAt(now - tapped.current);
+      const spin = spinAt(now - state.tappedAt);
       const size = Math.min(width * 0.26, height * 0.13, 120);
       const rock = still ? 0 : Math.sin(t / 1600) * 0.28;
       const bob = still ? 0 : Math.sin(t / 900) * size * 0.07;
@@ -49,13 +48,11 @@ function Backdrop({ onTap }: { onTap: () => void }) {
       ctx.fill();
       drawBlock(ctx, width / 2, cy, size, HOME_ANGLE + rock + spin.angle, shade);
       // With reduced motion the frame only changes while a tap animation runs.
-      if (!still || now - tapped.current < SPIN_MS) frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
-    const redraw = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(draw);
+      if (!still || now - state.tappedAt < SPIN_MS) frame = requestAnimationFrame(draw);
     };
+    draw(performance.now());
+    const redraw = () => draw(performance.now());
     const resize = new ResizeObserver(() => {
       ctx = setupCanvas(canvas, canvas.clientWidth, canvas.clientHeight);
       redraw();
@@ -70,7 +67,7 @@ function Backdrop({ onTap }: { onTap: () => void }) {
   }, []);
 
   const spin = () => {
-    tapped.current = performance.now();
+    paperState.current = tapBackdrop(paperState.current, performance.now(), PAPERS.length);
     ref.current?.dispatchEvent(new Event('hk-spin'));
     onTap();
   };

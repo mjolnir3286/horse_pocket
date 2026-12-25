@@ -3,7 +3,7 @@ import { ArrowDownToLine, ArrowUpToLine, Circle, Eraser, FlipHorizontal2, Grid3x
 import { drawShapes, setupCanvas } from '../lib/render';
 import { gridSnap, hitShape, mirrorShape, outline, simplify, snapStroke, type Pt } from '../lib/stroke';
 import type { Shape } from '../lib/data';
-import { PALETTE, type useHistory } from './history';
+import { PALETTE, type Drawing, type useHistory } from './history';
 
 type Tool = 'brush' | 'line' | 'rect' | 'roundRect' | 'ellipse' | 'triangle' | 'fill' | 'eraser' | 'select';
 const TOOLS: { key: Tool; label: string; icon: LucideIcon }[] = [
@@ -20,11 +20,11 @@ const TOOLS: { key: Tool; label: string; icon: LucideIcon }[] = [
 const WIDTHS = [1.5, 3, 7];
 
 interface Props {
-  history: ReturnType<typeof useHistory>;
-  /** Patterns have a background color; props are see-through. */
+  history: ReturnType<typeof useHistory<Drawing>>;
+  /** A solid background color. Without it the paper is see-through (a checkerboard). */
   background: boolean;
-  /** Faint tracing layer under the drawing, such as the front view behind a back view. */
-  ghost?: readonly Shape[];
+  /** Filled shapes get a dark edge, as on wall pieces. */
+  outlined?: boolean;
   /** Repeating patterns draw wrapped copies, so edges line up. */
   wrap?: boolean;
   oval?: boolean;
@@ -32,7 +32,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export function DrawingPad({ history, background, ghost, wrap = false, oval = false, children }: Props) {
+export function DrawingPad({ history, background, outlined = false, wrap = false, oval = false, children }: Props) {
   const { value, set } = history;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState(0);
@@ -62,12 +62,6 @@ export function DrawingPad({ history, background, ghost, wrap = false, oval = fa
     if (background) {
       ctx.fillStyle = value.bg;
       ctx.fillRect(0, 0, 100, 100);
-    }
-    if (ghost?.length) {
-      ctx.save();
-      ctx.globalAlpha = 0.18;
-      drawShapes(ctx, ghost);
-      ctx.restore();
     }
     const all = draft ? [...value.shapes, draft, ...(mirror ? [mirrorShape(draft)] : [])] : value.shapes;
     for (const dx of wrap ? [-100, 0, 100] : [0]) {
@@ -110,7 +104,7 @@ export function DrawingPad({ history, background, ghost, wrap = false, oval = fa
       ctx.lineWidth = 0.8;
       ctx.strokeRect(Math.min(...xs) - 2, Math.min(...ys) - 2, Math.max(...xs) - Math.min(...xs) + 4, Math.max(...ys) - Math.min(...ys) + 4);
     }
-  }, [value, draft, size, background, ghost, wrap, oval, grid, mirror, chosen]);
+  }, [value, draft, size, background, wrap, oval, grid, mirror, chosen]);
 
   const at = (e: PointerEvent): Pt => {
     const box = canvas.current!.getBoundingClientRect();
@@ -118,8 +112,8 @@ export function DrawingPad({ history, background, ghost, wrap = false, oval = fa
     return grid ? gridSnap(p) : [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
   };
 
-  // Filled pieces of furniture get a dark outline; filled pattern shapes are flat.
-  const ink = background ? null : '#4a3428';
+  // Filled shapes on wall pieces get a dark outline; filled pattern shapes are flat.
+  const ink = outlined ? '#4a3428' : null;
 
   const shapeFor = (list: Pt[]): Shape | null => {
     const a = list[0];

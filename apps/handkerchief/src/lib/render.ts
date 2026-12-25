@@ -1,8 +1,10 @@
 /** Canvas drawing: vector shapes, tiled surfaces, the isometric room, and thumbnails. */
-import { resolvePiece, builtInPattern, type BuiltIn, type Part, type Piece } from './catalog.ts';
+import { builtInPattern, type BuiltIn, type Part, type Piece } from './catalog.ts';
+import { blockFaces, turnedBoxes, type BlockFace } from './blocks.ts';
 import { GRID, type Creation, type Item, type Pattern, type Prop, type Room, type Shape } from './data.ts';
-import { depthSort, footprint, project, resolveView, rotateBox, TW, TZ, type Box, type Point } from './iso.ts';
-import { applyLayers, findCustom, hasTile, roomBounds, wallsFor, WALL_HEIGHT } from './room.ts';
+import { depthSort, footprint, project, resolveView, rotateBox, TH, TW, TZ, type Box, type Point } from './iso.ts';
+import { findCustom, hasTile, LOW_WALL_HEIGHT, roomBounds, wallsFor, WALL_HEIGHT } from './room.ts';
+import { roomScene, type SceneEntry } from './scene.ts';
 import { inside, outline, smoothSegments, type Pt } from './stroke.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -65,8 +67,10 @@ export function patternTile(p: Pattern): HTMLCanvasElement {
     else ctx.rect(0, 0, 100, 100);
     ctx.clip();
   }
-  ctx.fillStyle = p.bg;
-  ctx.fillRect(0, 0, 100, 100);
+  if (p.bg) {
+    ctx.fillStyle = p.bg;
+    ctx.fillRect(0, 0, 100, 100);
+  }
   const offsets = p.type === 'rug' || p.tall ? [0] : [-100, 0, 100];
   for (const dx of offsets) {
     for (const dy of offsets) {
@@ -119,22 +123,28 @@ function wallTile(p: Pattern, wall: 'left' | 'right'): HTMLCanvasElement {
   return canvas;
 }
 
-/** One 1-tile-wide wall panel. */
-export function drawWallPanel(ctx: Ctx, p: Pattern, wall: 'left' | 'right', x: number, y: number): void {
+/** One 1-tile-wide wall panel. A lower height cuts the wall away above it. */
+export function drawWallPanel(ctx: Ctx, p: Pattern, wall: 'left' | 'right', x: number, y: number, height = WALL_HEIGHT): void {
   const img = wallTile(p, wall);
   const reps = p.tall ? 1 : WALL_HEIGHT;
   // Left to right on screen.
   const at = (t: number, z: number) => (wall === 'left' ? project(x, y + 1 - t, z) : project(x + t, y, z));
+  ctx.save();
+  if (height < WALL_HEIGHT) {
+    poly(ctx, [at(0, height), at(1, height), at(1, 0), at(0, 0)]);
+    ctx.clip();
+  }
   for (let k = 0; k < reps; k++) {
     const top = p.tall ? WALL_HEIGHT : k + 1;
     const bottom = p.tall ? 0 : k;
     skew(ctx, img, at(0, top), at(1, top), at(0, bottom));
   }
+  ctx.restore();
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  const a = at(0, WALL_HEIGHT);
-  const b = at(1, WALL_HEIGHT);
+  const a = at(0, height);
+  const b = at(1, height);
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
   ctx.stroke();
@@ -227,26 +237,84 @@ export function shapeBounds(shapes: readonly Shape[]): { x: number; y: number; w
   return { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) };
 }
 
-/** Size on screen of a custom standing cutout, and the scale from drawing units. */
-function cutout(prop: Prop, scale: number): { k: number; w: number; h: number; box: ReturnType<typeof shapeBounds> } {
-  const box = shapeBounds(prop.front);
-  const k = Math.min((prop.w * TW) / box.w, (prop.h * TZ) / box.h) * scale;
-  return { k, w: box.w * k, h: box.h * k, box };
+/** Paints the faces of built blocks, in room units with the footprint's back corner at the origin. */
+export function drawBlocks(ctx: Ctx, faces: readonly BlockFace[]): void {
+  const light = { x: -0.24, y: -0.08, z: 0.14 };
+  ctx.lineCap = 'round';
+  for (const f of faces) {
+    const pts = f.pts.map(([x, y, z]) => project(x, y, z));
+    const fill = shade(f.color, light[f.side]);
+    poly(ctx, pts);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    // Closes the hairline between two cells of one flat face.
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (const e of f.edges) {
+      ctx.moveTo(pts[e].x, pts[e].y);
+      ctx.lineTo(pts[(e + 1) % 4].x, pts[(e + 1) % 4].y);
+    }
+    ctx.stroke();
+  }
 }
 
-/** A custom cutout standing with the bottom middle of its drawing at the origin. */
-export function drawCutout(ctx: Ctx, prop: Prop, rot: number, scale = 1): void {
+const faceCache = new WeakMap<Prop, BlockFace[][]>();
+
+/** A built prop's faces at a rotation, worked out once. */
+export function propFaces(prop: Prop, rot: number): BlockFace[] {
+  const made = faceCache.get(prop) ?? [];
+  made[rot] ??= blockFaces(turnedBoxes(prop.blocks ?? [], prop.w, prop.d ?? prop.w, rot));
+  faceCache.set(prop, made);
+  return made[rot];
+}
+
+/**
+ * A drawn floor piece (from 0.1.0) standing on the plane its front faces, with the bottom middle of the
+ * drawing at the origin.
+ */
+function drawCutout(ctx: Ctx, prop: Prop, rot: number): void {
   const view = resolveView(rot, prop.back !== null);
   const shapes = view.view === 'back' && prop.back ? prop.back : prop.front;
-  const { k, box } = cutout(prop, scale);
+  const box = shapeBounds(shapes);
+  const k = Math.min(prop.w / box.w, prop.h / box.h);
+  // Screen step for one tile along the plane: down to the right, or up to the right.
+  const rise = rot % 2 === 0 ? TH / 2 : -TH / 2;
   ctx.save();
-  ctx.scale(view.mirrored ? -k : k, k);
+  ctx.transform((TW / 2) * k, rise * k, 0, TZ * k, 0, 0);
+  if (view.mirrored) ctx.scale(-1, 1);
   ctx.translate(-(box.x + box.w / 2), -(box.y + box.h));
   drawShapes(ctx, shapes);
   ctx.restore();
 }
 
-/** A flat wall piece. Built-ins stretch to their size; drawings keep their proportions. */
+/** A standing piece with the middle of its footprint at the room point (x, y, z). */
+function drawStanding(ctx: Ctx, piece: Piece, rot: number, scale: number, x: number, y: number, z: number): void {
+  const fp = footprint(piece.size.w, piece.size.d, rot);
+  const mid = project(x, y, z);
+  ctx.save();
+  ctx.translate(mid.x, mid.y);
+  ctx.scale(scale, scale);
+  if (piece.prop && !piece.prop.blocks) {
+    // A soft shadow grounds the flat drawing.
+    ctx.fillStyle = 'rgba(40, 24, 16, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, (fp.w * TW) / 3, (fp.w * TH) / 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawCutout(ctx, piece.prop, rot);
+  } else {
+    const c = project(fp.w / 2, fp.d / 2, 0);
+    ctx.translate(-c.x, -c.y);
+    if (piece.builtIn) drawSolid(ctx, piece.builtIn, rot);
+    else drawBlocks(ctx, propFaces(piece.prop!, rot));
+  }
+  ctx.restore();
+}
+
+/** A flat piece laid into the wall plane. Built-ins stretch to their size; drawings keep their proportions. */
 function drawOnWall(ctx: Ctx, piece: Piece, item: Item): Point[] {
   const wall = item.wall ?? 'left';
   const w = piece.size.w * item.scale;
@@ -259,10 +327,12 @@ function drawOnWall(ctx: Ctx, piece: Piece, item: Item): Point[] {
   const o = corners[0];
   const u = corners[1];
   const v = corners[3];
-  ctx.save();
-  // Map the unit square onto the wall, then fit the drawing into it.
-  ctx.transform(u.x - o.x, u.y - o.y, v.x - o.x, v.y - o.y, o.x, o.y);
-  let sx = 1 / box.w;
+  const paint = (list: readonly Shape[], dx: number, dy: number) => {
+    ctx.save();
+    ctx.translate(dx, dy);
+    // Map the unit square onto the wall, then fit the drawing into it.
+    ctx.transform(u.x - o.x, u.y - o.y, v.x - o.x, v.y - o.y, o.x, o.y);
+    let sx = 1 / box.w;
   let sy = 1 / box.h;
   if (!piece.builtIn) {
     const fit = Math.min(w / box.w, h / box.h);
@@ -276,16 +346,28 @@ function drawOnWall(ctx: Ctx, piece: Piece, item: Item): Point[] {
   }
   ctx.scale(sx, sy);
   ctx.translate(-box.x, -box.y);
-  drawShapes(ctx, shapes);
-  ctx.restore();
+    drawShapes(ctx, list);
+    ctx.restore();
+  };
+  if (!piece.builtIn) {
+    // A custom drawing casts a thin shadow down the wall, so it reads as hung on it.
+    const dark = shapes.map((s) => ({ ...s, fill: s.fill && '#2a1a10', stroke: s.stroke && '#2a1a10' }));
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    paint(dark, wall === 'left' ? 2 : -2, 2.5);
+    ctx.restore();
+  }
+  paint(shapes, 0, 0);
   return corners;
 }
 
 export interface Placed {
   item: Item;
   piece: Piece;
-  /** Screen outline in room coordinates, for tapping and the selection ring. */
+  /** Screen outline in room coordinates, for tapping. */
   hull: Point[];
+  /** The selection ring: the floor footprint, or the piece's rectangle on the wall. */
+  ring: Point[];
 }
 
 function hullOf(points: Point[]): Point[] {
@@ -306,16 +388,9 @@ function corners(b: Box): Point[] {
   return [b.z0, b.z1].flatMap((z) => [project(b.x0, b.y0, z), project(b.x1, b.y0, z), project(b.x1, b.y1, z), project(b.x0, b.y1, z)]);
 }
 
-export function itemBox(item: Item, piece: Piece, z: number): Box {
-  const fp = footprint(piece.size.w, piece.size.d, item.rot);
-  const s = item.scale;
-  const cx = item.x + fp.w / 2;
-  const cy = item.y + fp.d / 2;
-  return { x0: cx - (fp.w * s) / 2, y0: cy - (fp.d * s) / 2, z0: z, x1: cx + (fp.w * s) / 2, y1: cy + (fp.d * s) / 2, z1: z + piece.size.h * s };
-}
-
-export function pieceFor(room: Room, library: readonly Creation[], ref: string): Piece | null {
-  return resolvePiece(ref, (id) => findCustom(room, library, id));
+/** A floor rectangle at height z, a little outside the box. */
+function diamond(b: Box, z: number, pad = 0): Point[] {
+  return [project(b.x0 - pad, b.y0 - pad, z), project(b.x1 + pad, b.y0 - pad, z), project(b.x1 + pad, b.y1 + pad, z), project(b.x0 - pad, b.y1 + pad, z)];
 }
 
 function surface(room: Room, library: readonly Creation[], ref: string, fallback: string): Pattern {
@@ -328,7 +403,6 @@ export function drawRoom(ctx: Ctx, room: Room, library: readonly Creation[]): Pl
   const floor = surface(room, library, room.floor, 'c:honey-oak');
   const left = surface(room, library, room.wallL, 'c:warm-cream');
   const right = surface(room, library, room.wallR, 'c:warm-cream');
-  const walls = wallsFor(room.tiles);
   // The cut edge of the floor slab.
   const slab = 0.22;
   for (let y = 0; y < GRID; y++) {
@@ -339,100 +413,39 @@ export function drawRoom(ctx: Ctx, room: Room, library: readonly Creation[]): Pl
     }
   }
   for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (hasTile(room.tiles, x, y)) drawFloorTile(ctx, floor, x, y);
-  const panels = [
-    ...walls.left.map((w) => ({ wall: 'left' as const, x: w.x, y: w.y })),
-    ...walls.right.map((w) => ({ wall: 'right' as const, x: w.x, y: w.y })),
-  ].sort((a, b) => a.x + a.y - (b.x + b.y));
-  for (const p of panels) drawWallPanel(ctx, p.wall === 'left' ? left : right, p.wall, p.x, p.y);
 
-  const resolved = room.items.flatMap((item) => {
-    const piece = pieceFor(room, library, item.ref);
-    return piece ? [{ item, piece }] : [];
-  });
+  const { rugs, entries } = roomScene(room, library);
   const placed: Placed[] = [];
-
-  for (const { item, piece } of applyLayers(resolved.filter((r) => r.piece.size.placement === 'wall'), (r) => r.item.layer)) {
-    placed.push({ item, piece, hull: drawOnWall(ctx, piece, item) });
-  }
-
-  for (const { item, piece } of applyLayers(resolved.filter((r) => r.piece.size.rug), (r) => r.item.layer)) {
-    const b = itemBox(item, piece, 0);
-    const pts = [project(b.x0, b.y0), project(b.x1, b.y0), project(b.x1, b.y1), project(b.x0, b.y1)];
+  for (const { item, piece, box } of rugs) {
+    const pts = diamond(box, 0);
     ctx.save();
     if (item.rot % 2) skew(ctx, patternTile(piece.pattern!), pts[1], pts[2], pts[0], 0);
     else skew(ctx, patternTile(piece.pattern!), pts[0], pts[1], pts[3], 0);
     ctx.restore();
-    placed.push({ item, piece, hull: pts });
+    placed.push({ item, piece, hull: pts, ring: diamond(box, 0, 0.06) });
   }
-
-  // Tabletop pieces rest on the highest surface under their middle.
-  const standing = resolved.filter((r) => r.piece.size.placement !== 'wall' && !r.piece.size.rug);
-  const floorBoxes = standing.filter((r) => r.piece.size.placement === 'floor').map((r) => ({ r, box: itemBox(r.item, r.piece, 0) }));
-  const boxed = standing.map((r) => {
-    let z = 0;
-    if (r.piece.size.placement === 'tabletop') {
-      const own = itemBox(r.item, r.piece, 0);
-      const mx = (own.x0 + own.x1) / 2;
-      const my = (own.y0 + own.y1) / 2;
-      for (const f of floorBoxes) {
-        const top = f.r.piece.size.top;
-        if (top !== undefined && mx >= f.box.x0 && mx <= f.box.x1 && my >= f.box.y0 && my <= f.box.y1) z = Math.max(z, top * f.r.item.scale);
-      }
-    }
-    return { ...r, z, box: itemBox(r.item, r.piece, z) };
-  });
-  // A tabletop piece is sorted as part of the surface under it, then drawn just after it.
-  const onTop = boxed.filter((r) => r.z > 0);
-  const ordered = depthSort(boxed.filter((r) => r.z === 0), (r) => r.box);
-  for (const small of depthSort(onTop, (r) => r.box)) {
-    const mx = (small.box.x0 + small.box.x1) / 2;
-    const my = (small.box.y0 + small.box.y1) / 2;
-    let at = ordered.length;
-    for (let i = ordered.length - 1; i >= 0; i--) {
-      const b = ordered[i].box;
-      if (mx >= b.x0 && mx <= b.x1 && my >= b.y0 && my <= b.y1) {
-        at = i + 1;
-        break;
-      }
-    }
-    ordered.splice(at, 0, small);
-  }
-
-  for (const { item, piece, z, box } of applyLayers(ordered, (r) => r.item.layer)) {
-    const mid = project((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, z);
-    let hull: Point[];
-    if (piece.builtIn) {
-      const fp = footprint(piece.size.w, piece.size.d, item.rot);
-      ctx.save();
-      ctx.translate(mid.x, mid.y);
-      ctx.scale(item.scale, item.scale);
-      const c = project(fp.w / 2, fp.d / 2, 0);
-      ctx.translate(-c.x, -c.y);
-      drawSolid(ctx, piece.builtIn, item.rot);
-      ctx.restore();
-      hull = hullOf(corners(box));
-    } else {
-      const size = cutout(piece.prop!, item.scale);
-      ctx.save();
-      ctx.translate(mid.x, mid.y);
-      drawCutout(ctx, piece.prop!, item.rot, item.scale);
-      ctx.restore();
-      hull = [
-        { x: mid.x - size.w / 2, y: mid.y - size.h },
-        { x: mid.x + size.w / 2, y: mid.y - size.h },
-        { x: mid.x + size.w / 2, y: mid.y },
-        { x: mid.x - size.w / 2, y: mid.y },
-      ];
-    }
-    placed.push({ item, piece, hull });
+  for (const entry of entries) {
+    if (entry.kind === 'wall') drawWallPanel(ctx, entry.wall === 'left' ? left : right, entry.wall, entry.x, entry.y, entry.height);
+    else placed.push(drawItem(ctx, entry));
   }
   return placed;
 }
 
-export function drawSelection(ctx: Ctx, hull: readonly Point[], color: string): void {
+function drawItem(ctx: Ctx, { item, piece, z, box }: Extract<SceneEntry, { kind: 'item' }>): Placed {
+  if (piece.size.placement === 'wall') {
+    const hull = drawOnWall(ctx, piece, item);
+    return { item, piece, hull, ring: hull };
+  }
+  const full = { ...box, z1: z + piece.size.h * item.scale };
+  drawStanding(ctx, piece, item.rot, item.scale, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, z);
+  return { item, piece, hull: hullOf(corners(full)), ring: diamond(box, z, 0.06) };
+}
+
+export function drawSelection(ctx: Ctx, ring: readonly Point[], color: string): void {
   ctx.save();
-  poly(ctx, hull);
+  poly(ctx, ring);
   ctx.setLineDash([6, 4]);
+  ctx.lineJoin = 'round';
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = color;
   ctx.stroke();
@@ -455,8 +468,10 @@ export function hitSurface(room: Room, x: number, y: number): 'floor' | 'wallL' 
     }
   }
   const walls = wallsFor(room.tiles);
-  if (walls.left.some((w) => quad([project(w.x, w.y), project(w.x, w.y + 1), project(w.x, w.y + 1, WALL_HEIGHT), project(w.x, w.y, WALL_HEIGHT)]))) return 'wallL';
-  if (walls.right.some((w) => quad([project(w.x, w.y), project(w.x + 1, w.y), project(w.x + 1, w.y, WALL_HEIGHT), project(w.x, w.y, WALL_HEIGHT)]))) return 'wallR';
+  const leftAt = (h: number) => (w: { x: number; y: number }) => quad([project(w.x, w.y), project(w.x, w.y + 1), project(w.x, w.y + 1, h), project(w.x, w.y, h)]);
+  const rightAt = (h: number) => (w: { x: number; y: number }) => quad([project(w.x, w.y), project(w.x + 1, w.y), project(w.x + 1, w.y, h), project(w.x, w.y, h)]);
+  if (walls.left.some(leftAt(WALL_HEIGHT)) || walls.lowLeft.some(leftAt(LOW_WALL_HEIGHT))) return 'wallL';
+  if (walls.right.some(rightAt(WALL_HEIGHT)) || walls.lowRight.some(rightAt(LOW_WALL_HEIGHT))) return 'wallR';
   return null;
 }
 
@@ -492,6 +507,11 @@ export function drawThumb(canvas: HTMLCanvasElement, piece: Creation | BuiltIn, 
     else for (const x of [0, size / 2]) for (const y of [0, size / 2]) ctx.drawImage(tile, x, y, size / 2, size / 2);
     return;
   }
+  if ('kind' in piece && piece.blocks) {
+    fitVolume(ctx, { x0: 0, y0: 0, z0: 0, x1: piece.w, y1: piece.d ?? piece.w, z1: piece.h }, size, size, 3);
+    drawBlocks(ctx, propFaces(piece, 0));
+    return;
+  }
   const builtIn = 'kind' in piece ? null : piece;
   const shapes = builtIn ? builtIn.art : (piece as Prop).front;
   if (shapes) {
@@ -507,14 +527,20 @@ export function drawThumb(canvas: HTMLCanvasElement, piece: Creation | BuiltIn, 
     return;
   }
   const solid = builtIn!;
-  const pts = corners({ x0: 0, y0: 0, z0: 0, x1: solid.w, y1: solid.d, z1: solid.h });
+  fitVolume(ctx, { x0: 0, y0: 0, z0: 0, x1: solid.w, y1: solid.d, z1: solid.h }, size, size, 3);
+  drawSolid(ctx, solid, 0);
+}
+
+/** Centres and scales a box of room space in a canvas, and returns that view. */
+export function fitVolume(ctx: Ctx, box: Box, width: number, height: number, pad: number): View {
+  const pts = corners(box);
   const xs = pts.map((p) => p.x);
   const ys = pts.map((p) => p.y);
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  const k = Math.min((size - 6) / w, (size - 6) / h);
-  ctx.translate(size / 2, size / 2);
-  ctx.scale(k, k);
-  ctx.translate(-(Math.min(...xs) + w / 2), -(Math.min(...ys) + h / 2));
-  drawSolid(ctx, solid, 0);
+  const scale = Math.min((width - pad * 2) / w, (height - pad * 2) / h);
+  const view = { scale, dx: width / 2 - (Math.min(...xs) + w / 2) * scale, dy: height / 2 - (Math.min(...ys) + h / 2) * scale };
+  ctx.translate(view.dx, view.dy);
+  ctx.scale(view.scale, view.scale);
+  return view;
 }

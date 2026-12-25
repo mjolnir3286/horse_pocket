@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Armchair, DoorOpen, Grid2x2, House, Images, LayoutDashboard, Music, PencilRuler, Settings, Volume2 } from 'lucide-react';
+import { Armchair, DoorOpen, Grid2x2, Images, LayoutDashboard, Music, PencilRuler, Settings, Volume2 } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -49,14 +49,15 @@ import {
   type Settings as AppSettings,
 } from './lib/data';
 import { newRoom, freeSpot, moveOnWall, wallsFor, type PresetId } from './lib/room';
-import { importCreation, importRoom, keepInRooms, saveToCreations } from './lib/share';
+import { deleteCreation, importCreation, importRoom, insert, saveToCreations } from './lib/share';
+import { resolvePiece } from './lib/catalog';
 import { audio } from './lib/audio';
 import { StartScreen } from './components/StartScreen';
 import { RoomView } from './components/RoomView';
 import { CreationsView, NewRoomSheet, RoomsView } from './components/Library';
 import { PatternEditor } from './components/PatternEditor';
 import { PropEditor } from './components/PropEditor';
-import { NameSheet, type NameRequest } from './components/common';
+import { HomeButton, NameSheet, type NameRequest } from './components/common';
 
 type TabKey = 'room' | 'studio' | 'creations';
 const TABS: readonly TabDef<TabKey>[] = [
@@ -97,20 +98,16 @@ export default function App() {
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
-/** The list with a removed entry back in its old place. */
-function insert<T>(list: readonly T[], at: number, entry: T): T[] {
-  return list.includes(entry) ? [...list] : [...list.slice(0, at), entry, ...list.slice(at)];
-}
-
 /** Puts a new prop in the middle of a room. */
 function placeProp(room: Room, prop: Prop): Room {
   const item = { id: makeId('i'), ref: prop.id, x: 0, y: 0, z: 0, rot: 0, scale: 1, layer: 0 };
+  const { size } = resolvePiece(prop.id, () => prop)!;
   if (prop.placement === 'wall') {
     const cells = wallsFor(room.tiles).left.map((c) => c.y);
     const start = { ...item, wall: 'left' as const };
     return { ...room, items: [...room.items, moveOnWall(room.tiles, start, prop.w, prop.h, 'left', cells[0] + cells.length / 2, Math.max(0, 2.6 - prop.h))] };
   }
-  return { ...room, items: [...room.items, { ...item, ...freeSpot(room.tiles, prop.w, prop.w, []) }] };
+  return { ...room, items: [...room.items, { ...item, ...freeSpot(room.tiles, size.w, size.d, []) }] };
 }
 
 function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
@@ -193,6 +190,11 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     setTab(next);
     setView('app');
   };
+  const goHome = () => {
+    setRoomsOpen(false);
+    setOptionsOpen(false);
+    setView('start');
+  };
   const continueRoom = () => {
     if (!room) addRoom(newRoom('My room'));
     else openTab('room');
@@ -272,7 +274,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     if (result.outcome !== 'accepted') showToast(result.message);
   };
 
-  const menuItem = (label: string, Icon: typeof House, onClick: () => void) => (
+  const menuItem = (label: string, Icon: typeof Settings, onClick: () => void) => (
     <button
       type="button"
       className="drawer-item"
@@ -329,14 +331,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               onChange={putRoom}
               onKeep={keepPiece}
               onRename={() => renameRoom(room)}
-              onDeleteItem={(item) => {
-                const at = room.items.findIndex((i) => i.id === item.id);
-                const items = (change: (list: Room['items']) => Room['items']) => (d: AppData) => ({
-                  ...d,
-                  rooms: d.rooms.map((r) => (r.id === room.id ? { ...r, items: change(r.items) } : r)),
-                });
-                undoable('Piece removed.', items((list) => list.filter((i) => i.id !== item.id)), items((list) => insert(list, at, item)));
-              }}
+              onDeleteItem={(item) => putRoom({ ...room, items: room.items.filter((i) => i.id !== item.id) })}
+              onHome={goHome}
               onToast={showToast}
               earn={earn}
             />
@@ -350,7 +346,10 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
           )
         ) : tab === 'studio' ? (
           <section className="view" aria-label="Studio">
-            <h2 className="view-title">Studio</h2>
+            <div className="hk-view-head">
+              <HomeButton onClick={goHome} />
+              <h2 className="view-title">Studio</h2>
+            </div>
             <button type="button" className="card hk-studio-card" onClick={() => setEditor({ kind: 'pattern', initial: null })}>
               <Grid2x2 size={28} aria-hidden="true" />
               <span>
@@ -362,29 +361,21 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               <DoorOpen size={28} aria-hidden="true" />
               <span>
                 <strong>Prop Editor</strong>
-                <span className="muted small">Furniture, windows, and decor</span>
+                <span className="muted small">Build furniture in 3D, or draw windows and wall art</span>
               </span>
             </button>
           </section>
         ) : (
           <CreationsView
+            onHome={goHome}
             creations={creations}
             onImport={bringCreation}
             onEdit={(c) => setEditor(c.kind === 'pattern' ? { kind: 'pattern', initial: c } : { kind: 'prop', initial: c })}
             onDuplicate={(c) => update((d) => ({ ...d, creations: [{ ...c, id: makeId('u'), name: (c.name + ' copy').slice(0, 40) }, ...d.creations] }))}
             onDelete={(c) => {
-              const at = creations.indexOf(c);
-              // Rooms that use it keep their own copy.
-              const holders = new Set(keepInRooms(rooms, c).flatMap((r, i) => (r === rooms[i] ? [] : [r.id])));
-              undoable(
-                `Deleted ${c.name}.`,
-                (d) => ({ ...d, creations: d.creations.filter((x) => x.id !== c.id), rooms: keepInRooms(d.rooms, c) }),
-                (d) => ({
-                  ...d,
-                  creations: insert(d.creations, at, c),
-                  rooms: d.rooms.map((r) => (holders.has(r.id) ? { ...r, custom: r.custom.filter((x) => x.id !== c.id) } : r)),
-                })
-              );
+              // Gone from every room too; Undo brings back the piece and what rooms lost.
+              const gone = deleteCreation(dataRef.current, c.id);
+              undoable(`Deleted ${c.name}.`, () => gone.data, gone.restore);
             }}
           />
         )}
@@ -392,6 +383,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
       <SaveFailureBanner appId={APP_ID} exportData={menuProps.exportData} />
       <RoomsView
+        onHome={onStart ? undefined : goHome}
         open={roomsOpen}
         rooms={rooms}
         library={creations}
@@ -414,7 +406,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
       <NameSheet request={naming} onClose={() => setNaming(null)} />
       {editor?.kind === 'pattern' && <PatternEditor initial={editor.initial} onClose={() => setEditor(null)} onSave={saveCreation} />}
       {editor?.kind === 'prop' && <PropEditor initial={editor.initial} canPlace={room !== null} onClose={() => setEditor(null)} onSave={saveCreation} />}
-      <ModalSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} kicker="Handkerchief" title="Options" dismissStyle="x">
+      <ModalSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} kicker="Handkerchief" title="Options" titleAside={onStart ? undefined : <HomeButton onClick={goHome} />} dismissStyle="x">
         <label className="hk-option">
           <Music size={18} aria-hidden="true" />
           <span>Music</span>
@@ -442,10 +434,6 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onOpenAbout={() => setAboutOpen(true)}
         extraItems={
           <>
-            {menuItem('Start screen', House, () => {
-              setRoomsOpen(false);
-              setView('start');
-            })}
             {menuItem('Rooms', LayoutDashboard, () => setRoomsOpen(true))}
             {menuItem('Options', Settings, () => setOptionsOpen(true))}
             <AchievementsMenuEntry

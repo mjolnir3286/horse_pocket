@@ -25,4 +25,5 @@ export const REFERENCES: readonly ReferenceDef[] = [
   { id: 'resistor', name: 'Resistor Color Codes', group: 'electronics', blurb: '4 and 5 band', keywords: 'ohms tolerance band colour' },
   { id: 'awg', name: 'AWG Wire Gauge', group: 'electronics', blurb: 'Size, resistance and ampacity', keywords: 'wire diameter amps current' },
   { id: 'prefixes', name: 'SI & Binary Prefixes', group: 'electronics', blurb: 'pico to tera, KiB to TiB', keywords: 'kilo mega giga nano micro milli kib mib gib' },
+  { id: 'bases', name: 'Dec, Bin, Hex & Oct', group: 'electronics', blurb: 'Number bases, powers of 2 and word limits', keywords: 'base conversion decimal binary hexadecimal octal hex bin dec oct nibble byte bits powers of 2 bit weight word size twos complement signed unsigned' },
 ];

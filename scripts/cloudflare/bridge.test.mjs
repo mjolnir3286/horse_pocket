@@ -217,7 +217,7 @@ const collectionRecords = (items, id = (item) => item.id) => items.map((item) =>
 const fieldRecords = (fields) => Object.entries(fields).map(([key, value]) => ({ key, value }));
 const splitRecords = (split) => Object.fromEntries([...split].map(([store, map]) => [store, records(map)]));
 
-test('all 14 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
+test('all 15 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
   assert.deepEqual([...apps].sort(), Object.keys(versions).sort());
   assert.equal(apps.length, 15);
   for (const [appId, version] of Object.entries(versions)) assert.equal(BACKUP_LAYOUT[appId].version, version, appId);

@@ -33,7 +33,7 @@ Cloudflare Workers at [relay.horsepocket.com](https://relay.horsepocket.com).
 ## Hosting
 
 The portal ([horsepocket.com](https://horsepocket.com/)) is hosted on GitHub Pages.
-All 14 apps are hosted on Cloudflare Pages, each on its own subdomain
+All 15 apps are hosted on Cloudflare Pages, each on its own subdomain
 (`<app>.horsepocket.com`). The old `horsepocket.com/<app>/` paths on GitHub Pages
 temporarily serve one-time bridge pages that move saved data to the subdomain.
 

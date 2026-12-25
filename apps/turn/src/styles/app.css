@@ -3,6 +3,25 @@
  * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
  */
 
+/* App accent, matching the app icon. Dark mode uses a light accent with dark text on accent fills. */
+:root {
+  --accent: #e29aa6;
+  --accent-soft: rgba(226, 154, 166, 0.16);
+  --accent-bright: #e9b3bc;
+  --accent-on: #0b0e14;
+  --toast-border: rgba(226, 154, 166, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #9c4a58;
+    --accent-soft: rgba(156, 74, 88, 0.1);
+    --accent-bright: #803d48;
+    --accent-on: #ffffff;
+    --toast-border: rgba(156, 74, 88, 0.35);
+  }
+}
+
 
 /* Rebrand (#160): a small muted "from Horse Pocket" line under the app name, at every width. */
 .brand-text {

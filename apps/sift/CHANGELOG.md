@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Gold accent, matching the app icon: `#e0a84a` in dark mode with dark text on accent fills, `#8a5a12` in light mode.
+- Service worker shell cache `sift-shell-v11` to `sift-shell-v12`.
+
 - New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `sift-shell-v10` to `sift-shell-v11`.
 
 ## [0.2.7] - 2026-12-23

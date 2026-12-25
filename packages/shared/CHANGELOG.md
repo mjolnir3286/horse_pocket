@@ -11,6 +11,14 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-24
+
+### Added
+- FullScreenView: optional `layout="chrome"` for menu-opened list and manager views. The view sits below the pinned app header and above the phone tab bar (below the whole top chrome on wider screens), so the app icon, title, menu button, and tabs stay visible and usable. The header and tab bar are raised above the view, and the side menu, sheets, and confirm bars still open on top. Picking a tab (tap or swipe) or another side menu item closes the view; the back arrow, Escape, and Back close it as before.
+
+### Changed
+- ListManagerSheet and TagManagerSheet use `layout="chrome"`, so the side menu stays reachable from the lists and tags managers.
+
 ## [0.33.3] - 2026-12-24
 
 ### Added

@@ -404,7 +404,7 @@ export function MealsView(props: MealsViewProps) {
 
   return (
     <>
-      <FullScreenView open={open} onClose={onClose} kicker="Menu" title="Meals" className="hp-item-manager hp-item-manager-full hp-list-manager shed-meals-view" restoreFocusRef={restoreFocusRef}>
+      <FullScreenView open={open} onClose={onClose} kicker="Menu" title="Meals" className="hp-item-manager hp-item-manager-full hp-list-manager shed-meals-view" layout="chrome" restoreFocusRef={restoreFocusRef}>
         <Segmented<Meal>
           label="Meal"
           hideLabel

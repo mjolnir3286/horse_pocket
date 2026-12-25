@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The header and side menu show the app icon from `favicon.svg` instead of the old inline label drawing.
+- Meals and Saved foods from the side menu keep the app header, menu button, and tabs visible (shared 0.34.0).
+- Service worker shell cache `shed-shell-v56` to `shed-shell-v57`.
+
 - New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable and apple-touch icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `shed-shell-v55` to `shed-shell-v56`.
 
 ## [0.18.2] - 2026-12-24

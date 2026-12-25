@@ -106,12 +106,12 @@ export function meLabel(name: string): string {
 }
 
 export const AVATAR_COLORS: readonly { value: string; label: string }[] = [
-  { value: 'mint', label: 'Mint' },
-  { value: 'lavender', label: 'Lavender' },
-  { value: 'sky', label: 'Sky' },
-  { value: 'peach', label: 'Peach' },
+  { value: 'mint', label: 'Teal' },
+  { value: 'lavender', label: 'Purple' },
+  { value: 'sky', label: 'Blue' },
+  { value: 'peach', label: 'Orange' },
   { value: 'rose', label: 'Rose' },
-  { value: 'butter', label: 'Butter' },
+  { value: 'butter', label: 'Gold' },
 ];
 
 /**

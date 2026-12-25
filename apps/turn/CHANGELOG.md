@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Rose accent, matching the app icon: `#e29aa6` in dark mode with dark text on accent fills, `#9c4a58` in light mode.
+- Service worker shell cache `turn-shell-v31` to `turn-shell-v32`.
+
 - New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable and apple-touch icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `turn-shell-v30` to `turn-shell-v31`.
 
 ## [0.8.0] - 2026-12-24

@@ -3,6 +3,25 @@
  * come from @hp/shared (imported in main.tsx); rules here use the shared tokens.
  */
 
+/* App accent, matching the app icon. Dark mode uses a light accent with dark text on accent fills. */
+:root {
+  --accent: #e0a84a;
+  --accent-soft: rgba(224, 168, 74, 0.16);
+  --accent-bright: #e8be77;
+  --accent-on: #0b0e14;
+  --toast-border: rgba(224, 168, 74, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #8a5a12;
+    --accent-soft: rgba(138, 90, 18, 0.1);
+    --accent-bright: #714a0f;
+    --accent-on: #ffffff;
+    --toast-border: rgba(138, 90, 18, 0.35);
+  }
+}
+
 :root {
   --hl-yellow: rgba(250, 204, 21, 0.3);
   --hl-green: rgba(52, 211, 153, 0.28);

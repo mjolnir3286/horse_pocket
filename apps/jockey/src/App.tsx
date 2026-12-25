@@ -299,6 +299,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         onClose={() => setCategory(null)}
         title={CATEGORIES.find((c) => c.id === category)?.name ?? ''}
         restoreFocusRef={menuButtonRef}
+        layout="chrome"
       >
         <ul className="pick-list">
           {CALCULATORS.filter((c) => c.category === category).map((c) => (

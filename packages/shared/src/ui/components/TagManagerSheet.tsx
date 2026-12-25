@@ -320,6 +320,7 @@ export function TagManagerSheet<T extends ManagedTag = ManagedTag>({
       kicker={kicker}
       title={title}
       restoreFocusRef={restoreFocusRef}
+      layout="chrome"
       className={'hp-item-manager hp-item-manager-full hp-tag-manager' + (className ? ' ' + className : '')}
     >
       {intro}

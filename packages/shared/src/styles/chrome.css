@@ -1626,6 +1626,26 @@ summary:focus-visible {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Menu-opened list and manager views (0.34.0): sit below the pinned app header and above the phone tab
+   bar, so the app icon, title, menu button, and tabs stay visible. Above the floating add button (35),
+   under the raised header and tab bar (45), the side menu (70), and sheets and confirms. */
+.hp-fs-view.hp-fs-chrome {
+  top: var(--hp-chrome-top, 0px);
+  bottom: var(--hp-chrome-bottom, 0px);
+  z-index: 37;
+}
+
+body:has(.hp-fs-chrome) .app-header,
+body:has(.hp-fs-chrome) .primary-nav {
+  z-index: 45;
+}
+
+@media (min-width: 768px) {
+  body:has(.hp-fs-chrome) .top-chrome {
+    z-index: 45;
+  }
+}
+
 /* Full-screen views (#404): pinned top bar with the back arrow, scrolling body, optional pinned bottom bar. */
 .hp-fs-view {
   position: fixed;

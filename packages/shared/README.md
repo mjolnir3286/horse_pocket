@@ -615,6 +615,11 @@ Guidelines for overlays, meant to be applied with judgment rather than as rigid 
   a scrolling body; and an optional pinned `footer` for `Cancel`/`Save`, `Delete`/`Cancel`/`Save`, or icon
   buttons with `Done`. `backDisabled` disables the arrow. Scroll lock and Back handling are built in.
   Shared Help, Achievements, and Alerts use it; About stays a popup card with the circle `X`.
+  `layout="chrome"` (0.34.0) is for menu-opened list and manager views: the view sits below the pinned app
+  header and above the phone tab bar (below the whole top chrome on wider screens), so the app icon, title,
+  menu button, and tabs stay usable. The side menu, sheets, and confirms still open above it. Picking a tab
+  (tap or swipe) or another side menu item closes it; the back arrow, Escape, and Back close it as before.
+  Edit forms, pickers, detail views, readers, Help, About, Achievements, and Alerts keep the default full screen.
 - `useBodyScrollLock(active)` locks page scroll while `active` with the `position: fixed` approach from
   Bleat (#405) and restores the scroll position afterwards. It is ref-counted, so nested overlays keep the
   page locked until the last one closes. `ModalSheet`, `FullScreenView`, `SideMenu`, and `CameraScanner` use it.
@@ -751,7 +756,7 @@ const select = useMultiSelect();
 - `SelectionActionBar` shows icon buttons only (list-minus for remove, list-plus for add); `removeLabel` and `primaryLabel` set their accessible names and tooltips. It hides the floating add button while it shows. `extraActions` adds icon buttons before remove, such as a watched toggle (0.31.0).
 - `ListFilterBar` is a compact dropdown since 0.31.0. `allLabel` names its first option (default "All").
 - `ActionMenu` (0.31.0) is an icon-only ellipsis button (`aria-haspopup="menu"`) that opens a small menu inside the screen. Each item is `{ label, icon, onSelect, danger? }`. It closes on an outside tap, Escape, Back, or after an item is picked, and its taps don't reach the row underneath.
-- `ListManagerSheet` is full screen with the pinned back arrow since 0.31.0.
+- `ListManagerSheet` is full screen with the pinned back arrow since 0.31.0. Since 0.34.0 it, `TagManagerSheet`, and any `FullScreenView` with `layout="chrome"` sit below the app header and above the phone tab bar, so the side menu and tabs stay reachable.
 - `ListPickerSheet` takes `allOptionLabel` to put a choice such as "Watchlist" first (returned as `ALL_OPTION`), and `hideNewList` to leave out the new-list row, for a "Remove from…" picker (0.31.0).
 - Put `<ListsMenuEntry>` in `SideMenu`'s `extraItems` to open `ListManagerSheet`.
 - `ListPickerSheet` takes `categories` (`{ value, label }`) to group lists such as meals. `ListManagerSheet` takes `category` to show one group (for example, the meals tab on screen) and `categories` (the values) to check imports.

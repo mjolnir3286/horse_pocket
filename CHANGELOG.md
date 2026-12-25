@@ -9,6 +9,11 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Stable uses oxblood and brushed steel colors with deeper person and tag colors. Stall, Loft, Turn, Wad, Sift, and Couch use accents that match their icons. Couch and Shed show their app icon from `favicon.svg` in the header and side menu.
+- Shared 0.34.0: menu-opened list and manager views keep the app header, side menu button, and tabs visible (Jockey calculator lists, Couch and Loft lists, Bleat and Stable tags, Shed Meals and Saved foods, Pffft! Levels and Creations).
+
 - Refined app icons for Bleat, Couch, Founding, Leaf, Loft, Pffft!, the Portal, Shed, Sift, Stable, Stall, Tencryption, Turn and Wad, in Jockey's rounded squircle style with dark gradient backgrounds and metallic depth. Stable gets a new horseshoe icon and Stall a new icon. Pffft! keeps its glossy balloon animal on the new shape and background. PNG icons are regenerated from each app's `favicon.svg`. Jockey is unchanged.
 
 ## [batch-2026-12-24e] - 2026-12-24

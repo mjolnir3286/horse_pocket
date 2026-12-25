@@ -3,11 +3,30 @@
  * Help, About, legal notice) come from @hp/shared, imported first in main.tsx. Rules here
  * add Couch's tokens and screens, and keep a few Couch-specific overrides of the chrome.
  */
+
+/* App accent, matching the app icon. Dark mode uses a light accent with dark text on accent fills. */
+:root {
+  --accent: #8fc4be;
+  --accent-soft: rgba(143, 196, 190, 0.16);
+  --accent-bright: #abd3ce;
+  --accent-on: #0b0e14;
+  --toast-border: rgba(143, 196, 190, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #2f5f5c;
+    --accent-soft: rgba(47, 95, 92, 0.1);
+    --accent-bright: #274e4b;
+    --accent-on: #ffffff;
+    --toast-border: rgba(47, 95, 92, 0.35);
+  }
+}
 :root {
   --bg-card-hover: #1c2436;
   --success-soft: rgba(16, 185, 129, 0.15);
   --success-text: #34d399;
-  --chip-active-text: #e0e7ff;
+  --chip-active-text: #d9efec;
   --subtle-fill-hover: rgba(255, 255, 255, 0.07);
   --couch-outline: #cbdcf0;
   --couch-fill: #438188;
@@ -18,7 +37,7 @@
     --bg-card-hover: #f4f4f5;
     --success-soft: rgba(5, 150, 105, 0.12);
     --success-text: #047857;
-    --chip-active-text: #312e81;
+    --chip-active-text: #1f4340;
     --subtle-fill-hover: rgba(24, 24, 27, 0.07);
     --couch-outline: #132347;
     --couch-fill: #458289;
@@ -65,6 +84,7 @@
   width: 34px;
   height: 34px;
   display: block;
+  border-radius: 8px;
 }
 
 .pill-btn {

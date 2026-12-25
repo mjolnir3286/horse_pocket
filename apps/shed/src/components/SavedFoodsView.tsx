@@ -55,7 +55,7 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
 
   return (
     <>
-      <FullScreenView open={open} onClose={onClose} kicker="Menu" title="Saved foods" className="hp-item-manager hp-item-manager-full hp-list-detail shed-library-view">
+      <FullScreenView open={open} onClose={onClose} kicker="Menu" title="Saved foods" className="hp-item-manager hp-item-manager-full hp-list-detail shed-library-view" layout="chrome">
         {foods.length > 0 && (
           <div className="shed-library-header-search">
             <HeaderSearch tabKey="saved-foods" mode="local" value={query} onValueChange={setQuery} label="Search saved foods" placeholder="Search saved foods" />

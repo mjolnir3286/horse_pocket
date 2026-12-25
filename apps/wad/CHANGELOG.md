@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Money green accent, matching the app icon: `#6cc48a` in dark mode with dark text on accent fills, `#22663c` in light mode.
+- Service worker shell cache `wad-shell-v38` to `wad-shell-v39`.
+
 - New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable and apple-touch icons fill the square with the background and a slightly smaller glyph. `wad-icon.png` is rendered the same way. Service worker shell cache `wad-shell-v37` to `wad-shell-v38`.
 
 ## [0.7.9] - 2026-12-23

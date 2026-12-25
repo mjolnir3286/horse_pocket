@@ -18,7 +18,7 @@ function formatDate(iso: string): string {
 
 export function CreationsSheet({ open, onClose, creations, onOpenCreation, onDelete, restoreFocusRef }: Props) {
   return (
-    <FullScreenView open={open} onClose={onClose} kicker="Creative" title="Creations" restoreFocusRef={restoreFocusRef}>
+    <FullScreenView open={open} onClose={onClose} kicker="Creative" title="Creations" layout="chrome" restoreFocusRef={restoreFocusRef}>
       {creations.length === 0 ? (
         <p className="muted">No saved creations yet.</p>
       ) : (

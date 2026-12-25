@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-24g] - 2026-12-24
+
+Portal 0.12.2, Jockey 0.3.0. Portal header coin icon & tap-to-flip Easter egg (#481); Jockey MOD/COD & Link Ratios calculator and SATCOM reference chart (#482)
+
 ## [batch-2026-12-24f] - 2026-12-24
 
 Portal 0.12.1, Couch 0.12.8, Wad 0.7.10, Shed 0.18.3, Loft 0.11.4, Turn 0.8.1, Stall 0.6.3, Bleat 0.2.12, Leaf 0.2.2, Pffft 0.2.2, Tencryption 0.3.1, Sift 0.2.8, Stable 0.2.10, Founding 0.1.4, Jockey 0.2.0. Jockey calculator reset button, refined rounded-squircle metallic app icons, Stable Oxblood & Brushed Steel palette and deeper swatches, icon-matched accents for six apps, unified header icons, and menu-opened list views that keep the app header and bottom tabs visible

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-24
+
 ### Changed
 
 - The Portal header on the home page and the FAQ and legal pages shows the new struck-coin `favicon.svg` icon instead of the old octagonal horse head.

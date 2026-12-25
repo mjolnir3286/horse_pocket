@@ -1,33 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg {
-      --outline: #3730a3;
-      --fill: #eef0fb;
-      --ring: #334155;
-      --amber: #d97706;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
-        --outline: #a5b4fc;
-        --fill: #171c33;
-        --ring: #cbd5e1;
-        --amber: #fbbf24;
-      }
-    }
-    .outline { fill: var(--outline); }
-    .fill { fill: var(--fill); }
-    .ring { stroke: var(--ring); }
-    .amber { stroke: var(--amber); }
-    .amber-fill { fill: var(--amber); }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
-  <circle class="ring" cx="32" cy="32" r="17.5" stroke-width="3"/>
-  <g class="ring" stroke-width="2.4" stroke-linecap="round">
-    <path d="M32 18v3.5M32 42.5v3.5M18 32h3.5M42.5 32h3.5"/>
-    <path d="M22 22l2.4 2.4M39.6 39.6L42 42M42 22l-2.4 2.4M24.4 39.6L22 42"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b1d32"/>
+      <stop offset="55%" stop-color="#111322"/>
+      <stop offset="100%" stop-color="#080a13"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0e2f8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#a0a4d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#62668e" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="steel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4f6ff"/>
+      <stop offset="28%" stop-color="#d2d6ea"/>
+      <stop offset="62%" stop-color="#9aa0c0"/>
+      <stop offset="85%" stop-color="#dfe2f2"/>
+      <stop offset="100%" stop-color="#666c8c"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe7a8"/>
+      <stop offset="28%" stop-color="#f6c453"/>
+      <stop offset="62%" stop-color="#d9921c"/>
+      <stop offset="85%" stop-color="#f8d27a"/>
+      <stop offset="100%" stop-color="#9a6410"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#fff3cc"/>
+      <stop offset="45%" stop-color="#f2bc45"/>
+      <stop offset="100%" stop-color="#a86c10"/>
+    </radialGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g transform="scale(8)">
+    <g filter="url(#ds)">
+      <!-- pointer -->
+      <path d="M32 8.6 l3.8 5.6 h-7.6 z" fill="url(#amber)" stroke="#1a1206" stroke-width="0.7" stroke-linejoin="round"/>
+      <!-- outer dial ring -->
+      <circle cx="32" cy="32" r="17.5" fill="none" stroke="#0c0e1a" stroke-width="4.2"/>
+      <circle cx="32" cy="32" r="17.5" fill="none" stroke="url(#steel)" stroke-width="3"/>
+    </g>
+    <!-- ticks -->
+    <g stroke="url(#steel)" stroke-width="2.2" stroke-linecap="round">
+      <path d="M32 18v3.5M32 42.5v3.5M18 32h3.5M42.5 32h3.5"/>
+      <path d="M22 22l2.4 2.4M39.6 39.6L42 42M42 22l-2.4 2.4M24.4 39.6L22 42"/>
+    </g>
+    <!-- amber arc -->
+    <circle cx="32" cy="32" r="9.5" fill="none" stroke="#1a1206" stroke-width="4.2" stroke-dasharray="44 15.7" transform="rotate(-62 32 32)" stroke-linecap="butt"/>
+    <circle cx="32" cy="32" r="9.5" fill="none" stroke="url(#amber)" stroke-width="3" stroke-dasharray="44 15.7" transform="rotate(-62 32 32)"/>
+    <!-- hub -->
+    <circle cx="32" cy="32" r="3.3" fill="url(#hub)" stroke="#1a1206" stroke-width="0.7"/>
+    <circle cx="31.1" cy="31.1" r="0.9" fill="#fff8e0" opacity="0.75"/>
   </g>
-  <circle class="amber" cx="32" cy="32" r="9.5" stroke-width="3" stroke-dasharray="44 15.7" transform="rotate(-62 32 32)"/>
-  <circle class="amber-fill" cx="32" cy="32" r="3"/>
-  <path class="amber-fill" d="M32 9 l3.6 5.4 h-7.2 z"/>
 </svg>

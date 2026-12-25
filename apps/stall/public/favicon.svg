@@ -1,23 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg {
-      --outline: #3f6b4a;
-      --fill: #e3efe4;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
-        --outline: #9cbfa4;
-        --fill: #1b2a20;
-      }
-    }
-    .outline { fill: var(--outline); }
-    .fill { fill: var(--fill); }
-    .stall { fill: var(--fill); stroke: var(--outline); }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
-  <path class="stall" d="M15 28 L32 15 L49 28 Z" stroke-width="3" stroke-linejoin="round"/>
-  <path class="stall" d="M19 28 V49 H45 V28" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M27 49 V38 A5 5 0 0 1 37 38 V49 Z" fill="var(--outline)"/>
-  <circle cx="32" cy="24" r="2.4" fill="var(--outline)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b2820"/>
+      <stop offset="55%" stop-color="#111a15"/>
+      <stop offset="100%" stop-color="#0a100c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2f0e4" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#9cbfa4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5c7c64" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <linearGradient id="sage" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef6ef"/>
+      <stop offset="26%" stop-color="#c6dccb"/>
+      <stop offset="58%" stop-color="#8fb398"/>
+      <stop offset="82%" stop-color="#cfe3d3"/>
+      <stop offset="100%" stop-color="#557c5f"/>
+    </linearGradient>
+    <linearGradient id="sageDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8fb398"/>
+      <stop offset="30%" stop-color="#6a9474"/>
+      <stop offset="62%" stop-color="#44694e"/>
+      <stop offset="85%" stop-color="#6f9a79"/>
+      <stop offset="100%" stop-color="#2c4834"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1e3bd"/>
+      <stop offset="28%" stop-color="#d3bb84"/>
+      <stop offset="60%" stop-color="#a68c52"/>
+      <stop offset="84%" stop-color="#dcc791"/>
+      <stop offset="100%" stop-color="#6f5b31"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbfdf9"/>
+      <stop offset="40%" stop-color="#e9f0e6"/>
+      <stop offset="80%" stop-color="#cddccb"/>
+      <stop offset="100%" stop-color="#a9c0ab"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <rect x="116" y="120" width="16" height="280" rx="8" fill="#2c4634" stroke="#0b120d" stroke-width="3"/>
+  <rect x="120" y="126" width="4" height="268" rx="2" fill="#9cbfa4" opacity="0.25"/>
+  <g filter="url(#ds)">
+    <rect x="196" y="94" width="224" height="92" rx="25.3" fill="url(#sage)" stroke="#0b120d" stroke-width="5"/>
+  </g>
+  <rect x="206" y="100" width="204" height="4" rx="2" fill="#ffffff" opacity="0.5"/>
+  <clipPath id="nextClip"><rect x="196" y="94" width="224" height="92" rx="25.3"/></clipPath><rect x="196" y="94" width="30" height="92" fill="url(#brass)" clip-path="url(#nextClip)"/>
+  <rect x="236" y="120" width="150" height="14" rx="7" fill="#1f3a27" opacity="0.8"/>
+  <rect x="236" y="146" width="92" height="12" rx="6" fill="#1f3a27" opacity="0.45"/>
+  <g filter="url(#ds)"><circle cx="124" cy="140" r="26" fill="url(#brass)" stroke="#0b120d" stroke-width="5"/></g>
+  <circle cx="117" cy="132" r="6" fill="#fff8e2" opacity="0.6"/>
+  <g filter="url(#ds)">
+    <rect x="196" y="224" width="196" height="76" rx="20.900000000000002" fill="url(#sageDeep)" stroke="#0b120d" stroke-width="5"/>
+  </g>
+  <rect x="206" y="230" width="176" height="4" rx="2" fill="#ffffff" opacity="0.22"/>
+  
+  <rect x="222" y="242" width="130" height="14" rx="7" fill="#cfe3d3" opacity="0.55"/>
+  <rect x="222" y="268" width="80" height="12" rx="6" fill="#cfe3d3" opacity="0.32"/>
+  <g filter="url(#ds)"><circle cx="124" cy="262" r="18" fill="url(#sageDeep)" stroke="#0b120d" stroke-width="5"/></g>
+  
+  <g filter="url(#ds)">
+    <rect x="196" y="338" width="196" height="76" rx="20.900000000000002" fill="url(#sageDeep)" stroke="#0b120d" stroke-width="5"/>
+  </g>
+  <rect x="206" y="344" width="176" height="4" rx="2" fill="#ffffff" opacity="0.22"/>
+  
+  <rect x="222" y="356" width="130" height="14" rx="7" fill="#cfe3d3" opacity="0.55"/>
+  <rect x="222" y="382" width="80" height="12" rx="6" fill="#cfe3d3" opacity="0.32"/>
+  <g filter="url(#ds)"><circle cx="124" cy="376" r="18" fill="url(#sageDeep)" stroke="#0b120d" stroke-width="5"/></g>
+  
 </svg>

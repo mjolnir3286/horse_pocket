@@ -1,46 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    .w-bg { fill: #f1f7f2; }
-    .w-frame { stroke: #123d23; }
-    .w-out { stroke: #123d23; }
-    .w-bill { fill: #358f55; }
-    .w-dollar { stroke: #f4fbf6; }
-    .w-side { fill: #23663b; }
-    .w-side-lines { stroke: #f4fbf6; }
-    .w-front { fill: #d6eedd; }
-    .w-lines { stroke: #123d23; }
-    @media (prefers-color-scheme: dark) {
-      .w-bg { fill: #112117; }
-      .w-frame { stroke: #d1fae5; }
-      .w-out { stroke: #d1fae5; }
-      .w-bill { fill: #2a7a47; }
-      .w-dollar { stroke: #f0fdf4; }
-      .w-side { fill: #1b4f2e; }
-      .w-side-lines { stroke: #f0fdf4; }
-      .w-front { fill: #1a3b26; }
-      .w-lines { stroke: #d1fae5; }
-    }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <clipPath id="wad-clip">
-      <polygon points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
-    </clipPath>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18261c"/>
+      <stop offset="55%" stop-color="#101a13"/>
+      <stop offset="100%" stop-color="#0a100c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dcf2e2" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#8fc4a0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4e7a5c" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="bill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b8ecc8"/>
+      <stop offset="28%" stop-color="#6cc48a"/>
+      <stop offset="62%" stop-color="#3a9a5c"/>
+      <stop offset="85%" stop-color="#8ed6a4"/>
+      <stop offset="100%" stop-color="#22663c"/>
+    </linearGradient>
+    <linearGradient id="billSide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7cc494"/>
+      <stop offset="28%" stop-color="#4a9a66"/>
+      <stop offset="62%" stop-color="#2f7448"/>
+      <stop offset="85%" stop-color="#5eaa78"/>
+      <stop offset="100%" stop-color="#1c4a2e"/>
+    </linearGradient>
+    <linearGradient id="billFront" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e4f8ea"/>
+      <stop offset="28%" stop-color="#bfe6cc"/>
+      <stop offset="62%" stop-color="#8cc8a0"/>
+      <stop offset="85%" stop-color="#d2f0dc"/>
+      <stop offset="100%" stop-color="#5e9a74"/>
+    </linearGradient>
+    <linearGradient id="curlShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0c2a18" stop-opacity="0.35"/>
+    </linearGradient>
   </defs>
-  <polygon class="w-bg" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
-  <g clip-path="url(#wad-clip)">
-    <!-- Curled top bill -->
-    <path class="w-bill w-out" d="M21 35 C12 34.5 9.5 28 11.5 20 C13 14.5 16.5 10.8 19.5 9.5 L47.5 9.5 C44.5 14.5 42.5 21 43.2 28.5 C43.6 32.5 45.2 34.5 47 35 Z" stroke-width="2.9" stroke-linejoin="round"/>
-    <!-- Dollar sign -->
-    <g transform="translate(-2.2, 1.0) scale(0.95) translate(1.5, 0)">
-      <path class="w-dollar" d="M35.2 16.4 C34.2 14.3 31.8 13.7 29.4 14.2 C27.2 14.7 26.2 16.1 26.4 17.7 C26.6 19.6 28.4 20.3 31.2 21.0 C34.2 21.7 36.0 22.7 35.8 25.0 C35.6 27.2 33.4 28.4 30.4 28.3 C27.8 28.2 25.9 27.1 25.0 25.4" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-      <path class="w-dollar" d="M30.8 11.4 V30.8" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g clip-path="url(#sq)">
+  <g transform="translate(256 262) scale(7.6) translate(-32 -32)">
+    <g filter="url(#ds)">
+      <!-- curled top bill -->
+      <path d="M21 35 C12 34.5 9.5 28 11.5 20 C13 14.5 16.5 10.8 19.5 9.5 L47.5 9.5 C44.5 14.5 42.5 21 43.2 28.5 C43.6 32.5 45.2 34.5 47 35 Z" fill="url(#bill)" stroke="#0a1c10" stroke-width="1" stroke-linejoin="round"/>
+      <!-- stack left receding side -->
+      <polygon points="4,42 23,35 23,51.5 4,49.5" fill="url(#billSide)" stroke="#0a1c10" stroke-width="1" stroke-linejoin="round"/>
+      <!-- stack front face -->
+      <rect x="23" y="35" width="38" height="16.5" fill="url(#billFront)" stroke="#0a1c10" stroke-width="1" stroke-linejoin="round"/>
     </g>
-    <!-- Stack left receding side -->
-    <polygon class="w-side w-out" points="4,42 23,35 23,51.5 4,49.5" stroke-width="2.9" stroke-linejoin="round"/>
-    <path class="w-side-lines" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round" d="M5.5 44.5 L21.5 39.2 M5.5 46.8 L21.5 43.4 M5.5 48.5 L21.5 47.4"/>
-    <!-- Stack front face -->
-    <rect class="w-front w-out" x="23" y="35" width="38" height="16.5" stroke-width="2.9" stroke-linejoin="round"/>
-    <path class="w-lines" stroke-width="1.5" d="M24.2 39.2 H60 M24.2 43.3 H60 M24.2 47.4 H60"/>
+    <path d="M21 35 C12 34.5 9.5 28 11.5 20 C13 14.5 16.5 10.8 19.5 9.5 L47.5 9.5 C44.5 14.5 42.5 21 43.2 28.5 C43.6 32.5 45.2 34.5 47 35 Z" fill="url(#curlShade)"/>
+    <!-- curl highlight -->
+    <path d="M20.5 11.2 C17.5 12.6 14.6 16 13.4 20.4" fill="none" stroke="#f0fff4" stroke-opacity="0.55" stroke-width="0.8" stroke-linecap="round"/>
+    <!-- dollar -->
+    <g transform="translate(-2.2, 1.0) scale(0.95) translate(1.5, 0)" fill="none" stroke-linecap="round">
+      <path d="M35.2 16.4 C34.2 14.3 31.8 13.7 29.4 14.2 C27.2 14.7 26.2 16.1 26.4 17.7 C26.6 19.6 28.4 20.3 31.2 21.0 C34.2 21.7 36.0 22.7 35.8 25.0 C35.6 27.2 33.4 28.4 30.4 28.3 C27.8 28.2 25.9 27.1 25.0 25.4" stroke="#0e3a20" stroke-width="2.6"/>
+      <path d="M30.8 11.4 V30.8" stroke="#0e3a20" stroke-width="2.2"/>
+    </g>
+    <!-- bill edges on side -->
+    <path stroke="#e6f8ec" stroke-opacity="0.6" stroke-width="0.7" stroke-linecap="round" d="M5.5 44.5 L21.5 39.2 M5.5 46.8 L21.5 43.4 M5.5 48.5 L21.5 47.4"/>
+    <!-- bill edges on front -->
+    <path stroke="#1e5a34" stroke-opacity="0.8" stroke-width="0.8" d="M24.2 39.2 H60 M24.2 43.3 H60 M24.2 47.4 H60"/>
+    <path stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.35" d="M24.2 39.8 H60 M24.2 43.9 H60 M24.2 48 H60"/>
   </g>
-  <polygon class="w-frame" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5" stroke-width="5" stroke-linejoin="miter"/>
+  </g>
 </svg>

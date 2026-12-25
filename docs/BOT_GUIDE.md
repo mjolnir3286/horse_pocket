@@ -112,7 +112,37 @@ Reuse these theme colors; do not invent a new palette.
 
 ## Icons
 
-Reuse the user's artwork; do not redraw it. The Wad icon is Kale's stack of bills with a curled top bill and a `$`, in money green, inside the shared clipped-corner frame (`favicon.svg`, which follows `prefers-color-scheme`; `wad-icon.png` and the 192/512, maskable, and apple-touch icons in `apps/wad/public/icons/` are rendered from it, and the portal tile uses the app's `favicon.svg`). The portal mark is a hand-drawn SVG horse head in the same clipped-corner frame, in the horse theme colors (`--hp-fg`, `--hp-bg`). The Couch icon is the existing two-color loveseat inside the same clipped-corner frame (plus 192/512, maskable, and apple-touch icons in `apps/couch/public/icons/`). The PNG frame uses the loveseat outline `#132347` on the existing `#eef2f7` interior; the SVG favicon follows the device theme with `--couch-outline` and `--couch-fill`. Shed is the top of a Nutrition Facts label (blank text lines, thick and thin bars) in the clipped-corner frame (`--shed-outline`, `--shed-fill`, same colors as the horse mark), with a simplified `favicon.svg` for 16px. Loft is Kale's rocking chair (plus 192/512, maskable, and apple-touch icons in `apps/loft/public/icons/`); the SVG favicon follows `prefers-color-scheme`. Turn is a d20 showing its 2 face, outlined like the app's d20, in the same clipped-corner frame, in the horse-mark colors (`--turn-outline`, `--turn-fill`); its PNG icons in `apps/turn/public/icons/` are rendered from `favicon.svg`, and the portal tile shows the same `favicon.svg`. Bleat is a speech bubble with a sound wave in the same clipped-corner frame, in violet (`#7c3aed` on `#ede9fe`; dark `#a78bfa` on `#2e1065` on the portal tile); its PNG icons are rendered from `favicon.svg`. Pffft! is a little balloon animal (it could be a horse, dog, or llama) in blue, red, and green balloon segments with glossy highlights, in the same clipped-corner frame (`--pffft-outline` `#0369a1` on `--pffft-fill` `#e0f2fe`; dark `#7dd3fc` on `#0c2236`); its PNG icons in `apps/pffft/public/icons/` are rendered from `favicon.svg`. Sift is a vertical half loaf of bread on the left and a vertical half fish on the right, split long-ways and separated by a clear vertical line, with small wheat stalks along the bottom, in the same clipped-corner frame, in amber (`#b45309` on `#fef3c7`; dark `#f5b544` on `#2b2010`); its PNG icons in `apps/sift/public/icons/` are rendered from `favicon.svg`. Stable is a ranch-style entrance arch (two capped posts, an arched top beam and a crossbar) with the Horse Pocket horse head (the portal mark's paths, scaled and cropped at the neck) at the crest, in the same clipped-corner frame, in deep mint with a lavender horse (`#2b7a5e` and `#6a52c4` on `#e6f7ef`; dark `#8fe3c4` and `#c4b5fd` on `#142520`); its PNG and apple-touch icons in `apps/stable/public/icons/` are rendered from `favicon.svg`. An app's icon is its favicon, its PWA icons if it is a PWA, and its portal tile (the Portal shows the app's `favicon.svg`). Keep icons flat, simple, and in one or two theme colors.
+These are guidelines for app icons, not rigid rules; Kale decides the final look of each icon. Reuse the user's artwork; do not redraw it.
+
+**Shared style.** Since the December 2026 icon refresh, the apps follow Jockey's icon style:
+
+- A rounded squircle on a 512 canvas: `<rect x="16" y="16" width="480" height="480" rx="112"/>`, which leaves the corners outside it transparent.
+- A deep, dark diagonal gradient backdrop. Each app can use its own dark tone (for example Jockey's obsidian slate, Stall's forest, or Pffft!'s slate-sky navy), so the set feels related without every tile looking the same.
+- A subtle 4px metallic rim just inside the edge (`<rect x="18" y="18" width="476" height="476" rx="110"/>`, stroked with a light-to-dark gradient, often tinted toward the app's colors).
+- Artwork with depth: metallic or shaded gradients, highlights, and a soft drop shadow, rather than flat cartoon fills. Colors can be richer than one or two theme colors when that suits the artwork, as with Pffft!'s glossy balloons. The icons use one fixed dark look instead of separate light and dark versions.
+- Keep the artwork readable at small sizes, such as a 16px favicon and the Portal tiles.
+
+**PNG icons.** Render them from the finished `favicon.svg` so they match, and look at each size.
+
+- `icon-192.png` and `icon-512.png` (and `couch-icon.png` / `wad-icon.png` where they exist): transparent outside the squircle, with the same padding as the SVG.
+- `icon-192-maskable.png`, `icon-512-maskable.png` and `apple-touch-icon.png`: opaque and full-bleed, with the background extended to the square's edges, the rim removed, and the artwork scaled to about 86% around the center so it stays inside the maskable safe zone.
+
+**Each app's artwork.**
+
+- The Portal mark is the Horse Pocket horse head drawn like the heads side of a struck coin.
+- Wad is Kale's stack of bills with a curled top bill and a `$`, in money green.
+- Couch is the two-color loveseat.
+- Shed is the top of a Nutrition Facts label (blank text lines, thick and thin bars).
+- Loft is Kale's rocking chair.
+- Turn is a d20 showing its 2 face, outlined like the app's d20.
+- Bleat is a speech bubble with a sound wave.
+- Pffft! is a little balloon animal (it could be a horse, dog, or llama) in blue, red and green balloon segments with glossy highlights.
+- Sift is a vertical half loaf of bread on the left and a vertical half fish on the right, split long-ways and separated by a clear vertical line, with small wheat stalks along the bottom.
+- Stable is a steel horseshoe.
+- Stall is an "Up next" list.
+- Jockey is its champagne-foil fader and bar artwork on obsidian slate.
+
+Founding, Leaf and Tencryption keep their own artwork in the same style. An app's icon is its favicon, its PWA icons if it is a PWA, and its portal tile (the Portal shows the app's `favicon.svg`).
 
 ## Shared app patterns
 

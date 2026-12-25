@@ -1,11 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg { --pffft-outline: #0369a1; --pffft-fill: #e0f2fe; }
-    @media (prefers-color-scheme: dark) { svg { --pffft-outline: #7dd3fc; --pffft-fill: #0c2236; } }
-    .outline { fill: var(--pffft-outline); } .fill { fill: var(--pffft-fill); }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- Deep dark slate-sky / navy-charcoal diagonal backdrop -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b2a3a"/>
+      <stop offset="55%" stop-color="#111b27"/>
+      <stop offset="100%" stop-color="#090e15"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dceefa" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#8fb6d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4e6f8c" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g filter="url(#ds)">
+  <g transform="scale(8)">
   <!-- A balloon animal (horse, dog or llama) in blue, red and green -->
   <g transform="translate(31.5 32.5) scale(0.9) translate(-31 -31)">
   <g stroke-linecap="round">
@@ -44,5 +58,7 @@
   <circle cx="25.5" cy="35" r="2" fill="#7f1d1d"/>
   <circle cx="44.5" cy="36" r="2" fill="#1e3a8a"/>
   <circle cx="15.5" cy="19.6" r="1.1" fill="#0f172a"/>
+  </g>
+  </g>
   </g>
 </svg>

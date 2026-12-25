@@ -1,32 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    .c-bg { fill: #eef2f7; }
-    .c-frame { stroke: #132347; }
-    .c-out { stroke: #132347; }
-    .c-leg { fill: #132347; }
-    .c-fill { fill: #458289; }
-    @media (prefers-color-scheme: dark) {
-      .c-bg { fill: #161c2a; }
-      .c-frame { stroke: #cbdcf0; }
-      .c-out { stroke: #cbdcf0; }
-      .c-leg { fill: #cbdcf0; }
-      .c-fill { fill: #438188; }
-    }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <clipPath id="couch-clip">
-      <polygon points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
-    </clipPath>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b2a2d"/>
+      <stop offset="55%" stop-color="#111c1f"/>
+      <stop offset="100%" stop-color="#0a1113"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d5efec" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#7fb3ae" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4c7470" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="cush" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cfeae6"/>
+      <stop offset="28%" stop-color="#8fc4be"/>
+      <stop offset="62%" stop-color="#4f8f8a"/>
+      <stop offset="85%" stop-color="#a9d4cf"/>
+      <stop offset="100%" stop-color="#2f5f5c"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b9dcd8"/>
+      <stop offset="28%" stop-color="#79b0ab"/>
+      <stop offset="62%" stop-color="#3f7c78"/>
+      <stop offset="85%" stop-color="#93c4bf"/>
+      <stop offset="100%" stop-color="#275250"/>
+    </linearGradient>
+    <linearGradient id="arm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d8efec"/>
+      <stop offset="28%" stop-color="#97c9c4"/>
+      <stop offset="62%" stop-color="#568f8a"/>
+      <stop offset="85%" stop-color="#aed6d2"/>
+      <stop offset="100%" stop-color="#336360"/>
+    </linearGradient>
+    <linearGradient id="leg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e6d3b0"/>
+      <stop offset="28%" stop-color="#c4a878"/>
+      <stop offset="62%" stop-color="#8f7649"/>
+      <stop offset="85%" stop-color="#d2bb90"/>
+      <stop offset="100%" stop-color="#5e4c2e"/>
+    </linearGradient>
   </defs>
-  <polygon class="c-bg" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5"/>
-  <g clip-path="url(#couch-clip)" transform="translate(32 33.4) scale(0.7) translate(-32 -33.4)">
-    <path class="c-leg" d="M12.8 45.2 L10.2 54.4 C10 55.2 11 55.7 11.7 55 L17.4 46.4 Z"/>
-    <path class="c-leg" d="M51.2 45.2 L53.8 54.4 C54 55.2 53 55.7 52.3 55 L46.6 46.4 Z"/>
-    <path class="c-fill c-out" d="M10.5 24 C16 13, 48 13, 53.5 24 L56 42.5 C56 46, 52 47, 46 47 C36.5 45.8, 27.5 45.8, 18 47 C12 47, 8 46, 8 42.5 Z" stroke-width="3.8" stroke-linejoin="round"/>
-    <path class="c-fill c-out" d="M9.5 21.5 C5.6 21.5, 4.4 26.5, 5.4 35.5 C6.2 42.8, 8.8 46.8, 14.5 46.8 L13.2 28 C12.8 24, 11.6 21.5, 9.5 21.5 Z" stroke-width="3.8" stroke-linejoin="round"/>
-    <path class="c-fill c-out" d="M54.5 21.5 C58.4 21.5, 59.6 26.5, 58.6 35.5 C57.8 42.8, 55.2 46.8, 49.5 46.8 L50.8 28 C51.2 24, 52.4 21.5, 54.5 21.5 Z" stroke-width="3.8" stroke-linejoin="round"/>
-    <rect class="c-fill c-out" x="13.5" y="30.5" width="18.5" height="11.8" rx="3.4" stroke-width="3.4" stroke-linejoin="round"/>
-    <rect class="c-fill c-out" x="32" y="30.5" width="18.5" height="11.8" rx="3.4" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g transform="translate(256 267) scale(6.1) translate(-32 -33.4)">
+    <g filter="url(#ds)">
+      <path d="M12.8 45.2 L10.2 54.4 C10 55.2 11 55.7 11.7 55 L17.4 46.4 Z" fill="url(#leg)" stroke="#0b1416" stroke-width="0.7" stroke-linejoin="round"/>
+      <path d="M51.2 45.2 L53.8 54.4 C54 55.2 53 55.7 52.3 55 L46.6 46.4 Z" fill="url(#leg)" stroke="#0b1416" stroke-width="0.7" stroke-linejoin="round"/>
+      <!-- back -->
+      <path d="M10.5 24 C16 13, 48 13, 53.5 24 L56 42.5 C56 46, 52 47, 46 47 C36.5 45.8, 27.5 45.8, 18 47 C12 47, 8 46, 8 42.5 Z" fill="url(#back)" stroke="#0b1416" stroke-width="0.9" stroke-linejoin="round"/>
+    </g>
+    <!-- back highlight -->
+    <path d="M15 20.5 C21 16.2, 43 16.2, 49 20.5" fill="none" stroke="#eafaf8" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+    <!-- seat cushions -->
+    <rect x="13.5" y="30.5" width="18.5" height="11.8" rx="3.4" fill="url(#cush)" stroke="#0b1416" stroke-width="0.85" stroke-linejoin="round"/>
+    <rect x="32" y="30.5" width="18.5" height="11.8" rx="3.4" fill="url(#cush)" stroke="#0b1416" stroke-width="0.85" stroke-linejoin="round"/>
+    <path d="M16 32.6 H29" stroke="#f2fffd" stroke-opacity="0.5" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M34.6 32.6 H47.6" stroke="#f2fffd" stroke-opacity="0.5" stroke-width="0.8" stroke-linecap="round"/>
+    <!-- arms -->
+    <path d="M9.5 21.5 C5.6 21.5, 4.4 26.5, 5.4 35.5 C6.2 42.8, 8.8 46.8, 14.5 46.8 L13.2 28 C12.8 24, 11.6 21.5, 9.5 21.5 Z" fill="url(#arm)" stroke="#0b1416" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M54.5 21.5 C58.4 21.5, 59.6 26.5, 58.6 35.5 C57.8 42.8, 55.2 46.8, 49.5 46.8 L50.8 28 C51.2 24, 52.4 21.5, 54.5 21.5 Z" fill="url(#arm)" stroke="#0b1416" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M8.6 24.2 C7.4 26.5, 7.2 31, 7.6 35" fill="none" stroke="#f2fffd" stroke-opacity="0.5" stroke-width="0.8" stroke-linecap="round"/>
   </g>
-  <polygon class="c-frame" points="11.5,3.5 52.5,3.5 60.5,11.5 60.5,52.5 52.5,60.5 11.5,60.5 3.5,52.5 3.5,11.5" stroke-width="5" stroke-linejoin="miter"/>
 </svg>

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- New app icon: the same glossy blue, red and green balloon animal in Jockey's rounded squircle style, with a dark slate-sky gradient background, a subtle metallic rim and a soft shadow. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `pffft-shell-v10` to `pffft-shell-v11`.
+
 ## [0.2.1] - 2026-12-23
 
 ### Added

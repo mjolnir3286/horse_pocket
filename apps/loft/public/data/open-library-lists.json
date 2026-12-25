@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-24T12:07:56.284Z",
+  "generatedAt": "2026-12-25T12:07:36.222Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-24T12:07:56.284Z",
+    "fetchedAt": "2026-12-25T12:07:36.222Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-24T12:07:56.284Z",
+    "fetchedAt": "2026-12-25T12:07:36.222Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -827,25 +827,6 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL1063267W",
-        "title": "How to Win Friends and Influence People",
-        "authors": [
-          {
-            "key": "OL107569A",
-            "name": "Dale Carnegie"
-          }
-        ],
-        "year": 1936,
-        "coverId": 13314878,
-        "editionKey": "OL38563878M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL21216897W",
         "title": "Talking With Psychopaths and Savages",
         "authors": [
@@ -901,6 +882,25 @@
         "series": "Harry Potter"
       },
       {
+        "key": "/works/OL1063267W",
+        "title": "How to Win Friends and Influence People",
+        "authors": [
+          {
+            "key": "OL107569A",
+            "name": "Dale Carnegie"
+          }
+        ],
+        "year": 1936,
+        "coverId": 13314878,
+        "editionKey": "OL38563878M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL5735363W",
         "title": "The Hunger Games",
         "authors": [
@@ -920,23 +920,6 @@
         "series": "The Hunger Games"
       },
       {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
-      },
-      {
         "key": "/works/OL22367098W",
         "title": "The art of persuasion",
         "authors": [
@@ -948,25 +931,6 @@
         "year": 2011,
         "coverId": 12719675,
         "editionKey": "OL30451398M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -992,6 +956,42 @@
         ],
         "subjects": [],
         "series": "Dune"
+      },
+      {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
       },
       {
         "key": "/works/OL796465W",
@@ -1032,29 +1032,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          },
-          {
-            "key": "OL30179A",
-            "name": "Sean Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10858579,
-        "editionKey": "OL23814995M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL38128674W",
         "title": "Lights Out",
         "authors": [
@@ -1072,74 +1049,21 @@
         "series": "Into Darkness"
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
-          }
-        ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          },
           {
-            "key": "OL118077A",
-            "name": "George Orwell"
+            "key": "OL30179A",
+            "name": "Sean Covey"
           }
         ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
-        "authors": [
-          {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
-          }
-        ],
-        "year": 2016,
-        "coverId": 8231990,
-        "editionKey": null,
+        "year": 1989,
+        "coverId": 10858579,
+        "editionKey": "OL23814995M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1167,6 +1091,25 @@
         "series": "Cat and Mouse Duet"
       },
       {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL19744000W",
         "title": "嫌われる勇気",
         "authors": [
@@ -1190,23 +1133,80 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL2964000A",
+            "name": "Mark Manson"
           }
         ],
-        "year": 2005,
-        "coverId": 7239831,
+        "year": 2016,
+        "coverId": 8231990,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": null
+      },
+      {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL25740044W",
+        "title": "Esquire's The New Rules for Men",
+        "authors": [
+          {
+            "key": "OL3085520A",
+            "name": "Esquire"
+          }
+        ],
+        "year": 2016,
+        "coverId": 15123375,
+        "editionKey": "OL34627046M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL25436364W",
+        "title": "The Mountain Is You",
+        "authors": [
+          {
+            "key": "OL8946931A",
+            "name": "Brianna Wiest"
+          }
+        ],
+        "year": 2020,
+        "coverId": 13838236,
+        "editionKey": "OL34105393M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
       }
     ]
   },

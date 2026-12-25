@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a2430"/>
+      <stop offset="55%" stop-color="#16151d"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd9b8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#9ab4d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4f79a8" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="pumpkin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff9d52"/>
+      <stop offset="100%" stop-color="#c95716"/>
+    </linearGradient>
+    <linearGradient id="blueprint" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6fb0ee"/>
+      <stop offset="100%" stop-color="#2563a6"/>
+    </linearGradient>
+    <filter id="ds" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <g filter="url(#ds)" stroke="#1a100a" stroke-width="6" stroke-linejoin="round">
+    <!-- Floor with its cut edge -->
+    <path d="M86 326 256 411v26L86 352z" fill="#8b6240"/>
+    <path d="M256 411 426 326v26L256 437z" fill="#6f4c31"/>
+    <path d="M256 241 426 326 256 411 86 326z" fill="#d9a566"/>
+    <!-- Left wall: pumpkin, with a window -->
+    <path d="M86 326V156l170-85v170z" fill="url(#pumpkin)"/>
+    <path d="M128 236v-70l72-36v70z" fill="#cfeafa"/>
+    <path d="M164 218v-70M128 201l72-36" fill="none" stroke="#fff4e6" stroke-width="7"/>
+    <!-- Right wall: blueprint, with a framed picture -->
+    <path d="M256 241V71l170 85v170z" fill="url(#blueprint)"/>
+    <path d="M306 136l72 36v58l-72-36z" fill="#f6e7c4"/>
+    <path d="M318 180l19-20 18 25 10-6 8 34-55-27z" fill="#6f9160" stroke="none"/>
+    <!-- Rug -->
+    <path d="M256 286l92 46-92 46-92-46z" fill="#b4533c"/>
+    <path d="M256 307l50 25-50 25-50-25z" fill="#f3dfb8" stroke-width="4"/>
+  </g>
+</svg>

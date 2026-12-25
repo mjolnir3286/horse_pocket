@@ -1,0 +1,15 @@
+{
+  "appId": "handkerchief",
+  "appName": "Handkerchief",
+  "appUrl": "https://handkerchief.horsepocket.com/",
+  "dbName": "handkerchief_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "rooms",
+    "creations",
+    "achievements"
+  ],
+  "localStoragePrefix": "handkerchief_"
+}

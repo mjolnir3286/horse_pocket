@@ -20,7 +20,7 @@ const readText = (p) => {
 };
 
 test('the 14 subdomain apps are listed', () => {
-  assert.equal(APPS.length, 14);
+  assert.equal(APPS.length, 15);
   for (const app of APPS) assert.ok(pinnedSnapshot(app, readRepo), `${app} pins a published snapshot`);
 });
 

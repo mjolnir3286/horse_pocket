@@ -1,0 +1,489 @@
+/*
+ * Handkerchief's own styles. The shared theme and chrome come from @hp/shared (imported in main.tsx).
+ * Two accents: pumpkin orange for decorating, blueprint blue for the Studio (data-side on the shell, and
+ * .hk-studio on the editors).
+ */
+:root {
+  --accent: #eb7d34;
+  --accent-bright: #ff9a56;
+  --accent-soft: rgba(235, 125, 52, 0.18);
+  --accent-on: #1f1005;
+  --toast-border: rgba(235, 125, 52, 0.5);
+}
+
+:root:has(.app-shell[data-side='studio']),
+.hk-studio {
+  --accent: #62a4e8;
+  --accent-bright: #8cc0f4;
+  --accent-soft: rgba(98, 164, 232, 0.18);
+  --accent-on: #06182b;
+  --toast-border: rgba(98, 164, 232, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #c95716;
+    --accent-bright: #a84610;
+    --accent-soft: rgba(201, 87, 22, 0.12);
+    --accent-on: #ffffff;
+    --toast-border: rgba(201, 87, 22, 0.35);
+  }
+
+  :root:has(.app-shell[data-side='studio']),
+  .hk-studio {
+    --accent: #2563a6;
+    --accent-bright: #1c4f87;
+    --accent-soft: rgba(37, 99, 166, 0.12);
+    --accent-on: #ffffff;
+    --toast-border: rgba(37, 99, 166, 0.35);
+  }
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.app-mark {
+  flex-shrink: 0;
+}
+
+.brand-byline {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pill-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.primary-btn,
+.pill-btn.is-on {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.nav-tab.active {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.hk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Start screen and Room fill the window without page scroll. */
+.app-shell.is-start,
+.app-shell.is-room {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell.is-start {
+  padding-bottom: 0;
+}
+
+.is-start .hk-main,
+.is-room .hk-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.start-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.start-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.start-block {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  top: 6%;
+  height: 34%;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.start-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+.start-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(260px, 74%);
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.hk-room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hk-room-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+}
+
+.hk-room-bar h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hk-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hk-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hk-itembar {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.hk-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.hk-chips.hp-chip-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.hk-chips.hp-chip-scroll > * {
+  flex-shrink: 0;
+}
+
+.hk-label {
+  margin: 8px 0 4px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.hk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.hk-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+  font-size: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.hk-tilegrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  max-width: 320px;
+  margin: 8px auto;
+  touch-action: none;
+}
+
+.hk-cell {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--subtle-fill);
+  cursor: pointer;
+}
+
+.hk-cell.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.hk-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hk-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.hk-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hk-row-main > span,
+.hk-studio-card > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hk-view-head,
+.hk-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hk-studio-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.hk-studio-card svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.hk-empty {
+  text-align: center;
+}
+
+.hk-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hk-name {
+  width: 100%;
+}
+
+.hk-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hk-select {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.hk-select select {
+  width: 100%;
+  color: var(--text);
+}
+
+.hk-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.hk-option span {
+  flex: 1;
+}
+
+.hk-option input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.hk-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hk-tools,
+.hk-palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.hk-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-card);
+  cursor: pointer;
+}
+
+.hk-tool.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.hk-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hk-dot {
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.hk-paper {
+  display: block;
+  width: min(100%, 420px, 58dvh);
+  aspect-ratio: 1;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A see-through prop canvas over a light drafting grid, with the floor line near the bottom. */
+.hk-paper.is-clear {
+  background-color: #f7f4ee;
+  background-image: linear-gradient(rgba(37, 99, 166, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 166, 0.14) 1px, transparent 1px);
+  background-size: 10% 10%;
+}
+
+.hk-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hk-swatch[aria-pressed='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hk-previews {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.hk-previews canvas {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

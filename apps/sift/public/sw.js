@@ -7,7 +7,7 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'sift';
-const SHELL_CACHE = `${PREFIX}-shell-v12`;
+const SHELL_CACHE = `${PREFIX}-shell-v13`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const ASSET_MAX = 60;
 // The Bible text (data/web.json, data/kjv.json). Kept apart from the assets so the large files are never

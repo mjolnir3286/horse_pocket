@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Read: names of people in the Lineage list are tappable in the chapter text and open the same person card as Timeline → Lineage. Shared names such as Joseph, Jacob, Mary, James, John, Saul, and Manasseh follow the book, chapter, and nearby words; a name that could be either John offers both. Places and other people with the same name, such as Obed-Edom and Mary Magdalene, aren't linked, and neither is Israel. KJV spellings such as Elias, Esaias, and Noe are recognized. Service worker shell cache `sift-shell-v12` to `sift-shell-v13`.
+
 ## [0.2.8] - 2026-12-24
 
 ### Changed

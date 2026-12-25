@@ -10,7 +10,7 @@ Expand the sections below for help with how to use this app.
 
 ## Study
 
-- **Verses**: Tap a verse to highlight it, bookmark it, or add a note. Tap a second verse to pick the verses between.
+- **Verses**: Tap a verse to highlight it, bookmark it, or add a note. Tap a second verse to pick the verses between. Tap an underlined name to see that person.
 - [Bookmark] **Bookmarks**: The bookmark at the top lists what you saved. Tap one to go straight to it.
 - [Milestone] **Timeline**: Events shows the story era by era, and Lineage shows families and kings across time. Tap an era to open it, then tap a name or event for details.
 - [NotebookPen] **Notes**: Your notes and highlights. Tap + to write a note, with or without a verse.

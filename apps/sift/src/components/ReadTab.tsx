@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from 'react';
 import { ArrowLeft, Bookmark, BookmarkCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Eraser, NotebookPen, Search, X } from 'lucide-react';
-import { BookmarkMarkerButton, CheckMarkerButton, FilterChips } from '@hp/shared';
+import { BookmarkMarkerButton, CheckMarkerButton, FilterChips, ModalSheet } from '@hp/shared';
 import { SearchResults } from './SearchSheet';
 import { BOOKS, TOTAL_CHAPTERS, bookById, chapterKey, stepChapter, type BookDef } from '../lib/books';
 import { chapterVerses, formatRef, type BibleText, type Ref } from '../lib/bible';
+import { FigureCard } from './FigureCard';
+import { figureById, type Figure } from '../lib/figures';
+import { nameSegments } from '../lib/readNames';
 import { HIGHLIGHT_COLORS, bookProgress, type Bookmark as SavedBookmark, type Highlight, type HighlightColor, type LastRead, type Note } from '../lib/data';
 
 /** Where Read is: the table of contents, or one chapter. `focus` scrolls to a verse and pulses it; `nonce` repeats a jump. */
@@ -18,6 +21,8 @@ export interface ReadActions {
   addNote: (ref: Ref) => void;
   openSearch: () => void;
   retry: () => void;
+  /** Opens a scripture reference from a person card. */
+  onOpenRef: (ref: Ref) => void;
 }
 
 interface Props extends ReadActions {
@@ -249,6 +254,7 @@ function Reader({
   setHighlight,
   addNote,
   openSearch,
+  onOpenRef,
   onBack,
 }: Props & { view: Extract<ReadView, { kind: 'chapter' }>; onBack: () => void }) {
   const book = bookById(view.bookId)!;
@@ -257,6 +263,9 @@ function Reader({
   const isRead = read.has(chapterKey(book.id, chapter));
   const chapterBookmarked = bookmarks.some((b) => b.bookId === book.id && b.chapter === chapter && b.verse === null);
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
+  /** A tapped name: the people it can mean, and the one whose card shows. */
+  const [person, setPerson] = useState<{ ids: readonly string[]; current: string } | null>(null);
+  const figure = person ? figureById(person.current) : undefined;
   const articleRef = useRef<HTMLElement>(null);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const prev = stepChapter(book.id, chapter, -1);
@@ -287,6 +296,7 @@ function Reader({
   if (selectionFor !== selectionKey) {
     setSelectionFor(selectionKey);
     setSelection(null);
+    setPerson(null);
   }
   useEffect(() => {
     const focus = view.focus;
@@ -384,9 +394,7 @@ function Reader({
                 <span
                   key={v}
                   data-verse={v}
-                  role="button"
                   tabIndex={0}
-                  aria-pressed={isSelected}
                   className={`verse${color ? ` hl-${color}` : ''}${isSelected ? ' is-selected' : ''}`}
                   onClick={() => tapVerse(v)}
                   onKeyDown={(e) => {
@@ -399,7 +407,25 @@ function Reader({
                   <sup className="verse-num">{v}</sup>
                   {bookmarkedVerses.has(v) && <BookmarkCheck className="verse-mark" size={12} aria-hidden="true" />}
                   {notedVerses.has(v) && <NotebookPen className="verse-mark" size={12} aria-hidden="true" />}
-                  {text}{' '}
+                  {nameSegments(text, { bookId: book.id, chapter, verse: v }).map((seg, si) =>
+                    seg.ids ? (
+                      <button
+                        key={si}
+                        type="button"
+                        className="verse-name"
+                        aria-label={`${seg.text}: ${seg.ids.map((id) => figureById(id)?.name ?? id).join(' or ')}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPerson({ ids: seg.ids!, current: seg.ids![0] });
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        {seg.text}
+                      </button>
+                    ) : (
+                      <span key={si}>{seg.text}</span>
+                    )
+                  )}{' '}
                 </span>
               );
             })}
@@ -462,6 +488,46 @@ function Reader({
           </button>
         </div>
       )}
+      <ModalSheet
+        open={!!figure}
+        onClose={() => setPerson(null)}
+        kicker={figure?.era ?? ''}
+        title={figure?.name ?? ''}
+        className="title-card-sheet"
+        dismissStyle="x"
+      >
+        {person && figure && (
+          <>
+            {person.ids.length > 1 && (
+              <div className="name-choice" role="group" aria-label="Which person?">
+                {person.ids.map((id) => {
+                  const f = figureById(id);
+                  if (!f) return null;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`name-pill${id === person.current ? ' is-current' : ''}`}
+                      aria-pressed={id === person.current}
+                      onClick={() => setPerson({ ids: person.ids, current: id })}
+                    >
+                      {f.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <FigureCard
+              figure={figure}
+              onPick={(f: Figure) => setPerson({ ids: [f.id], current: f.id })}
+              onOpen={(ref) => {
+                setPerson(null);
+                onOpenRef(ref);
+              }}
+            />
+          </>
+        )}
+      </ModalSheet>
     </section>
   );
 }

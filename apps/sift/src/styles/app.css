@@ -1215,3 +1215,39 @@
 .bookmarks-view .hp-header-search {
   margin-bottom: 10px;
 }
+
+/* Tappable names in the reader (#486): same type as the verse, with a soft accent underline. */
+.verse-name {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, var(--accent-bright) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.verse-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.name-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.name-choice .name-pill.is-current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

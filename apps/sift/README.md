@@ -22,7 +22,7 @@ npm run bible   # regenerate public/data/*.json from eBible.org (not needed for 
   scrolling page with a back arrow, check and bookmark markers, previous/next buttons and a sideways swipe on the text
   that crosses book boundaries. Tapping a verse (or a second verse for a range) opens the action bar: four highlight
   colors, remove, bookmark and Add note. Every verse carries `data-verse`; jumps from search, bookmarks, notes and
-  reference chips scroll to it and pulse it (`verse-pulse`, no motion with reduced motion).
+  reference chips scroll to it and pulse it (`verse-pulse`, no motion with reduced motion). Since #486, names from `figures.ts` in the verse text are tappable (`readNames.ts`: whole-word, case-sensitive matching, KJV spelling variants, and book/chapter/verse rules that pick between people who share a name or skip places and other people with that name) and open the Lineage person card (`FigureCard.tsx`, shared with Timeline) over the chapter; Android Back closes the card.
 - **Timeline:** Events (8 eras on a vertical spine, collapsed by default, All / OT / NT and a person or book filter,
   inline SVG emblems from `emblems.ts`, title-card sheets with reference chips) and Lineage (`lineage.ts`: groups of
   descent, succession and set lanes; tapping a name opens the figure card with parents, children and references).

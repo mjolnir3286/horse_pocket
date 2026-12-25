@@ -504,6 +504,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             onSearchQueryChange={setReadQuery}
             onSearched={onSearched}
             onBack={leaveReader}
+            onOpenRef={openRef}
           />
         )}
         {tab === 'timeline' && (

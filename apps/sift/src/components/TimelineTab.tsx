@@ -3,10 +3,11 @@ import { ChevronDown } from 'lucide-react';
 import { EmptyMatches, FilterChips, ModalSheet } from '@hp/shared';
 import { bookById } from '../lib/books';
 import { parseReference, type Ref } from '../lib/bible';
-import { childrenOf, figureById, type Figure } from '../lib/figures';
+import { figureById, type Figure } from '../lib/figures';
 import { LINEAGE, laneRows } from '../lib/lineage';
 import { ERAS, type Era, type TimelineEvent } from '../lib/timeline';
 import { Emblem } from './Emblem';
+import { FigureCard } from './FigureCard';
 import { RefChip } from './RefChip';
 
 type Mode = 'events' | 'lineage';
@@ -259,41 +260,5 @@ function LineageView({ filter, onPick }: { filter: string; onPick: (f: Figure) =
       })}
     </ol>
     </>
-  );
-}
-
-function FigureCard({ figure, onPick, onOpen }: { figure: Figure; onPick: (f: Figure) => void; onOpen: (ref: Ref) => void }) {
-  const parents = (figure.parents ?? []).map((p) => figureById(p)).filter((f): f is Figure => !!f);
-  const children = childrenOf(figure.id);
-  return (
-    <div className="title-card">
-      {figure.life && <p className="date-pill">{figure.life}</p>}
-      <p>{figure.note}</p>
-      {parents.length > 0 && (
-        <div className="relations">
-          <span className="relations-label muted small">Parents</span>
-          {parents.map((p) => (
-            <button key={p.id} type="button" className="name-pill" onClick={() => onPick(p)}>
-              {p.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {children.length > 0 && (
-        <div className="relations">
-          <span className="relations-label muted small">Children</span>
-          {children.map((c) => (
-            <button key={c.id} type="button" className="name-pill" onClick={() => onPick(c)}>
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="ref-chips" aria-label="Scripture">
-        {figure.refs.map((r) => (
-          <RefChip key={r} refValue={r} onOpen={onOpen} />
-        ))}
-      </div>
-    </div>
   );
 }

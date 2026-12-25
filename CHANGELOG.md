@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-25] - 2026-12-25
+
+Handkerchief 0.1.0. Add Handkerchief isometric room designer and prop/pattern creator (#485)
+
 ## [batch-2026-12-24g] - 2026-12-24
 
 Portal 0.12.2, Jockey 0.3.0. Portal header coin icon & tap-to-flip Easter egg (#481); Jockey MOD/COD & Link Ratios calculator and SATCOM reference chart (#482)

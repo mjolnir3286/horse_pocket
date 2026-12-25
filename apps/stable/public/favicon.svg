@@ -1,55 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg {
-      --outline: #2b7a5e;
-      --fill: #e6f7ef;
-      --horse: #6a52c4;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
-        --outline: #8fe3c4;
-        --fill: #142520;
-        --horse: #c4b5fd;
-      }
-    }
-    .outline { fill: var(--outline); }
-    .fill { fill: var(--fill); }
-    .iron { stroke: var(--outline); fill: none; stroke-linecap: round; stroke-linejoin: round; }
-    .horse { fill: var(--horse); }
-    .horse-bg { fill: var(--fill); stroke: var(--horse); }
-    .horse-stroke { stroke: var(--horse); fill: none; }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
-
-  <!-- Wrought-iron ranch entrance: slim posts with ball finials, and twin arch rails that rise into a round medallion -->
-  <path class="iron" d="M14 30.5 V55 M50 30.5 V55" stroke-width="2.8"/>
-  <circle class="outline" cx="14" cy="28.4" r="2.1"/>
-  <circle class="outline" cx="50" cy="28.4" r="2.1"/>
-  <path class="iron" d="M14 32 C14.6 26.2, 18.4 22.6, 21.8 21.6 M50 32 C49.4 26.2, 45.6 22.6, 42.2 21.6" stroke-width="2.4"/>
-  <path class="iron" d="M14 38.5 C17.4 34, 21.2 30.4, 24.8 28.6 M50 38.5 C46.6 34, 42.8 30.4, 39.2 28.6" stroke-width="1.8"/>
-  <!-- Scrollwork curls between the rails -->
-  <path class="iron" d="M16.3 35.2 C16.2 31.8, 18.6 29.9, 20.4 30.7 C21.6 31.3, 21.1 32.9, 19.9 32.6" stroke-width="1.1"/>
-  <path class="iron" d="M47.7 35.2 C47.8 31.8, 45.4 29.9, 43.6 30.7 C42.4 31.3, 42.9 32.9, 44.1 32.6" stroke-width="1.1"/>
-  <!-- The medallion: an iron ring with a fine inner ring, the horse head framed inside -->
-  <circle class="iron" cx="32" cy="21" r="10.5" stroke-width="2.6"/>
-  <circle class="iron" cx="32" cy="21" r="8.4" stroke-width="0.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <g transform="rotate(180 256 256)">
   <defs>
-    <clipPath id="stable-medallion">
-      <circle cx="32" cy="21" r="7.9"/>
-    </clipPath>
+    
+  <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#2a1a1e"/>
+    <stop offset="55%" stop-color="#1a1013"/>
+    <stop offset="100%" stop-color="#0d0809"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#f0dde0" stop-opacity="0.55"/>
+    <stop offset="45%" stop-color="#b08e94" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#6a4e54" stop-opacity="0.45"/>
+  </linearGradient>
+  <filter id="ds" x="-25%" y="-25%" width="150%" height="160%">
+    <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+  </filter>
+    <linearGradient id="steel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbfcfe"/>
+      <stop offset="22%" stop-color="#d5dbe3"/>
+      <stop offset="48%" stop-color="#8e98a6"/>
+      <stop offset="72%" stop-color="#c9d0da"/>
+      <stop offset="100%" stop-color="#565f6c"/>
+    </linearGradient>
+    <radialGradient id="hole" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#3a2026"/>
+      <stop offset="100%" stop-color="#120a0c"/>
+    </radialGradient>
+    <clipPath id="shoeClip"><path d="M256 80
+      C168 80, 104 146, 100 232
+      C98 276, 92 318, 78 366
+      C72 386, 82 402, 100 406
+      L128 412
+      C146 416, 160 406, 162 388
+      C168 344, 172 300, 174 256
+      C176 206, 208 172, 256 172
+      C304 172, 336 206, 338 256
+      C340 300, 344 344, 350 388
+      C352 406, 366 416, 384 412
+      L412 406
+      C430 402, 440 386, 434 366
+      C420 318, 414 276, 412 232
+      C408 146, 344 80, 256 80 Z"/></clipPath>
   </defs>
-  <g clip-path="url(#stable-medallion)">
-    <g transform="translate(23.7 12.2) scale(0.265)">
-    <path class="horse" d="M25.5 14 C33.5 10.5, 43.5 12.8, 49.5 18 L46 19.5 C51 21.5, 54.5 25.5, 55.5 31 L51.5 31.5 C54.5 35.5, 56 40.5, 55.5 46 L52 45.5 C54 50, 54.5 55, 54.5 60.5 L42 60.5 C39.5 52.5, 37.5 46, 34 40 C34.5 31.5, 33 22, 27 14.5 Z"/>
-    <path class="horse" d="M16.5 14.5 C19.5 13.5, 24 13.5, 27 16 L24.5 20.5 C21.5 19.5, 17.5 20.5, 14.5 23.5 C14.5 19.5, 15 16.5, 16.5 14.5 Z"/>
-    <path class="horse-bg" d="M15.2 17.5 L14 8 L20.8 14.2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="horse-bg" d="M21 15 L24.5 7 L28.5 16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="horse-stroke" d="M15.5 19.2 C13.5 22.5, 13 24.5, 13.8 26.5 C12.2 31.5, 10.8 36.8, 10.4 40.2 C10 44.4, 12.2 48.2, 16.5 48.8 C20.8 49.4, 25.6 47.8, 29.6 44.6 C33.2 41.6, 35 37.4, 35 31.8 C35 26, 33 20.5, 29 16.5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="horse-stroke" d="M31.2 43.8 L42.5 60.5" stroke-width="4.2" stroke-linecap="round"/>
-    <path class="horse" d="M20.5 26.8 C22.8 24.6, 26.5 24.6, 28.2 26.4 C26.4 28.6, 22.8 28.8, 20.5 26.8 Z"/>
-    <path class="horse-stroke" d="M13.8 40.2 C14.8 39.8, 16.2 40.6, 15.8 42.1" stroke-width="2.8" stroke-linecap="round"/>
-    <path class="horse-stroke" d="M14.2 45.8 C15.8 46.2, 17.4 45.6, 18.8 44.4" stroke-width="2.5" stroke-linecap="round"/>
-    </g>
+  
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g filter="url(#ds)">
+    <path fill="url(#steel)" stroke="#0d0809" stroke-width="5" stroke-linejoin="round" d="M256 80
+      C168 80, 104 146, 100 232
+      C98 276, 92 318, 78 366
+      C72 386, 82 402, 100 406
+      L128 412
+      C146 416, 160 406, 162 388
+      C168 344, 172 300, 174 256
+      C176 206, 208 172, 256 172
+      C304 172, 336 206, 338 256
+      C340 300, 344 344, 350 388
+      C352 406, 366 416, 384 412
+      L412 406
+      C430 402, 440 386, 434 366
+      C420 318, 414 276, 412 232
+      C408 146, 344 80, 256 80 Z"/>
+  </g>
+
+  <g clip-path="url(#shoeClip)" stroke="#ffffff" stroke-opacity="0.11" stroke-width="3">
+    <line x1="60" y1="130" x2="190" y2="60"/>
+    <line x1="70" y1="190" x2="230" y2="104"/>
+    <line x1="80" y1="260" x2="270" y2="158"/>
+    <line x1="70" y1="340" x2="310" y2="222"/>
+    <line x1="80" y1="410" x2="350" y2="290"/>
+    <line x1="330" y1="420" x2="450" y2="356"/>
+    <line x1="320" y1="210" x2="450" y2="140"/>
+  </g>
+  <g clip-path="url(#shoeClip)" stroke="#1a1f26" stroke-opacity="0.10" stroke-width="2">
+    <line x1="66" y1="160" x2="210" y2="82"/>
+    <line x1="76" y1="226" x2="250" y2="132"/>
+    <line x1="70" y1="300" x2="290" y2="190"/>
+    <line x1="76" y1="380" x2="330" y2="256"/>
+  </g>
+
+  <!-- bevel highlights -->
+  <path fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round" d="M90 372 C100 330, 108 290, 110 240 C112 160, 168 96, 246 92"/>
+  <path fill="none" stroke="#ffffff" stroke-opacity="0.30" stroke-width="4" stroke-linecap="round" d="M160 372 C166 330, 168 296, 168 256 C170 204, 204 166, 256 166"/>
+
+  <!-- nail crease -->
+  <path fill="none" stroke="#4a5360" stroke-opacity="0.6" stroke-width="7" stroke-linecap="round" d="M124 392 C134 340, 140 296, 140 244 C142 172, 188 118, 256 116 C324 118, 370 172, 372 244 C372 296, 378 340, 388 392"/>
+
+  <!-- nail holes -->
+  <g fill="url(#hole)" stroke="#eef1f5" stroke-opacity="0.45" stroke-width="2.5">
+    <rect x="124" y="318" width="17" height="30" rx="6" transform="rotate(8 132 333)"/>
+    <rect x="128" y="226" width="17" height="30" rx="6" transform="rotate(-6 136 241)"/>
+    <rect x="172" y="136" width="17" height="30" rx="6" transform="rotate(-44 180 151)"/>
+    <rect x="323" y="136" width="17" height="30" rx="6" transform="rotate(44 332 151)"/>
+    <rect x="367" y="226" width="17" height="30" rx="6" transform="rotate(6 376 241)"/>
+    <rect x="371" y="318" width="17" height="30" rx="6" transform="rotate(-8 380 333)"/>
+  </g>
   </g>
 </svg>

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- New Portal icon: the horse head as the heads side of a struck coin, in Jockey's rounded squircle style with a dark gradient background and a metallic rim. The app tiles show each app's new icon from its `favicon.svg` (Jockey and Pffft! unchanged).
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

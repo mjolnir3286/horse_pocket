@@ -1,38 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg {
-      --outline: #1d3461;
-      --fill: #f4eddc;
-      --bell: #b08d3e;
-      --bell-dark: #8a6a2f;
-      --crack: #1d3461;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
-        --outline: #c9a45c;
-        --fill: #101828;
-        --bell: #d9b366;
-        --bell-dark: #a8833f;
-        --crack: #101828;
-      }
-    }
-    .outline { fill: var(--outline); }
-    .fill { fill: var(--fill); }
-    .bell { fill: var(--bell); }
-    .yoke { fill: var(--bell-dark); }
-    .band { stroke: var(--bell-dark); }
-    .crack { stroke: var(--crack); fill: none; }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b2438"/>
+      <stop offset="55%" stop-color="#101726"/>
+      <stop offset="100%" stop-color="#080b13"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3e3b8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#c2a462" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#7d6738" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f9efd0"/>
+      <stop offset="28%" stop-color="#e6cb86"/>
+      <stop offset="62%" stop-color="#b8923f"/>
+      <stop offset="85%" stop-color="#f0da9c"/>
+      <stop offset="100%" stop-color="#7c6128"/>
+    </linearGradient>
+    <linearGradient id="brassHi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8e6"/>
+      <stop offset="28%" stop-color="#efd79a"/>
+      <stop offset="62%" stop-color="#c49e4c"/>
+      <stop offset="85%" stop-color="#f4e2ae"/>
+      <stop offset="100%" stop-color="#8a6c30"/>
+    </linearGradient>
+    <linearGradient id="yoke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9a45c"/>
+      <stop offset="28%" stop-color="#a5843f"/>
+      <stop offset="62%" stop-color="#7a5f2a"/>
+      <stop offset="85%" stop-color="#b08c45"/>
+      <stop offset="100%" stop-color="#5a451c"/>
+    </linearGradient>
+    <linearGradient id="bellShade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="78%" stop-color="#3a2a0c" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3a2a0c" stop-opacity="0.38"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
 
-  <!-- Liberty Bell: yoke, crown, bell with lip band, crack, and clapper -->
-  <g transform="translate(32 32) scale(0.8) translate(-32 -33.5)">
-    <rect class="bell" x="18" y="9" width="28" height="6" rx="2"/>
-    <path class="yoke" d="M27 15h10v5H27z"/>
-    <path class="bell" d="M32 18c-9 0-12.500 7-13.500 17-.600 6-2.500 9.500-5.500 12.500v3h38v-3c-3-3-4.900-6.500-5.500-12.500C44.500 25 41 18 32 18z"/>
-    <path class="band" d="M18.200 38h27.600" stroke-width="2"/>
-    <path class="crack" d="M34 25l-3 7 3 4-3.500 6 2 8.500" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle class="bell" cx="32" cy="54" r="4"/>
+  <g transform="translate(256 262) scale(6.9) translate(-32 -33.5)">
+    <g filter="url(#ds)">
+      <!-- yoke bar -->
+      <rect x="18" y="9" width="28" height="6" rx="2" fill="url(#brassHi)" stroke="#1a1408" stroke-width="0.7"/>
+      <path d="M27 15h10v5H27z" fill="url(#yoke)" stroke="#1a1408" stroke-width="0.6"/>
+      <!-- bell -->
+      <path d="M32 18c-9 0-12.500 7-13.500 17-.600 6-2.500 9.500-5.500 12.500v3h38v-3c-3-3-4.900-6.500-5.500-12.500C44.500 25 41 18 32 18z" fill="url(#brass)" stroke="#1a1408" stroke-width="0.8" stroke-linejoin="round"/>
+      <circle cx="32" cy="54" r="4" fill="url(#brassHi)" stroke="#1a1408" stroke-width="0.7"/>
+    </g>
+    <!-- cylindrical shading -->
+    <path d="M32 18c-9 0-12.500 7-13.500 17-.600 6-2.500 9.500-5.500 12.500v3h38v-3c-3-3-4.900-6.500-5.500-12.500C44.500 25 41 18 32 18z" fill="url(#bellShade)"/>
+    <!-- specular streak -->
+    <path d="M26.5 22.5 C24.6 26 23.8 31 23.6 36" fill="none" stroke="#fff8e4" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/>
+    <!-- lip band -->
+    <path d="M15.2 47.6 H48.8" stroke="#6e5420" stroke-opacity="0.85" stroke-width="1.1"/>
+    <path d="M15.6 48.7 H48.4" stroke="#fbeec6" stroke-opacity="0.45" stroke-width="0.6"/>
+    <!-- crack -->
+    <path d="M34 25l-3 7 3 4-3.500 6 2 8.500" stroke="#0b1020" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <path d="M34 25l-3 7 3 4-3.500 6 2 8.500" stroke="#f6e6b4" stroke-opacity="0.35" stroke-width="0.45" stroke-linejoin="round" stroke-linecap="round" fill="none" transform="translate(0.7 0)"/>
   </g>
 </svg>

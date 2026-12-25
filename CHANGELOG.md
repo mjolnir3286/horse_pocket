@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- Refined app icons for Bleat, Couch, Founding, Leaf, Loft, the Portal, Shed, Sift, Stable, Stall, Tencryption, Turn and Wad, in Jockey's rounded squircle style with dark gradient backgrounds and metallic depth. Stable gets a new horseshoe icon and Stall a new icon. PNG icons are regenerated from each app's `favicon.svg`. Jockey and Pffft! are unchanged.
+
 ## [batch-2026-12-24e] - 2026-12-24
 
 Jockey 0.1.0. Add Jockey v1 modular calculator and quick-reference web app

@@ -1,13 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg { --bleat-outline: #7c3aed; --bleat-fill: #ede9fe; }
-    @media (prefers-color-scheme: dark) { svg { --bleat-outline: #a78bfa; --bleat-fill: #2e1065; } }
-    .outline { fill: var(--bleat-outline); } .fill { fill: var(--bleat-fill); }
-    .bubble { fill: var(--bleat-fill); stroke: var(--bleat-outline); }
-    .wave { stroke: var(--bleat-outline); }
-  </style>
-  <polygon class="outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
-  <path class="bubble" d="M16 16 H48 Q52 16 52 20 V38 Q52 42 48 42 H30 L21 50 V42 H16 Q12 42 12 38 V20 Q12 16 16 16 Z" stroke-width="3.2" stroke-linejoin="round"/>
-  <path class="wave" d="M22 29 V29.01 M27 24 V34 M32 21 V37 M37 25 V33 M42 29 V29.01" stroke-width="3.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#241d33"/>
+      <stop offset="55%" stop-color="#16121f"/>
+      <stop offset="100%" stop-color="#0c0a12"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e6dcf8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#a794cc" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#6a5a8c" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="foil" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4effc"/>
+      <stop offset="28%" stop-color="#d8ccf0"/>
+      <stop offset="62%" stop-color="#ab9ad0"/>
+      <stop offset="85%" stop-color="#e2d8f6"/>
+      <stop offset="100%" stop-color="#7f6ea6"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b2a63"/>
+      <stop offset="28%" stop-color="#2c1f4c"/>
+      <stop offset="62%" stop-color="#22173c"/>
+      <stop offset="85%" stop-color="#2e2150"/>
+      <stop offset="100%" stop-color="#1a1130"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g filter="url(#ds)">
+    <path d="M128 128 H384 Q416 128 416 160 V304 Q416 336 384 336 H240 L168 400 V336 H128 Q96 336 96 304 V160 Q96 128 128 128 Z"
+      fill="url(#foil)" stroke="#120d1c" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <!-- top edge highlight -->
+  <path d="M132 140 H380" stroke="#ffffff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+  <!-- engraved waveform -->
+  <g stroke="#1d1433" stroke-width="24" stroke-linecap="round" fill="none">
+    <path d="M176 232 V232.1"/>
+    <path d="M216 192 V272"/>
+    <path d="M256 168 V296"/>
+    <path d="M296 200 V264"/>
+    <path d="M336 232 V232.1"/>
+  </g>
+  <g stroke="#cfc2ee" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round" fill="none" transform="translate(3 4)">
+    <path d="M216 192 V272"/>
+    <path d="M256 168 V296"/>
+    <path d="M296 200 V264"/>
+  </g>
 </svg>

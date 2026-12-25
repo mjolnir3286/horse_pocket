@@ -1,21 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    svg {
-      --shed-outline: #4338ca;
-      --shed-fill: #e0e7ff;
-    }
-    @media (prefers-color-scheme: dark) {
-      svg {
-        --shed-outline: #818cf8;
-        --shed-fill: #1b2240;
-      }
-    }
-    .s-outline { fill: var(--shed-outline); }
-    .s-fill { fill: var(--shed-fill); }
-  </style>
-  <polygon class="s-outline" points="4,12 12,4 52,4 60,12 60,52 52,60 12,60 4,52"/>
-  <path class="s-fill" d="M8 12 L12 8 L52 8 L56 12 L56 52 L52 56 L12 56 L8 52 Z"/>
-  <rect class="s-outline" x="12" y="16" width="40" height="8"/>
-  <rect class="s-outline" x="12" y="32" width="40" height="8"/>
-  <rect class="s-outline" x="12" y="44" width="40" height="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d2133"/>
+      <stop offset="55%" stop-color="#131624"/>
+      <stop offset="100%" stop-color="#0b0d15"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2e0f8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#a4a2d0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#66648e" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="ds" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+    <linearGradient id="bar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f0ff"/>
+      <stop offset="28%" stop-color="#cfcdf2"/>
+      <stop offset="62%" stop-color="#9a98cc"/>
+      <stop offset="85%" stop-color="#dcdbf8"/>
+      <stop offset="100%" stop-color="#6c6a9e"/>
+    </linearGradient>
+    <linearGradient id="barShade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#1a1838" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <g filter="url(#ds)">
+    <rect x="96" y="118" width="320" height="70" rx="8" fill="url(#bar)" stroke="#0c0d18" stroke-width="5"/>
+    <rect x="96" y="232" width="320" height="70" rx="8" fill="url(#bar)" stroke="#0c0d18" stroke-width="5"/>
+    <rect x="96" y="346" width="320" height="40" rx="7" fill="url(#bar)" stroke="#0c0d18" stroke-width="5"/>
+  </g>
+  <rect x="96" y="118" width="320" height="70" rx="8" fill="url(#barShade)"/>
+  <rect x="96" y="232" width="320" height="70" rx="8" fill="url(#barShade)"/>
+  <rect x="96" y="346" width="320" height="40" rx="7" fill="url(#barShade)"/>
+  <path d="M110 128 H402" stroke="#ffffff" stroke-opacity="0.6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 242 H402" stroke="#ffffff" stroke-opacity="0.6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 355 H402" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

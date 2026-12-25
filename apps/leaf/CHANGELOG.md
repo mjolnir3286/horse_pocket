@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `leaf-shell-v15` to `leaf-shell-v16`.
+
 ## [0.2.1] - 2026-12-24
 
 ### Changed

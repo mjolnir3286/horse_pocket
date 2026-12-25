@@ -2,6 +2,7 @@ import './style.css';
 import { mountLegalNotice } from '@hp/shared';
 import { PORTAL_APPS, PORTAL_META, type PortalTile } from './apps';
 import { appUrl, renderFooter, renderHeader } from './chrome';
+import { setupCoinFlip } from './coin-flip';
 import {
   DEFAULT_PREFERENCES,
   defaultOrder,
@@ -372,5 +373,6 @@ if (rootEl) {
   });
 
   syncUi();
+  setupCoinFlip(rootEl);
   mountLegalNotice({ portalBase: import.meta.env.BASE_URL || '/' });
 }

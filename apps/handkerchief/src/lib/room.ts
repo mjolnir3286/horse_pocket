@@ -146,15 +146,71 @@ export function newRoom(name: string, preset: PresetId = 'square'): Room {
 export const SNAP = 0.25;
 export const snap = (n: number) => Math.round(n / SNAP) * SNAP;
 
-/** Moves a floor item, keeping the middle of its footprint over a floor tile. */
-export function moveOnFloor(tiles: readonly string[], item: Item, w: number, d: number, x: number, y: number): Item {
+/** The part of the floor an item covers, as offsets from its stored x and y (scale grows it around its middle). */
+export interface Span {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** True when the rectangle lies wholly on floor tiles. */
+export function onFloor(tiles: readonly string[], x0: number, y0: number, x1: number, y1: number): boolean {
+  const eps = 1e-6;
+  if (x1 - x0 < eps || y1 - y0 < eps) return false;
+  for (let y = Math.floor(y0 + eps); y < Math.ceil(y1 - eps); y++) {
+    for (let x = Math.floor(x0 + eps); x < Math.ceil(x1 - eps); x++) if (!hasTile(tiles, x, y)) return false;
+  }
+  return true;
+}
+
+/**
+ * Moves a floor item so the spot it covers stays wholly on floor tiles. When the wanted spot hangs past a
+ * wall or into a notch, the item slides along the edge instead, or stays where it was.
+ */
+export function moveOnFloor(tiles: readonly string[], item: Item, span: Span, x: number, y: number): Item {
   const nx = snap(x);
   const ny = snap(y);
-  const on = (ix: number, iy: number) => hasTile(tiles, Math.floor(ix + w / 2 - 0.001), Math.floor(iy + d / 2 - 0.001));
+  const on = (ix: number, iy: number) => onFloor(tiles, ix + span.x0, iy + span.y0, ix + span.x1, iy + span.y1);
   if (on(nx, ny)) return { ...item, x: nx, y: ny };
-  if (on(nx, item.y)) return { ...item, x: nx };
-  if (on(item.x, ny)) return { ...item, y: ny };
+  // Past a wall or into a notch: stop at the closest spot that still fits, sliding along the edge.
+  const near = nearestSpot(tiles, span, nx, ny);
+  if (on(near.x, near.y)) return { ...item, ...near };
   return item;
+}
+
+/** The closest spot to x, y where the span fits on the floor, or x, y itself when nothing fits. */
+export function nearestSpot(tiles: readonly string[], span: Span, x: number, y: number): { x: number; y: number } {
+  const round = (n: number) => Math.round(n * 1e6) / 1e6;
+  const axis = (lo: number, hi: number) => {
+    const out = new Set<number>();
+    for (let i = -2; i <= GRID * 4 + 2; i++) out.add(round(i * SNAP));
+    // Spots flush against a tile edge, even when the snap grid can't land there (scaled pieces).
+    for (let k = 0; k <= GRID; k++) {
+      out.add(round(k - lo));
+      out.add(round(k - hi));
+    }
+    return [...out];
+  };
+  let best: { x: number; y: number } | null = null;
+  let bestScore = Infinity;
+  for (const cy of axis(span.y0, span.y1)) {
+    for (const cx of axis(span.x0, span.x1)) {
+      if (!onFloor(tiles, cx + span.x0, cy + span.y0, cx + span.x1, cy + span.y1)) continue;
+      const score = Math.hypot(cx - x, cy - y);
+      if (score < bestScore - 1e-9) {
+        bestScore = score;
+        best = { x: cx, y: cy };
+      }
+    }
+  }
+  return best ?? { x, y };
+}
+
+/** Pulls an item back onto the floor after a turn, a resize, or a floor change. */
+export function keepOnFloor(tiles: readonly string[], item: Item, span: Span): Item {
+  if (onFloor(tiles, item.x + span.x0, item.y + span.y0, item.x + span.x1, item.y + span.y1)) return item;
+  return { ...item, ...nearestSpot(tiles, span, item.x, item.y) };
 }
 
 /** The fixed coordinate of a wall segment at a position along the wall, or null past its ends. */

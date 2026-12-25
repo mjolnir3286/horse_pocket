@@ -95,12 +95,14 @@ function behind(a: Box, b: Box): boolean {
  * Painter's order: far things first. Falls back to center depth (then list order) if boxes block each
  * other in a loop. Where `layerOf` gives two overlapping entries different layers, the higher one is in front.
  */
-export function depthSort<T>(list: readonly T[], boxOf: (t: T) => Box, layerOf?: (t: T) => number | null): T[] {
+export function depthSort<T>(list: readonly T[], boxOf: (t: T) => Box, layerOf?: (t: T) => number | null, orderOf?: (a: T, b: T) => boolean | null): T[] {
   const boxes = list.map(boxOf);
   const layers = list.map((t) => layerOf?.(t) ?? null);
   const before = (i: number, j: number) => {
     const a = layers[i];
     const b = layers[j];
+    const forced = orderOf?.(list[i], list[j]);
+    if (forced !== undefined && forced !== null) return forced;
     return a !== null && b !== null && a !== b && screenOverlap(boxes[i], boxes[j]) ? a < b : behind(boxes[i], boxes[j]);
   };
   const left = new Set(list.map((_, i) => i));

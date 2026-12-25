@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Studio card for building pieces is called Block Builder, matching its editor, and its description no longer singles out windows and wall art.
+
+### Fixed
+
+- Pieces could be dragged, turned, or scaled so part of them hung past a wall or into a notch in the floor.
+- A back wall could paint over part of a wide piece standing flush against it.
+- A see-through rug kept the whole drawing canvas as its footprint and selection outline, leaving empty space around a small drawing. Custom wall pieces now outline just the drawing too.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

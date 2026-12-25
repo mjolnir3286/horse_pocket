@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-24
+
 ### Changed
 
 - The header and side menu show the app icon from `favicon.svg` instead of the old inline label drawing.

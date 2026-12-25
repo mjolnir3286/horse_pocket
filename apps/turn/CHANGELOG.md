@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Changed
 
 - Rose accent, matching the app icon: `#e29aa6` in dark mode with dark text on accent fills, `#9c4a58` in light mode.

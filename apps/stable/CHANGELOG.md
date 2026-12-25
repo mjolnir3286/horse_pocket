@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-24
+
 ### Changed
 
 - Oxblood and brushed steel colors, matching the horseshoe icon: oxblood accent (`#a8445a` dark, `#7a2436` light) with white text on accent fills, and brushed steel (`#c9d0da` dark, `#4a5564` light) for tags, section titles, and the graph's lines to Me. Person and tag colors are deeper, with white initials: teal, purple, blue, orange, rose, and gold. Saved color choices keep working.

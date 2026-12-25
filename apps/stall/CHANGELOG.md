@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-24
+
 ### Changed
 
 - Sage accent, matching the app icon: `#9cbfa4` in dark mode with dark text on accent fills, `#3f6b4a` in light mode.

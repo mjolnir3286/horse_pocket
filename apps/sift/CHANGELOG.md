@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-24
+
 ### Changed
 
 - Gold accent, matching the app icon: `#e0a84a` in dark mode with dark text on accent fills, `#8a5a12` in light mode.

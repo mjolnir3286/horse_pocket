@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-24
+
 ### Changed
 
 - Money green accent, matching the app icon: `#6cc48a` in dark mode with dark text on accent fills, `#22663c` in light mode.

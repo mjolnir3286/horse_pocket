@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Changed
 
 - The calculator category lists from the side menu keep the app header, menu button, and tabs visible (shared 0.34.0).

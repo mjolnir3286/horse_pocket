@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.8] - 2026-12-24
+
 ### Changed
 
 - Teal accent, matching the app icon: `#8fc4be` in dark mode with dark text on accent fills, `#2f5f5c` in light mode.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-24
+
 ### Changed
 
 - Levels and Creations from the side menu keep the app header and menu button visible (shared 0.34.0).

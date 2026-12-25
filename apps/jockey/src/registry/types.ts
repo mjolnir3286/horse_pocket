@@ -58,6 +58,7 @@ export type ReferenceViewId =
   | 'spectrum'
   | 'db'
   | 'vswr'
+  | 'modcod'
   | 'waveguide'
   | 'cidr'
   | 'ip-ports'

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- MOD/COD & Link Ratios calculator in RF & Satcom: symbol rate and bandwidth from the data rate for BPSK and QPSK/OQPSK (uncoded, 1/2 and 3/4 rate), (C+N)/N and C/N both ways, and C/N, Eb/N0 and C/kT from whichever one is known.
+- SATCOM MOD/COD & Ratios reference chart in RF & Spectrum: the data rate conversion chart, the C/N and Eb/N0 relationship, and the equations with a legend. Linked from MOD/COD & Link Ratios and Satellite Link Budget.
+- Service worker shell cache `jockey-shell-v3` to `jockey-shell-v4`.
+
 ## [0.2.0] - 2026-12-24
 
 ### Changed

@@ -3,6 +3,7 @@
  * `src/components/calculators/`), add an entry here, and add tests. See the app README.
  */
 import { areaSchema } from './schemas/area.ts';
+import { modCodSchema } from './schemas/modcod.ts';
 import { rfPowerSchema } from './schemas/rfPower.ts';
 import { subnetSchema } from './schemas/subnet.ts';
 import { volumeSchema } from './schemas/volume.ts';
@@ -21,7 +22,8 @@ export const CALCULATORS: readonly CalculatorDef[] = [
   { id: 'area', name: 'Area', category: 'general', blurb: 'Flat shapes in any unit', refs: [], kind: 'schema', schema: areaSchema },
   { id: 'volume', name: 'Volume', category: 'general', blurb: 'Solids in any unit', refs: [], kind: 'schema', schema: volumeSchema },
   { id: 'azel', name: 'Azimuth & Elevation', category: 'rf', blurb: 'Look angles to a GEO satellite', refs: ['spectrum'], kind: 'custom', view: 'azel' },
-  { id: 'link', name: 'Satellite Link Budget', category: 'rf', blurb: 'Losses, C/N0 and margin', refs: ['spectrum', 'db'], kind: 'custom', view: 'link' },
+  { id: 'link', name: 'Satellite Link Budget', category: 'rf', blurb: 'Losses, C/N0 and margin', refs: ['spectrum', 'db', 'modcod'], kind: 'custom', view: 'link' },
+  { id: 'modcod', name: 'MOD/COD & Link Ratios', category: 'rf', blurb: 'Symbol rate, bandwidth, C/N, Eb/N0 and C/kT', refs: ['modcod', 'db'], kind: 'schema', schema: modCodSchema },
   { id: 'rf-power', name: 'RF Power & Wavelength', category: 'rf', blurb: 'dBm, watts, dB and wavelength', refs: ['db', 'vswr'], kind: 'schema', schema: rfPowerSchema },
   { id: 'subnet', name: 'IP & Subnet', category: 'network', blurb: 'IPv4 and IPv6 CIDR', refs: ['cidr', 'ip-ports'], kind: 'schema', schema: subnetSchema },
 ];

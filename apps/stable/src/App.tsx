@@ -102,8 +102,8 @@ const TABS: readonly TabDef<TabKey>[] = [
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 const ALL_STORES = [PEOPLE_STORE, SETTINGS_STORE, ALERT_ITEMS_STORE, ACHIEVEMENTS_STORE];
 
-/** Tag colors for the shared manager's compact color dropdown: the avatar pastels. */
-const TAG_COLOR_OPTIONS = TAG_COLOR_KEYS.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), color: `var(--avatar-${value})` }));
+/** Tag colors for the shared manager's swatches: the same colors and labels as the avatars. */
+const TAG_COLOR_OPTIONS = TAG_COLOR_KEYS.map((value) => ({ value, label: AVATAR_COLORS.find((c) => c.value === value)?.label ?? value, color: `var(--avatar-${value})` }));
 
 const MANAGERS: Record<ManagerKind, { title: string; noun: string; countNoun: [string, string] }> = {
   tags: { title: 'Tags', noun: 'tag', countNoun: ['person', 'people'] },

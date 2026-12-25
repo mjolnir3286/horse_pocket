@@ -25,7 +25,7 @@ export function Stars({ count, size = 16 }: { count: number; size?: number }) {
 
 export function LevelsSheet({ open, onClose, progress, currentId, onPick, restoreFocusRef }: Props) {
   return (
-    <FullScreenView open={open} onClose={onClose} kicker="Challenge" title="Levels" restoreFocusRef={restoreFocusRef}>
+    <FullScreenView open={open} onClose={onClose} kicker="Challenge" title="Levels" layout="chrome" restoreFocusRef={restoreFocusRef}>
       <ol className="level-list">
         {LEVELS.map((level, i) => {
           const unlocked = isUnlocked(progress, i);

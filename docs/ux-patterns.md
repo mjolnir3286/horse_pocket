@@ -57,7 +57,7 @@ new ones.
 - Removing an item from its only list removes it from All too, with Undo. Deleting a list keeps its items.
   Meals never delete the saved foods they point at.
 - Creating, renaming, deleting, exporting and importing lists live in the side menu (`ListManagerSheet`), which opens
-  full screen with the pinned back arrow (0.31.0).
+  with the pinned back arrow (0.31.0), below the app header and above the phone tab bar since shared 0.34.0.
 - `ActionMenu` is the ellipsis (⋮) button with a small menu of labeled actions, each with a mini icon (0.31.0). When
   an action also appears as an icon button, such as on the selection bar, use the same icon.
 - A shared list file is separate from a backup: one list per file, importing only adds.

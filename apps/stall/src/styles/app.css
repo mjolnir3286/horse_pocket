@@ -2,6 +2,25 @@
  * Your app's own styles. Colors and the app chrome come from @hp/shared (imported in main.tsx).
  * Add app-specific tokens and rules here; use the shared tokens (--bg-card, --text-muted, --accent, ...).
  */
+
+/* App accent, matching the app icon. Dark mode uses a light accent with dark text on accent fills. */
+:root {
+  --accent: #9cbfa4;
+  --accent-soft: rgba(156, 191, 164, 0.16);
+  --accent-bright: #b5cfbb;
+  --accent-on: #0b0e14;
+  --toast-border: rgba(156, 191, 164, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #3f6b4a;
+    --accent-soft: rgba(63, 107, 74, 0.1);
+    --accent-bright: #34583d;
+    --accent-on: #ffffff;
+    --toast-border: rgba(63, 107, 74, 0.35);
+  }
+}
 /* Keep the last row of content clear of the floating add button. */
 .app-main {
   padding-bottom: 72px;
@@ -83,7 +102,7 @@
 .range-btn.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-on);
 }
 
 .event-list {

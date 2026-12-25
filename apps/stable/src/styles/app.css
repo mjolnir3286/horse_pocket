@@ -2,43 +2,43 @@
  * Stable's own styles. Colors, layout helpers (.view, .view-title, .card, .pill-btn, .muted, .small,
  * .visually-hidden), and the app chrome come from @hp/shared (imported in main.tsx).
  *
- * Pastel mint and lavender accent, matching the ranch-arch icon. Dark mode (the default tokens) uses
- * luminous pastels with dark text on accent fills; light mode uses deeper mint and lavender so text,
- * borders and buttons keep WCAG AA contrast on white.
+ * Oxblood and brushed steel accent, matching the horseshoe icon. Dark mode (the default tokens) uses
+ * a lighter oxblood with white text on accent fills; light mode uses a deeper oxblood. The secondary
+ * brushed steel (--lavender*) colors tags, section titles, and the graph's lines to Me.
  */
 :root {
-  --accent: #86e0c0;
-  --accent-soft: rgba(134, 224, 192, 0.16);
-  --accent-bright: #a7f0d5;
-  --accent-on: #0b2a20;
-  --toast-border: rgba(134, 224, 192, 0.5);
-  --lavender: #c4b5fd;
-  --lavender-soft: rgba(196, 181, 253, 0.16);
-  --lavender-text: #d6cbff;
-  --mint-text: #a7f0d5;
+  --accent: #a8445a;
+  --accent-soft: rgba(168, 68, 90, 0.18);
+  --accent-bright: #d98a9a;
+  --accent-on: #ffffff;
+  --toast-border: rgba(168, 68, 90, 0.5);
+  --lavender: #c9d0da;
+  --lavender-soft: rgba(201, 208, 218, 0.14);
+  --lavender-text: #c9d0da;
+  --mint-text: #d98a9a;
   --due-soft: rgba(245, 158, 11, 0.16);
   --due-text: #fcd34d;
-  --avatar-ink: #1f2430;
-  --avatar-mint: #bdebd9;
-  --avatar-lavender: #d9cffb;
-  --avatar-sky: #c4e0f7;
-  --avatar-peach: #fbd5bf;
-  --avatar-rose: #f7c6d4;
-  --avatar-butter: #f3e3a2;
-  --graph-line: rgba(196, 181, 253, 0.55);
+  --avatar-ink: #ffffff;
+  --avatar-mint: #0f766e;
+  --avatar-lavender: #6d28d9;
+  --avatar-sky: #2563eb;
+  --avatar-peach: #c2410c;
+  --avatar-rose: #be185d;
+  --avatar-butter: #a16207;
+  --graph-line: rgba(201, 208, 218, 0.5);
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --accent: #1f7a5a;
-    --accent-soft: rgba(31, 122, 90, 0.12);
-    --accent-bright: #17614a;
+    --accent: #7a2436;
+    --accent-soft: rgba(122, 36, 54, 0.1);
+    --accent-bright: #641e2c;
     --accent-on: #ffffff;
-    --toast-border: rgba(31, 122, 90, 0.35);
-    --lavender: #6b4fc8;
-    --lavender-soft: rgba(107, 79, 200, 0.1);
-    --lavender-text: #5b3fb5;
-    --mint-text: #17614a;
+    --toast-border: rgba(122, 36, 54, 0.35);
+    --lavender: #4a5564;
+    --lavender-soft: rgba(74, 85, 100, 0.1);
+    --lavender-text: #4a5564;
+    --mint-text: #7a2436;
     --due-soft: rgba(217, 119, 6, 0.12);
     --due-text: #92400e;
     --graph-line: rgba(107, 79, 200, 0.45);
@@ -597,7 +597,7 @@
   stroke-width: 2.5;
 }
 
-/* Lines to Me: labeled ones dashed in lavender, blank ones a faint hub line. */
+/* Lines to Me: labeled ones dashed in brushed steel, blank ones a faint hub line. */
 .graph-edge-me line {
   stroke: var(--lavender);
   stroke-width: 2;

@@ -434,6 +434,7 @@ export function ListManagerSheet<T>({
         title={title}
         restoreFocusRef={restoreFocusRef}
         className="hp-item-manager hp-item-manager-full hp-list-manager"
+        layout="chrome"
       >
         <NewListRow
           lists={shown}

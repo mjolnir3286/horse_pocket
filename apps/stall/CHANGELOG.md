@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Sage accent, matching the app icon: `#9cbfa4` in dark mode with dark text on accent fills, `#3f6b4a` in light mode.
+- Service worker shell cache `stall-shell-v33` to `stall-shell-v34`.
+
 - New app icon: a redesigned Stall icon in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `stall-shell-v32` to `stall-shell-v33`.
 
 ## [0.6.2] - 2026-12-24

@@ -74,7 +74,6 @@ import { dayKey, formatDay, startOfWeek } from './lib/dates';
 import { formatAmount, scaleNutrients } from './lib/nutrition';
 import { dropOlderThanPending, dropPastPlans, pendingPlanDay, pendingPlanItems } from './lib/plan';
 import { entriesForDay, historyBounds, indexLogByDate, stepWeek, summarizeWeek } from './lib/history';
-import { ShedMark } from './components/ShedMark';
 import { captureAt, captureWhere, restoreAt, restoreManyAt } from './lib/undo';
 import { HistoryView } from './components/HistoryView';
 import { type AddPayload } from './components/AddView';
@@ -665,7 +664,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         byline={SITE.brandLine}
         brandMark={
           <span className="shed-mark">
-            <ShedMark />
+            <img className="shed-mark-svg" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={32} height={32} />
           </span>
         }
         onOpenMenu={() => setMenuOpen(true)}
@@ -777,7 +776,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
         installName={SITE.fullName}
         brand={
           <span className="shed-mark">
-            <ShedMark />
+            <img className="shed-mark-svg" src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={32} height={32} />
           </span>
         }
         portalName={SITE.portalName}

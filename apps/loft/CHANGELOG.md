@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Warm tan accent, matching the app icon: `#d8b48c` in dark mode with dark text on accent fills, `#7a5636` in light mode.
+- The Lists manager from the side menu keeps the app header, menu button, and tabs visible (shared 0.34.0).
+- Service worker shell cache `loft-shell-v38` to `loft-shell-v39`.
+
 - New app icon: the same artwork in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable and apple-touch icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `loft-shell-v37` to `loft-shell-v38`.
 
 ## [0.11.3] - 2026-12-24

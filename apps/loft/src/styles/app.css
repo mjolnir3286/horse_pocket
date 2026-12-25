@@ -2,6 +2,25 @@
  * Loft's own styles. Colors and the app chrome come from @hp/shared (imported in main.tsx).
  * Patterns follow Couch (search box, chips, sort select, poster rows, list rows).
  */
+
+/* App accent, matching the app icon. Dark mode uses a light accent with dark text on accent fills. */
+:root {
+  --accent: #d8b48c;
+  --accent-soft: rgba(216, 180, 140, 0.16);
+  --accent-bright: #e2c7a9;
+  --accent-on: #0b0e14;
+  --toast-border: rgba(216, 180, 140, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #7a5636;
+    --accent-soft: rgba(122, 86, 54, 0.1);
+    --accent-bright: #64472c;
+    --accent-on: #ffffff;
+    --toast-border: rgba(122, 86, 54, 0.35);
+  }
+}
 /* Keep the last row of content clear of the floating add button. */
 .app-main { padding-bottom: 72px; }
 .sr-only {

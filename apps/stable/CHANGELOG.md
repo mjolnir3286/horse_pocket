@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Oxblood and brushed steel colors, matching the horseshoe icon: oxblood accent (`#a8445a` dark, `#7a2436` light) with white text on accent fills, and brushed steel (`#c9d0da` dark, `#4a5564` light) for tags, section titles, and the graph's lines to Me. Person and tag colors are deeper, with white initials: teal, purple, blue, orange, rose, and gold. Saved color choices keep working.
+- The Tags manager from the side menu keeps the app header, menu button, and tabs visible (shared 0.34.0).
+- Service worker shell cache `stable-shell-v11` to `stable-shell-v12`.
+
 - New app icon: a steel horseshoe in Jockey's rounded squircle style, with a dark gradient background, a subtle metallic rim and shaded depth. The PNG icons are rendered from the new `favicon.svg`: the 192/512 icons are transparent outside the squircle, and the maskable and apple-touch icons fill the square with the background and a slightly smaller glyph. Service worker shell cache `stable-shell-v10` to `stable-shell-v11`.
 
 ## [0.2.9] - 2026-12-23

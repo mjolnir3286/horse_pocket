@@ -24,6 +24,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Stable** | Keep the people in your life close: details, dates, check-ins, connections, and notes | [Open](https://stable.horsepocket.com/) |
 | **Founding** | The U.S. founding documents offline: a daily passage, reading progress, highlights, notes, and a timeline | [Open](https://founding.horsepocket.com/) |
 | **Jockey** | Calculators and quick reference charts: math, satellite look angles and link budgets, RF, subnets, and pinouts | [Open](https://jockey.horsepocket.com/) |
+| **Handkerchief** | A cozy room designer: shape a room, decorate it, and draw your own wallpaper, rugs, and furniture | [Open](https://handkerchief.horsepocket.com/) |
 
 One free Cloudflare Worker (`apps/couch-relay`) serves Couch, Shed, and Loft, so
 API keys such as the TMDB token never ship in the public site. It runs on
@@ -32,7 +33,7 @@ Cloudflare Workers at [relay.horsepocket.com](https://relay.horsepocket.com).
 ## Hosting
 
 The portal ([horsepocket.com](https://horsepocket.com/)) is hosted on GitHub Pages.
-All 14 apps are hosted on Cloudflare Pages, each on its own subdomain
+All 15 apps are hosted on Cloudflare Pages, each on its own subdomain
 (`<app>.horsepocket.com`). The old `horsepocket.com/<app>/` paths on GitHub Pages
 temporarily serve one-time bridge pages that move saved data to the subdomain.
 
@@ -62,6 +63,7 @@ temporarily serve one-time bridge pages that move saved data to the subdomain.
 - `apps/stable/` — Stable PWA (`stable.horsepocket.com`)
 - `apps/founding/` — Founding PWA (`founding.horsepocket.com`)
 - `apps/jockey/` — Jockey PWA (`jockey.horsepocket.com`)
+- `apps/handkerchief/` — Handkerchief PWA (`handkerchief.horsepocket.com`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy.yml` — builds the portal and every app (reusing unchanged ones) and publishes the GitHub Pages site at `horsepocket.com` (the portal, plus the temporary bridge pages at `/<app>/`)
 - `.github/workflows/deploy-cloudflare-pages.yml` — builds each app for its subdomain and deploys it to Cloudflare Pages at `<app>.horsepocket.com`
@@ -115,6 +117,9 @@ cd apps/stable && npm ci && npm test && npm run lint && npm run build && npm run
 
 # Founding
 cd apps/founding && npm ci && npm test && npm run lint && npm run build && npm run dev
+
+# Handkerchief
+cd apps/handkerchief && npm ci && npm test && npm run lint && npm run build && npm run dev
 
 # Jockey
 cd apps/jockey && npm ci && npm test && npm run lint && npm run build && npm run dev

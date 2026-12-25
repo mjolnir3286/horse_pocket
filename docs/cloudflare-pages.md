@@ -4,7 +4,8 @@ How Horse Pocket apps are built and deployed for their own subdomains, `<app>.ho
 and how saved data moves there from `horsepocket.com/<app>/` (#228). These are guidelines rather
 than fixed rules: follow the intent, and adjust small details when an app needs it.
 
-All 14 apps are live on their subdomains, `<app>.horsepocket.com`. Their GitHub Pages paths,
+Each of the 15 apps has its own subdomain, `<app>.horsepocket.com` (Handkerchief's goes live with its
+first release, once its custom domain is attached). Their GitHub Pages paths,
 `horsepocket.com/<app>/`, serve temporary bridge pages that move saved data to the subdomain
 until the bridges are retired.
 

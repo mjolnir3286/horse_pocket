@@ -8,6 +8,7 @@ import { backupData, backupFile, hasUserData, movedKey, readSaved } from './brid
 import { backupFilename, readBackup } from '../../packages/shared/published/0.29.2/src/core/backup/format.ts';
 import { entriesById, fieldEntries, listEntries } from '../../packages/shared/published/0.29.2/src/core/recordDiff.ts';
 import * as founding from '../../apps/founding/src/lib/data.ts';
+import * as handkerchief from '../../apps/handkerchief/src/lib/data.ts';
 import * as jockey from '../../apps/jockey/src/lib/data.ts';
 import * as turn from '../../apps/turn/src/lib/data.ts';
 import * as turnStores from '../../apps/turn/src/lib/stores.ts';
@@ -206,7 +207,7 @@ import { start } from './bridge/page.mjs';
 // data versions are checked against the values in their code (bleat/src/lib/data.ts, couch/src/services/backup.ts,
 // shed/src/lib/backup.ts).
 const versions = {
-  bleat: 1, couch: 2, founding: founding.DATA_VERSION, jockey: jockey.DATA_VERSION, leaf: leaf.DATA_VERSION,
+  bleat: 1, couch: 2, founding: founding.DATA_VERSION, handkerchief: handkerchief.DATA_VERSION, jockey: jockey.DATA_VERSION, leaf: leaf.DATA_VERSION,
   loft: loft.DATA_VERSION, pffft: pffft.DATA_VERSION, shed: 1, sift: sift.DATA_VERSION,
   stable: stable.DATA_VERSION, stall: stall.DATA_VERSION, tencryption: tencryption.DATA_VERSION,
   turn: turn.DATA_VERSION, wad: wad.DATA_VERSION,
@@ -216,9 +217,9 @@ const collectionRecords = (items, id = (item) => item.id) => items.map((item) =>
 const fieldRecords = (fields) => Object.entries(fields).map(([key, value]) => ({ key, value }));
 const splitRecords = (split) => Object.fromEntries([...split].map(([store, map]) => [store, records(map)]));
 
-test('all 14 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
+test('all 15 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
   assert.deepEqual([...apps].sort(), Object.keys(versions).sort());
-  assert.equal(apps.length, 14);
+  assert.equal(apps.length, 15);
   for (const [appId, version] of Object.entries(versions)) assert.equal(BACKUP_LAYOUT[appId].version, version, appId);
 });
 

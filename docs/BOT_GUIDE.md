@@ -26,6 +26,7 @@ icons and service worker cache bumps (`pwa-icons-and-cache`) live under
 - `apps/stable/` — Stable people and relationships PWA at `/stable/` (React 19, Vite 8), built from `templates/app` on `@hp/shared` 0.28.0 (#387). Fully offline (CSP `connect-src 'self'`). Tabs: People (search, tag filter chips, people rows opening a title card with Details, Dates, Connections and Notes sections that start collapsed) and Connections (an SVG graph from `src/lib/graph.ts`, a deterministic force layout, with pan, pinch and button zoom, tap to highlight, and Link people). Header Alerts bell (shared `AlertsSheet`) for birthdays, anniversaries, custom dates and due check-ins. `.vcf` contact import (`src/lib/vcard.ts`, vCard 2.1/3.0/4.0, plus the Contact Picker API where supported) offers only people with a first and last name and a phone, email or address, skipping businesses and spam. People are one record each in the `people` store of `stable_data`; links are always two-way. Deleting a person asks first with the shared `ConfirmSheet`.
 - `apps/founding/` — Founding, an offline reader for the U.S. founding documents, PWA at `/founding/` (React 19, Vite 8) on `@hp/shared` 0.29.1 (#415), laid out like Sift. Fully offline (CSP `connect-src 'self'`). Tabs: Daily, Read, Timeline (Events and Founders) and Notes. The text is static JSON in `public/data/library.json`; sources are in its README.
 - `apps/jockey/` — Jockey, calculators and quick reference charts, PWA at `jockey.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.33.3. Fully offline (CSP `connect-src 'self'`). Tabs: Calculator and Reference; the side menu lists the calculator categories. Calculators and charts are registry entries in `src/registry/`; its README says how to add one.
+- `apps/handkerchief/` — Handkerchief, a cozy room designer, PWA at `handkerchief.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.34.0. Fully offline. Start screen, then Room, Studio, and Creations tabs. Pure logic is in `src/lib/` with tests; see the app README.
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads (Couch) and USDA FoodData Central reads (Shed, `/usda/` routes) so the keys never ship in the public site, plus Loft's Open Library (`/openlibrary/...`) and Couch's TVmaze (`/tvmaze/...`) JSON reads (#259, keyless; not live until the relay is deployed). Its address is `https://relay.horsepocket.com`; the old `https://couch-relay.mjolnir3286.workers.dev` address was turned off on 2026-12-16 (`workers_dev = false`). #199 (not deployed until Kale OKs it) adds an optional `packageWeight` to the trimmed USDA food shape and caches a `/usda/upc` not-found at the edge for 6 hours (stored as a 200 marker entry, still answered as 404), so repeat scans of a code USDA lacks don't call USDA; USDA errors and 429s stay uncached.
 - `.github/workflows/deploy.yml` — builds the apps (reusing unchanged ones) and publishes one GitHub Pages artifact.
 - `.github/workflows/pr-checks.yml` — on every PR into `next` and every push to `next`: builds and tests only the changed apps, then reports the required check "Build and test apps".
@@ -56,6 +57,7 @@ A push to `main` (or a manual / `workflow_call` run) deploys. Each app is built 
 - `apps/stable/dist/` → `www/stable/`
 - `apps/founding/dist/` → `www/founding/`
 - `apps/jockey/dist/` → `www/jockey/`
+- `apps/handkerchief/dist/` → `www/handkerchief/`
 
 The root `www/` folder is the Pages artifact, not a source tree.
 
@@ -75,7 +77,7 @@ The relay is deployed separately with `npx wrangler deploy` from `apps/couch-rel
 
 ### Cloudflare Pages subdomains (#228)
 
-All 14 apps are hosted on Cloudflare Pages, each on its own subdomain, `<app>.horsepocket.com`. The portal stays on GitHub Pages at `horsepocket.com`. Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them. Its `plan` job uses `scripts/cloudflare/changed-apps.mjs` to list the apps that changed (an app's folder, or the published `@hp/shared` snapshot it pins; a change to the workflow, `app-build.yml`, or `scripts/cloudflare/` selects all 14, and a missing base commit does too). It builds only those with `HP_SUBDOMAIN=1` and deploys only those to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token. When no app changed, the build and deploy jobs are skipped, so no approval is asked for.
+All 15 apps are hosted on Cloudflare Pages, each on its own subdomain, `<app>.horsepocket.com`. The portal stays on GitHub Pages at `horsepocket.com`. Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them. Its `plan` job uses `scripts/cloudflare/changed-apps.mjs` to list the apps that changed (an app's folder, or the published `@hp/shared` snapshot it pins; a change to the workflow, `app-build.yml`, or `scripts/cloudflare/` selects all 15, and a missing base commit does too). It builds only those with `HP_SUBDOMAIN=1` and deploys only those to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token. When no app changed, the build and deploy jobs are skipped, so no approval is asked for.
 
 On GitHub Pages, `deploy.yml` runs `scripts/cloudflare/bridge.mjs` after assembling the site: each `/<app>/` path ships a temporary one-time bridge page (from `scripts/cloudflare/bridge/`) in place of the app, keeping the icons and manifest. The bridge moves saved data to the subdomain and never deletes the old copy. Its Export uses `BACKUP_LAYOUT` in `bridge.mjs`, so update that when an app's stores or data version change. To roll back, remove the `bridge.mjs` step from `deploy.yml`.
 
@@ -141,6 +143,7 @@ These are guidelines for app icons, not rigid rules; Kale decides the final look
 - Stable is a steel horseshoe.
 - Stall is an "Up next" list.
 - Jockey is its champagne-foil fader and bar artwork on obsidian slate.
+- Handkerchief is an isometric L-shaped room cutout with a pumpkin wall and a blueprint wall on a dark plum slate.
 
 Founding, Leaf and Tencryption keep their own artwork in the same style. An app's icon is its favicon, its PWA icons if it is a PWA, and its portal tile (the Portal shows the app's `favicon.svg`).
 
@@ -151,7 +154,7 @@ Each mini app should have a left SideMenu with:
 - a ‹ Horse Pocket link back to the portal
 - Help
 - About
-- Install, only if the app is a PWA (Couch, Wad, Shed, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, and Jockey all are)
+- Install, only if the app is a PWA (Couch, Wad, Shed, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, Jockey, and Handkerchief all are)
 - a Data section with Export and Import, plus the note that data is saved on this device only and that clearing browser data erases it
 
 Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Horse Pocket", the shared "built with" line, links to the portal Terms of Use and Privacy Policy pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. The header shows a small muted `SITE.brandLine` ("from Horse Pocket") under the app name, and the About title and the install texts use `SITE.fullName` ("<App> from Horse Pocket") (#160). Dialogs use a focus trap.

@@ -1,6 +1,6 @@
 /** Room rules: shape presets, the tile grid, walls, placing and moving items. */
 import { GRID, makeId, type Creation, type Item, type Room } from './data.ts';
-import { footprint, project, type Box } from './iso.ts';
+import { footprint, project, TH, TZ, type Box } from './iso.ts';
 
 export const PRESETS = [
   { id: 'square', name: 'Square' },
@@ -38,24 +38,65 @@ export interface Walls {
   left: { y: number; x: number }[];
   /** Right wall: for each column x with floor, the y of its back edge. */
   right: { x: number; y: number }[];
+  /** Back edges with floor behind them, drawn as low cutaway walls so that floor stays in view. */
+  lowLeft: { y: number; x: number }[];
+  lowRight: { x: number; y: number }[];
+}
+
+export const WALL_HEIGHT = 3;
+export const LOW_WALL_HEIGHT = 0.3;
+
+/** True when a full-height wall on the back edge at `line`, along tile `at`, would hide some floor. */
+function hidesFloor(tiles: readonly string[], line: number, at: number, swap: boolean): boolean {
+  // A wall of height z covers the floor up to z * TZ / TH tiles behind it, moving diagonally.
+  const reach = (WALL_HEIGHT * TZ) / TH;
+  for (const along of [0.1, 0.5, 0.9]) {
+    for (let t = 0.05; t < reach; t += 0.1) {
+      const across = Math.floor(line - t);
+      const other = Math.floor(at + along - t);
+      if (across < 0 || other < 0) break;
+      if (swap ? hasTile(tiles, other, across) : hasTile(tiles, across, other)) return true;
+    }
+  }
+  return false;
+}
+
+/** Splits back edges into full and cutaway walls. A straight run is treated as one wall. */
+function splitWalls(tiles: readonly string[], lines: (number | null)[], swap: boolean): { full: [number, number][]; low: [number, number][] } {
+  const full: [number, number][] = [];
+  const low: [number, number][] = [];
+  for (let at = 0; at < lines.length; ) {
+    const line = lines[at];
+    let end = at + 1;
+    while (end < lines.length && lines[end] === line) end++;
+    if (line !== null) {
+      const run = Array.from({ length: end - at }, (_, i): [number, number] => [at + i, line]);
+      (run.some(([i]) => hidesFloor(tiles, line, i, swap)) ? low : full).push(...run);
+    }
+    at = end;
+  }
+  return { full, low };
 }
 
 /** Walls stand only on the outer back edge: the first floor tile of each row and each column. */
 export function wallsFor(tiles: readonly string[]): Walls {
-  const left: Walls['left'] = [];
-  const right: Walls['right'] = [];
-  for (let y = 0; y < GRID; y++) {
+  const rows = Array.from({ length: GRID }, (_, y) => {
     const x = tiles[y].indexOf('1');
-    if (x >= 0) left.push({ y, x });
-  }
-  for (let x = 0; x < GRID; x++) {
+    return x >= 0 ? x : null;
+  });
+  const columns = Array.from({ length: GRID }, (_, x) => {
     const y = tiles.findIndex((row) => row[x] === '1');
-    if (y >= 0) right.push({ x, y });
-  }
-  return { left, right };
+    return y >= 0 ? y : null;
+  });
+  const left = splitWalls(tiles, rows, false);
+  const right = splitWalls(tiles, columns, true);
+  return {
+    left: left.full.map(([y, x]) => ({ y, x })),
+    right: right.full.map(([x, y]) => ({ x, y })),
+    lowLeft: left.low.map(([y, x]) => ({ y, x })),
+    lowRight: right.low.map(([x, y]) => ({ x, y })),
+  };
 }
-
-export const WALL_HEIGHT = 3;
 
 /** Screen bounds of the floor and walls. */
 export function roomBounds(tiles: readonly string[]): { x: number; y: number; w: number; h: number } {
@@ -81,6 +122,8 @@ export function roomBounds(tiles: readonly string[]): { x: number; y: number; w:
     add(r.x, r.y, WALL_HEIGHT);
     add(r.x + 1, r.y, WALL_HEIGHT);
   }
+  for (const l of walls.lowLeft) add(l.x, l.y, LOW_WALL_HEIGHT);
+  for (const r of walls.lowRight) add(r.x, r.y, LOW_WALL_HEIGHT);
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
@@ -166,14 +209,6 @@ export function refitItems(room: Room, sizeOf: (item: Item) => { w: number; d: n
     if (hasTile(room.tiles, Math.floor(item.x + fp.w / 2 - 0.001), Math.floor(item.y + fp.d / 2 - 0.001))) return item;
     return { ...item, ...freeSpot(room.tiles, fp.w, fp.d, []) };
   });
-}
-
-/** Moves items with a layer nudge forward (positive) or back in an already depth-sorted list. */
-export function applyLayers<T>(sorted: readonly T[], layerOf: (t: T) => number): T[] {
-  return sorted
-    .map((t, i) => ({ t, key: i + layerOf(t) * 1.01 }))
-    .sort((a, b) => a.key - b.key)
-    .map((e) => e.t);
 }
 
 /** Ids of custom pieces a room draws from. */

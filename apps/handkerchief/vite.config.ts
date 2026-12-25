@@ -35,7 +35,7 @@ export default defineConfig({
   plugins: [
     react(),
     securityMeta({ csp: CSP }),
-    helpMd({ icons: ['Play', 'LayoutDashboard', 'LayoutGrid', 'Plus', 'PaintRoller', 'RotateCw', 'BringToFront', 'BookmarkPlus', 'Grid2x2', 'Armchair', 'Shapes', 'Share2', 'FileUp', 'FileDown'] }),
+    helpMd({ icons: ['Play', 'Home', 'LayoutDashboard', 'LayoutGrid', 'Plus', 'PaintRoller', 'RotateCw', 'BringToFront', 'BookmarkPlus', 'Grid2x2', 'Armchair', 'Shapes', 'Share2', 'FileUp', 'FileDown'] }),
     licenseNotices({ appName: 'Handkerchief' }),
     hpSubdomain(subdomain),
   ],

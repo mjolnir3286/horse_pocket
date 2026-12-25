@@ -454,10 +454,10 @@
   -webkit-touch-callout: none;
 }
 
-/* A see-through prop canvas over a light drafting grid, with the floor line near the bottom. */
+/* A see-through canvas, over a checkerboard. */
 .hk-paper.is-clear {
-  background-color: #f7f4ee;
-  background-image: linear-gradient(rgba(37, 99, 166, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 166, 0.14) 1px, transparent 1px);
+  background-color: #fbf9f5;
+  background-image: conic-gradient(#e3ddd2 25%, transparent 0 50%, #e3ddd2 0 75%, transparent 0);
   background-size: 10% 10%;
 }
 
@@ -486,4 +486,81 @@
 .hk-previews canvas {
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+/* The way back to the start screen, left of a view's title. */
+.hk-home {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.hk-view-head .view-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.hk-rooms .hp-fs-heading {
+  flex: 1;
+  order: 1;
+}
+
+.hk-builder .hk-chips {
+  justify-content: center;
+  margin: 0;
+}
+
+.hk-model {
+  display: block;
+  width: min(100%, 420px);
+  height: min(34dvh, 320px);
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: #f4eee3;
+  touch-action: manipulation;
+}
+
+.hk-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hk-block {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+
+.hk-steppers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  width: min(100%, 420px);
+}
+
+.hk-stepper {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  justify-items: center;
+}
+
+.hk-stepper > span {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.hk-footprint {
+  width: min(100%, 420px);
+  padding-bottom: 12px;
 }

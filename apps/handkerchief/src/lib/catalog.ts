@@ -1,4 +1,5 @@
 /** The built-in pieces: wallpapers, floors, rugs, and furniture, all drawn from data. */
+import { blockTop } from './blocks.ts';
 import type { Creation, Pattern, PatternType, Placement, Prop, PropCategory, Shape } from './data.ts';
 
 const INK = '#4a3428';
@@ -158,5 +159,7 @@ export function resolvePiece(ref: string, custom: (id: string) => Creation | nul
     return { pattern: found, size: { w: found.w ?? 2, d: found.d ?? 2, h: 0, placement: 'floor', fourWay: false, rug: true, name: found.name } };
   }
   const wall = found.placement === 'wall';
-  return { prop: found, size: { w: found.w, d: wall ? 0 : found.w, h: found.h, placement: found.placement, fourWay: !wall && found.back !== null, rug: false, name: found.name } };
+  const built = !wall && !!found.blocks?.length;
+  const d = wall ? 0 : built ? (found.d ?? found.w) : found.w;
+  return { prop: found, size: { w: found.w, d, h: found.h, placement: found.placement, fourWay: built || (!wall && found.back !== null), rug: false, name: found.name, top: built ? blockTop(found) : undefined } };
 }

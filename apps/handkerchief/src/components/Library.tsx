@@ -4,7 +4,7 @@ import { ActionMenu, FullScreenView, ModalSheet } from '@hp/shared';
 import { drawRoom, fitRoom, setupCanvas } from '../lib/render';
 import { PRESETS, type PresetId } from '../lib/room';
 import type { Creation, Room } from '../lib/data';
-import { ImportButton, Thumb } from './common';
+import { HomeButton, ImportButton, Thumb } from './common';
 import { saveCreation, saveRoomFile, shareCreation, shareRoomFile } from './files';
 
 function RoomThumb({ room, library }: { room: Room; library: readonly Creation[] }) {
@@ -30,15 +30,19 @@ interface RoomsProps {
   onRename: (room: Room) => void;
   onDuplicate: (room: Room) => void;
   onDelete: (room: Room) => void;
+  /** Set when the list was opened from inside the app, not the start screen. */
+  onHome?: () => void;
 }
 
-export function RoomsView({ open, rooms, library, onClose, onOpenRoom, onNew, onImport, onRename, onDuplicate, onDelete }: RoomsProps) {
+export function RoomsView({ open, onHome, rooms, library, onClose, onOpenRoom, onNew, onImport, onRename, onDuplicate, onDelete }: RoomsProps) {
   return (
     <FullScreenView
       open={open}
       onClose={onClose}
       title="Rooms"
       layout="chrome"
+      className="hk-rooms"
+      headerActions={onHome && <HomeButton onClick={onHome} />}
       footer={
         <div className="hk-footer">
           <ImportButton onText={onImport} />
@@ -105,7 +109,8 @@ const FILTERS: [Filter, string][] = [
 ];
 const filterKey = (c: Creation): Filter => (c.kind === 'pattern' ? c.type : c.category === 'furniture' ? 'furniture' : 'walldecor');
 
-export function CreationsView({ creations, onImport, onEdit, onDuplicate, onDelete }: {
+export function CreationsView({ creations, onHome, onImport, onEdit, onDuplicate, onDelete }: {
+  onHome: () => void;
   creations: readonly Creation[];
   onImport: (text: string) => void;
   onEdit: (c: Creation) => void;
@@ -117,6 +122,7 @@ export function CreationsView({ creations, onImport, onEdit, onDuplicate, onDele
   return (
     <section className="view" aria-label="Creations">
       <div className="hk-view-head">
+        <HomeButton onClick={onHome} />
         <h2 className="view-title">Creations</h2>
         <ImportButton onText={onImport} />
       </div>

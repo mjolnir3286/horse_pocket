@@ -1,10 +1,11 @@
-import { Armchair, BookmarkPlus, BringToFront, FileDown, FileUp, Grid2x2, LayoutDashboard, LayoutGrid, PaintRoller, Play, Plus, RotateCw, Shapes, Share2 } from 'lucide-react';
+import { Armchair, BookmarkPlus, BringToFront, FileDown, FileUp, Grid2x2, Home, LayoutDashboard, LayoutGrid, PaintRoller, Play, Plus, RotateCw, Shapes, Share2 } from 'lucide-react';
 import help from 'virtual:hp-help';
 import { resolveHelp } from '@hp/shared';
 
 // Each icon name HELP.md uses goes here and in the `helpMd` icons list in vite.config.ts.
 const HELP_ICONS = {
   Play: <Play size={18} />,
+  Home: <Home size={18} />,
   LayoutDashboard: <LayoutDashboard size={18} />,
   LayoutGrid: <LayoutGrid size={18} />,
   Plus: <Plus size={18} />,

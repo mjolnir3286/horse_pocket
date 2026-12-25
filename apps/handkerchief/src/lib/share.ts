@@ -1,5 +1,5 @@
 /** Room files and creation files: build, read, and Save to Creations. */
-import { makeId, sanitizeCreation, sanitizeCreations, sanitizeRoom, type Creation, type Room } from './data.ts';
+import { makeId, sanitizeCreation, sanitizeCreations, sanitizeRoom, type Creation, type Item, type Room } from './data.ts';
 import { findCustom, refsOf } from './room.ts';
 
 export const ROOM_FILE = 'handkerchief-room';
@@ -68,7 +68,59 @@ export function saveToCreations(room: Room, library: readonly Creation[], id: st
   return { room: { ...room, custom: room.custom.filter((c) => c.id !== id) }, library: sanitizeCreations([piece, ...library]) };
 }
 
-/** Before a creation is deleted, rooms that use it keep their own copy, so they don't lose it. */
-export function keepInRooms(rooms: readonly Room[], creation: Creation): Room[] {
-  return rooms.map((r) => (refsOf(r).includes(creation.id) && !r.custom.some((c) => c.id === creation.id) ? { ...r, custom: [...r.custom, creation] } : r));
+interface Kept {
+  rooms: Room[];
+  creations: Creation[];
+}
+
+const SURFACES = [
+  ['wallL', 'c:warm-cream'],
+  ['wallR', 'c:warm-cream'],
+  ['floor', 'c:honey-oak'],
+] as const;
+
+/** A list with a removed entry back in its old place. */
+export function insert<T extends { id: string }>(list: readonly T[], at: number, entry: T): T[] {
+  return list.some((e) => e.id === entry.id) ? [...list] : [...list.slice(0, at), entry, ...list.slice(at)];
+}
+
+/**
+ * Deletes a creation for good: out of the library and out of every room. Surfaces that used it go back to
+ * the default, and placed pieces of it are removed. `restore` is the Undo: it puts back only what this
+ * took, so later changes stay.
+ */
+export function deleteCreation<D extends Kept>(data: D, id: string): { data: D; restore: (current: D) => D } {
+  const at = data.creations.findIndex((c) => c.id === id);
+  const creation = data.creations[at];
+  if (!creation) return { data, restore: (d) => d };
+  const taken = new Map<string, { surfaces: (typeof SURFACES)[number][]; items: [number, Item][]; custom: Creation[] }>();
+  const rooms = data.rooms.map((room) => {
+    const surfaces = SURFACES.filter(([key]) => room[key] === id);
+    const items = room.items.map((item, i): [number, Item] => [i, item]).filter(([, item]) => item.ref === id);
+    const custom = room.custom.filter((c) => c.id === id);
+    if (!surfaces.length && !items.length && !custom.length) return room;
+    taken.set(room.id, { surfaces, items, custom });
+    const next = { ...room, items: room.items.filter((i) => i.ref !== id), custom: room.custom.filter((c) => c.id !== id) };
+    for (const [key, fallback] of surfaces) next[key] = fallback;
+    return next;
+  });
+  return {
+    data: { ...data, rooms, creations: data.creations.filter((c) => c.id !== id) },
+    restore: (current) => ({
+      ...current,
+      creations: insert(current.creations, at, creation),
+      rooms: current.rooms.map((room) => {
+        const was = taken.get(room.id);
+        if (!was) return room;
+        const next = {
+          ...room,
+          items: was.items.reduce((list, [i, item]) => insert(list, i, item), room.items),
+          custom: [...room.custom, ...was.custom.filter((c) => !room.custom.some((x) => x.id === c.id))],
+        };
+        // A surface repainted since the delete keeps its new paint.
+        for (const [key, fallback] of was.surfaces) if (next[key] === fallback) next[key] = id;
+        return next;
+      }),
+    }),
+  };
 }

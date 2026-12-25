@@ -68,6 +68,9 @@ export function PatternEditor({ initial, onClose, onSave }: { initial: Pattern |
   const history = useHistory({ shapes: initial?.shapes ?? [], bg: initial?.bg ?? '#f3e6cc' });
   const [guide, setGuide] = useState(PALETTE[3]);
   const { shapes, bg } = history.value;
+  // Rugs are see-through unless a background is asked for.
+  const [fill, setFill] = useState(initial?.type === 'rug' && initial.bg !== null);
+  const solid = type !== 'rug' || fill;
   const [w, d] = initial?.w && initial.d ? [initial.w, initial.d] : oval ? [2, 2] : [3, 2];
   const pattern = useMemo<Pattern>(
     () => ({
@@ -75,12 +78,12 @@ export function PatternEditor({ initial, onClose, onSave }: { initial: Pattern |
       kind: 'pattern',
       type,
       name: name.trim() || TYPES.find((t) => t.key === type)!.label,
-      bg,
+      bg: solid ? bg : null,
       shapes,
-      ...(type === 'rug' ? { rugShape: oval ? ('oval' as const) : ('rect' as const), w, d } : {}),
+      ...(type === 'rug' ? { rugShape: oval ? ('oval' as const) : ('rect' as const), w, d, ...(fill ? { fill: true } : {}) } : {}),
       ...(type === 'wallpaper' && initial?.tall ? { tall: true } : {}),
     }),
-    [initial, type, name, bg, shapes, oval, w, d]
+    [initial, type, name, bg, solid, fill, shapes, oval, w, d]
   );
   return (
     <FullScreenView
@@ -108,10 +111,15 @@ export function PatternEditor({ initial, onClose, onSave }: { initial: Pattern |
             {oval ? 'Oval' : 'Rectangle'}
           </button>
         )}
+        {type === 'rug' && (
+          <button type="button" className={'pill-btn' + (fill ? ' is-on' : '')} aria-pressed={fill} onClick={() => setFill(!fill)}>
+            Background fill
+          </button>
+        )}
       </div>
-      <DrawingPad history={history} background wrap={type !== 'rug'} oval={type === 'rug' && oval}>
+      <DrawingPad history={history} background={solid} wrap={type !== 'rug'} oval={type === 'rug' && oval}>
         <div className="hk-chips" role="group" aria-label="Guides">
-          <input type="color" className="hk-swatch" aria-label="Background color" title="Background color" value={bg} onChange={(e) => history.set({ shapes, bg: e.target.value })} />
+          {solid && <input type="color" className="hk-swatch" aria-label="Background color" title="Background color" value={bg} onChange={(e) => history.set({ shapes, bg: e.target.value })} />}
           {GUIDES.map((g) => (
             <button key={g.label} type="button" className="pill-btn" onClick={() => history.set({ bg, shapes: [...shapes, ...g.make(guide)] })}>
               {g.label}

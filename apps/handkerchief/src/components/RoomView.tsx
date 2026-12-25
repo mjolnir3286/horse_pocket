@@ -4,7 +4,9 @@ import { ActionMenu, FloatingAddButton } from '@hp/shared';
 import { footprint, nextRotation, TH, TW, TZ, unprojectDelta } from '../lib/iso';
 import { makeId, type Creation, type Item, type Room } from '../lib/data';
 import { freeSpot, moveOnFloor, moveOnWall, refitItems, wallsFor } from '../lib/room';
-import { drawRoom, drawSelection, fitRoom, hitPlaced, hitSurface, itemBox, pieceFor, setupCanvas, type Placed, type View } from '../lib/render';
+import { drawRoom, drawSelection, fitRoom, hitPlaced, hitSurface, setupCanvas, type Placed, type View } from '../lib/render';
+import { itemBox, pieceFor } from '../lib/scene';
+import { HomeButton } from './common';
 import { audio } from '../lib/audio';
 import type { AchievementId } from '../lib/achievements';
 import { AddSheet, GridSheet, SurfaceSheet, type Surface } from './RoomSheets';
@@ -18,6 +20,7 @@ interface Props {
   onKeep: (id: string) => void;
   onRename: () => void;
   onDeleteItem: (item: Item) => void;
+  onHome: () => void;
   onToast: (message: string) => void;
   earn: (id: AchievementId) => void;
 }
@@ -32,12 +35,13 @@ interface Drag {
 
 const SCALES = [0.75, 1, 1.25];
 
-export function RoomView({ room, library, addPosition, onChange, onKeep, onRename, onDeleteItem, onToast, earn }: Props) {
+export function RoomView({ room, library, addPosition, onChange, onKeep, onRename, onDeleteItem, onHome, onToast, earn }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const placed = useRef<Placed[]>([]);
   const view = useRef<View>({ scale: 1, dx: 0, dy: 0 });
   const drag = useRef<Drag | null>(null);
+  const tapped = useRef<Surface | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<Item | null>(null);
@@ -62,7 +66,7 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
     ctx.scale(fit.scale, fit.scale);
     placed.current = drawRoom(ctx, shown, library);
     const chosen = placed.current.find((p) => p.item.id === selected);
-    if (chosen) drawSelection(ctx, chosen.hull, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#eb7d34');
+    if (chosen) drawSelection(ctx, chosen.ring, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#eb7d34');
   }, [room, library, preview, selected, size]);
 
   const toRoom = (e: PointerEvent) => {
@@ -72,6 +76,7 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
   };
 
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
+    tapped.current = null;
     const p = toRoom(e);
     const hit = hitPlaced(placed.current, p.x, p.y);
     if (hit) {
@@ -125,8 +130,9 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
     drag.current = null;
     if (!start || start.pointer !== e.pointerId) return;
     if (!start.item.ref) {
-      // A tap on a bare wall or floor.
-      setSurface(start.item.id as Surface);
+      // A tap on a bare wall or floor. The sheet opens on the click that ends the tap (see below), so
+      // that click can't land on a button in the sheet.
+      tapped.current = start.item.id as Surface;
     } else if (start.moved) {
       const next = movedItem(start, toRoom(e));
       onChange({ ...room, items: room.items.map((i) => (i.id === next.id ? next : i)) });
@@ -227,6 +233,7 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
   return (
     <div className="hk-room">
       <div className="hk-room-bar">
+        <HomeButton onClick={onHome} />
         <h2>{room.name}</h2>
         {tool('Floor shape', LayoutGrid, () => setGridOpen(true))}
         {tool('Walls and floor', PaintRoller, () => setSurface('wallL'))}
@@ -251,6 +258,10 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
+          onClick={() => {
+            if (tapped.current) setSurface(tapped.current);
+            tapped.current = null;
+          }}
           onPointerCancel={() => {
             drag.current = null;
             setPreview(null);

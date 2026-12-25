@@ -9,6 +9,12 @@ export const ROOMS_STORE = 'rooms';
 export const CREATIONS_STORE = 'creations';
 export const GRID = 8;
 export const NAME_MAX = 40;
+export const MAX_BLOCKS = 24;
+export const MAX_FOOTPRINT = 3;
+export const MAX_HEIGHT = 3;
+export const MIN_BLOCK = 0.05;
+/** The cream that 0.1.0 put behind every new rug without being asked. */
+const OLD_RUG_FILL = '#f3e6cc';
 const MAX_SHAPES = 600;
 const MAX_POINTS = 1200;
 const MAX_ITEMS = 300;
@@ -33,8 +39,11 @@ export interface Pattern {
   kind: 'pattern';
   type: PatternType;
   name: string;
-  bg: string;
+  /** Null only for rugs: see-through, so just the drawn shapes lie on the floor. */
+  bg: string | null;
   shapes: Shape[];
+  /** Rugs only: a background color was picked on purpose. */
+  fill?: boolean;
   /** Rugs only. */
   rugShape?: 'rect' | 'oval';
   /** Rugs only: footprint in floor tiles. */
@@ -57,8 +66,23 @@ export interface Prop {
   w: number;
   /** Height in units (one unit is a tile). */
   h: number;
+  /** The drawing on a wall piece. Floor pieces from 0.1.0 also use it, as a standing cutout. */
   front: Shape[];
   back: Shape[] | null;
+  /** Floor and tabletop pieces built from 3D blocks: the footprint depth in tiles, and the blocks. */
+  d?: number;
+  blocks?: Block[];
+}
+
+/** One solid box of a built piece, in tile units from the footprint's back corner. z is up. */
+export interface Block {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  color: string;
 }
 
 export type Creation = Pattern | Prop;
@@ -138,6 +162,33 @@ export function sanitizeShapes(value: unknown): Shape[] {
   return out;
 }
 
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** A block kept inside a w by d footprint and the height limit. */
+export function clampBlock(b: Block, w: number, d: number): Block {
+  const bw = Math.min(w, Math.max(MIN_BLOCK, b.w));
+  const bd = Math.min(d, Math.max(MIN_BLOCK, b.d));
+  const bh = Math.min(MAX_HEIGHT, Math.max(MIN_BLOCK, b.h));
+  return {
+    x: round(Math.min(w - bw, Math.max(0, b.x))),
+    y: round(Math.min(d - bd, Math.max(0, b.y))),
+    z: round(Math.min(MAX_HEIGHT - bh, Math.max(0, b.z))),
+    w: round(bw),
+    d: round(bd),
+    h: round(bh),
+    color: b.color,
+  };
+}
+
+export function sanitizeBlocks(value: unknown, w: number, d: number): Block[] {
+  return list(value, MAX_BLOCKS).flatMap((raw) => {
+    const b = record(raw);
+    if (!b) return [];
+    const n = (v: unknown, fallback: number) => num(v, 0, MAX_HEIGHT, fallback);
+    return [clampBlock({ x: n(b.x, 0), y: n(b.y, 0), z: n(b.z, 0), w: n(b.w, 0.5), d: n(b.d, 0.5), h: n(b.h, 0.5), color: color(b.color) ?? '#a96f42' }, w, d)];
+  });
+}
+
 /** A creation rebuilt from known fields, or null. Catalog ids are reserved and refused. */
 export function sanitizeCreation(value: unknown): Creation | null {
   const c = record(value);
@@ -146,6 +197,9 @@ export function sanitizeCreation(value: unknown): Creation | null {
     const type = oneOf<PatternType>(c.type, ['wallpaper', 'flooring', 'rug'], 'wallpaper');
     const out: Pattern = { id: c.id, kind: 'pattern', type, name: text(c.name, NAME_MAX, 'Pattern'), bg: color(c.bg) ?? '#f4ead8', shapes: sanitizeShapes(c.shapes) };
     if (type === 'rug') {
+      const picked = color(c.bg);
+      out.bg = picked && (c.fill === true || picked.toLowerCase() !== OLD_RUG_FILL) ? picked : null;
+      if (out.bg) out.fill = true;
       out.rugShape = oneOf(c.rugShape, ['rect', 'oval'] as const, 'rect');
       out.w = num(c.w, 1, 4, 2);
       out.d = num(c.d, 1, 4, 2);
@@ -154,20 +208,32 @@ export function sanitizeCreation(value: unknown): Creation | null {
     return out;
   }
   if (c.kind === 'prop') {
+    const placement = oneOf<Placement>(c.placement, ['floor', 'wall', 'tabletop'], 'floor');
+    const w = num(c.w, 0.5, MAX_FOOTPRINT, 1);
+    const d = num(c.d, 0.5, MAX_FOOTPRINT, w);
+    const blocks = placement === 'wall' ? [] : sanitizeBlocks(c.blocks, w, d);
     const front = sanitizeShapes(c.front);
-    if (front.length === 0) return null;
+    if (front.length === 0 && blocks.length === 0) return null;
     const back = sanitizeShapes(c.back);
-    return {
+    const out: Prop = {
       id: c.id,
       kind: 'prop',
       name: text(c.name, NAME_MAX, 'Prop'),
       category: oneOf<PropCategory>(c.category, ['furniture', 'window', 'lighting', 'wallart', 'decor'], 'decor'),
-      placement: oneOf<Placement>(c.placement, ['floor', 'wall', 'tabletop'], 'floor'),
-      w: num(c.w, 0.5, 3, 1),
-      h: num(c.h, 0.25, 3, 1),
+      placement,
+      w,
+      h: num(c.h, MIN_BLOCK, MAX_HEIGHT, 1),
       front,
       back: back.length ? back : null,
     };
+    if (blocks.length) {
+      out.d = d;
+      out.blocks = blocks;
+      out.h = round(Math.max(...blocks.map((b) => b.z + b.h)));
+      out.front = [];
+      out.back = null;
+    }
+    return out;
   }
   return null;
 }

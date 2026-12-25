@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Reset form button (a circular arrow icon) beside each calculator's name clears what was typed in that calculator. Saved sites, satellites, link setups and keypad history stay.
+- Service worker shell cache jockey-shell-v1 to jockey-shell-v2.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

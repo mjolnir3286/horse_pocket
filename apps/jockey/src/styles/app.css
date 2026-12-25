@@ -100,6 +100,26 @@
   margin-bottom: 6px;
 }
 
+.calc-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calc-head-row .view-title {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.calc-head-row + .chip-row {
+  margin-top: 6px;
+}
+
+.calc-reset {
+  color: var(--accent-bright);
+}
+
 .card-title {
   margin: 0 0 8px;
   font-size: 0.95rem;

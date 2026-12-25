@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Calculator, ChevronRight, FolderOpen } from 'lucide-react';
+import { BookOpen, Calculator, ChevronRight, FolderOpen, RotateCcw } from 'lucide-react';
 import {
   ACHIEVEMENTS_STORE,
   AboutSheet,
@@ -46,6 +46,7 @@ import {
   sanitizeData,
   type AppData,
 } from './lib/data';
+import { resetCalculator } from './lib/reset';
 import { CALCULATORS, CATEGORIES, calculatorById } from './registry/calculators';
 import { REFERENCES, REFERENCE_GROUPS } from './registry/references';
 import type { CategoryId, ComputeResult, FieldValues, ReferenceViewId } from './registry/types';
@@ -159,6 +160,13 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   );
 
   const calc = calculatorById(data.lastCalc);
+  // Bumped on Reset so the calculator redraws, clearing state it keeps outside the saved inputs (a typed code, an error).
+  const [resetCount, setResetCount] = useState(0);
+  const resetLabel = calc.id === 'standard' ? 'Clear' : 'Reset form';
+  const resetForm = () => {
+    update((d) => resetCalculator(d, calc.id));
+    setResetCount((n) => n + 1);
+  };
 
   const openCalculator = useCallback(
     (id: string) => {
@@ -230,9 +238,14 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
         {tab === 'calculator' ? (
           <section className="view" aria-labelledby="calc-title">
             <div className="calc-head">
-              <h2 id="calc-title" className="view-title">
-                {calc.name}
-              </h2>
+              <div className="calc-head-row">
+                <h2 id="calc-title" className="view-title">
+                  {calc.name}
+                </h2>
+                <button type="button" className="ghost-btn icon-btn calc-reset" aria-label={resetLabel} title={resetLabel} onClick={resetForm}>
+                  <RotateCcw size={17} aria-hidden="true" />
+                </button>
+              </div>
               {calc.refs.length > 0 && (
                 <div className="chip-row is-wrap" role="group" aria-label="Related references">
                   {calc.refs.map((id) => {
@@ -248,9 +261,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
               )}
             </div>
             {calc.kind === 'schema' ? (
-              <SchemaCalculator key={calc.id} schema={calc.schema} values={data.inputs[calc.id] ?? {}} onChange={onSchemaChange} showToast={showToast} />
+              <SchemaCalculator key={`${calc.id}:${resetCount}`} schema={calc.schema} values={data.inputs[calc.id] ?? {}} onChange={onSchemaChange} showToast={showToast} />
             ) : (
-              CalculatorView && <CalculatorView key={calc.id} {...calcProps} />
+              CalculatorView && <CalculatorView key={`${calc.id}:${resetCount}`} {...calcProps} />
             )}
           </section>
         ) : (

@@ -15,6 +15,7 @@ export const REFERENCES: readonly ReferenceDef[] = [
   { id: 'spectrum', name: 'EM & Frequency Spectrum', group: 'rf', blurb: 'Drag from ELF to UV', keywords: 'frequency wavelength color colour visible light radio microwave satcom band itu ieee nato hf vhf uhf ku ka' },
   { id: 'db', name: 'dB, dBm & Watts', group: 'rf', blurb: 'Power levels and ratios', keywords: 'decibel milliwatt gain loss ratio' },
   { id: 'vswr', name: 'VSWR & Return Loss', group: 'rf', blurb: 'Reflected and passed power', keywords: 'swr standing wave reflection gamma mismatch' },
+  { id: 'modcod', name: 'SATCOM MOD/COD & Ratios', group: 'rf', blurb: 'Symbol rate, bandwidth, C/N, Eb/N0 and C/kT', keywords: 'modcod mod/cod bpsk qpsk oqpsk symbol rate icsr tdr bandwidth c/n eb/n0 c/kt c/n0 satcom coding rate (c+n)/n' },
   { id: 'waveguide', name: 'Waveguide & Coax', group: 'rf', blurb: 'WR sizes and cable loss', keywords: 'wr90 wr75 rg58 rg6 lmr400 heliax attenuation impedance' },
   { id: 'cidr', name: 'CIDR Subnet Chart', group: 'network', blurb: '/0 to /32 with host counts', keywords: 'mask hosts subnet prefix wildcard' },
   { id: 'ip-ports', name: 'Special IPs & Ports', group: 'network', blurb: 'Reserved ranges and well-known ports', keywords: 'rfc1918 private loopback multicast tcp udp http ssh dns ipv6' },

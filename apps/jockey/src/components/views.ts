@@ -7,6 +7,7 @@ import { StandardCalculator } from './calculators/StandardCalculator';
 import { Cables } from './refs/Cables';
 import { AwgTable, Prefixes, RamPcie, Resistor } from './refs/Electronics';
 import { Headers } from './refs/Headers';
+import { ModCodRatios } from './refs/ModCodRatios';
 import { CidrChart, IpPorts } from './refs/NetworkRefs';
 import { DbChart, VswrChart, WaveguideCoax } from './refs/RfCharts';
 import { Spectrum } from './refs/Spectrum';
@@ -22,6 +23,7 @@ export const REFERENCE_VIEWS: Record<ReferenceViewId, ComponentType<ReferencePro
   spectrum: Spectrum,
   db: DbChart,
   vswr: VswrChart,
+  modcod: ModCodRatios,
   waveguide: WaveguideCoax,
   cidr: CidrChart,
   'ip-ports': IpPorts,

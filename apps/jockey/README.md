@@ -56,4 +56,6 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
 - Look angles use a WGS84 site and a geostationary radius. An inclined satellite is sampled over one day.
 - Clear air loss is an approximate sea level zenith value (after ITU-R P.676) divided by the sine of the
   elevation, held below 5°. Weather is a fade the user picks.
+- MOD/COD & Link Ratios uses ICSR = (2 / Ø) × (1 / Rc) × TDR, with bandwidth twice the symbol rate.
+  The 3 dB bandwidth equals ICSR. (C+N)/N to C/N needs a reading above 0 dB.
 - The Brocade rollover tab lists console port signals only. No wire color order has been confirmed, so none is drawn.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - Block Builder in the Studio: furniture, lighting, and decor for the floor or a table are now built from stackable 3D blocks, with starters and four-way rotation.

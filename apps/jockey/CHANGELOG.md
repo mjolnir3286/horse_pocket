@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - Base Conversion calculator in General & Math: type in Decimal, Binary, Hexadecimal or Octal and the other three update live. Uses BigInt, so 64-bit values keep every digit. Spaces, underscores and the 0b, 0x and 0o prefixes are accepted, binary shows in 4-bit groups, each base has a copy button, and a card shows the value as an 8, 16, 32 and 64-bit word with its unsigned and signed (two's complement) readings.

@@ -44,6 +44,7 @@ See also:
 | Sift | `apps/sift/` | `sift.horsepocket.com` |
 | Stable | `apps/stable/` | `stable.horsepocket.com` |
 | Founding | `apps/founding/` | `founding.horsepocket.com` |
+| Jockey | `apps/jockey/` | `jockey.horsepocket.com` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in
@@ -256,7 +257,7 @@ These add to the hard limits (no money, no scraping, no ads, approvals).
   that lists allowed hosts. Flag any new host; do not add one silently.
   Test the built site for CSP violations.
 - `localStorage` and Cache Storage stay under the app's prefix (`bleat_`,
-  `couch_`, `founding_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
+  `couch_`, `founding_`, `jockey_`, `leaf_`, `loft_`, `pffft_`, `shed_`, `sift_`,
   `stable_`, `stall_`, `tencryption_`, `turn_`, `wad_`, and the matching cache
   prefixes). New keys must be
   covered by **Reset app data** and by backup export/import. Never call

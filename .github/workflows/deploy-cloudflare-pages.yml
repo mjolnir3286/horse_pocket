@@ -19,6 +19,7 @@ on:
       - 'apps/bleat/**'
       - 'apps/couch/**'
       - 'apps/founding/**'
+      - 'apps/jockey/**'
       - 'apps/leaf/**'
       - 'apps/loft/**'
       - 'apps/pffft/**'
@@ -93,7 +94,7 @@ jobs:
           node-version: 22
       # Only the planned apps were built, so only their artifacts are downloaded. Each one is
       # downloaded by name into its own folder, which keeps the layout the same whether one app
-      # or all 13 are deployed.
+      # or all 14 are deployed.
       - name: Download bleat
         if: contains(fromJSON(needs.plan.outputs.apps), 'bleat')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -112,6 +113,12 @@ jobs:
         with:
           name: cloudflare-founding
           path: cloudflare/founding
+      - name: Download jockey
+        if: contains(fromJSON(needs.plan.outputs.apps), 'jockey')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloudflare-jockey
+          path: cloudflare/jockey
       - name: Download leaf
         if: contains(fromJSON(needs.plan.outputs.apps), 'leaf')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

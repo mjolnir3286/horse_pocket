@@ -1,0 +1,27 @@
+/**
+ * Every reference chart, in list order. To add one, write its view in `src/components/refs/`, add its id to
+ * `ReferenceViewId`, an entry here, and the view in `src/components/views.ts`. See the app README.
+ */
+import type { ReferenceDef, ReferenceGroupId } from './types.ts';
+
+export const REFERENCE_GROUPS: readonly { id: ReferenceGroupId; name: string }[] = [
+  { id: 'rf', name: 'RF & Spectrum' },
+  { id: 'network', name: 'Networking' },
+  { id: 'hardware', name: 'Cables & Hardware' },
+  { id: 'electronics', name: 'Electronics & General' },
+];
+
+export const REFERENCES: readonly ReferenceDef[] = [
+  { id: 'spectrum', name: 'EM & Frequency Spectrum', group: 'rf', blurb: 'Drag from ELF to UV', keywords: 'frequency wavelength color colour visible light radio microwave satcom band itu ieee nato hf vhf uhf ku ka' },
+  { id: 'db', name: 'dB, dBm & Watts', group: 'rf', blurb: 'Power levels and ratios', keywords: 'decibel milliwatt gain loss ratio' },
+  { id: 'vswr', name: 'VSWR & Return Loss', group: 'rf', blurb: 'Reflected and passed power', keywords: 'swr standing wave reflection gamma mismatch' },
+  { id: 'waveguide', name: 'Waveguide & Coax', group: 'rf', blurb: 'WR sizes and cable loss', keywords: 'wr90 wr75 rg58 rg6 lmr400 heliax attenuation impedance' },
+  { id: 'cidr', name: 'CIDR Subnet Chart', group: 'network', blurb: '/0 to /32 with host counts', keywords: 'mask hosts subnet prefix wildcard' },
+  { id: 'ip-ports', name: 'Special IPs & Ports', group: 'network', blurb: 'Reserved ranges and well-known ports', keywords: 'rfc1918 private loopback multicast tcp udp http ssh dns ipv6' },
+  { id: 'cables', name: 'Ethernet & Cable Pinouts', group: 'hardware', blurb: 'Wire colors, pin by pin', keywords: 't568a t568b crossover rollover console brocade db9 rs232 serial rj45' },
+  { id: 'headers', name: 'Motherboard & PSU Headers', group: 'hardware', blurb: 'ATX, CPU, PCIe, front panel, USB, fans', keywords: 'atx eps power front panel usb fan argb rgb pinout' },
+  { id: 'ram-pcie', name: 'RAM & PCIe Generations', group: 'hardware', blurb: 'Speeds, bandwidth and keys', keywords: 'ddr3 ddr4 ddr5 pci express lanes slot' },
+  { id: 'resistor', name: 'Resistor Color Codes', group: 'electronics', blurb: '4 and 5 band', keywords: 'ohms tolerance band colour' },
+  { id: 'awg', name: 'AWG Wire Gauge', group: 'electronics', blurb: 'Size, resistance and ampacity', keywords: 'wire diameter amps current' },
+  { id: 'prefixes', name: 'SI & Binary Prefixes', group: 'electronics', blurb: 'pico to tera, KiB to TiB', keywords: 'kilo mega giga nano micro milli kib mib gib' },
+];

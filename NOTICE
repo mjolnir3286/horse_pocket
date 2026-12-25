@@ -138,6 +138,14 @@ MIT requires the copyright and license notice to travel with copies. Both full
 license texts are added to Bleat's `licenses.txt` at build time. No About
 credit is required; Bleat's About credits Lucide only, like the other apps.
 
+### Reference values — Jockey
+
+Jockey's charts (`apps/jockey/src/lib/`) hold typical values for quick reference.
+The clear air loss is approximated from ITU-R P.676, the wire gauge ampacity
+columns follow the PowerStream table, and the Brocade console port signals
+follow the RUCKUS ICX hardware guides. Product and standard names belong to
+their owners.
+
 ### U.S. founding documents — Founding
 
 Founding ships public-domain texts as static JSON in its build
@@ -187,8 +195,8 @@ not shipped in the public apps.
 
 | Library | Used in | License |
 | --- | --- | --- |
-| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding | MIT |
-| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding | ISC |
+| React and React DOM | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, Jockey | MIT |
+| lucide-react | Couch, Shed, Wad, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, Jockey | ISC |
 | chrono-node | Couch | MIT |
 | fast-xml-parser | Couch (collector) | MIT |
 | recharts | Wad | MIT |
@@ -196,7 +204,7 @@ not shipped in the public apps.
 | onnxruntime-web | Bleat | MIT |
 
 Shed's and Wad's About also credit Lucide and Recharts as needed. Couch,
-Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, and Founding use Lucide for icons as well; a compact credit is included in
+Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, and Jockey use Lucide for icons as well; a compact credit is included in
 each app's About.
 
 No copyleft licenses that would require this project's source to be licensed

@@ -19,8 +19,8 @@ const readText = (p) => {
   return JSON.stringify({ dependencies: { '@hp/shared': `file:../../packages/shared/published/${pins[app] ?? '0.29.2'}` } });
 };
 
-test('the 13 subdomain apps are listed', () => {
-  assert.equal(APPS.length, 13);
+test('the 14 subdomain apps are listed', () => {
+  assert.equal(APPS.length, 14);
   for (const app of APPS) assert.ok(pinnedSnapshot(app, readRepo), `${app} pins a published snapshot`);
 });
 

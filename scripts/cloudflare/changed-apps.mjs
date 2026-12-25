@@ -13,7 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const APPS = [
-  'bleat', 'couch', 'founding', 'leaf', 'loft', 'pffft', 'shed',
+  'bleat', 'couch', 'founding', 'jockey', 'leaf', 'loft', 'pffft', 'shed',
   'sift', 'stable', 'stall', 'tencryption', 'turn', 'wad',
 ];
 

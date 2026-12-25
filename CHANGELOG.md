@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-25c] - 2026-12-25
+
+Handkerchief 0.2.1. Handkerchief wall clamping, back-wall depth ordering, tight transparent rug/wall-art bounds, and Studio Block Builder label cleanup.
+
 ## [batch-2026-12-25b] - 2026-12-25
 
 Sift 0.3.0, Jockey 0.4.0, Handkerchief 0.2.0. Handkerchief polish (3D Block Builder, layering, start screen, delete/tap fixes), Sift tappable Read names (#486), and Jockey base conversion calculator and chart (#487).

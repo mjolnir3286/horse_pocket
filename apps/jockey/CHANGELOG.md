@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Base Conversion calculator in General & Math: type in Decimal, Binary, Hexadecimal or Octal and the other three update live. Uses BigInt, so 64-bit values keep every digit. Spaces, underscores and the 0b, 0x and 0o prefixes are accepted, binary shows in 4-bit groups, each base has a copy button, and a card shows the value as an 8, 16, 32 and 64-bit word with its unsigned and signed (two's complement) readings.
+- Dec, Bin, Hex & Oct reference chart in Electronics & General: 0 to 31 in each base, powers of 2 and bit weights from 2^0 to 2^64, and the unsigned and signed limits for 8, 16, 32 and 64-bit words. Linked from Base Conversion.
+- Service worker shell cache `jockey-shell-v4` to `jockey-shell-v5`.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

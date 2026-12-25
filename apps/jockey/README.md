@@ -58,4 +58,6 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   elevation, held below 5°. Weather is a fade the user picks.
 - MOD/COD & Link Ratios uses ICSR = (2 / Ø) × (1 / Rc) × TDR, with bandwidth twice the symbol rate.
   The 3 dB bandwidth equals ICSR. (C+N)/N to C/N needs a reading above 0 dB.
+- Base Conversion uses BigInt. Values are signed with a leading minus; the fixed-width table reads each
+  8, 16, 32 and 64-bit pattern as unsigned and as signed two's complement.
 - The Brocade rollover tab lists console port signals only. No wire color order has been confirmed, so none is drawn.

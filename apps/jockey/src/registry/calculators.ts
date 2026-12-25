@@ -19,6 +19,7 @@ export const DEFAULT_CALCULATOR = 'standard';
 
 export const CALCULATORS: readonly CalculatorDef[] = [
   { id: 'standard', name: 'Standard / Scientific', category: 'general', blurb: 'Keypad with trig, logs and history', refs: [], kind: 'custom', view: 'standard' },
+  { id: 'bases', name: 'Base Conversion', category: 'general', blurb: 'Decimal, binary, hexadecimal and octal', refs: ['bases'], kind: 'custom', view: 'bases' },
   { id: 'area', name: 'Area', category: 'general', blurb: 'Flat shapes in any unit', refs: [], kind: 'schema', schema: areaSchema },
   { id: 'volume', name: 'Volume', category: 'general', blurb: 'Solids in any unit', refs: [], kind: 'schema', schema: volumeSchema },
   { id: 'azel', name: 'Azimuth & Elevation', category: 'rf', blurb: 'Look angles to a GEO satellite', refs: ['spectrum'], kind: 'custom', view: 'azel' },

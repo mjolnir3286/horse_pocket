@@ -50,7 +50,7 @@ interface CalculatorBase {
   refs: readonly string[];
 }
 
-export type CustomViewId = 'standard' | 'azel' | 'link';
+export type CustomViewId = 'standard' | 'bases' | 'azel' | 'link';
 
 export type CalculatorDef = CalculatorBase & ({ kind: 'schema'; schema: CalculatorSchema } | { kind: 'custom'; view: CustomViewId });
 
@@ -67,7 +67,8 @@ export type ReferenceViewId =
   | 'ram-pcie'
   | 'resistor'
   | 'awg'
-  | 'prefixes';
+  | 'prefixes'
+  | 'bases';
 
 export interface ReferenceDef {
   id: ReferenceViewId;

@@ -9,7 +9,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
-- Refined app icons for Bleat, Couch, Founding, Leaf, Loft, the Portal, Shed, Sift, Stable, Stall, Tencryption, Turn and Wad, in Jockey's rounded squircle style with dark gradient backgrounds and metallic depth. Stable gets a new horseshoe icon and Stall a new icon. PNG icons are regenerated from each app's `favicon.svg`. Jockey and Pffft! are unchanged.
+- Refined app icons for Bleat, Couch, Founding, Leaf, Loft, Pffft!, the Portal, Shed, Sift, Stable, Stall, Tencryption, Turn and Wad, in Jockey's rounded squircle style with dark gradient backgrounds and metallic depth. Stable gets a new horseshoe icon and Stall a new icon. Pffft! keeps its glossy balloon animal on the new shape and background. PNG icons are regenerated from each app's `favicon.svg`. Jockey is unchanged.
 
 ## [batch-2026-12-24e] - 2026-12-24
 

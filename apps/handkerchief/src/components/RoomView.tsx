@@ -3,9 +3,9 @@ import { BookmarkPlus, BringToFront, FileDown, ImageDown, LayoutGrid, Minus, Pai
 import { ActionMenu, FloatingAddButton } from '@hp/shared';
 import { footprint, nextRotation, TH, TW, TZ, unprojectDelta } from '../lib/iso';
 import { makeId, type Creation, type Item, type Room } from '../lib/data';
-import { freeSpot, moveOnFloor, moveOnWall, refitItems, wallsFor } from '../lib/room';
+import { freeSpot, keepOnFloor, moveOnFloor, moveOnWall, refitItems, wallsFor } from '../lib/room';
 import { drawRoom, drawSelection, fitRoom, hitPlaced, hitSurface, setupCanvas, type Placed, type View } from '../lib/render';
-import { itemBox, pieceFor } from '../lib/scene';
+import { floorSpan, itemBox, pieceFor } from '../lib/scene';
 import { HomeButton } from './common';
 import { audio } from '../lib/audio';
 import type { AchievementId } from '../lib/achievements';
@@ -112,8 +112,7 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
       return moveOnWall(room.tiles, item, width, piece.size.h * item.scale, wall, along, z);
     }
     const d = unprojectDelta(dx, dy);
-    const fp = footprint(piece.size.w, piece.size.d, item.rot);
-    return moveOnFloor(room.tiles, item, fp.w, fp.d, item.x + d.x, item.y + d.y);
+    return moveOnFloor(room.tiles, item, floorSpan(item, piece), item.x + d.x, item.y + d.y);
   };
 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -176,7 +175,7 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
           spot = { x: (box.x0 + box.x1 - piece.size.w) / 2, y: (box.y0 + box.y1 - piece.size.d) / 2 };
         }
       }
-      item = { ...base, ...spot };
+      item = keepOnFloor(room.tiles, { ...base, ...spot }, floorSpan(base, piece));
     }
     onChange({ ...room, items: [...room.items, item] });
     setSelected(id);
@@ -202,6 +201,8 @@ export function RoomView({ room, library, addPosition, onChange, onKeep, onRenam
       const after = footprint(piece.size.w, piece.size.d, next.rot);
       next = { ...next, x: item.x + (before.w - after.w) / 2, y: item.y + (before.d - after.d) / 2 };
     }
+    // A turn or resize that would push the piece through a wall slides it back onto the floor.
+    if (piece.size.placement !== 'wall') next = keepOnFloor(room.tiles, next, floorSpan(next, piece));
     onChange({ ...room, items: room.items.map((i) => (i.id === item.id ? next : i)) });
   };
   const scaleBy = (step: number) => {

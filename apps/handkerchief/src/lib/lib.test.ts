@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { depthSort, screenOverlap, footprint, nextRotation, project, resolveView, rotateBox, unprojectDelta, type Box } from './iso.ts';
-import { moveOnFloor, moveOnWall, newRoom, presetTiles, PRESETS, setTile, wallsFor, findCustom, freeSpot } from './room.ts';
+import { keepOnFloor, moveOnFloor, moveOnWall, newRoom, onFloor, presetTiles, PRESETS, setTile, wallsFor, findCustom, freeSpot } from './room.ts';
 import { gridSnap, mirrorShape, simplify, smoothSegments, snapStroke, hitShape, type Pt } from './stroke.ts';
 import { sanitizeData, sanitizeRoom, sanitizeShapes, type Item, type Pattern, type Prop, type Shape } from './data.ts';
 import { exportCreation, deleteCreation, exportRoom, importCreation, importRoom, saveToCreations } from './share.ts';
@@ -9,7 +9,8 @@ import { PATTERNS, PROPS, resolvePiece } from './catalog.ts';
 import { HANDKERCHIEF_ACHIEVEMENTS } from './achievements.ts';
 import { blockScene, facing, fadeAt, FADE_MS, FIRST_BACKDROP, FLOOR_OUTLINE, spinAt, SPIN_MS, tapBackdrop } from './startBlock.ts';
 import { blockFaces, blockTop, STARTERS, turnedBoxes } from './blocks.ts';
-import { roomScene, type SceneEntry } from './scene.ts';
+import { floorSpan, pieceFor, roomScene, type SceneEntry } from './scene.ts';
+import { rugTrim, shapesBounds } from './stroke.ts';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x0, y0, x1, y1, z0: 0, z1: 1 });
 const item = (ref: string, extra: Partial<Item> = {}): Item => ({ id: 'i-' + ref.replace(/\W/g, ''), ref, x: 1, y: 1, z: 0, rot: 0, scale: 1, layer: 0, ...extra });
@@ -80,8 +81,10 @@ test('presets, the tile grid, and walls along the outer back edges', () => {
 
 test('moving keeps pieces on the floor and on a wall', () => {
   const tiles = presetTiles('square');
-  assert.deepEqual(moveOnFloor(tiles, item('c:sofa'), 2, 1, 2.1, 3.1), item('c:sofa', { x: 2, y: 3 }));
-  assert.equal(moveOnFloor(tiles, item('c:sofa'), 2, 1, 7, 7).x, 1);
+  const sofaSpan = { x0: 0, y0: 0, x1: 2, y1: 1 };
+  assert.deepEqual(moveOnFloor(tiles, item('c:sofa'), sofaSpan, 2.1, 3.1), item('c:sofa', { x: 2, y: 3 }));
+  // Pushed past the far corner, the sofa stops flush with both edges.
+  assert.deepEqual(moveOnFloor(tiles, item('c:sofa'), sofaSpan, 7, 7), item('c:sofa', { x: 4, y: 5 }));
   const window = moveOnWall(tiles, item('c:classic-window'), 2, 1.4, 'right', 3, 9);
   assert.deepEqual([window.wall, window.x, window.y, window.z], ['right', 2, 0, 1.6]);
   assert.equal(moveOnWall(tiles, window, 2, 1.4, 'left', 20, 1), window);
@@ -360,4 +363,101 @@ test('deleting a creation clears it from every room, Undo restores it, and files
 test('achievement hints are short and unique', () => {
   assert.equal(new Set(HANDKERCHIEF_ACHIEVEMENTS.map((a) => a.id)).size, HANDKERCHIEF_ACHIEVEMENTS.length);
   for (const a of HANDKERCHIEF_ACHIEVEMENTS) assert.ok(a.hint.length < 40 && !a.hint.startsWith('You'), a.id);
+});
+
+const spanOf = (room: ReturnType<typeof newRoom>, i: Item, library: readonly (Pattern | Prop)[] = []) => floorSpan(i, pieceFor(room, library, i.ref)!);
+const covered = (tiles: readonly string[], i: Item, span: { x0: number; y0: number; x1: number; y1: number }) =>
+  onFloor(tiles, i.x + span.x0, i.y + span.y0, i.x + span.x1, i.y + span.y1);
+
+test('floor pieces stay wholly on floor tiles when dragged, turned, or scaled up against walls and notches', () => {
+  const square = presetTiles('square');
+  const room = { ...newRoom('R'), tiles: square };
+  for (const start of [item('c:sofa'), item('c:sofa', { rot: 1 }), item('c:armchair'), item('c:sofa', { scale: 1.25 }), item('c:bed', { rot: 3, scale: 1.25 })]) {
+    const span = spanOf(room, start);
+    for (const [x, y] of [[-3, -3], [start.x, -3], [-3, start.y], [12, 12], [12, start.y], [start.x, 12], [-3, 12], [12, -3]]) {
+      const moved = moveOnFloor(square, start, span, x, y);
+      assert.ok(covered(square, moved, span), JSON.stringify([start, x, y, moved]));
+    }
+  }
+  // Pushed against the back walls, a piece stops flush with them.
+  const sofa = item('c:sofa', { x: 3, y: 1 });
+  assert.equal(moveOnFloor(square, sofa, spanOf(room, sofa), 3, -2).y, 0);
+  const chair = item('c:armchair', { x: 1, y: 2 });
+  assert.equal(moveOnFloor(square, chair, spanOf(room, chair), -2, 2).x, 0);
+  const big = item('c:sofa', { x: 3, y: 1, scale: 1.25 });
+  const bigUp = moveOnFloor(square, big, spanOf(room, big), 3, -2);
+  assert.ok(Math.abs(bigUp.y + spanOf(room, big).y0) < 1e-9);
+
+  // Turning or growing a piece against a wall slides it back in.
+  const turned = keepOnFloor(square, item('c:sofa', { x: 5, y: 0, rot: 1 }), spanOf(room, item('c:sofa', { rot: 1 })));
+  assert.ok(covered(square, turned, spanOf(room, turned)));
+  const grown = item('c:sofa', { x: 4, y: 0, scale: 1.25 });
+  const fixed = keepOnFloor(square, grown, spanOf(room, grown));
+  assert.ok(covered(square, fixed, spanOf(room, grown)));
+  assert.equal(fixed.x + spanOf(room, grown).x1, 6);
+
+  // Notched rooms: nothing lands in the missing corner.
+  const ell = presetTiles('lshape');
+  const lroom = { ...newRoom('L'), tiles: ell };
+  const inL = item('c:sofa', { x: 1, y: 1 });
+  for (const [x, y] of [[5, 5], [4.5, 4.5], [6, 3.5], [3.5, 6]]) {
+    const moved = moveOnFloor(ell, inL, spanOf(lroom, inL), x, y);
+    assert.ok(covered(ell, moved, spanOf(lroom, inL)), JSON.stringify([x, y, moved]));
+  }
+  const stuck = item('c:bed', { x: 3, y: 3.5, rot: 1 });
+  const freed = keepOnFloor(ell, stuck, spanOf(lroom, stuck));
+  assert.ok(covered(ell, freed, spanOf(lroom, stuck)));
+
+  // A saved room with a piece hanging past a wall shows it pulled back in.
+  const saved = { ...newRoom('R'), items: [item('c:sofa', { x: 3, y: -0.25 }), item('c:armchair', { x: -0.25, y: 2 })] };
+  for (const e of roomScene(saved, []).entries) {
+    if (e.kind === 'item') assert.ok(e.box.x0 >= -1e-9 && e.box.y0 >= -1e-9 && e.box.x1 <= 6 + 1e-9 && e.box.y1 <= 6 + 1e-9, JSON.stringify(e.box));
+  }
+});
+
+test('back walls always paint before pieces flush against them', () => {
+  const cases: Item[][] = [
+    [item('c:sofa', { x: 3, y: 0 })],
+    [item('c:sofa', { x: 3.5, y: 0 })],
+    [item('c:sofa', { x: 3, y: 0, rot: 1 })],
+    [item('c:armchair', { x: 0, y: 2 })],
+    [item('c:armchair', { x: 0, y: 0 })],
+    [item('c:sofa', { x: 2, y: 0 }), item('c:armchair', { x: 0, y: 3 }), item('c:bookshelf', { x: 4, y: 0 })],
+  ];
+  for (const items of cases) {
+    const { entries } = roomScene({ ...newRoom('R'), items }, []);
+    assertDepthOrder(entries);
+    entries.forEach((e, i) => {
+      if (e.kind !== 'item') return;
+      entries.forEach((w, j) => {
+        if (w.kind !== 'wall') return;
+        const inFront = w.wall === 'left' ? e.box.x0 >= w.x - 1e-6 : e.box.y0 >= w.y - 1e-6;
+        if (inFront && screenOverlap(w.box, e.box)) assert.ok(j < i, `${e.item.ref} painted before ${w.wall} wall ${w.x},${w.y}`);
+      });
+    });
+  }
+});
+
+test('see-through rugs trim to their drawing, and rugs with a background keep the whole canvas', () => {
+  const small: Shape = { t: 'rect', pts: [40, 35, 60, 65], fill: '#c9503e', stroke: '#3f6f8f', w: 2 };
+  const b = shapesBounds([small], 3);
+  assert.deepEqual(b, { x: 36, y: 31, w: 28, h: 38 });
+  const clear: Pattern = { id: 'u-clear', kind: 'pattern', type: 'rug', name: 'Small', bg: null, shapes: [small], rugShape: 'rect', w: 3, d: 2 };
+  const trim = rugTrim(clear);
+  assert.ok(Math.abs(trim.w - 0.28) < 1e-9 && Math.abs(trim.h - 0.38) < 1e-9);
+  assert.deepEqual(rugTrim({ ...clear, bg: '#f3e6cc' }), { x: 0, y: 0, w: 1, h: 1 });
+  assert.deepEqual(rugTrim({ ...clear, shapes: [] }), { x: 0, y: 0, w: 1, h: 1 });
+  const room = { ...newRoom('R'), items: [item('u-clear', { x: 1, y: 1 })] };
+  const { rugs } = roomScene(room, [clear]);
+  const box = rugs[0].box;
+  assert.ok(Math.abs(box.x1 - box.x0 - 3 * 0.28) < 1e-9 && Math.abs(box.y1 - box.y0 - 2 * 0.38) < 1e-9, JSON.stringify(box));
+  // The drawing stays where it was on the canvas: centered in the 3 by 2 footprint.
+  assert.ok(Math.abs((box.x0 + box.x1) / 2 - 2.5) < 1e-9 && Math.abs((box.y0 + box.y1) / 2 - 2) < 1e-9);
+  const turned = roomScene({ ...room, items: [item('u-clear', { x: 1, y: 1, rot: 1 })] }, [clear]).rugs[0].box;
+  assert.ok(Math.abs(turned.x1 - turned.x0 - 2 * 0.38) < 1e-9 && Math.abs(turned.y1 - turned.y0 - 3 * 0.28) < 1e-9, JSON.stringify(turned));
+  const solid = roomScene(room, [{ ...clear, bg: '#f3e6cc' }]).rugs[0].box;
+  assert.ok(Math.abs(solid.x1 - solid.x0 - 3) < 1e-9 && Math.abs(solid.y1 - solid.y0 - 2) < 1e-9);
+  // A 0.1.0 rug saved with the automatic cream background loads see-through, so it trims too.
+  const old = sanitizeData({ rooms: [], creations: [{ ...clear, bg: '#f3e6cc' }], settings: {} }).creations[0] as Pattern;
+  assert.ok(rugTrim(old).w < 1);
 });

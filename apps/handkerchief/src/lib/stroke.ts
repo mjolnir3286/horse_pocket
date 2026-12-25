@@ -138,3 +138,38 @@ export function hitShape(shapes: readonly Shape[], p: Pt, slack = 3, closedInsid
   }
   return -1;
 }
+
+/**
+ * Tight bounds of drawn shapes, strokes included, with a little padding so stroke caps aren't cut.
+ * Empty drawings keep the whole canvas.
+ */
+export function shapesBounds(shapes: readonly Shape[], pad = 0): { x: number; y: number; w: number; h: number } {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const s of shapes) {
+    for (const [x, y] of outline(s).points) {
+      xs.push(x - s.w / 2, x + s.w / 2);
+      ys.push(y - s.w / 2, y + s.w / 2);
+    }
+  }
+  if (!xs.length) return { x: 0, y: 0, w: 100, h: 100 };
+  const x = Math.max(0, Math.min(...xs) - pad);
+  const y = Math.max(0, Math.min(...ys) - pad);
+  const x1 = Math.min(100, Math.max(...xs) + pad);
+  const y1 = Math.min(100, Math.max(...ys) + pad);
+  return { x, y, w: Math.max(1, x1 - x), h: Math.max(1, y1 - y) };
+}
+
+/** Padding around a trimmed drawing, in canvas units (about 3% of the canvas). */
+export const TRIM_PAD = 3;
+
+/**
+ * The part of the canvas a see-through rug uses: the tight bounds of its drawing, as fractions of the
+ * canvas. Rugs with a background, and drawings that fill the canvas, keep the whole canvas.
+ */
+export function rugTrim(p: { type: string; bg: string | null; shapes: readonly Shape[] }): { x: number; y: number; w: number; h: number } {
+  const full = { x: 0, y: 0, w: 1, h: 1 };
+  if (p.type !== 'rug' || p.bg !== null || !p.shapes.length) return full;
+  const b = shapesBounds(p.shapes, TRIM_PAD);
+  return { x: b.x / 100, y: b.y / 100, w: b.w / 100, h: b.h / 100 };
+}

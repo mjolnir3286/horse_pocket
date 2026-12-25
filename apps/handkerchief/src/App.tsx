@@ -48,7 +48,8 @@ import {
   type Room,
   type Settings as AppSettings,
 } from './lib/data';
-import { newRoom, freeSpot, moveOnWall, wallsFor, type PresetId } from './lib/room';
+import { newRoom, freeSpot, keepOnFloor, moveOnWall, wallsFor, type PresetId } from './lib/room';
+import { floorSpan } from './lib/scene';
 import { deleteCreation, importCreation, importRoom, insert, saveToCreations } from './lib/share';
 import { resolvePiece } from './lib/catalog';
 import { audio } from './lib/audio';
@@ -107,7 +108,8 @@ function placeProp(room: Room, prop: Prop): Room {
     const start = { ...item, wall: 'left' as const };
     return { ...room, items: [...room.items, moveOnWall(room.tiles, start, prop.w, prop.h, 'left', cells[0] + cells.length / 2, Math.max(0, 2.6 - prop.h))] };
   }
-  return { ...room, items: [...room.items, { ...item, ...freeSpot(room.tiles, size.w, size.d, []) }] };
+  const placed = { ...item, ...freeSpot(room.tiles, size.w, size.d, []) };
+  return { ...room, items: [...room.items, keepOnFloor(room.tiles, placed, floorSpan(placed, resolvePiece(prop.id, () => prop)!))] };
 }
 
 function MainApp({ database, initialData }: { database: AppDatabase; initialData: AppData }) {
@@ -360,8 +362,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
             <button type="button" className="card hk-studio-card" onClick={() => setEditor({ kind: 'prop', initial: null })}>
               <DoorOpen size={28} aria-hidden="true" />
               <span>
-                <strong>Prop Editor</strong>
-                <span className="muted small">Build furniture in 3D, or draw windows and wall art</span>
+                <strong>Block Builder</strong>
+                <span className="muted small">3D furniture, lighting, and decor, plus drawn wall pieces</span>
               </span>
             </button>
           </section>

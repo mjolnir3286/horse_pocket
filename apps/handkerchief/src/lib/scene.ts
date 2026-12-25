@@ -1,14 +1,43 @@
 /** What stands where in a room, and the order to paint it. No canvas, so node --test can run it. */
 import { resolvePiece, type Piece } from './catalog.ts';
 import type { Creation, Item, Room } from './data.ts';
-import { depthSort, footprint, type Box } from './iso.ts';
-import { findCustom, LOW_WALL_HEIGHT, refitItems, WALL_HEIGHT, wallsFor } from './room.ts';
+import { depthSort, footprint, screenOverlap, type Box } from './iso.ts';
+import { rugTrim } from './stroke.ts';
+import { findCustom, keepOnFloor, LOW_WALL_HEIGHT, refitItems, WALL_HEIGHT, wallsFor, type Span } from './room.ts';
+
+/**
+ * A back wall paints before anything standing on the floor in front of it. A flat wall panel has no depth,
+ * so the general box test can tie with a wide piece flush against it and fall back to center depth.
+ */
+function wallFirst(a: SceneEntry, b: SceneEntry): boolean | null {
+  const wall = a.kind === 'wall' ? a : b.kind === 'wall' ? b : null;
+  if (!wall || wall.kind !== 'wall' || a.kind === 'wall' && b.kind === 'wall') return null;
+  const item = wall === a ? b : a;
+  if (item.kind !== 'item' || item.piece.size.placement === 'wall') return null;
+  const inFront = wall.wall === 'left' ? item.box.x0 >= wall.x - 1e-6 : item.box.y0 >= wall.y - 1e-6;
+  // Only walls the piece shares screen with matter; forcing the rest would tie unrelated walls together.
+  if (!inFront || !screenOverlap(wall.box, item.box)) return null;
+  return wall === a;
+}
 
 export function pieceFor(room: Room, library: readonly Creation[], ref: string): Piece | null {
   return resolvePiece(ref, (id) => findCustom(room, library, id));
 }
 
-/** The space an item takes. */
+/**
+ * The canvas corner a rug's drawing starts from. Unrotated, canvas x runs along +x and canvas y along +y.
+ * A turned rug maps canvas x along +y and canvas y along -x.
+ */
+export function trimRug(full: Box, trim: { x: number; y: number; w: number; h: number }, rot: number): Box {
+  const fw = full.x1 - full.x0;
+  const fd = full.y1 - full.y0;
+  if (rot % 2 === 0) {
+    return { ...full, x0: full.x0 + trim.x * fw, x1: full.x0 + (trim.x + trim.w) * fw, y0: full.y0 + trim.y * fd, y1: full.y0 + (trim.y + trim.h) * fd };
+  }
+  return { ...full, x0: full.x1 - (trim.y + trim.h) * fw, x1: full.x1 - trim.y * fw, y0: full.y0 + trim.x * fd, y1: full.y0 + (trim.x + trim.w) * fd };
+}
+
+/** The space an item takes: a see-through rug's drawn part, otherwise its whole footprint. */
 export function itemBox(item: Item, piece: Piece, z: number): Box {
   const s = item.scale;
   if (piece.size.placement === 'wall') {
@@ -22,7 +51,14 @@ export function itemBox(item: Item, piece: Piece, z: number): Box {
   const fp = footprint(piece.size.w, piece.size.d, item.rot);
   const cx = item.x + fp.w / 2;
   const cy = item.y + fp.d / 2;
-  return { x0: cx - (fp.w * s) / 2, y0: cy - (fp.d * s) / 2, z0: z, x1: cx + (fp.w * s) / 2, y1: cy + (fp.d * s) / 2, z1: z + piece.size.h * s };
+  const full = { x0: cx - (fp.w * s) / 2, y0: cy - (fp.d * s) / 2, z0: z, x1: cx + (fp.w * s) / 2, y1: cy + (fp.d * s) / 2, z1: z + piece.size.h * s };
+  return piece.size.rug && piece.pattern ? trimRug(full, rugTrim(piece.pattern), item.rot) : full;
+}
+
+/** Where a floor item's covered area sits relative to its stored x and y. */
+export function floorSpan(item: Item, piece: Piece): Span {
+  const b = itemBox({ ...item, x: 0, y: 0 }, piece, 0);
+  return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 };
 }
 
 export type SceneEntry =
@@ -50,10 +86,15 @@ export function roomScene(room: Room, library: readonly Creation[]): { rugs: Ext
     ...walls.lowRight.map((w) => panel('right', w.x, w.y, LOW_WALL_HEIGHT)),
   ];
 
-  // A wall piece whose wall is gone (or now cut away) is shown on the nearest full wall.
+  // A wall piece whose wall is gone (or now cut away) is shown on the nearest full wall, and a floor
+  // piece that hangs past a wall or into a notch is pulled back onto the floor.
   const seated = refitItems(room, (i) => {
-    const size = pieceFor(room, library, i.ref)?.size;
-    return size?.placement === 'wall' ? { ...size, w: size.w * i.scale } : null;
+    const piece = pieceFor(room, library, i.ref);
+    if (!piece) return null;
+    return piece.size.placement === 'wall' ? { ...piece.size, w: piece.size.w * i.scale } : piece.size;
+  }).map((i) => {
+    const piece = pieceFor(room, library, i.ref);
+    return piece && piece.size.placement !== 'wall' ? keepOnFloor(room.tiles, i, floorSpan(i, piece)) : i;
   });
   const resolved = seated.flatMap((item) => {
     const piece = pieceFor(room, library, item.ref);
@@ -85,5 +126,5 @@ export function roomScene(room: Room, library: readonly Creation[]): { rugs: Ext
   const group = (e: SceneEntry) => (e.kind === 'item' ? e.piece.size.placement === 'wall' : null);
   const all: SceneEntry[] = [...panels, ...things];
   const layer = (e: SceneEntry) => (group(e) === null ? null : e.kind === 'item' ? e.item.layer : null);
-  return { rugs, entries: depthSort(all, (e) => e.box, layer) };
+  return { rugs, entries: depthSort(all, (e) => e.box, layer, wallFirst) };
 }

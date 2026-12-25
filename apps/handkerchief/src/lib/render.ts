@@ -5,7 +5,7 @@ import { GRID, type Creation, type Item, type Pattern, type Prop, type Room, typ
 import { depthSort, footprint, project, resolveView, rotateBox, TH, TW, TZ, type Box, type Point } from './iso.ts';
 import { findCustom, hasTile, LOW_WALL_HEIGHT, roomBounds, wallsFor, WALL_HEIGHT } from './room.ts';
 import { roomScene, type SceneEntry } from './scene.ts';
-import { inside, outline, smoothSegments, type Pt } from './stroke.ts';
+import { inside, outline, rugTrim, shapesBounds, smoothSegments, TRIM_PAD, type Pt } from './stroke.ts';
 
 type Ctx = CanvasRenderingContext2D;
 const OUTLINE = 'rgba(56, 36, 24, 0.55)';
@@ -223,18 +223,7 @@ export function drawSolid(ctx: Ctx, piece: BuiltIn, rot: number): void {
 }
 
 export function shapeBounds(shapes: readonly Shape[]): { x: number; y: number; w: number; h: number } {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const s of shapes) {
-    for (const [x, y] of outline(s).points) {
-      xs.push(x - s.w / 2, x + s.w / 2);
-      ys.push(y - s.w / 2, y + s.w / 2);
-    }
-  }
-  if (!xs.length) return { x: 0, y: 0, w: 100, h: 100 };
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) };
+  return shapesBounds(shapes);
 }
 
 /** Paints the faces of built blocks, in room units with the footprint's back corner at the origin. */
@@ -361,6 +350,46 @@ function drawOnWall(ctx: Ctx, piece: Piece, item: Item): Point[] {
   return corners;
 }
 
+/** The whole canvas footprint of a rug, from the drawn part that `trimRug` cut it down to. */
+function untrimRug(box: Box, trim: { x: number; y: number; w: number; h: number }, rot: number): Box {
+  if (trim.w >= 1 && trim.h >= 1 && trim.x === 0 && trim.y === 0) return box;
+  if (rot % 2 === 0) {
+    const fw = (box.x1 - box.x0) / trim.w;
+    const fd = (box.y1 - box.y0) / trim.h;
+    const x0 = box.x0 - trim.x * fw;
+    const y0 = box.y0 - trim.y * fd;
+    return { ...box, x0, y0, x1: x0 + fw, y1: y0 + fd };
+  }
+  const fw = (box.x1 - box.x0) / trim.h;
+  const fd = (box.y1 - box.y0) / trim.w;
+  const y0 = box.y0 - trim.x * fd;
+  const x1 = box.x1 + trim.y * fw;
+  return { ...box, x0: x1 - fw, y0, x1, y1: y0 + fd };
+}
+
+/**
+ * A custom wall piece keeps its drawing's proportions inside its width and height, so a drawing of another
+ * shape leaves gaps. The selection ring hugs the drawing instead of the whole width and height.
+ */
+function drawnOnWall(corners: Point[], piece: Piece): Point[] {
+  const shapes = piece.prop?.front ?? [];
+  if (!shapes.length) return corners;
+  const box = shapesBounds(shapes, TRIM_PAD);
+  const w = piece.size.w;
+  const h = piece.size.h;
+  const fit = Math.min(w / box.w, h / box.h);
+  const fw = (box.w * fit) / w;
+  const fh = (box.h * fit) / h;
+  const [tl, tr, , bl] = corners;
+  const at = (u: number, v: number): Point => ({
+    x: tl.x + (tr.x - tl.x) * u + (bl.x - tl.x) * v,
+    y: tl.y + (tr.y - tl.y) * u + (bl.y - tl.y) * v,
+  });
+  const u0 = (1 - fw) / 2;
+  const v0 = (1 - fh) / 2;
+  return [at(u0, v0), at(u0 + fw, v0), at(u0 + fw, v0 + fh), at(u0, v0 + fh)];
+}
+
 export interface Placed {
   item: Item;
   piece: Piece;
@@ -417,12 +446,16 @@ export function drawRoom(ctx: Ctx, room: Room, library: readonly Creation[]): Pl
   const { rugs, entries } = roomScene(room, library);
   const placed: Placed[] = [];
   for (const { item, piece, box } of rugs) {
-    const pts = diamond(box, 0);
+    // The canvas maps onto the rug's whole footprint; a see-through rug only shows its drawn part.
+    const trim = rugTrim(piece.pattern!);
+    const full = untrimRug(box, trim, item.rot);
+    const pts = diamond(full, 0);
     ctx.save();
     if (item.rot % 2) skew(ctx, patternTile(piece.pattern!), pts[1], pts[2], pts[0], 0);
     else skew(ctx, patternTile(piece.pattern!), pts[0], pts[1], pts[3], 0);
     ctx.restore();
-    placed.push({ item, piece, hull: pts, ring: diamond(box, 0, 0.06) });
+    const shown = diamond(box, 0);
+    placed.push({ item, piece, hull: shown, ring: diamond(box, 0, 0.06) });
   }
   for (const entry of entries) {
     if (entry.kind === 'wall') drawWallPanel(ctx, entry.wall === 'left' ? left : right, entry.wall, entry.x, entry.y, entry.height);
@@ -434,7 +467,8 @@ export function drawRoom(ctx: Ctx, room: Room, library: readonly Creation[]): Pl
 function drawItem(ctx: Ctx, { item, piece, z, box }: Extract<SceneEntry, { kind: 'item' }>): Placed {
   if (piece.size.placement === 'wall') {
     const hull = drawOnWall(ctx, piece, item);
-    return { item, piece, hull, ring: hull };
+    const ring = piece.prop ? drawnOnWall(hull, piece) : hull;
+    return { item, piece, hull: ring, ring };
   }
   const full = { ...box, z1: z + piece.size.h * item.scale };
   drawStanding(ctx, piece, item.rot, item.scale, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, z);

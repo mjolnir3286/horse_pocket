@@ -20,7 +20,7 @@ Handkerchief is a cozy room designer. Shape a room, decorate it, and draw your o
 
 - [Grid2x2] **Pattern Editor**: Draw wallpaper, flooring, or a rug. Wallpaper and flooring repeat edge to edge.
 - [Grid2x2] **Rugs**: Only what you draw shows on the floor. Turn on Background fill for a solid rug.
-- [Armchair] **Prop Editor**: Stack 3D blocks for furniture, lamps, and decor. Start from a table, chair, shelf, or lamp. Windows, wall art, and anything on a wall are drawn.
+- [Armchair] **Block Builder**: Stack 3D blocks for furniture, lamps, and decor. Start from a table, chair, shelf, or lamp. Pieces that go on a wall are drawn instead.
 - **Deleting**: Deleting from Creations also takes the piece out of every room. Undo brings it back.
 - [Shapes] **Shape snap**: Tidies a rough line, box, circle, or triangle.
 

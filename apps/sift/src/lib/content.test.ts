@@ -73,6 +73,18 @@ test('each daily verse exists in both translations and its word is in the WEB te
   }
 });
 
+test('daily verse references are unique and cover a leap year without repeating', () => {
+  const refs = DAILY_VERSES.map((d) => d.ref);
+  assert.equal(new Set(refs).size, refs.length);
+  assert.ok(DAILY_VERSES.length >= 366, `only ${DAILY_VERSES.length} daily verses`);
+  // 2028 is a leap year: 366 consecutive days from Jan 1 through Dec 31.
+  const seen = new Set<string>();
+  for (let i = 0; i < 366; i++) {
+    seen.add(dailyVerse(new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10)).ref);
+  }
+  assert.equal(seen.size, 366);
+});
+
 test('the daily pick depends only on the date and changes day to day', () => {
   assert.deepEqual(dailyVerse('2026-12-20'), dailyVerse('2026-12-20'));
   const week = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'].map((d) => dailyVerse(d).ref);

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-26] - 2026-12-26
+
+Jockey 0.5.0. Jockey: Ohm's Law & Power and Travel/Data Speed calculators and reference charts
+
 ## [batch-2026-12-25c] - 2026-12-25
 
 Handkerchief 0.2.1. Handkerchief wall clamping, back-wall depth ordering, tight transparent rug/wall-art bounds, and Studio Block Builder label cleanup.

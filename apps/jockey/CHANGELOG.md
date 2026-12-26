@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 
 - Ohm's Law & Power calculator in General & Math: enter any two of voltage, current, resistance and power, each with a unit prefix (mV/V/kV, µA/mA/A, Ω/kΩ/MΩ, mW/W/kW), and the other two are solved live. Inputs and solved values are tagged, the formulas used are shown, each value has a copy button, and typing a third value replaces the oldest input. Zero, negative and invalid entries show a short error.

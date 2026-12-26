@@ -59,3 +59,18 @@ test('sanitizePlan loads older plans without inflation as 0% and keeps a saved i
   assert.equal(sanitizePlan({ investmentReturn: { inflation: -1 } }).investmentReturn.inflation, 0);
   assert.equal(sanitizePlan({ investmentReturn: { inflation: 'x' } }).investmentReturn.inflation, 0);
 });
+
+test('sanitizePlan loads older plans and backups without payoff, and cleans a saved payoff', async () => {
+  const { sanitizePlan, sanitizeData, emptyPlan } = await import('./data.ts');
+  assert.deepEqual(emptyPlan().payoff, { mode: 'term', balance: 0, apr: 0, term: 0, termUnit: 'years', extra: 0, payment: 0 });
+  const old = sanitizePlan({ savingsGoal: { goal: 1000 }, investmentReturn: { initial: 500 } });
+  assert.deepEqual(old.payoff, emptyPlan().payoff);
+  assert.equal(old.savingsGoal.goal, 1000);
+  assert.deepEqual(sanitizePlan({ payoff: 'bad' }).payoff, emptyPlan().payoff);
+  const saved = { mode: 'payment', balance: 5000, apr: 19.99, term: 36, termUnit: 'months', extra: 25, payment: 200 };
+  assert.deepEqual(sanitizePlan({ payoff: saved }).payoff, saved);
+  assert.deepEqual(sanitizeData({ plan: { payoff: saved } })?.plan.payoff, saved);
+  const dirty = sanitizePlan({ payoff: { mode: 'x', balance: -5, apr: 'y', term: 1e9, termUnit: 'months', extra: Infinity, payment: -1 } }).payoff;
+  assert.deepEqual(dirty, { ...emptyPlan().payoff, termUnit: 'months', term: 1200 });
+  assert.equal(sanitizePlan({ payoff: { term: 150, termUnit: 'years' } }).payoff.term, 100);
+});

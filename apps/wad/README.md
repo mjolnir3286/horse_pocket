@@ -18,7 +18,7 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | Shell with the Income, Taxes, Expenses and Plan tabs, side menu, Help, About, legal notice, backup and Reset. |
 | `src/components/` | The tab views and the add and import sheets. |
-| `src/lib/` | Logic with tests: data model and sanitizer, money math, plan calculators, AI import, store layout, achievements. |
+| `src/lib/` | Logic with tests: data model and sanitizer, money math, plan calculators (Savings goal, Compound interest, Investment return, Loan & debt payoff), AI import, store layout, achievements. |
 
 ## Data
 

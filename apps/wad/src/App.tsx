@@ -315,6 +315,7 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
     savingsGoal: 'Savings goal',
     compoundInterest: 'Compound interest',
     investmentReturn: 'Investment return',
+    payoff: 'Loan & debt payoff',
   };
 
   // Clearing a Plan calculator shows an Undo toast that puts its values back.

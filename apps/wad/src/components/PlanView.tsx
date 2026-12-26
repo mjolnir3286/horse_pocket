@@ -1,15 +1,18 @@
 import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { TrashDeleteButton } from '@hp/shared';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { MAX_YEARS, emptyPlan, type CompoundFreq, type ContribFreq, type PlanState } from '../lib/data';
+import { MAX_YEARS, emptyPlan, type CompoundFreq, type ContribFreq, type PayoffMode, type PlanState, type TermUnit } from '../lib/data';
 import { formatCurrency } from '../lib/money';
 import type { PlanCalculator } from '../lib/undo';
 import {
   compoundInterest,
   formatPeriodLabel,
   formatShort,
+  formatMonthLabel,
+  formatPayoffTime,
   formatTimeToGoal,
   investmentReturn,
+  payoff,
   type InvestmentPoint,
   savingsGoal,
   type YearPoint,
@@ -20,6 +23,14 @@ const FREQ_OPTIONS: { value: ContribFreq; label: string }[] = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'biweekly', label: 'Bi-Weekly' },
   { value: 'monthly', label: 'Monthly' },
+];
+const PAYOFF_MODES: { value: PayoffMode; label: string }[] = [
+  { value: 'term', label: 'Fixed term' },
+  { value: 'payment', label: 'Monthly payment' },
+];
+const TERM_UNIT_OPTIONS: { value: TermUnit; label: string }[] = [
+  { value: 'months', label: 'Months' },
+  { value: 'years', label: 'Years' },
 ];
 const COMPOUND_OPTIONS: { value: CompoundFreq; label: string }[] = [
   { value: 'daily', label: 'Daily' },
@@ -283,6 +294,106 @@ function InvestmentReturn({
   );
 }
 
+function PayoffChart({ points, hasExtra }: { points: { month: number; balance: number; baseline: number }[]; hasExtra: boolean }) {
+  const gradient = useId();
+  const data = points.map((p) => ({ label: formatMonthLabel(p.month), balance: p.balance, baseline: p.baseline }));
+  const label = hasExtra
+    ? 'Remaining balance dropping to $0 with the extra payment, compared with the dashed line for no extra payment'
+    : 'Remaining balance dropping to $0';
+  return (
+    <Chart label={label}>
+      <AreaChart data={data} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="var(--success)" stopOpacity={0.35} />
+            <stop offset="95%" stopColor="var(--success)" stopOpacity={0.03} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+        <YAxis tickFormatter={formatShort} tick={AXIS} tickLine={false} axisLine={false} width={48} />
+        <Tooltip {...TOOLTIP} formatter={(v, name) => [formatCurrency(Number(v ?? 0)), name === 'baseline' ? 'No extra payment' : 'Balance']} />
+        {hasExtra && <Area type="monotone" dataKey="baseline" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />}
+        <Area type="monotone" dataKey="balance" stroke="var(--success)" strokeWidth={2} fill={`url(#${gradient})`} />
+      </AreaChart>
+    </Chart>
+  );
+}
+
+function Payoff({
+  state,
+  onChange,
+  onClear,
+}: {
+  state: PlanState['payoff'];
+  onChange: (next: PlanState['payoff']) => void;
+  onClear?: (key: PlanCalculator) => void;
+}) {
+  const result = payoff(state);
+  const term = state.mode === 'term';
+  const termMax = state.termUnit === 'years' ? MAX_YEARS : MAX_YEARS * 12;
+  return (
+    <Calculator title="Loan & debt payoff" clearLabel="Clear Loan & debt payoff" onClear={() => {
+      onClear?.('payoff');
+      onChange(emptyPlan().payoff);
+    }}>
+      <div className="segmented" role="group" aria-label="Payoff mode">
+        {PAYOFF_MODES.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            className={`segmented-btn${state.mode === m.value ? ' active' : ''}`}
+            aria-pressed={state.mode === m.value}
+            onClick={() => onChange({ ...state, mode: m.value })}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <div className="form-grid">
+        <NumberField id="po-balance" label="Balance" prefix="$" step="1" value={state.balance} onChange={(balance) => onChange({ ...state, balance })} />
+        <NumberField id="po-apr" label="APR" prefix="%" step="0.1" max={100} value={state.apr} onChange={(apr) => onChange({ ...state, apr })} />
+        {term ? (
+          <>
+            <NumberField id="po-term" label="Term" step="1" max={termMax} value={state.term} onChange={(value) => onChange({ ...state, term: Math.min(Math.floor(value), termMax) })} />
+            <SelectField
+              id="po-term-unit"
+              label="Term unit"
+              value={state.termUnit}
+              options={TERM_UNIT_OPTIONS}
+              onChange={(termUnit) => {
+                const max = termUnit === 'years' ? MAX_YEARS : MAX_YEARS * 12;
+                onChange({ ...state, termUnit, term: Math.min(state.term, max) });
+              }}
+            />
+            <NumberField id="po-extra" label="Extra monthly payment" prefix="$" step="1" value={state.extra} onChange={(extra) => onChange({ ...state, extra })} />
+          </>
+        ) : (
+          <NumberField id="po-payment" label="Monthly payment" prefix="$" step="1" value={state.payment} onChange={(payment) => onChange({ ...state, payment })} />
+        )}
+      </div>
+      {result.message && (
+        <p className="calc-warning" role="status">
+          {result.message}
+        </p>
+      )}
+      {result.ok && result.points.length > 1 && (
+        <>
+          <PayoffChart points={result.points} hasExtra={result.hasExtra} />
+          <div className="stats">
+            {term && <Stat label="Monthly payment" value={formatCurrency(result.monthlyPayment)} />}
+            <Stat label="Payoff time" value={formatPayoffTime(result.months)} tone="positive" />
+            <Stat label="Total interest" value={formatCurrency(result.totalInterest)} tone={result.totalInterest > 0 ? 'negative' : undefined} />
+            <Stat label="Total paid" value={formatCurrency(result.totalPaid)} />
+            {result.hasExtra && <Stat label="Time saved" value={formatPayoffTime(result.timeSaved)} tone="positive" />}
+            {result.hasExtra && state.apr > 0 && <Stat label="Interest saved" value={formatCurrency(result.interestSaved)} tone="positive" />}
+          </div>
+        </>
+      )}
+    </Calculator>
+  );
+}
+
 export default function PlanView({
   plan,
   onChange,
@@ -300,6 +411,7 @@ export default function PlanView({
       <SavingsGoal state={plan.savingsGoal} onChange={(savingsGoal) => onChange({ ...plan, savingsGoal })} onClear={onClear} />
       <CompoundInterest state={plan.compoundInterest} onChange={(compoundInterest) => onChange({ ...plan, compoundInterest })} onClear={onClear} />
       <InvestmentReturn state={plan.investmentReturn} onChange={(investmentReturn) => onChange({ ...plan, investmentReturn })} onClear={onClear} />
+      <Payoff state={plan.payoff} onChange={(payoff) => onChange({ ...plan, payoff })} onClear={onClear} />
     </section>
   );
 }

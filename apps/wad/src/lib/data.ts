@@ -25,6 +25,8 @@ export type Timeframe = 'hourly' | 'weekly' | 'biweekly' | 'monthly' | 'yearly';
 export type DisplayTimeframe = Exclude<Timeframe, 'hourly'>;
 export type ContribFreq = 'weekly' | 'biweekly' | 'monthly';
 export type CompoundFreq = 'daily' | 'monthly' | 'annually';
+export type PayoffMode = 'term' | 'payment';
+export type TermUnit = 'months' | 'years';
 
 export const TIMEFRAMES: readonly Timeframe[] = ['hourly', 'weekly', 'biweekly', 'monthly', 'yearly'];
 export const DISPLAY_TIMEFRAMES: readonly DisplayTimeframe[] = ['weekly', 'biweekly', 'monthly', 'yearly'];
@@ -100,6 +102,8 @@ export interface PlanState {
   savingsGoal: { goal: number; contribution: number; freq: ContribFreq; rate: number };
   compoundInterest: { principal: number; rate: number; compFreq: CompoundFreq; years: number };
   investmentReturn: { initial: number; monthly: number; rate: number; years: number; inflation: number };
+  /** Loan & debt payoff: `term` is Fixed term (loans), `payment` is Monthly payment (credit cards). */
+  payoff: { mode: PayoffMode; balance: number; apr: number; term: number; termUnit: TermUnit; extra: number; payment: number };
 }
 
 export interface AppData {
@@ -130,6 +134,7 @@ export function emptyPlan(): PlanState {
     savingsGoal: { goal: 0, contribution: 0, freq: 'monthly', rate: 0 },
     compoundInterest: { principal: 0, rate: 0, compFreq: 'monthly', years: 0 },
     investmentReturn: { initial: 0, monthly: 0, rate: 0, years: 0, inflation: 0 },
+    payoff: { mode: 'term', balance: 0, apr: 0, term: 0, termUnit: 'years', extra: 0, payment: 0 },
   };
 }
 
@@ -210,6 +215,9 @@ export function sanitizePlan(raw: unknown): PlanState {
   const sg = isPlainObject(raw.savingsGoal) ? raw.savingsGoal : {};
   const ci = isPlainObject(raw.compoundInterest) ? raw.compoundInterest : {};
   const ir = isPlainObject(raw.investmentReturn) ? raw.investmentReturn : {};
+  // Older saves and backups have no payoff; they load with the empty payoff calculator.
+  const po = isPlainObject(raw.payoff) ? raw.payoff : {};
+  const termUnit = oneOf(po.termUnit, ['months', 'years'], base.payoff.termUnit);
   return {
     savingsGoal: {
       goal: nonNeg(sg.goal),
@@ -230,6 +238,15 @@ export function sanitizePlan(raw: unknown): PlanState {
       years: nonNegInt(ir.years, MAX_YEARS),
       // Older saves and backups have no inflation; they load as 0%.
       inflation: nonNeg(ir.inflation),
+    },
+    payoff: {
+      mode: oneOf(po.mode, ['term', 'payment'], base.payoff.mode),
+      balance: nonNeg(po.balance),
+      apr: nonNeg(po.apr),
+      term: nonNegInt(po.term, termUnit === 'years' ? MAX_YEARS : MAX_YEARS * 12),
+      termUnit,
+      extra: nonNeg(po.extra),
+      payment: nonNeg(po.payment),
     },
   };
 }

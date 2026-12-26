@@ -24,6 +24,8 @@ export const REFERENCES: readonly ReferenceDef[] = [
   { id: 'ram-pcie', name: 'RAM & PCIe Generations', group: 'hardware', blurb: 'Speeds, bandwidth and keys', keywords: 'ddr3 ddr4 ddr5 pci express lanes slot' },
   { id: 'resistor', name: 'Resistor Color Codes', group: 'electronics', blurb: '4 and 5 band', keywords: 'ohms tolerance band colour' },
   { id: 'awg', name: 'AWG Wire Gauge', group: 'electronics', blurb: 'Size, resistance and ampacity', keywords: 'wire diameter amps current' },
+  { id: 'electrical', name: 'Electrical Formulas & Standards', group: 'electronics', blurb: "Ohm's law, series and parallel, voltages and breakers", keywords: "ohm ohms law power voltage current resistance watts amp volts series parallel capacitor breaker wire gauge ampacity dc ac" },
   { id: 'prefixes', name: 'SI & Binary Prefixes', group: 'electronics', blurb: 'pico to tera, KiB to TiB', keywords: 'kilo mega giga nano micro milli kib mib gib' },
   { id: 'bases', name: 'Dec, Bin, Hex & Oct', group: 'electronics', blurb: 'Number bases, powers of 2 and word limits', keywords: 'base conversion decimal binary hexadecimal octal hex bin dec oct nibble byte bits powers of 2 bit weight word size twos complement signed unsigned' },
+  { id: 'speed', name: 'Speed Reference', group: 'electronics', blurb: 'Travel benchmarks and link rates in bits and bytes', keywords: 'speed conversion mph km/h m/s ft/s knots mach data transfer bps kbps mbps gbps kb/s mb/s gb/s kib mib gib ethernet wifi wi-fi usb throughput bandwidth' },
 ];

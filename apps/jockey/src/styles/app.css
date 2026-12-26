@@ -836,3 +836,83 @@
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+
+/* Ohm's Law & Power */
+.ohm-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ohm-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ohm-row .hp-field {
+  margin: 0;
+  min-width: 0;
+}
+
+.ohm-value {
+  flex: 1;
+}
+
+.ohm-unit {
+  width: 5.4em;
+  flex-shrink: 0;
+}
+
+.ohm-row .icon-btn {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+}
+
+.ohm-row.is-solved .hp-input {
+  color: var(--accent-bright);
+  font-weight: 650;
+}
+
+.ohm-fields .muted.small {
+  margin: 0;
+}
+
+.role-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.role-tag.is-solved {
+  border-color: transparent;
+  color: var(--accent-bright);
+}
+
+/* Electrical formulas */
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.formula-grid .card {
+  margin: 0;
+}
+
+.formula {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  padding: 2px 0;
+}
+
+.formula-rule .out-value {
+  font-family: inherit;
+  font-size: 0.9rem;
+}

@@ -60,4 +60,8 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   The 3 dB bandwidth equals ICSR. (C+N)/N to C/N needs a reading above 0 dB.
 - Base Conversion uses BigInt. Values are signed with a leading minus; the fixed-width table reads each
   8, 16, 32 and 64-bit pattern as unsigned and as signed two's complement.
+- Ohm's Law & Power keeps the order values were typed in (`order`); only the last two typed count, and a
+  third typed value clears the oldest. Values are converted to V, A, Ω and W before solving.
+- Speed Conversion uses exact factors (1 mph = 0.44704 m/s, 1 knot = 1852 m/h) and Mach 1 = 340.29 m/s,
+  the sea-level standard. Data rates use decimal prefixes for Kbps/KB and binary prefixes for KiB/MiB/GiB.
 - The Brocade rollover tab lists console port signals only. No wire color order has been confirmed, so none is drawn.

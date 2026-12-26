@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T12:07:36.222Z",
+  "generatedAt": "2026-12-26T12:07:10.259Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-25T12:07:36.222Z",
+    "fetchedAt": "2026-12-26T12:07:10.259Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-25T12:07:36.222Z",
+    "fetchedAt": "2026-12-26T12:07:10.259Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -810,59 +810,6 @@
         "series": null
       },
       {
-        "key": "/works/OL27310398W",
-        "title": "Haunting Adeline",
-        "authors": [
-          {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12992962,
-        "editionKey": "OL37077814M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Cat and Mouse Duet"
-      },
-      {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
-        "authors": [
-          {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
-          }
-        ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL21640039W",
-        "title": "The Psychology of Money",
-        "authors": [
-          {
-            "key": "OL8276761A",
-            "name": "Morgan Housel"
-          }
-        ],
-        "year": 2020,
-        "coverId": 10389354,
-        "editionKey": "OL29412746M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL82563W",
         "title": "Harry Potter and the Philosopher's Stone",
         "authors": [
@@ -882,6 +829,23 @@
         "series": "Harry Potter"
       },
       {
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
+        "authors": [
+          {
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Cat and Mouse Duet"
+      },
+      {
         "key": "/works/OL1063267W",
         "title": "How to Win Friends and Influence People",
         "authors": [
@@ -893,6 +857,25 @@
         "year": 1936,
         "coverId": 13314878,
         "editionKey": "OL38563878M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21640039W",
+        "title": "No, original English-language work",
+        "authors": [
+          {
+            "key": "OL8276761A",
+            "name": "Morgan Housel"
+          }
+        ],
+        "year": 2020,
+        "coverId": 10389354,
+        "editionKey": "OL29412746M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -918,25 +901,6 @@
         ],
         "subjects": [],
         "series": "The Hunger Games"
-      },
-      {
-        "key": "/works/OL22367098W",
-        "title": "The art of persuasion",
-        "authors": [
-          {
-            "key": "OL232355A",
-            "name": "Bob Burg"
-          }
-        ],
-        "year": 2011,
-        "coverId": 12719675,
-        "editionKey": "OL30451398M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
       },
       {
         "key": "/works/OL893414W",
@@ -975,25 +939,6 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -1013,17 +958,34 @@
         "series": null
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
+        "authors": [
+          {
+            "key": "OL236414A",
+            "name": "Robert Greene"
+          }
+        ],
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1049,6 +1011,44 @@
         "series": "Into Darkness"
       },
       {
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
+        "authors": [
+          {
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
+          }
+        ],
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL22367098W",
+        "title": "The art of persuasion",
+        "authors": [
+          {
+            "key": "OL232355A",
+            "name": "Bob Burg"
+          }
+        ],
+        "year": 2011,
+        "coverId": 12719675,
+        "editionKey": "OL30451398M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL2629977W",
         "title": "The 7 Habits of Highly Effective People",
         "authors": [
@@ -1072,25 +1072,6 @@
         "series": null
       },
       {
-        "key": "/works/OL27297240W",
-        "title": "Hunting Adeline",
-        "authors": [
-          {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
-          }
-        ],
-        "year": 2021,
-        "coverId": 14614757,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Cat and Mouse Duet"
-      },
-      {
         "key": "/works/OL15992072W",
         "title": "Thinking, Fast and Slow",
         "authors": [
@@ -1102,29 +1083,6 @@
         "year": 2011,
         "coverId": 13290711,
         "editionKey": "OL38090969M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL19744000W",
-        "title": "嫌われる勇気",
-        "authors": [
-          {
-            "key": "OL7536525A",
-            "name": "Ichirō Kishimi"
-          },
-          {
-            "key": "OL8001807A",
-            "name": "Fumitake Koga"
-          }
-        ],
-        "year": 2013,
-        "coverId": 10873626,
-        "editionKey": "OL26957069M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1150,6 +1108,25 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL27297240W",
+        "title": "No, it is an original English-language work",
+        "authors": [
+          {
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
+          }
+        ],
+        "year": 2021,
+        "coverId": 14614757,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Cat and Mouse Duet"
       },
       {
         "key": "/works/OL20646061W",
@@ -1201,6 +1178,25 @@
         "year": 2020,
         "coverId": 13838236,
         "editionKey": "OL34105393M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1168083W",
+        "title": "1984",
+        "authors": [
+          {
+            "key": "OL118077A",
+            "name": "George Orwell"
+          }
+        ],
+        "year": 1949,
+        "coverId": 9267242,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"

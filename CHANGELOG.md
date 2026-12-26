@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-26b] - 2026-12-26
+
+Wad 0.8.0, Jockey 0.6.0. Wad Loan & debt payoff calculator and Jockey Finance calculators and reference chart
+
 ## [batch-2026-12-26] - 2026-12-26
 
 Jockey 0.5.0. Jockey: Ohm's Law & Power and Travel/Data Speed calculators and reference charts

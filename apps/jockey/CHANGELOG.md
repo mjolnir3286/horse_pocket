@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Finance calculator category in the side menu, with five calculators, each with a copy button on every result and the header Reset form button:
+  - Tip, Tax & Split: subtotal, tax %, tip % (with 15%, 18%, 20% and 25% presets) and split count give the tax, tip, total and each person's share. Tip is figured on the pre-tax subtotal.
+  - Discount, Markup & Margin: Discount / Sale mode gives savings, sale price and final price with optional sales tax. Markup & Margin mode gives profit, gross margin and markup from cost and selling price, or the selling price from cost and a target markup or margin.
+  - Hourly ↔ Salary: type any of hourly, daily, weekly, biweekly, semi-monthly, monthly or annual pay and the others update live, with adjustable hours per week (40) and weeks per year (52).
+  - Loan Payment: loan amount, APR, term in years or months, and an optional extra monthly payment give the monthly payment, total interest and total paid, plus payoff time, time saved and interest saved with extra payments. Works with 0% APR.
+  - Compound Interest: starting amount, monthly or yearly contribution, annual rate, compounding (daily, monthly, quarterly or annually) and years give the final balance, total contributed, interest earned and effective APY.
+- Financial Formulas & Reference chart in a Finance group: Rule of 72 doubling times, APR vs effective APY by compounding, markup vs gross margin, pay periods per year, and key formulas. Linked from the Finance calculators.
+- Service worker shell cache `jockey-shell-v6` to `jockey-shell-v7`.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

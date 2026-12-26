@@ -1,6 +1,6 @@
 /** What a calculator or reference module tells the app about itself. Pure TypeScript. */
-export type CategoryId = 'general' | 'rf' | 'network';
-export type ReferenceGroupId = 'rf' | 'network' | 'hardware' | 'electronics';
+export type CategoryId = 'general' | 'finance' | 'rf' | 'network';
+export type ReferenceGroupId = 'rf' | 'network' | 'hardware' | 'electronics' | 'finance';
 
 export type FieldValues = Record<string, string>;
 
@@ -50,7 +50,7 @@ interface CalculatorBase {
   refs: readonly string[];
 }
 
-export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'speed' | 'azel' | 'link';
+export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'speed' | 'tip' | 'discount' | 'pay' | 'loan' | 'compound' | 'azel' | 'link';
 
 export type CalculatorDef = CalculatorBase & ({ kind: 'schema'; schema: CalculatorSchema } | { kind: 'custom'; view: CustomViewId });
 
@@ -70,7 +70,8 @@ export type ReferenceViewId =
   | 'awg'
   | 'prefixes'
   | 'bases'
-  | 'speed';
+  | 'speed'
+  | 'finance';
 
 export interface ReferenceDef {
   id: ReferenceViewId;

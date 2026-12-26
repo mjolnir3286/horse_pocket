@@ -916,3 +916,30 @@
   font-family: inherit;
   font-size: 0.9rem;
 }
+
+/* Finance */
+.finance-out {
+  align-items: center;
+}
+
+.finance-out .out-value {
+  margin-left: auto;
+}
+
+.finance-out .icon-btn {
+  flex-shrink: 0;
+  margin: -4px 0;
+}
+
+.base-row.is-derived .hp-input {
+  color: var(--accent-bright);
+  font-weight: 650;
+}
+
+.pay-basis {
+  margin-bottom: 10px;
+}
+
+.out-card .muted.small {
+  margin: 6px 0 0;
+}

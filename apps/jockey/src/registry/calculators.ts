@@ -11,6 +11,7 @@ import type { CalculatorDef, CategoryId } from './types.ts';
 
 export const CATEGORIES: readonly { id: CategoryId; name: string }[] = [
   { id: 'general', name: 'General & Math' },
+  { id: 'finance', name: 'Finance' },
   { id: 'rf', name: 'RF & Satcom' },
   { id: 'network', name: 'Networking' },
 ];
@@ -24,6 +25,11 @@ export const CALCULATORS: readonly CalculatorDef[] = [
   { id: 'speed', name: 'Speed Conversion', category: 'general', blurb: 'Travel speeds and data transfer rates', refs: ['speed'], kind: 'custom', view: 'speed' },
   { id: 'area', name: 'Area', category: 'general', blurb: 'Flat shapes in any unit', refs: [], kind: 'schema', schema: areaSchema },
   { id: 'volume', name: 'Volume', category: 'general', blurb: 'Solids in any unit', refs: [], kind: 'schema', schema: volumeSchema },
+  { id: 'tip', name: 'Tip, Tax & Split', category: 'finance', blurb: 'Tax, tip and each person\'s share', refs: ['finance'], kind: 'custom', view: 'tip' },
+  { id: 'discount', name: 'Discount, Markup & Margin', category: 'finance', blurb: 'Sale prices, profit, markup and margin', refs: ['finance'], kind: 'custom', view: 'discount' },
+  { id: 'pay', name: 'Hourly ↔ Salary', category: 'finance', blurb: 'Hourly, weekly, biweekly, monthly and yearly pay', refs: ['finance'], kind: 'custom', view: 'pay' },
+  { id: 'loan', name: 'Loan Payment', category: 'finance', blurb: 'Monthly payment, interest and early payoff', refs: ['finance'], kind: 'custom', view: 'loan' },
+  { id: 'compound', name: 'Compound Interest', category: 'finance', blurb: 'Growth with contributions and compounding', refs: ['finance'], kind: 'custom', view: 'compound' },
   { id: 'azel', name: 'Azimuth & Elevation', category: 'rf', blurb: 'Look angles to a GEO satellite', refs: ['spectrum'], kind: 'custom', view: 'azel' },
   { id: 'link', name: 'Satellite Link Budget', category: 'rf', blurb: 'Losses, C/N0 and margin', refs: ['spectrum', 'db', 'modcod'], kind: 'custom', view: 'link' },
   { id: 'modcod', name: 'MOD/COD & Link Ratios', category: 'rf', blurb: 'Symbol rate, bandwidth, C/N, Eb/N0 and C/kT', refs: ['modcod', 'db'], kind: 'schema', schema: modCodSchema },

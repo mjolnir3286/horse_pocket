@@ -2,6 +2,7 @@
 import type { ComponentType } from 'react';
 import type { CustomViewId, ReferenceViewId } from '../registry/types';
 import { AzElCalculator } from './calculators/AzElCalculator';
+import { CompoundCalculator, DiscountCalculator, LoanCalculator, PayCalculator, TipCalculator } from './calculators/FinanceCalculators';
 import { BaseConversionCalculator } from './calculators/BaseConversionCalculator';
 import { LinkBudgetCalculator } from './calculators/LinkBudgetCalculator';
 import { OhmsLawCalculator } from './calculators/OhmsLawCalculator';
@@ -10,6 +11,7 @@ import { StandardCalculator } from './calculators/StandardCalculator';
 import { Cables } from './refs/Cables';
 import { AwgTable, Prefixes, RamPcie, Resistor } from './refs/Electronics';
 import { ElectricalFormulas } from './refs/ElectricalFormulas';
+import { FinanceReference } from './refs/FinanceReference';
 import { Headers } from './refs/Headers';
 import { ModCodRatios } from './refs/ModCodRatios';
 import { NumberBases } from './refs/NumberBases';
@@ -24,6 +26,11 @@ export const CALCULATOR_VIEWS: Record<CustomViewId, ComponentType<CalculatorProp
   bases: BaseConversionCalculator,
   ohms: OhmsLawCalculator,
   speed: SpeedConversionCalculator,
+  tip: TipCalculator,
+  discount: DiscountCalculator,
+  pay: PayCalculator,
+  loan: LoanCalculator,
+  compound: CompoundCalculator,
   azel: AzElCalculator,
   link: LinkBudgetCalculator,
 };
@@ -45,4 +52,5 @@ export const REFERENCE_VIEWS: Record<ReferenceViewId, ComponentType<ReferencePro
   prefixes: Prefixes,
   bases: NumberBases,
   speed: SpeedReference,
+  finance: FinanceReference,
 };

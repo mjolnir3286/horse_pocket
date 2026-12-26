@@ -64,4 +64,5 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   third typed value clears the oldest. Values are converted to V, A, Ω and W before solving.
 - Speed Conversion uses exact factors (1 mph = 0.44704 m/s, 1 knot = 1852 m/h) and Mach 1 = 340.29 m/s,
   the sea-level standard. Data rates use decimal prefixes for Kbps/KB and binary prefixes for KiB/MiB/GiB.
+- Finance: tip is figured on the pre-tax subtotal. Pay rates use a 5-day week; biweekly is 26 pays a year, semi-monthly 24 and monthly 12, whatever weeks per year is set. Loans use monthly compounding of the APR / 12 and are paid down month by month, so extra payments shorten the term. Compound interest adds contributions at the end of each period and uses the equivalent rate per contribution period, so any compounding frequency works with monthly or yearly contributions. Total contributed includes the starting amount.
 - The Brocade rollover tab lists console port signals only. No wire color order has been confirmed, so none is drawn.

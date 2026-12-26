@@ -9,6 +9,7 @@ export const REFERENCE_GROUPS: readonly { id: ReferenceGroupId; name: string }[]
   { id: 'network', name: 'Networking' },
   { id: 'hardware', name: 'Cables & Hardware' },
   { id: 'electronics', name: 'Electronics & General' },
+  { id: 'finance', name: 'Finance' },
 ];
 
 export const REFERENCES: readonly ReferenceDef[] = [
@@ -28,4 +29,5 @@ export const REFERENCES: readonly ReferenceDef[] = [
   { id: 'prefixes', name: 'SI & Binary Prefixes', group: 'electronics', blurb: 'pico to tera, KiB to TiB', keywords: 'kilo mega giga nano micro milli kib mib gib' },
   { id: 'bases', name: 'Dec, Bin, Hex & Oct', group: 'electronics', blurb: 'Number bases, powers of 2 and word limits', keywords: 'base conversion decimal binary hexadecimal octal hex bin dec oct nibble byte bits powers of 2 bit weight word size twos complement signed unsigned' },
   { id: 'speed', name: 'Speed Reference', group: 'electronics', blurb: 'Travel benchmarks and link rates in bits and bytes', keywords: 'speed conversion mph km/h m/s ft/s knots mach data transfer bps kbps mbps gbps kb/s mb/s gb/s kib mib gib ethernet wifi wi-fi usb throughput bandwidth' },
+  { id: 'finance', name: 'Financial Formulas & Reference', group: 'finance', blurb: 'Rule of 72, APR vs APY, markup vs margin and pay periods', keywords: 'finance financial money tip tax split discount sale markup margin loan payment amortization interest compound apr apy rule of 72 doubling salary hourly wage pay period biweekly semi-monthly' },
 ];

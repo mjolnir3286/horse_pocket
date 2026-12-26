@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-26c] - 2026-12-26
+
+Sift 0.3.1, Founding 0.1.5. Expand Sift Daily Bread to 369 verses and Founding daily passages to 374 entries with coprime-stride rotation
+
 ## [batch-2026-12-26b] - 2026-12-26
 
 Wad 0.8.0, Jockey 0.6.0. Wad Loan & debt payoff calculator and Jockey Finance calculators and reference chart

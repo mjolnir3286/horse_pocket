@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
 ### Changed
 
 - Daily Bread draws from 369 curated verses (up from 67), so a full leap year passes before any verse repeats. Every entry is checked against the WEB text. Service worker shell cache `sift-shell-v13` to `sift-shell-v14`.

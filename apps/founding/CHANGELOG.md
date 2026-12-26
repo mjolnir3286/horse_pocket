@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-26
+
 ### Changed
 
 - Daily: the daily passage now draws from 374 curated passages across the library, enough for a full leap year without a repeat, and steps through them so nearby days come from different documents and authors. Service worker shell cache `founding-shell-v4` to `founding-shell-v5`.

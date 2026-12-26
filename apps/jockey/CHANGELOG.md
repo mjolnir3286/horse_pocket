@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Ohm's Law & Power calculator in General & Math: enter any two of voltage, current, resistance and power, each with a unit prefix (mV/V/kV, µA/mA/A, Ω/kΩ/MΩ, mW/W/kW), and the other two are solved live. Inputs and solved values are tagged, the formulas used are shown, each value has a copy button, and typing a third value replaces the oldest input. Zero, negative and invalid entries show a short error.
+- Speed Conversion calculator in General & Math, with Travel (mph, km/h, m/s, ft/s, knots, Mach) and Data transfer (bps, Kbps, Mbps, Gbps, KB/s, MB/s, GB/s, KiB/s, MiB/s, GiB/s) modes. Type in any unit and the others update live, each with a copy button.
+- Electrical Formulas & Standards reference chart in Electronics & General: the 12 Ohm's Law and Power formulas, series and parallel resistor and capacitor rules, common DC and AC voltages, and typical US breaker and copper wire sizes. Linked from Ohm's Law & Power.
+- Speed Reference chart in Electronics & General: travel speed benchmarks and common link and interface rates in bits and bytes per second. Linked from Speed Conversion.
+- Service worker shell cache `jockey-shell-v5` to `jockey-shell-v6`.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

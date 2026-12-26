@@ -7,7 +7,7 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'founding';
-const SHELL_CACHE = `${PREFIX}-shell-v4`;
+const SHELL_CACHE = `${PREFIX}-shell-v5`;
 const ASSET_CACHE = `${PREFIX}-assets-v1`;
 const ASSET_MAX = 60;
 // The library (data/library.json). Kept apart from the assets so it is never trimmed by ASSET_MAX.

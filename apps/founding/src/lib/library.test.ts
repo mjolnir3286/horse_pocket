@@ -64,15 +64,42 @@ test('the Code of Conduct has all six articles, searchable by reference and word
   assert.equal(hit.ref.sectionId, 'article-3');
 });
 
+const normalizePassage = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 test('every daily passage is an exact run of the bundled text', () => {
+  assert.ok(DAILY.length >= 366, 'daily passages: ' + DAILY.length);
+  const seen = new Map<string, string>();
   for (const entry of DAILY) {
     const passage = resolvePassage(library, entry);
     assert.ok(passage, entry.docId + ' ' + entry.start);
     assert.ok(refText(library, passage.ref).includes(passage.text));
+    assert.ok(passage.text.length >= 60 && passage.text.length <= 500, passage.text.length + ' ' + passage.text);
+    const key = normalizePassage(passage.text);
+    assert.ok(!seen.has(key), 'duplicate passage: ' + passage.text + ' / ' + seen.get(key));
+    seen.set(key, passage.text);
+    assert.ok(entry.author.trim() !== '', entry.start);
     if (entry.founder) assert.ok(founderById(entry.founder), entry.founder);
   }
+  assert.equal(seen.size, DAILY.length);
   assert.equal(dailyEntry('2026-12-22'), dailyEntry('2026-12-22'));
   assert.notEqual(dailyEntry('2026-12-22'), dailyEntry('2026-12-23'));
+});
+
+test('the daily passage does not repeat within a leap year', () => {
+  const start = Date.UTC(2028, 0, 1);
+  const seen = new Set<unknown>();
+  for (let i = 0; i < 366; i++) {
+    const day = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+    seen.add(dailyEntry(day));
+  }
+  assert.equal(seen.size, 366);
+  // A full cycle visits every passage exactly once before repeating.
+  const cycle = new Set<unknown>();
+  for (let i = 0; i < DAILY.length; i++) {
+    const day = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+    cycle.add(dailyEntry(day));
+  }
+  assert.equal(cycle.size, DAILY.length);
 });
 
 test('references are read the ways people type them', () => {

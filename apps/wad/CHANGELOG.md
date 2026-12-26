@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Plan: a Loan & debt payoff calculator. Fixed term finds the monthly payment, total interest, and total paid for a loan over a set term, and an extra monthly payment shows the time and interest saved with a dashed line for no extra payment. Monthly payment finds the payoff time, total interest, and total paid for a set monthly payment, such as a credit card, and says when the payment doesn't cover the monthly interest. Saved Plan values and older backups without it still load.
+
 ## [0.7.10] - 2026-12-24
 
 ### Changed

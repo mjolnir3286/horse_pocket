@@ -5,8 +5,9 @@ Expand the sections below for help with how to use this app.
 - [Wallet] **Income**: Add paychecks or side income, each with its own schedule. Payroll and Freelance can be hourly, with hours per week.
 - [Landmark] **Taxes**: Track federal, state, or custom taxes as fixed dollar amounts or percentages of your total income.
 - [Receipt] **Expenses**: Log bills, subscriptions, and regular costs, or choose Other to type your own category.
-- [TrendingUp] **Plan**: Try the Savings Goal, Compound Interest, and Investment Return calculators. They don't change your budget.
+- [TrendingUp] **Plan**: Try the Savings Goal, Compound Interest, Investment Return, and Loan & debt payoff calculators. They don't change your budget.
 - **Plan calculators**: The trash icon at the top right of a calculator clears that calculator only.
+- **Loan & debt payoff**: Fixed term finds the monthly payment for a loan over a set term, and an extra monthly payment shows the time and interest saved. Monthly payment finds how long a set payment takes to pay off a balance, such as a credit card.
 - **Investment Return**: Enter Annual inflation to show inflation-adjusted chart and figures. The shaded band shows the value at annual returns 2 percentage points below and above the rate you entered.
 
 ## Tips

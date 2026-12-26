@@ -34,3 +34,12 @@ test('row deletes and Plan clears offer Undo, and Wad uses the shared chrome and
   assert.match(app, /showToast\('Cleared ' \+ PLAN_NAMES\[key\] \+ '\.', \{/);
   assert.doesNotMatch(app, /className="toast"/);
 });
+
+test('Undo puts a cleared Loan & debt payoff calculator back and leaves the other calculators as they are now', () => {
+  const before = { ...emptyPlan().payoff, mode: 'payment' as const, balance: 5000, apr: 19.99, payment: 200 };
+  const cleared = emptyPlan();
+  const later = { ...cleared, savingsGoal: { ...cleared.savingsGoal, goal: 900 } };
+  const restored = restoreCalculator(later, 'payoff', before);
+  assert.deepEqual(restored.payoff, before);
+  assert.equal(restored.savingsGoal.goal, 900);
+});

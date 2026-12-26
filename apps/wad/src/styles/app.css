@@ -260,6 +260,43 @@ input.has-prefix {
   height: 180px;
 }
 
+/* Compact mode switcher on the Loan & debt payoff calculator. */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--subtle-fill);
+}
+
+.segmented-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented-btn.active {
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 650;
+}
+
+.calc-warning {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger-text);
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;

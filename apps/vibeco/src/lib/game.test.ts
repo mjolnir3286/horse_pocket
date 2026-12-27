@@ -198,6 +198,8 @@ test('an edition update needs a full bucket', () => {
 
 test('catch-up is capped at 12h, or 24h with the upgrade', () => {
   const s = shipped();
+  // Keep the daily viral hour out of this comparison; it is random and tested separately.
+  s.market.viral = { day: '2026-01-20', genre: 'tool', start: 0, end: 0 };
   const short = structuredClone(s);
   const twelve = catchUp(s, T0 + 48 * HOUR)!;
   assert.equal(twelve.capped, true);

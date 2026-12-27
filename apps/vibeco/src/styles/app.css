@@ -119,7 +119,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-app .vc-stages button.focus { opacity: 1; background: color-mix(in srgb, var(--p) 12%, transparent); }
 .vc-cells { display: flex; align-items: center; gap: 2px; }
 .vc-cells > span { display: flex; gap: 2px; }
-.vc-cells b { width: 7px; height: 11px; background: color-mix(in srgb, var(--p) 16%, transparent); }
+.vc-cells b { width: 6px; height: 11px; background: color-mix(in srgb, var(--p) 16%, transparent); }
 .vc-cells b.on { background: var(--p); box-shadow: 0 0 5px color-mix(in srgb, var(--p) 55%, transparent); }
 .vc-stages .nm { flex: 1; white-space: nowrap; }
 .vc-cells.blur b.on { animation: vc-blur 0.9s ease-in-out infinite; }

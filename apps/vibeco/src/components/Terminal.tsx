@@ -5,10 +5,11 @@ import { BLUR_RATE, EDITIONS, STAGES } from '../lib/config';
 import { botsPaused } from '../lib/economy';
 import { bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
+import { smoothFractions } from '../lib/smoothBars';
 import type { GameState } from '../lib/types';
 
 function bar(fraction: number) {
-  return Array.from({ length: 10 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 10 + 1e-6) ? 'on' : ''} />);
+  return Array.from({ length: 20 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 20 + 1e-6) ? 'on' : ''} />);
 }
 
 /** Cycle count text for a bar: whole cycles done out of the bar's cycles. */
@@ -82,6 +83,8 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   const open = canBuild(game, target);
   const full = open && bucketDone(game, target);
   const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
+  // Shown fill only: includes the previous bar's progress toward its next push. Cycle text stays whole cycles.
+  const shown = full || !open ? fractions : smoothFractions(bars, caps, stageGains(game, crewOn(game, ci, now)));
   // Bots only: a bar that fills too fast to read draws solid with its rate instead.
   const crew = crewOn(game, ci, now);
   const running = open && !full && crew.length > 0 && !botsPaused(game);
@@ -118,7 +121,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
               return (
                 <li key={s.id}>
                   <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
-                    <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : fractions[i]!)}</span>]</span>
+                    <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : shown[i]!)}</span>]</span>
                     <span className="nm">{s.name}</span>
                     <span className="pc">{blur ? formatRate(rate) + '/s' : cycleText(bars[i]!, caps[i]!, full || !open ? fractions[i]! >= 1 : false)}</span>
                   </button>

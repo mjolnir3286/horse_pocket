@@ -2,7 +2,7 @@ import { Hexagon, Lock, MousePointer2, Plus, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { EDITIONS, GENRES, GENRE_IDS } from '../lib/config';
 import { appRates, appSlots, dayKey, formatNumber, formatRate, packOffer, tokenValue } from '../lib/economy';
-import { SECRET_TICKERS } from '../lib/engine';
+import { isViral, SECRET_TICKERS } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { AppIcon } from './Art';
 
@@ -39,9 +39,13 @@ export function Portal({ game, now, onPlus, onOpenApp, onCashIn, onSecret, onJok
                 <button type="button" className="secret" tabIndex={copy === 1 ? -1 : undefined} onClick={() => onSecret('ticker', 'Insider tip: the horse is up.')}>{SECRET_TICKERS[m.secretId % SECRET_TICKERS.length]}</button>
               )}
               {GENRE_IDS.map((g) => (
-                <span key={g} className={m.demand[g] > 1.04 ? 'up' : m.demand[g] < 0.96 ? 'down' : ''}>
-                  {GENRES[g].ticker} {m.demand[g] > 1.04 ? '▲' : m.demand[g] < 0.96 ? '▼' : '■'}{m.demand[g].toFixed(1)}×
-                </span>
+                isViral(game, g, now) ? (
+                  <span key={g} className="up">{GENRES[g].ticker} ▲ VIRAL</span>
+                ) : (
+                  <span key={g} className={m.demand[g] > 1.04 ? 'up' : m.demand[g] < 0.96 ? 'down' : ''}>
+                    {GENRES[g].ticker} {m.demand[g] > 1.04 ? '▲' : m.demand[g] < 0.96 ? '▼' : '■'}{m.demand[g].toFixed(2)}×
+                  </span>
+                )
               ))}
             </span>
           ))}

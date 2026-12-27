@@ -199,8 +199,23 @@ export function sanitizeState(raw: unknown): GameState | null {
   const ex = obj(r.exchange);
   s.exchange = { day: str(ex.day, 10), count: int(ex.count, 0, 0, 500) };
   const m = obj(r.market);
-  const demand = obj(m.demand);
-  for (const g of GENRE_IDS) s.market.demand[g] = num(demand[g], 1, 0.75, 1.5);
+  // Saves from before equal genres carry random-walk demand (0.75 to 1.5); everyone starts back at 1.
+  for (const g of GENRE_IDS) s.market.demand[g] = 1;
+  s.market.moves = list(m.moves).slice(0, 2).flatMap((v) => {
+    const mv = obj(v);
+    const genre = mv.genre as Genre;
+    const factor = num(mv.factor, 1, 0.8, 1.2);
+    const until = num(mv.until);
+    return GENRE_IDS.includes(genre) && until > 0 ? [{ genre, factor, until }] : [];
+  });
+  const viral = obj(m.viral);
+  const viralGenre = viral.genre as Genre;
+  s.market.viral = {
+    day: str(viral.day, 10),
+    genre: GENRE_IDS.includes(viralGenre) ? viralGenre : 'tool',
+    start: num(viral.start),
+    end: num(viral.end),
+  };
   s.market.nextShift = num(m.nextShift);
   s.market.blipAt = num(m.blipAt);
   s.market.blipUntil = num(m.blipUntil);

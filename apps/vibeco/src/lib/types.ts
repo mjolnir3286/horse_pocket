@@ -85,7 +85,12 @@ export interface GameState {
   agents: number;
   exchange: { day: string; count: number };
   market: {
+    /** Current multiplier per genre: 1, a small move, or 2 while viral. */
     demand: Record<Genre, number>;
+    /** Small temporary moves away from 1. */
+    moves: { genre: Genre; factor: number; until: number }[];
+    /** The daily viral hour: the local day it belongs to, its genre and its window. */
+    viral: { day: string; genre: Genre; start: number; end: number };
     nextShift: number;
     blipAt: number;
     blipUntil: number;

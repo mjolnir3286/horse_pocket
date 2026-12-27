@@ -1,7 +1,7 @@
 import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
-import { EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
+import { EDITIONS, EMBLEM_COLORS, GENRE_CLICKS, GENRE_SHARES, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
 import { dayKey, formatDuration, formatNumber, offerStars, packOffer, resetTarget, tankSize } from '../lib/economy';
 import type { NewAppInput } from '../lib/actions';
 import type { AwaySummary } from '../lib/engine';
@@ -97,8 +97,7 @@ export function ShipSheet({ game, onClose, onShip }: { game: GameState; onClose:
             return (
               <button key={g} type="button" role="radio" aria-checked={genre === g} onClick={() => pick(g)}>
                 <strong>{GENRES[g].name}</strong>
-                <small>{GENRES[g].note}</small>
-                <small>~{(GENRES[g].clicks * m).toFixed(1)} Clicks · {(GENRES[g].shares * m).toFixed(1)} Shares /s</small>
+                <small>~{(GENRE_CLICKS * m).toFixed(1)} Clicks · {(GENRE_SHARES * m).toFixed(1)} Shares /s</small>
               </button>
             );
           })}

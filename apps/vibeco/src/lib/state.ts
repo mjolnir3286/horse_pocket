@@ -40,6 +40,8 @@ export function newGame(now: number): GameState {
     exchange: { day: '', count: 0 },
     market: {
       demand: Object.fromEntries(GENRE_IDS.map((g) => [g, 1])) as Record<Genre, number>,
+      moves: [],
+      viral: { day: '', genre: 'tool', start: 0, end: 0 },
       nextShift: 0,
       blipAt: 0,
       blipUntil: 0,

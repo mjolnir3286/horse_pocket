@@ -294,7 +294,7 @@ test('Clicks buy a first pipeline upgrade at once and keep buying', () => {
   const s = shipped();
   assert.ok(s.clicks >= stageCost(0, 0) * 10);
   assert.ok(totalRates(s, T0).clicks > stageCost(0, 10) / 5);
-  assert.ok(totalRates(s, T0).clicks > 10 * totalRates(s, T0).shares);
+  assert.ok(totalRates(s, T0).clicks > 9 * totalRates(s, T0).shares);
 });
 
 test('every hardware upgrade stops at its global cap', () => {

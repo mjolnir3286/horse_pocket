@@ -1,6 +1,6 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRES, GENRE_IDS, LOG_LIMIT, STAGES } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES } from './config.ts';
 import {
   botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, resetTarget,
   dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
@@ -67,6 +67,8 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   const rng = options.rng ?? Math.random;
   if (!s.studio) return;
 
+  // Market moves change hype fade by the same percentage, the other way: +15% demand fades 15% slower.
+  refreshMarket(s, now, rng);
   if (!options.noIncome) {
     const rates = totalRates(s, now);
     s.clicks += rates.clicks * seconds;
@@ -75,7 +77,7 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
     s.runShares += rates.shares * seconds;
   }
   for (const app of s.apps) {
-    app.hype *= 0.5 ** ((seconds * coolingMultiplier(s)) / (GENRES[app.genre].halfLife * 3600));
+    app.hype *= 0.5 ** ((seconds * coolingMultiplier(s) * fadeFactor(s, app.genre, now)) / (HYPE_HALF_LIFE * 3600));
   }
 
   const tank = tankSize(s);
@@ -217,18 +219,76 @@ function runAutomation(s: GameState): void {
 
 export const SECRET_TICKERS = ['HAY ▲9.9×', 'OATS ▲4.2×', 'CARROT ▼0.1×'];
 
+export const VIRAL_MS = 3600_000;
+export const VIRAL_DEMAND = 2;
+/** Hype fades at a tenth of its normal speed while a genre is viral. */
+export const VIRAL_FADE = 0.1;
+const MOVE_CHECK_MS = 3 * 60_000;
+const MOVE_CHANCE = 0.5;
+const MOVE_MAX_ACTIVE = 2;
+
+const endOfDay = (now: number): number => {
+  const d = new Date(now);
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  return end;
+};
+
+/**
+ * Schedules the day's viral hour once, at a random time in whatever is left of the local day, so it
+ * can't be skipped. A day already scheduled (or a clock set back) is left alone.
+ */
+function scheduleViral(s: GameState, now: number, rng: () => number): void {
+  const m = s.market;
+  const day = dayKey(now);
+  if (m.viral.day && day <= m.viral.day) return;
+  const end = endOfDay(now);
+  const start = now + rng() * Math.max(0, end - now);
+  m.viral = { day, genre: GENRE_IDS[Math.min(GENRE_IDS.length - 1, Math.floor(rng() * GENRE_IDS.length))]!, start, end: start + VIRAL_MS };
+}
+
+export const isViral = (s: GameState, genre: string, now: number): boolean =>
+  s.market.viral.genre === genre && now >= s.market.viral.start && now < s.market.viral.end;
+
+/** Ends finished moves, schedules the daily viral hour, and writes each genre's current multiplier. */
+export function refreshMarket(s: GameState, now: number, rng: () => number = Math.random): void {
+  const m = s.market;
+  scheduleViral(s, now, rng);
+  m.moves = m.moves.filter((mv) => mv.until > now);
+  for (const g of GENRE_IDS) {
+    const move = m.moves.find((mv) => mv.genre === g);
+    m.demand[g] = isViral(s, g, now) ? VIRAL_DEMAND : move ? move.factor : 1;
+  }
+}
+
+/** How fast hype fades for a genre, relative to normal. */
+export function fadeFactor(s: GameState, genre: GameState['apps'][number]['genre'], now: number): number {
+  if (isViral(s, genre, now)) return VIRAL_FADE;
+  return Math.max(0, 2 - s.market.demand[genre]);
+}
+
 export function moveMarket(s: GameState, now: number, rng: () => number): void {
   const m = s.market;
   if (now >= m.nextShift) {
     if (m.nextShift > 0) {
-      for (const g of GENRE_IDS) m.demand[g] = Math.round(Math.max(0.75, Math.min(1.5, m.demand[g] + (rng() - 0.5) * 0.35)) * 100) / 100;
+      // Every few minutes, maybe give one unmoved genre a small move for a limited time.
+      if (m.moves.length < MOVE_MAX_ACTIVE && rng() < MOVE_CHANCE) {
+        const free = GENRE_IDS.filter((g) => !m.moves.some((mv) => mv.genre === g) && !isViral(s, g, now));
+        if (free.length > 0) {
+          const genre = free[Math.min(free.length - 1, Math.floor(rng() * free.length))]!;
+          const size = 0.05 + rng() * 0.15;
+          const factor = Math.round((rng() < 0.5 ? 1 - size : 1 + size) * 100) / 100;
+          const until = now + (10 + rng() * 20) * 60_000;
+          m.moves.push({ genre, factor, until });
+        }
+      }
       if (rng() < 0.09) {
         m.secretId = Math.floor(rng() * SECRET_TICKERS.length);
         m.secretUntil = now + 40_000;
       }
     }
-    m.nextShift = now + 6 * 60_000;
+    m.nextShift = now + MOVE_CHECK_MS;
   }
+  refreshMarket(s, now, rng);
   const gap = () => (BLIP_GAP_MIN + rng() * BLIP_GAP_SPREAD) * 60_000;
   // A blip scheduled further out than the longest gap (an older save) is brought closer.
   if (m.blipAt - now > (BLIP_GAP_MIN + BLIP_GAP_SPREAD) * 60_000) m.blipAt = now + gap();

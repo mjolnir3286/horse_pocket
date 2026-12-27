@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-27c] - 2026-12-27
+
+Vibeco 0.3.1. VibeCo Dev 0.3.1: Acquisition offer waits for all 12 apps on '98 or later; Request Offer waits 2 to 48 hours
+
 ## [batch-2026-12-27b] - 2026-12-27
 
 Vibeco 0.3.0. VibeCo Dev 0.3.0: ramping pipeline, daily Token reset, QoL unlocks, HUD shortcuts

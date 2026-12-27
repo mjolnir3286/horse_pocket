@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-27
+
+### Fixed
+
+- Scrolling past the bottom of the Upgrades list (and other scrollable views) no longer scrolls the whole page or pulls the bottom tab bar up into the middle of the screen.
+
 ## [0.3.1] - 2026-12-27
 
 ### Changed

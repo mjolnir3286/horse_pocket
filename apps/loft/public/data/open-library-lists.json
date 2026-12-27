@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-26T12:07:10.259Z",
+  "generatedAt": "2026-12-27T12:08:01.711Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-26T12:07:10.259Z",
+    "fetchedAt": "2026-12-27T12:08:01.711Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-26T12:07:10.259Z",
+    "fetchedAt": "2026-12-27T12:08:01.711Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -783,6 +783,25 @@
         "series": null
       },
       {
+        "key": "/works/OL82563W",
+        "title": "Harry Potter and the Philosopher's Stone",
+        "authors": [
+          {
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
+          }
+        ],
+        "year": 1997,
+        "coverId": 15155833,
+        "editionKey": "OL61027601M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Harry Potter"
+      },
+      {
         "key": "/works/OL2010879W",
         "title": "Rich Dad, Poor Dad",
         "authors": [
@@ -810,25 +829,6 @@
         "series": null
       },
       {
-        "key": "/works/OL82563W",
-        "title": "Harry Potter and the Philosopher's Stone",
-        "authors": [
-          {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
-          }
-        ],
-        "year": 1997,
-        "coverId": 15155833,
-        "editionKey": "OL61027601M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Harry Potter"
-      },
-      {
         "key": "/works/OL27310398W",
         "title": "Haunting Adeline",
         "authors": [
@@ -846,25 +846,6 @@
         "series": "Cat and Mouse Duet"
       },
       {
-        "key": "/works/OL1063267W",
-        "title": "How to Win Friends and Influence People",
-        "authors": [
-          {
-            "key": "OL107569A",
-            "name": "Dale Carnegie"
-          }
-        ],
-        "year": 1936,
-        "coverId": 13314878,
-        "editionKey": "OL38563878M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL21640039W",
         "title": "No, original English-language work",
         "authors": [
@@ -876,6 +857,25 @@
         "year": 2020,
         "coverId": 10389354,
         "editionKey": "OL29412746M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL1063267W",
+        "title": "How to Win Friends and Influence People",
+        "authors": [
+          {
+            "key": "OL107569A",
+            "name": "Dale Carnegie"
+          }
+        ],
+        "year": 1936,
+        "coverId": 13314878,
+        "editionKey": "OL38563878M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -958,19 +958,42 @@
         "series": null
       },
       {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
+        "key": "/works/OL38128674W",
+        "title": "Lights Out",
         "authors": [
           {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
+            "key": "OL11132702A",
+            "name": "Navessa Allen"
           }
         ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
+        "year": 2024,
+        "coverId": 14641117,
+        "editionKey": "OL52222229M",
         "isbn": null,
         "formats": [],
+        "subjects": [],
+        "series": "Into Darkness"
+      },
+      {
+        "key": "/works/OL2629977W",
+        "title": "The 7 Habits of Highly Effective People",
+        "authors": [
+          {
+            "key": "OL383159A",
+            "name": "Stephen R. Covey"
+          },
+          {
+            "key": "OL30179A",
+            "name": "Sean Covey"
+          }
+        ],
+        "year": 1989,
+        "coverId": 10858579,
+        "editionKey": "OL23814995M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -994,23 +1017,6 @@
         "series": null
       },
       {
-        "key": "/works/OL38128674W",
-        "title": "Lights Out",
-        "authors": [
-          {
-            "key": "OL11132702A",
-            "name": "Navessa Allen"
-          }
-        ],
-        "year": 2024,
-        "coverId": 14641117,
-        "editionKey": "OL52222229M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Into Darkness"
-      },
-      {
         "key": "/works/OL527464W",
         "title": "Think and Grow Rich",
         "authors": [
@@ -1022,6 +1028,42 @@
         "year": 1937,
         "coverId": 14542536,
         "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
+        "authors": [
+          {
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
+          }
+        ],
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1049,48 +1091,6 @@
         "series": null
       },
       {
-        "key": "/works/OL2629977W",
-        "title": "The 7 Habits of Highly Effective People",
-        "authors": [
-          {
-            "key": "OL383159A",
-            "name": "Stephen R. Covey"
-          },
-          {
-            "key": "OL30179A",
-            "name": "Sean Covey"
-          }
-        ],
-        "year": 1989,
-        "coverId": 10858579,
-        "editionKey": "OL23814995M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL17590212W",
         "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
@@ -1106,6 +1106,42 @@
         "formats": [
           "ebook"
         ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
+        "authors": [
+          {
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
+          }
+        ],
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
+        "authors": [
+          {
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
+          }
+        ],
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
+        "isbn": null,
+        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1127,25 +1163,6 @@
         ],
         "subjects": [],
         "series": "Cat and Mouse Duet"
-      },
-      {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
-        "authors": [
-          {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
-          }
-        ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
       },
       {
         "key": "/works/OL25740044W",
@@ -1178,25 +1195,6 @@
         "year": 2020,
         "coverId": 13838236,
         "editionKey": "OL34105393M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL1168083W",
-        "title": "1984",
-        "authors": [
-          {
-            "key": "OL118077A",
-            "name": "George Orwell"
-          }
-        ],
-        "year": 1949,
-        "coverId": 9267242,
-        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"

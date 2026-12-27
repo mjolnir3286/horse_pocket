@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Unlock locks now count total levels purchased within each upgrade category (CI Pipeline, Hardware, AI Bots) instead of lowest stage level.
 - Consolidated the upgrade buy multiplier into a single saved button pinned at the top of Upgrades applying to all leveled rows (stages, Hardware, Dev Tools, AGENTS.md, Agent Skills).
 - Bot sprites now bob with a two-frame animation while working (still while thinking or idle, off under reduced motion).
-- Upgrade row wording: AGENTS.md reads "Collab bonus +1%/lv"; Promote shows green "▲ Speed ▼ Cooldown" and red "▲ Tokens"; 5 Star Ratings reads "Boost time +2.5%/lv, Hype fade −2.5%/lv"; Studio Rep perks show per-level bonuses ("Offline progress +3h/lv", "Bank size +40%/lv", "Hardware cost −5%/lv", "All stages +5%/lv"). The Token store is called a "bank" everywhere players see it.
+- Upgrade row wording: AGENTS.md reads "Collab bonus +1%/lv"; Promote shows green "▲ Speed ▼ Cooldown" and red "▲ Tokens"; 5 Star Ratings is labeled "5★ Ratings" with a small star icon and reads "Boost time +2.5%/lv, Hype fade −2.5%/lv"; Studio Rep perks show per-level bonuses ("Offline progress +3h/lv", "Bank size +40%/lv", "Hardware cost −5%/lv", "All stages +5%/lv"). The Token store is called a "bank" everywhere players see it.
 - Agent Skills again speed up only their own two stages (+15% per level), apply to that CI's crew and taps, and can be trained from the start instead of unlocking at stage level 60. Auto-Assign again favors builds whose remaining stages match a bot's skill.
 - Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
 - Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".
@@ -56,8 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Cycle counts on each pipeline bar, with cycle caps that ramp up for later apps and BitSoft editions.
 - A Daily Usage Reset at local midnight.
-- Billing Cycle now adds a reset bonus of 3% of the bank per level on top of a full bank.
-- The daily check-in always adds its Tokens, even past the bank.
+- Billing Cycle now adds a reset bonus of 3% of the tank per level on top of a full tank.
+- The daily check-in always adds its Tokens, even past the tank.
 - Unlockable Key Repeat, Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper.
 - ×1, ×5, ×10 and MAX buying for vertical Hardware upgrades, and hold-to-buy on upgrade buttons.
 - Shortcuts from the top numbers: Tokens opens Cash-In, Clicks opens CI Pipeline, Shares opens Hardware, and ★ opens Acquisition.
@@ -66,11 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The menu button is on the top left.
 - The Terminal console logs finished stages, ships, updates, bot stops and daily resets.
-- Tokens no longer trickle in between daily resets. The reset refills the full bank instead of adding a hidden daily allowance.
-- Bots use about a seventh of the Tokens they did, so one Free bot runs about 4 hours on a starting bank.
-- Token packs can be bought up to the bank plus the Billing Cycle bonus.
+- Tokens no longer trickle in between daily resets. The reset refills the full tank instead of adding a hidden daily allowance.
+- Bots use about a seventh of the Tokens they did, so one Free bot runs about 4 hours on a starting tank.
+- Token packs can be bought up to the tank plus the Billing Cycle bonus.
 - Retraining a bot costs 50 Tokens.
-- Bots stop when the bank runs dry and wait for a small prompt's worth of Tokens.
+- Bots stop when the tank runs dry and wait for a small prompt's worth of Tokens.
 - Bots leave their CIs only if the offline time ran out, they ran out of Tokens, or the daily reset happened while you were away.
 - Stage speed upgrades take 0.2% off a stage's cycles per level.
 - Auto Cash-In is a sliding switch on the Portal Token Value ticker.

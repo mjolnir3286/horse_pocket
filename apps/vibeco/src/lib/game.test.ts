@@ -331,7 +331,7 @@ test('retraining costs Tokens and pauses the bot, also while away', () => {
   assert.ok(a.trainSkill(s, 0, 'front'));
   assert.equal(a.trainSkill(s, 0, 'build'), false);
   assert.ok(a.retrain(s, 0, 'build', T0));
-  assert.equal(s.tokens, 200);
+  assert.equal(s.tokens, 350); // 400 - 50
   tick(s, 60, T0, { offline: true });
   assert.deepEqual(s.apps[0]!.bars, emptyBars());
   catchUp(s, T0 + 4 * HOUR);

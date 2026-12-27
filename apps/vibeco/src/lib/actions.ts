@@ -7,7 +7,7 @@ import {
 import { emptyBars } from './cascade.ts';
 import {
   agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewInput, crewOn, dayKey, hwCost,
-  offerStars, packOffer, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, synergy, tankSize, tierCost, toolCost,
+  offerStars, packOffer, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, synergy, resetTarget, tankSize, tierCost, toolCost,
 } from './economy.ts';
 import { bestTarget, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
@@ -254,9 +254,10 @@ export function buyAgents(s: GameState): boolean {
 export function cashIn(s: GameState, currency: 'clicks' | 'shares', now: number): boolean {
   const day = dayKey(now);
   const offer = packOffer(s, currency, now, day);
-  if (s.tokens >= tankSize(s) || s[currency] < offer.price) return false;
+  // A pack is bought whole, and only if it fits under the reset ceiling (tank plus the Billing Cycle bonus).
+  if (s.tokens + offer.tokens > resetTarget(s) + 1e-9 || s[currency] < offer.price) return false;
   s[currency] -= offer.price;
-  s.tokens = Math.min(tankSize(s), s.tokens + offer.tokens);
+  s.tokens += offer.tokens;
   s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
   return true;
 }

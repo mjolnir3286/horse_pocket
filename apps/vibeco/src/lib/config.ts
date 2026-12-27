@@ -175,7 +175,7 @@ export const SKILLS = [
 export type SkillId = (typeof SKILLS)[number]['id'];
 export const SKILL_MAX = 5;
 export const SKILL_BONUS = 0.15;
-export const RETRAIN_TOKENS = 200;
+export const RETRAIN_TOKENS = 50;
 export const RETRAIN_MS = 3 * 3600_000;
 export const AGENTS_MAX = 10;
 

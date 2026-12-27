@@ -140,7 +140,7 @@ function autoCashIn(s: GameState, now: number): void {
   const useClicks = s.clicks / byClicks.price >= s.shares / byShares.price;
   const offer = useClicks ? byClicks : byShares;
   const key = useClicks ? 'clicks' : 'shares';
-  if (s[key] < offer.price || s.tokens + offer.tokens > tankSize(s)) return;
+  if (s[key] < offer.price || s.tokens + offer.tokens > resetTarget(s) + 1e-9) return;
   s[key] -= offer.price;
   s.tokens += offer.tokens;
   s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
@@ -154,12 +154,12 @@ function spikeCashIn(s: GameState, now: number): void {
     const byShares = packOffer(s, 'shares', now, day);
     const options = (['clicks', 'shares'] as const)
       .map((key) => ({ key, offer: key === 'clicks' ? byClicks : byShares }))
-      .filter((o) => s[o.key] >= o.offer.price && s.tokens + o.offer.tokens <= tankSize(s) + 1e-9)
+      .filter((o) => s[o.key] >= o.offer.price && s.tokens + o.offer.tokens <= resetTarget(s) + 1e-9)
       .sort((a, b) => b.key.localeCompare(a.key) === 0 ? 0 : s[a.key] / a.offer.price >= s[b.key] / b.offer.price ? -1 : 1);
     const pick = options[0];
     if (!pick) return;
     s[pick.key] -= pick.offer.price;
-    s.tokens = Math.min(tankSize(s), s.tokens + pick.offer.tokens);
+    s.tokens += pick.offer.tokens;
     s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
   }
 }
@@ -284,7 +284,8 @@ export function checkIn(s: GameState, now: number): number {
   s.checkin = { day, streak };
   const grant = CHECKIN_TOKENS[streak - 1]!;
   const before = s.tokens;
-  s.tokens = Math.min(Math.max(tankSize(s), s.tokens), s.tokens + grant);
+  // The check-in always pays, even past the tank.
+  s.tokens += grant;
   return Math.round(s.tokens - before);
 }
 

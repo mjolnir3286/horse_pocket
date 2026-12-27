@@ -84,10 +84,10 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
     group: 'CPUs',
     items: [
       { key: 'parallel', name: 'Parallel CIs', detail: 'One more CI', max: 3, steps: [1800, 11000, 55000] },
-      { key: 'clock', name: 'Clock Speed', detail: 'Pipeline +0.3%/lv', max: 100, base: 30, growth: 1.18 },
-      { key: 'cache', name: 'Cache Size', detail: 'Pipeline +0.3%/lv', max: 100, base: 30, growth: 1.18 },
-      { key: 'bus', name: 'Bus Timing', detail: 'Pipeline +0.3%/lv', max: 100, base: 50, growth: 1.2 },
-      { key: 'api', name: 'API Version', detail: 'Pipeline +0.3%/lv', max: 100, base: 25, growth: 1.18 },
+      { key: 'clock', name: 'Clock Speed', detail: 'CI +0.3%/lv', max: 100, base: 30, growth: 1.18 },
+      { key: 'cache', name: 'Cache Size', detail: 'CI +0.3%/lv', max: 100, base: 30, growth: 1.18 },
+      { key: 'bus', name: 'Bus Timing', detail: 'CI +0.3%/lv', max: 100, base: 50, growth: 1.2 },
+      { key: 'api', name: 'API Version', detail: 'CI +0.3%/lv', max: 100, base: 25, growth: 1.18 },
     ],
   },
   {
@@ -126,10 +126,10 @@ export const CPU_FOR_STAGE: readonly HwKey[] = ['clock', 'clock', 'cache', 'cach
 
 export type ToolKey = 'lint' | 'diff' | 'buildCache' | 'canary';
 export const TOOLS: readonly { key: ToolKey; name: string; detail: string; stages: readonly number[] }[] = [
-  { key: 'lint', name: 'Linter & Autocomplete', detail: 'Pipeline +0.5%/lv', stages: [0, 1] },
-  { key: 'diff', name: 'Fast Diff', detail: 'Pipeline +0.5%/lv', stages: [2, 3] },
-  { key: 'buildCache', name: 'Build Cache', detail: 'Pipeline +0.5%/lv', stages: [5, 6] },
-  { key: 'canary', name: 'Canary Deployments', detail: 'Pipeline +0.5%/lv', stages: [4, 7] },
+  { key: 'lint', name: 'Linter & Autocomplete', detail: 'CI +0.5%/lv', stages: [0, 1] },
+  { key: 'diff', name: 'Fast Diff', detail: 'CI +0.5%/lv', stages: [2, 3] },
+  { key: 'buildCache', name: 'Build Cache', detail: 'CI +0.5%/lv', stages: [5, 6] },
+  { key: 'canary', name: 'Canary Deployments', detail: 'CI +0.5%/lv', stages: [4, 7] },
 ];
 export const TOOL_MAX = 25;
 export const STAGE_UPGRADE_MAX = 200;
@@ -245,7 +245,7 @@ export const PERMS: readonly { key: PermKey; name: string; detail: (level: numbe
   { key: 'offline', name: 'Offline Cap', detail: (l) => `${12 + l * 3}h of catch-up`, costs: [3, 8, 20, 45] },
   { key: 'ceiling', name: 'Max Token Bank', detail: (l) => `Tank +${l * 40}%`, costs: [2, 5, 10, 20, 40] },
   { key: 'discount', name: 'Hardware Vendor Discounts', detail: (l) => `Hardware -${l * 5}%`, costs: [2, 5, 10, 20, 40] },
-  { key: 'base', name: 'Base Pipeline Speed', detail: (l) => `All stages +${l * 5}%`, costs: [1, 2, 3, 5, 8, 12, 18, 25, 35, 50] },
+  { key: 'base', name: 'Base CI Speed', detail: (l) => `All stages +${l * 5}%`, costs: [1, 2, 3, 5, 8, 12, 18, 25, 35, 50] },
 ];
 export const STAR_INCOME = 0.02;
 

@@ -99,7 +99,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
             </div>
           )}
           <label className="vc-crt-target">
-            <span>PIPELINE</span>
+            <span>CI</span>
             <select value={target} onChange={(e) => onRetarget(e.target.value)} aria-label="CI target">
               <option value="new">New App</option>
               {game.apps.map((a) => (
@@ -129,7 +129,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
         <div className="vc-bezel"><span>BitSoft {EDITIONS[game.unlocks.skin >= 0 ? game.unlocks.skin : skin]}</span><i>PWR</i></div>
       </div>
       {(game.qol.autoUpdate || game.qol.autoRetarget || (game.qol.autoAssign && idleBots)) && (
-        <div className="vc-quick" role="toolbar" aria-label="Pipeline actions">
+        <div className="vc-quick" role="toolbar" aria-label="CI actions">
           {game.qol.autoUpdate && (
             <button type="button" role="switch" aria-checked={game.autoUpdateOn} className="vc-quick-btn" onClick={onToggleAutoUpdate}>
               Auto-Update <i className={'vc-toggle' + (game.autoUpdateOn ? ' on' : '')} aria-hidden="true" />

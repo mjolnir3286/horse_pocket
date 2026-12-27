@@ -36,7 +36,7 @@ export function SkillSheet({ game, now, bot: index, onClose, onTrain, onRetrain 
               <SkillIcon skill={k.id} size={22} />
               <span className="vc-skill-text">
                 <strong className="mono">{k.file}</strong>
-                <small>Pipeline speed: +{percent(1)}% per level</small>
+                <small>CI speed: +{percent(1)}% per level</small>
                 <small>
                   {equipped ? `Equipped, Lv.${level}/${SKILL_MAX} (+${percent(level)}%)` : swap ? `Keeps Lv.${bot.skillLevel} (+${percent(bot.skillLevel)}%)` : 'Starts at Lv.1'}
                   {' · '}

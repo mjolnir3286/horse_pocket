@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
+### Changed
+
+- An Acquisition offer now waits until all 12 app slots are filled and every app is on BitSoft '98 or later. Offers are worth at least the round's base Stars.
+- A pending offer from before that milestone is withdrawn. Banked Stars stay.
+- Request Offer now waits a random 2 to 48 hours, including while away, instead of 30 minutes to 3 hours.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

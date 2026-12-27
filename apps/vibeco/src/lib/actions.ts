@@ -303,7 +303,7 @@ export function declineOffer(s: GameState): void {
 export function requestOffer(s: GameState, now: number, rng: () => number = Math.random): boolean {
   const p = s.prestige;
   if (!p.declined || p.requestAt !== null || p.offer !== null) return false;
-  p.requestAt = now + (30 + rng() * 150) * 60_000;
+  p.requestAt = now + (2 + rng() * 46) * 3600_000;
   return true;
 }
 

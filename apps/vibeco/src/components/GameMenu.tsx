@@ -2,7 +2,7 @@ import { ChevronLeft, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useBackToClose } from '@hp/shared';
 import { EDITIONS, PERMS, type PermKey } from '../lib/config';
-import { formatDuration, formatNumber, offerThreshold, runScore, starMultiplier } from '../lib/economy';
+import { formatDuration, formatNumber, offerReadyApps, starMultiplier } from '../lib/economy';
 import { EGG_NAMES } from '../lib/eggs';
 import type { GameState } from '../lib/types';
 import { BACKGROUNDS, CRT_COLORS, SPRITES, spriteUnlocked, type Style } from '../lib/unlocks';
@@ -118,11 +118,11 @@ export function GameMenu({ game, now, initialView = 'root', onSetting, onStyle, 
           {p.offer !== null ? (
             <button type="button" className="vc-primary" onClick={onViewOffer}>View offer</button>
           ) : p.requestAt !== null ? (
-            <p className="vc-muted">{p.requestAt > now ? 'A buyer is looking. About ' + formatDuration(p.requestAt - now) + '.' : 'A buyer is ready once you have three apps.'}</p>
+            <p className="vc-muted">{p.requestAt > now ? 'A buyer is looking. About ' + formatDuration(p.requestAt - now) + '.' : "A buyer shows up once all 12 apps are on '98 or later."}</p>
           ) : p.declined ? (
             <button type="button" className="vc-primary" onClick={onRequest}>Request Offer</button>
           ) : (
-            <p className="vc-muted">A buyer shows up once your studio is big enough ({formatNumber(runScore(game))} / {formatNumber(offerThreshold(p.round))}, with three apps).</p>
+            <p className="vc-muted">A buyer shows up once all 12 apps are on '98 or later ({offerReadyApps(game)}/12 apps on '98+).</p>
           )}
           <h2>Permanent upgrades</h2>
           {PERMS.map((perm) => {

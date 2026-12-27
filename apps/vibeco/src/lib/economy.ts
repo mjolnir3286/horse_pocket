@@ -2,7 +2,7 @@
 import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
   AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS,
-  NEW_APP_SCALE, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
+  NEW_APP_SCALE, OFFER_EDITION, OFFER_SLOTS, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
   SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, BILLING_BONUS,
   TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
 } from './config.ts';
@@ -137,8 +137,14 @@ export function offerThreshold(round: number): number {
 export function offerStars(s: GameState): number {
   const round = s.prestige.round;
   const base = OFFER_STARS[Math.min(round, OFFER_STARS.length - 1)]!;
-  return Math.max(1, Math.floor(base * Math.sqrt(runScore(s) / offerThreshold(round))));
+  // Never below the round's base.
+  return Math.max(base, Math.floor(base * Math.sqrt(runScore(s) / offerThreshold(round))));
 }
+
+/** Apps on BitSoft '98 or later. */
+export const offerReadyApps = (s: GameState): number => s.apps.filter((a) => a.edition >= OFFER_EDITION).length;
+/** All 12 app slots filled, every app on BitSoft '98 or later. */
+export const offerMilestone = (s: GameState): boolean => s.apps.length >= OFFER_SLOTS && offerReadyApps(s) === s.apps.length;
 
 export function formatNumber(n: number): string {
   if (n < 1000) return String(Math.floor(n));

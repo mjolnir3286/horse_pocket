@@ -207,7 +207,9 @@ export const OFFER_THRESHOLDS = [90_000, 900_000, 7_500_000, 60_000_000];
 /** How much a Share counts toward an offer, next to a Click. */
 export const OFFER_SHARE_WEIGHT = 4;
 export const OFFER_STARS = [10, 30, 75, 160];
-export const OFFER_MIN_APPS = 3;
+/** The first offer each run needs every app slot filled (12) with every app on BitSoft '98 (edition 1) or later. */
+export const OFFER_SLOTS = 12;
+export const OFFER_EDITION = 1;
 
 export type PermKey = 'offline' | 'ceiling' | 'discount' | 'base';
 export const PERMS: readonly { key: PermKey; name: string; detail: (level: number) => string; costs: readonly number[] }[] = [

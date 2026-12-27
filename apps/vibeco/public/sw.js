@@ -6,8 +6,8 @@
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'vibeco';
-const SHELL_CACHE = `${PREFIX}-shell-v3`;
-const ASSET_CACHE = `${PREFIX}-assets-v3`;
+const SHELL_CACHE = `${PREFIX}-shell-v4`;
+const ASSET_CACHE = `${PREFIX}-assets-v4`;
 const ASSET_MAX = 60;
 const BASE = self.registration.scope;
 

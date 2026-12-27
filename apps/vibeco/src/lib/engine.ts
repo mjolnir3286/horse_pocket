@@ -1,9 +1,9 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRES, GENRE_IDS, LOG_LIMIT, OFFER_MIN_APPS, STAGES } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRES, GENRE_IDS, LOG_LIMIT, STAGES } from './config.ts';
 import {
   botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, resetTarget,
-  dayKey, offerStars, offerThreshold, offlineCapHours, packOffer, promptTokens, runScore, stageGains, tankSize, tokenValue, totalRates,
+  dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
 } from './economy.ts';
 import { QUIPS, quip } from './names.ts';
 import type { GameState } from './types.ts';
@@ -265,8 +265,12 @@ function chatter(s: GameState, now: number, rng: () => number): void {
 
 function checkOffer(s: GameState, now: number): void {
   const p = s.prestige;
-  if (p.offer !== null) return;
-  const eligible = s.apps.length >= OFFER_MIN_APPS && runScore(s) >= offerThreshold(p.round);
+  const eligible = offerMilestone(s);
+  // An offer saved before the milestone gate (or from before a reset) goes away until the milestone is met.
+  if (p.offer !== null) {
+    if (!eligible) p.offer = null;
+    return;
+  }
   if (!eligible) return;
   if (!p.declined) p.offer = offerStars(s);
   else if (p.requestAt !== null && now >= p.requestAt) {

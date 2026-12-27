@@ -13,25 +13,34 @@ const TABS = [
   { key: 'menu', label: 'Menu', icon: Settings },
 ] as const;
 
-export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn }: { game: GameState; menuRef: RefObject<HTMLButtonElement | null>; menuOpen: boolean; onOpenMenu: () => void; onCashIn: () => void }) {
+export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeline, onHardware, onAcquisition }: {
+  game: GameState;
+  menuRef: RefObject<HTMLButtonElement | null>;
+  menuOpen: boolean;
+  onOpenMenu: () => void;
+  onCashIn: () => void;
+  onPipeline: () => void;
+  onHardware: () => void;
+  onAcquisition: () => void;
+}) {
   const tank = tankSize(game);
   return (
     <header className="vc-top">
       <div className="vc-header">
+        <button ref={menuRef} type="button" className="vc-round" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="app-menu" onClick={onOpenMenu}>
+          <Menu size={18} aria-hidden="true" />
+        </button>
         <div className="vc-studio">
           {game.studio && <StudioMark name={game.studio.name} emblem={game.studio.emblem} />}
           <h1>{game.studio?.name ?? 'VibeCo Dev'}</h1>
         </div>
-        <button ref={menuRef} type="button" className="vc-round" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="app-menu" onClick={onOpenMenu}>
-          <Menu size={18} aria-hidden="true" />
-        </button>
       </div>
       <div className="vc-hud" data-tut="hud">
-        <button type="button" aria-label={`Clicks ${formatNumber(game.clicks)}. Trade for Tokens`} onClick={onCashIn}>
+        <button type="button" aria-label={`Clicks ${formatNumber(game.clicks)}. Open CI Pipeline`} onClick={onPipeline}>
           <MousePointer2 size={13} className="c-clicks" aria-hidden="true" />
           {formatNumber(game.clicks)}
         </button>
-        <button type="button" aria-label={`Shares ${formatNumber(game.shares)}. Trade for Tokens`} onClick={onCashIn}>
+        <button type="button" aria-label={`Shares ${formatNumber(game.shares)}. Open Hardware`} onClick={onHardware}>
           <Share2 size={13} className="c-shares" aria-hidden="true" />
           {formatNumber(game.shares)}
         </button>
@@ -44,10 +53,10 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn }: { game
           <b><em style={{ width: `${Math.min(100, (game.tokens / tank) * 100)}%` }} /></b>
         </button>
         {game.prestige.lifetime > 0 && (
-          <span aria-label={`Studio Rep ${game.prestige.stars}`}>
+          <button type="button" aria-label={`Studio Rep ${game.prestige.stars}. Open Acquisition`} onClick={onAcquisition}>
             <Star size={13} className="c-stars" aria-hidden="true" />
             {formatNumber(game.prestige.stars)}
-          </span>
+          </button>
         )}
       </div>
     </header>

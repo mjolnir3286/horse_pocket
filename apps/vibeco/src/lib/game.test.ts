@@ -4,7 +4,7 @@ import * as a from './actions.ts';
 import { emptyBars, feed, fillRates, isComplete, overall, stageCaps, unitsToFinish } from './cascade.ts';
 import { devEnabled, devOffer, devShip, devWarp } from './dev.ts';
 import { earnedIds } from './achievements.ts';
-import { HW_DEFS, HW_KEYS, STAGES, STAGE_TOTAL, TAP_WORK } from './config.ts';
+import { HW_DEFS, HW_KEYS, STAGES, TAP_WORK } from './config.ts';
 import { decodeSave, encodeSave, sanitizeData } from './data.ts';
 import { bucketCaps, bucketDone, bucketFraction, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
 import { chatEgg, isGibberish, isHorsePocket, realApp, sendChat } from './eggs.ts';
@@ -57,13 +57,19 @@ test('the first app takes about a minute of ENTER, rippling down all eight bars,
   assert.equal(s.cis[0]!.target, 'app1');
 });
 
-test('total work grows exactly with the scale, and Write Code stays short', () => {
+test('cycle caps are whole numbers, Write Code stays short, and later builds ramp toward 10-20+ cycles', () => {
   for (const scale of [1, 8, 40, 800, 1700]) {
     const caps = stageCaps(scale);
     assert.equal(caps[0], STAGES[0].cap);
-    near(unitsToFinish(emptyBars(), [...caps.map(Math.ceil)]), caps.map(Math.ceil).reduce((x, y) => x * y, 1));
-    near(caps.reduce((x, y) => x * y, 1) / (STAGE_TOTAL * scale), 1);
+    assert.ok(caps.every((c) => Number.isInteger(c)));
   }
+  const first = stageCaps(1);
+  assert.deepEqual(first, [3, 2, 2, 2, 2, 2, 2, 2]);
+  const late = stageCaps(1700);
+  assert.ok(late.slice(4).every((c) => c >= 10), late.join(','));
+  assert.ok(late[7]! >= 20);
+  const totals = [1, 8, 24, 60, 200, 800, 1700].map((scale) => stageCaps(scale).reduce((x, y) => x * y, 1));
+  for (let i = 1; i < totals.length; i++) assert.ok(totals[i]! > totals[i - 1]!, 'total work ramps');
 });
 
 test('a full bar wraps, keeps the overflow and steps the next one', () => {
@@ -105,8 +111,8 @@ test('stage upgrades and crew skills multiply their own bars', () => {
   s.stageLevels[5] = 100;
   const upgraded = rates();
   near(upgraded[4]!, plain[4]!);
-  near(upgraded[5]!, plain[5]! * 1.5);
-  near(upgraded[7]!, plain[7]! * 1.5);
+  near(upgraded[5]!, plain[5]! * 1.25); // 100 levels knock 20% off the cycles
+  near(upgraded[7]!, plain[7]! * 1.25);
   s.clicks = s.shares = 1e6;
   assert.ok(a.trainSkill(s, 0, 'front'));
   s.hw.nodes = 1;
@@ -115,7 +121,7 @@ test('stage upgrades and crew skills multiply their own bars', () => {
   const gains = stageGains(s, s.bots);
   near(gains[0]!, 1.15);
   near(gains[1]!, 1.15);
-  near(gains[5]!, 1.5 * 1.3);
+  near(gains[5]!, 1.25 * 1.3);
   near(gains[6]!, 1.3);
   // AGENTS.md raises what a stacked crew types.
   const before = crewInput(s, s.bots);
@@ -210,7 +216,7 @@ test('offline bots stop when the Token tank empties', () => {
   assert.equal(summary.outOfTokens, true);
   // 20 tokens plus a few minutes of regen at 0.2 a second, at 1.4 work a second.
   assert.ok(bucketFraction(s, 'app1') < 0.03, String(bucketFraction(s, 'app1')));
-  assert.ok(s.tokens > 100, 'the tank refills afterwards');
+  assert.equal(s.tokens, 0, 'no trickle refills the tank between daily resets');
   assert.ok(s.tokens <= tankSize(s));
 });
 

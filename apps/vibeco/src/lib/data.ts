@@ -2,9 +2,9 @@
  * The save: an encoded, checksummed blob kept in the `fields` record of `vibeco_data`, and the same
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
-import { emptyBars, feed, stageCaps, unitsToFinish, type Bars } from './cascade.ts';
-import { BOT_NAMES, BUGS_PER_APP, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
-import { bucketScale, ciCount, seatCount, appSlots } from './economy.ts';
+import { emptyBars, feed, stageCaps, v2StageCaps, unitsToFinish, type Bars } from './cascade.ts';
+import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
+import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -29,7 +29,7 @@ function checksum(text: string): string {
 
 export function encodeSave(state: GameState): string {
   let binary = '';
-  for (const byte of new TextEncoder().encode(JSON.stringify(state))) binary += String.fromCharCode(byte);
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...state, pipeline: 3 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -69,10 +69,15 @@ const V1_STAGE_WORK = 63;
 const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
 
 /** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
-function readBars(bars: unknown, oldWork: unknown, scale: number): Bars {
+function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean): Bars {
   if (scale <= 0) return emptyBars();
   const caps = stageCaps(scale);
-  if (Array.isArray(bars)) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
+  if (Array.isArray(bars)) {
+    if (!v2) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
+    // A 0.2.0 save: keep each bar the same fraction of the way through its new cap.
+    const old = v2StageCaps(scale);
+    return caps.map((cap, i) => (num(bars[i], 0, 0, old[i]!) / old[i]!) * cap);
+  }
   const out = emptyBars();
   const fraction = Math.min(1, num(oldWork) / (V1_STAGE_WORK * scale));
   feed(out, caps, caps.map(() => 1), fraction * unitsToFinish(out, caps));
@@ -106,6 +111,10 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.clicks = num(r.clicks);
   s.shares = num(r.shares);
   s.tokens = num(r.tokens, 0, 0, 1e7);
+  // Saves from before the Daily Usage Reset start counting from the day they were last played.
+  s.tokenDay = typeof r.tokenDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.tokenDay) ? r.tokenDay : dayKey(s.lastSeen);
+  s.tokenPause = bool(r.tokenPause) || s.tokens < 1;
+  s.log = list(r.log).slice(-30).map((l) => str(l, 80)).filter(Boolean);
   s.runClicks = num(r.runClicks);
   s.runShares = num(r.runShares);
 
@@ -135,12 +144,14 @@ export function sanitizeState(raw: unknown): GameState | null {
         },
       ];
     });
+  // 0.3.0 saves carry pipeline: 3. Older saves with bars used the 0.2.0 caps.
+  const v2 = r.pipeline !== 3;
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
-    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id));
+    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2);
   }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'));
+  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2);
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -177,6 +188,11 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.tools = { lint: int(tools.lint, 0, 0, TOOL_MAX), diff: int(tools.diff, 0, 0, TOOL_MAX), buildCache: int(tools.buildCache, 0, 0, TOOL_MAX), canary: int(tools.canary, 0, 0, TOOL_MAX) };
   s.autoCashUnlocked = bool(r.autoCashUnlocked);
   s.autoCashOn = s.autoCashUnlocked && bool(r.autoCashOn);
+  const qol = obj(r.qol);
+  for (const q of QOL) s.qol[q.key] = bool(qol[q.key]);
+  s.autoUpdateOn = bool(r.autoUpdateOn, true);
+  s.autoRetargetOn = bool(r.autoRetargetOn, true);
+  s.spikeSniperOn = bool(r.spikeSniperOn, true);
   s.agents = int(r.agents, 0, 0, AGENTS_MAX);
 
   const ex = obj(r.exchange);

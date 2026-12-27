@@ -1,15 +1,15 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
-  AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, RETRAIN_MS,
+  AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
   RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
-  type Genre, type HwKey, type PermKey, type SkillId, type ToolKey,
+  type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
-import { emptyBars, feed } from './cascade.ts';
+import { emptyBars } from './cascade.ts';
 import {
-  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewOn, dayKey, hwCost, offerStars,
-  packOffer, seatCount, skillCost, stackCap, stageCost, stageGains, tankSize, tierCost, toolCost,
+  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewInput, crewOn, dayKey, hwCost,
+  offerStars, packOffer, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, synergy, tankSize, tierCost, toolCost,
 } from './economy.ts';
-import { canBuild, postChat } from './engine.ts';
+import { bestTarget, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -25,8 +25,8 @@ export function pressEnter(s: GameState, ci: number, now: number = Date.now()): 
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
   // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
-  const units = TAP_WORK + Math.min(bucketScale(s, target), 1000) * 0.01;
-  return feed(bucketBars(s, target), bucketCaps(s, target), stageGains(s, crewOn(s, ci, now)), units) > 0;
+  const units = TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
+  return feedBuild(s, target, stageGains(s, crewOn(s, ci, now)), units) > 0;
 }
 
 export function retarget(s: GameState, ci: number, target: string): boolean {
@@ -62,6 +62,7 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
   s.nextAppId += 1;
   s.newBars = emptyBars();
   s.unlocks.maxApps = Math.max(s.unlocks.maxApps, s.apps.length);
+  logLine(s, `${app.name} shipped on BitSoft ${EDITIONS[0]}`);
   // Launch day traffic.
   s.clicks += LAUNCH_CLICKS;
   s.shares += LAUNCH_SHARES;
@@ -90,6 +91,7 @@ export function updateApp(s: GameState, id: string): boolean {
   app.hype = 1;
   app.bugsFound = [];
   s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
+  logLine(s, `${app.name} updated to BitSoft ${EDITIONS[app.edition]}`);
   return true;
 }
 
@@ -111,10 +113,17 @@ export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
   return true;
 }
 
-export function buyHardware(s: GameState, key: HwKey): boolean {
-  const cost = hwCost(s, key);
-  if (cost === null || s.hw[key] >= HW_DEFS[key].max || !pay(s, 0, cost)) return false;
-  s.hw[key] += 1;
+/** Buys up to `count` levels. Horizontal milestones are always bought one at a time. */
+export function buyHardware(s: GameState, key: HwKey, count = 1): boolean {
+  const limit = HW_DEFS[key].steps ? 1 : Math.max(1, Math.floor(count));
+  let bought = 0;
+  while (bought < limit) {
+    const cost = hwCost(s, key);
+    if (cost === null || s.hw[key] >= HW_DEFS[key].max || !pay(s, 0, cost)) break;
+    s.hw[key] += 1;
+    bought++;
+  }
+  if (bought === 0) return false;
   if (key === 'parallel') while (s.cis.length < ciCount(s)) s.cis.push({ target: 'new' });
   if (key === 'seats') while (s.bots.length < seatCount(s)) hireBot(s);
   return true;
@@ -134,6 +143,67 @@ export function buyTool(s: GameState, key: ToolKey): boolean {
   if (s.tools[key] >= TOOL_MAX || !pay(s, toolCost(s.tools[key]))) return false;
   s.tools[key] += 1;
   return true;
+}
+
+export function unlockQol(s: GameState, key: QolKey): boolean {
+  const def = QOL.find((q) => q.key === key);
+  if (!def || s.qol[key] || !pay(s, def.cost)) return false;
+  s.qol[key] = true;
+  return true;
+}
+
+/**
+ * Puts every idle bot on a CI in one go. Each bot goes where it adds the most: the build's Market Demand
+ * and popularity, the crew it would join (stacking synergy and free seats), and how well its Agent Skill
+ * matches the stages that build still has ahead.
+ */
+export function autoAssign(s: GameState, now: number): number {
+  let placed = 0;
+  const idle = s.bots.flatMap((b, i) => (b.ci === null && b.retrainUntil <= now ? [i] : [])).slice(0).filter((i) => s.bots[i]!.ci === null && s.bots[i]!.retrainUntil <= now);
+  // Strongest bots first, so they pick the best builds.
+  idle.sort((a, b) => s.bots[b]!.tier - s.bots[a]!.tier);
+  for (const i of idle) {
+    const bot = s.bots[i]!;
+    let best = -1;
+    let bestScore = 0;
+    for (let ci = 0; ci < ciCount(s); ci++) {
+      const target = s.cis[ci]!.target;
+      if (!canBuild(s, target) || bucketDone(s, target)) continue;
+      const crew = s.bots.filter((b) => b.ci === ci);
+      if (crew.length >= stackCap(s)) continue;
+      const app = s.apps.find((x) => x.id === target);
+      const worth = app ? s.market.demand[app.genre] * (0.35 + 0.65 * app.hype) : 1;
+      const gain = crewInput(s, [...crew, bot]) * synergy(s, crew.length + 1) - crewInput(s, crew) * synergy(s, crew.length);
+      const bars = bucketBars(s, target);
+      const caps = bucketCaps(s, target);
+      // Stages still ahead count more.
+      let skill = 0;
+      let weight = 0;
+      for (let st = 0; st < caps.length; st++) {
+        const left = Math.max(0, 1 - bars[st]! / caps[st]!);
+        skill += skillBonus(bot, st) * left;
+        weight += left;
+      }
+      const skillFit = 1 + (weight > 0 ? skill / weight : 0) * 2;
+      const score = worth * Math.max(gain, 0.01) * skillFit;
+      if (score > bestScore) {
+        bestScore = score;
+        best = ci;
+      }
+    }
+    if (best < 0) {
+      // No CI has room: start one on the best build if a CI is empty.
+      const free = Array.from({ length: ciCount(s) }, (_, ci) => ci).find((ci) => !s.bots.some((b) => b.ci === ci));
+      const target = bestTarget(s);
+      if (free === undefined || !target) continue;
+      s.cis[free] = { target };
+      best = free;
+    }
+    bot.ci = best;
+    placed++;
+  }
+  if (placed > 0) logLine(s, `Auto-Assign: ${placed} bot${placed === 1 ? '' : 's'} put to work`);
+  return placed;
 }
 
 export function unlockAutoCash(s: GameState): boolean {
@@ -248,6 +318,11 @@ export function acceptOffer(s: GameState, now: number): GameState {
   next.market = s.market;
   next.settings = s.settings;
   next.unlocks = s.unlocks;
+  next.qol = s.qol;
+  next.autoUpdateOn = s.autoUpdateOn;
+  next.autoRetargetOn = s.autoRetargetOn;
+  next.spikeSniperOn = s.spikeSniperOn;
+  next.tokenDay = s.tokenDay;
   next.prestige = {
     stars: s.prestige.stars + stars,
     lifetime: s.prestige.lifetime + stars,

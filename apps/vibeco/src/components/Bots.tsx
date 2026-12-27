@@ -7,13 +7,14 @@ import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
 import { SkillBadge } from './SkillIcon';
 
-export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
+export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAssign }: {
   game: GameState;
   now: number;
   selected: number | null;
   onSelect: (bot: number) => void;
   onAssign: (ci: number) => void;
   onSend: (text: string) => void;
+  onAutoAssign: () => void;
 }) {
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -32,6 +33,9 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
       <div className="vc-room">
         <div className="vc-users">
           <h2>Bots ({game.bots.length})</h2>
+          {game.qol.autoAssign && (
+            <button type="button" className="vc-autoassign" disabled={!game.bots.some((b) => b.ci === null && b.retrainUntil <= now)} onClick={onAutoAssign}>Auto-Assign</button>
+          )}
           {game.bots.map((bot, i) => {
             const status = botStatus(game, i, now);
             return (

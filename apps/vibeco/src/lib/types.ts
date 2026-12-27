@@ -1,4 +1,4 @@
-import type { Genre, HwKey, PermKey, SkillId, ToolKey } from './config.ts';
+import type { Genre, HwKey, PermKey, QolKey, SkillId, ToolKey } from './config.ts';
 
 export interface Emblem {
   shape: number;
@@ -56,6 +56,12 @@ export interface GameState {
   clicks: number;
   shares: number;
   tokens: number;
+  /** Local date (YYYY-MM-DD) of the last Daily Usage Reset. */
+  tokenDay: string;
+  /** Bots ran the tank dry and wait for a fresh prompt's worth of Tokens. */
+  tokenPause: boolean;
+  /** Terminal console log, oldest first. */
+  log: string[];
   runClicks: number;
   runShares: number;
   apps: App[];
@@ -72,6 +78,10 @@ export interface GameState {
   tools: Record<ToolKey, number>;
   autoCashUnlocked: boolean;
   autoCashOn: boolean;
+  qol: Record<QolKey, boolean>;
+  autoUpdateOn: boolean;
+  autoRetargetOn: boolean;
+  spikeSniperOn: boolean;
   agents: number;
   exchange: { day: string; count: number };
   market: {

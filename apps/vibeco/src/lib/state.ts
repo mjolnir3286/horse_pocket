@@ -1,5 +1,6 @@
 import { emptyBars } from './cascade.ts';
-import { GENRE_IDS, HW_KEYS, TOKEN_BASE_TANK, type Genre, type HwKey } from './config.ts';
+import { GENRE_IDS, HW_KEYS, QOL, TOKEN_BASE_TANK, type Genre, type HwKey, type QolKey } from './config.ts';
+import { dayKey } from './economy.ts';
 import { randomTagline } from './names.ts';
 import type { Emblem, GameState } from './types.ts';
 
@@ -13,6 +14,9 @@ export function newGame(now: number): GameState {
     clicks: 0,
     shares: 0,
     tokens: TOKEN_BASE_TANK,
+    tokenDay: dayKey(now),
+    tokenPause: false,
+    log: [],
     runClicks: 0,
     runShares: 0,
     apps: [],
@@ -28,6 +32,10 @@ export function newGame(now: number): GameState {
     tools: { lint: 0, diff: 0, buildCache: 0, canary: 0 },
     autoCashUnlocked: false,
     autoCashOn: false,
+    qol: Object.fromEntries(QOL.map((q) => [q.key, false])) as Record<QolKey, boolean>,
+    autoUpdateOn: true,
+    autoRetargetOn: true,
+    spikeSniperOn: true,
     agents: 0,
     exchange: { day: '', count: 0 },
     market: {

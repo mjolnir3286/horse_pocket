@@ -3,7 +3,7 @@ import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.
 import {
   AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS,
   NEW_APP_SCALE, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
-  SKILLS, STAGES, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, TOKEN_BASE_DAILY,
+  SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, TOKEN_BASE_DAILY,
   TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
@@ -15,7 +15,12 @@ export const seatCount = (s: GameState): number => 1 + s.hw.seats;
 
 export const tankSize = (s: GameState): number =>
   Math.round((TOKEN_BASE_TANK + s.hw.tokenLimit * TOKEN_PER_LIMIT) * (1 + 0.4 * s.prestige.perms.ceiling));
+/** Tokens the Daily Usage Reset adds at local midnight, up to the tank size. */
 export const dailyRegen = (s: GameState): number => TOKEN_BASE_DAILY * (1 + 0.08 * s.hw.billing);
+/** Tokens the tank needs before bots that ran dry take a new prompt. */
+export const promptTokens = (s: GameState): number => Math.min(tankSize(s), Math.max(PROMPT_TOKENS, Math.round(tankSize(s) * 0.025)));
+/** Bots can work: not waiting after running dry, and with Tokens left. */
+export const botsPaused = (s: GameState): boolean => s.tokenPause || s.tokens < 1;
 export const burnMultiplier = (s: GameState): number => 1 - 0.02 * Math.min(s.hw.contextWindow, HW_DEFS.contextWindow.max);
 export const offlineCapHours = (s: GameState): number => 12 + 3 * s.prestige.perms.offline;
 export const starMultiplier = (s: GameState): number => 1 + STAR_INCOME * s.prestige.lifetime;
@@ -24,7 +29,8 @@ export const boostLength = (s: GameState): number => BOOST_MS * (1 + 0.025 * s.h
 
 export function stageSpeed(s: GameState, i: number): number {
   const cpu = 1 + 0.04 * s.hw[CPU_FOR_STAGE[i]!];
-  const stage = 1 + STAGE_UPGRADE_BONUS * s.stageLevels[i]!;
+  // Each level knocks STAGE_UPGRADE_BONUS off the cycles this stage needs, down to the floor.
+  const stage = 1 / Math.max(STAGE_UPGRADE_FLOOR, 1 - STAGE_UPGRADE_BONUS * s.stageLevels[i]!);
   const tool = TOOLS.filter((t) => t.stages.includes(i)).reduce((m, t) => m * (1 + 0.02 * s.tools[t.key]), 1);
   return cpu * stage * tool * (1 + 0.05 * s.prestige.perms.base);
 }

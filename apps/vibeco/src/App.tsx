@@ -96,6 +96,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   const [retrainAsk, setRetrainAsk] = useState<{ bot: number; skill: SkillId } | null>(null);
   const [acceptAsk, setAcceptAsk] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuView, setMenuView] = useState<'root' | 'acquisition'>('root');
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
@@ -244,6 +245,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   const setting = (key: 'sfx' | 'music') => run((s) => (s.settings[key] = !s.settings[key]), null);
 
   const goTab = (next: Tab) => {
+    if (next === 'menu') setMenuView('root');
     setTab(next);
     setOpenApp(null);
     if (next === 'bots') setBubble(null);
@@ -270,7 +272,8 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   };
 
   const upgradeActions: UpgradeActions = {
-    hardware: (key) => run((s) => actions.buyHardware(s, key)),
+    hardware: (key, count) => run((s) => actions.buyHardware(s, key, count)),
+    qol: (key) => run((s) => actions.unlockQol(s, key)),
     stage: (i) => run((s) => actions.buyStage(s, i, s.settings.buyTen ? 10 : 1)),
     buyTen: () => run((s) => (s.settings.buyTen = !s.settings.buyTen), null),
     tool: (key) => run((s) => actions.buyTool(s, key)),
@@ -365,16 +368,21 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       {playing && (
       <>
       {DEV && <DevBar onAction={dev} />}
-      <Header game={game} menuRef={menuButtonRef} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} onCashIn={() => game.tutorial < 0 && setCashOpen(true)} />
+      <Header game={game} menuRef={menuButtonRef} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} onCashIn={() => game.tutorial < 0 && setCashOpen(true)}
+        onPipeline={() => { goTab('upgrades'); setUpgradeTab('pipeline'); }} onHardware={() => { goTab('upgrades'); setUpgradeTab('hardware'); }}
+        onAcquisition={() => { goTab('menu'); setMenuView('acquisition'); }} />
       <main className="vc-main">
         {tab === 'portal' && (
           <Portal game={game} now={now} onPlus={() => { setCi(0); goTab('terminal'); run((s) => actions.retarget(s, 0, 'new'), null, { tab: 'terminal' }); }}
-            onOpenApp={setOpenApp} onCashIn={() => setCashOpen(true)} onSecret={secret} onJoke={setJoke} />
+            onOpenApp={setOpenApp} onCashIn={() => setCashOpen(true)} onSecret={secret} onJoke={setJoke}
+            onToggleAutoCash={() => run((s) => (s.autoCashOn = !s.autoCashOn), null)} onToggleSniper={() => run((s) => (s.spikeSniperOn = !s.spikeSniperOn), null)} />
         )}
         {tab === 'terminal' && (
           <Terminal game={game} now={now} ci={Math.min(ci, game.cis.length - 1)} focus={focus} skin={game.apps.find((a) => a.id === game.cis[ci]?.target)?.edition ?? 0}
             onCi={setCi} onFocus={(i) => setFocus(i === focus ? null : i)} onRetarget={(target) => run((s) => actions.retarget(s, ci, target), null)}
-            onEnter={enter} onShip={() => setShipOpen(true)} onUpdate={upgradeActions.update} />
+            onEnter={enter} onShip={() => setShipOpen(true)} onUpdate={upgradeActions.update}
+            onAutoAssign={() => run((s) => actions.autoAssign(s, Date.now()) > 0)} onToggleAutoUpdate={() => run((s) => (s.autoUpdateOn = !s.autoUpdateOn), null)}
+            onToggleAutoRetarget={() => run((s) => (s.autoRetargetOn = !s.autoRetargetOn), null)} />
         )}
         {tab === 'upgrades' && (
           <Upgrades game={game} now={now} tab={upgradeTab} on={upgradeActions}
@@ -384,6 +392,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
           <Bots game={game} now={now} selected={selectedBot}
             onSelect={(bot) => { setSelectedBot(bot); run(() => true, null, { selectedBot: bot }); }}
             onAssign={(target) => selectedBot !== null && run((s) => actions.toggleAssign(s, selectedBot, target))}
+            onAutoAssign={() => run((s) => actions.autoAssign(s, Date.now()) > 0)}
             onSend={(text) => {
               const egg = run((s) => {
                 const found = sendChat(s, text, Date.now());
@@ -394,7 +403,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
             }} />
         )}
         {tab === 'menu' && (
-          <GameMenu game={game} now={now}
+          <GameMenu key={menuView} initialView={menuView} game={game} now={now}
             onSetting={setting}
             onTitle={toTitle}
             onStyle={(kind, value) => run((s) => {

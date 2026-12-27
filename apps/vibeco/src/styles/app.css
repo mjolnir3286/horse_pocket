@@ -33,7 +33,7 @@
 /* header + HUD */
 .vc-top { flex: none; background: var(--bg-elevated); padding-top: env(safe-area-inset-top); }
 .vc-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--border); }
-.vc-studio { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vc-studio { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
 .vc-studio h1 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vc-app button.vc-round { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-strong); }
 .vc-hud { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -291,7 +291,7 @@
 .crt-ice .vc-start { --p: #67e8f9; }
 .crt-paper .vc-start { --p: #e5e7eb; }
 .crt-violet .vc-start { --p: #c084fc; }
-.vc-start-bar { display: flex; justify-content: flex-end; }
+.vc-start-bar { display: flex; justify-content: flex-start; }
 .vc-monitor { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 12px 6px; border-radius: 28px; background: linear-gradient(180deg, #2b2f37, #1b1e24); border: 1px solid #4a505b; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 40px rgba(0, 0, 0, 0.5); }
 .vc-tube { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; border-radius: 26px / 20px; background: radial-gradient(ellipse at 50% 45%, #0a2417 0%, #03100a 60%, #010604 100%); color: var(--p); box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.9); }
 .vc-rain { position: absolute; inset: 0; display: flex; gap: 8px; justify-content: space-between; padding: 0 12px; overflow: hidden; opacity: 0.28; }
@@ -314,4 +314,33 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vc-rain pre, .vc-leds i { animation: none; }
+}
+
+/* 0.3.0: toggles, quick actions, marquee, console */
+.vc-toggle { position: relative; display: inline-block; flex: none; width: 30px; height: 16px; border-radius: 8px; background: #2a3241; transition: background 0.15s; vertical-align: middle; }
+.vc-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #cbd5e1; transition: transform 0.15s; }
+.vc-toggle.on { background: var(--accent); }
+.vc-toggle.on::after { transform: translateX(14px); background: #06201d; }
+.vc-app button.vc-switchline { display: flex; align-items: center; gap: 4px; flex: none; padding: 0 2px; color: var(--text-muted); }
+.vc-switchline small { font-size: 8.5px; font-weight: 700; }
+.vc-app .vc-tokenvalue { gap: 8px; }
+.vc-app button.vc-tokenvalue-main { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: inherit; font: inherit; overflow: hidden; }
+.vc-quick { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.vc-app button.vc-quick-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--bg-card); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.vc-app button.vc-autoassign { display: block; width: 100%; margin: 2px 0 6px; min-height: 30px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent-bright); font-size: 11.5px; font-weight: 700; }
+.vc-mults { display: flex; gap: 4px; margin-left: auto; }
+.vc-app .vc-mults .vc-mult { font-size: 11px; padding: 2px 7px; }
+.vc-app .vc-mults .vc-mult[aria-pressed='true'] { border-color: var(--accent); color: var(--accent-bright); }
+.vc-marquee { overflow: hidden; padding-left: 0; padding-right: 0; }
+.vc-marquee-track { display: flex; width: max-content; animation: vc-marquee 22s linear infinite; }
+.vc-marquee-copy { display: flex; gap: 12px; padding: 0 6px; }
+@keyframes vc-marquee { to { transform: translateX(-50%); } }
+.vc-crt-screen pre.vc-console { overflow-y: auto; scrollbar-width: none; }
+.vc-app button.vc-enter { touch-action: manipulation; }
+.vc-app button.vc-buy { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vc-marquee { overflow-x: auto; }
+  .vc-marquee-track { animation: none; }
+  .vc-marquee-copy + .vc-marquee-copy { display: none; }
+  .vc-toggle, .vc-toggle::after { transition: none; }
 }

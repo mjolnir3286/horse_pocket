@@ -2,23 +2,33 @@
 
 /**
  * The pipeline is an odometer. Work goes into Write Code; each time a bar fills it wraps and adds one
- * step to the next bar, and a full Deploy bar finishes the build. `cap` is the bar's size at scale 1:
- * work units for Write Code, steps from the bar before for the rest. A bigger build grows each cap by
- * `scale ** weight`. The weights add up to 1, so total work grows exactly with the scale, Write Code
- * stays short, and most of the growth lands on the later bars.
+ * step to the next bar, and a full Deploy bar finishes the build. `cap` is the bar's size (in cycles) at
+ * scale 1: work units for Write Code, steps from the bar before for the rest. A bigger build grows each
+ * later cap by `scale ** weight`, rounded to whole cycles, so later apps and BitSoft editions need many
+ * more cycles per stage. Write Code stays short.
  */
 export const STAGES = [
   { id: 'code', name: 'Write Code', cap: 3, weight: 0 },
-  { id: 'compile', name: 'Compile', cap: 1.5, weight: 0.06 },
-  { id: 'commit', name: 'Commit', cap: 1.5, weight: 0.08 },
-  { id: 'merge', name: 'Merge', cap: 2, weight: 0.1 },
-  { id: 'push', name: 'Push', cap: 2, weight: 0.13 },
-  { id: 'build', name: 'Build', cap: 2, weight: 0.17 },
-  { id: 'debug', name: 'Debug', cap: 2, weight: 0.21 },
-  { id: 'deploy', name: 'Deploy', cap: 3, weight: 0.25 },
+  { id: 'compile', name: 'Compile', cap: 2, weight: 0.12 },
+  { id: 'commit', name: 'Commit', cap: 2, weight: 0.16 },
+  { id: 'merge', name: 'Merge', cap: 2, weight: 0.2 },
+  { id: 'push', name: 'Push', cap: 2, weight: 0.24 },
+  { id: 'build', name: 'Build', cap: 2, weight: 0.28 },
+  { id: 'debug', name: 'Debug', cap: 2, weight: 0.32 },
+  { id: 'deploy', name: 'Deploy', cap: 2, weight: 0.36 },
 ] as const;
-/** Work units in a scale-1 build. */
-export const STAGE_TOTAL = STAGES.reduce((product, s) => product * s.cap, 1);
+
+/** Caps of the 0.2.0 pipeline, kept only to carry a 0.2.0 save's bar progress over as the same fractions. */
+export const V2_STAGES = [
+  { cap: 3, weight: 0 },
+  { cap: 1.5, weight: 0.06 },
+  { cap: 1.5, weight: 0.08 },
+  { cap: 2, weight: 0.1 },
+  { cap: 2, weight: 0.13 },
+  { cap: 2, weight: 0.17 },
+  { cap: 2, weight: 0.21 },
+  { cap: 3, weight: 0.25 },
+] as const;
 /** A bar finishing at least this often draws as solid. */
 export const BLUR_RATE = 5;
 
@@ -94,7 +104,7 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
       { key: 'seats', name: 'Bot Seats', detail: 'Hire a rookie', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
       { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.14 },
       { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.36 },
-      { key: 'billing', name: 'Billing Cycle', detail: 'Daily regen', max: 30, base: 40, growth: 1.23 },
+      { key: 'billing', name: 'Billing Cycle', detail: 'Daily reset', max: 30, base: 40, growth: 1.23 },
     ],
   },
   {
@@ -122,12 +132,25 @@ export const TOOLS: readonly { key: ToolKey; name: string; detail: string; stage
 ];
 export const TOOL_MAX = 25;
 export const STAGE_UPGRADE_MAX = 200;
-export const STAGE_UPGRADE_BONUS = 0.005;
+/** Each level takes this share off the stage's cycle requirement: 1% every 5 levels. */
+export const STAGE_UPGRADE_BONUS = 0.002;
+/** The requirement never drops below this share, however many levels. */
+export const STAGE_UPGRADE_FLOOR = 0.25;
 export const STAGE_UPGRADE_GROWTH = 1.05;
 /** Clicks for each stage's first speed upgrade, in STAGES order. */
 export const STAGE_UPGRADE_BASE = [6, 8, 10, 12, 14, 17, 20, 24];
 export const TOOL_BASE_COST = 150;
 export const AUTO_CASH_COST = 4000;
+
+/** Unlockable QoL upgrades, bought with Clicks in CI Pipeline and used on the play screens. */
+export const QOL = [
+  { key: 'keyRepeat', name: 'Key Repeat', detail: 'Hold ENTER to keep typing', cost: 250 },
+  { key: 'autoAssign', name: 'Auto-Assign', detail: 'Puts idle bots to work in one tap', cost: 1500 },
+  { key: 'autoUpdate', name: 'Auto-Update', detail: 'Ships finished edition updates', cost: 6000 },
+  { key: 'autoRetarget', name: 'Auto-Retarget', detail: 'Moves a finished CI to the next build', cost: 9000 },
+  { key: 'spikeSniper', name: 'Spike Sniper', detail: 'Cashes in when Token Value spikes', cost: 12000 },
+] as const;
+export type QolKey = (typeof QOL)[number]['key'];
 
 /** Scale on every app's income. Clicks roll in; Shares are the scarce one. */
 export const CLICK_RATE = 3;
@@ -159,6 +182,10 @@ export const AGENTS_MAX = 10;
 export const TOKEN_BASE_TANK = 400;
 export const TOKEN_PER_LIMIT = 150;
 export const TOKEN_BASE_DAILY = 1200;
+/** After running dry, bots wait until the tank holds at least this many Tokens (or a tenth of it). */
+export const PROMPT_TOKENS = 10;
+/** Console log lines kept. */
+export const LOG_LIMIT = 30;
 export const TOKEN_PACK = 50;
 export const PACK_CLICKS = 240;
 export const PACK_SHARES = 15;

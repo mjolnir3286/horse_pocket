@@ -1,14 +1,47 @@
 /** The game clock. `tick` advances a state in place. */
-import { feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, GENRES, GENRE_IDS, OFFER_MIN_APPS } from './config.ts';
+import { emptyBars, feed } from './cascade.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRES, GENRE_IDS, LOG_LIMIT, OFFER_MIN_APPS, STAGES } from './config.ts';
 import {
-  botBurn, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, dailyRegen, dayKey,
-  offerStars, offerThreshold, offlineCapHours, packOffer, runScore, stageGains, tankSize, totalRates,
+  botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, dailyRegen,
+  dayKey, offerStars, offerThreshold, offlineCapHours, packOffer, promptTokens, runScore, stageGains, tankSize, tokenValue, totalRates,
 } from './economy.ts';
 import { QUIPS, quip } from './names.ts';
 import type { GameState } from './types.ts';
 
 export const CHAT_LIMIT = 40;
+
+/** Adds a line to the Terminal console log. */
+export function logLine(s: GameState, text: string): void {
+  s.log.push(text);
+  if (s.log.length > LOG_LIMIT) s.log.splice(0, s.log.length - LOG_LIMIT);
+}
+
+const buildName = (s: GameState, target: string): string =>
+  target === 'new' ? 'New App #' + (s.apps.length + 1) : (s.apps.find((a) => a.id === target)?.name ?? 'App');
+
+/**
+ * Feeds work into a build and logs the stages that finished. Lines from the same build and stage in a row
+ * merge into one counted line, so a fast crew doesn't flood the log.
+ */
+export function feedBuild(s: GameState, target: string, gains: readonly number[], units: number): number {
+  const wraps = STAGES.map(() => 0);
+  const used = feed(bucketBars(s, target), bucketCaps(s, target), gains, units, wraps);
+  if (used <= 0) return used;
+  const name = buildName(s, target);
+  for (let i = 0; i < STAGES.length; i++) {
+    const n = wraps[i]!;
+    if (n <= 0) continue;
+    const head = `${STAGES[i]!.name} done`;
+    const last = s.log[s.log.length - 1];
+    const m = last?.match(/^(.*) ×(\d+) · (.*)$/);
+    if (last && (last === `${head} · ${name}` || (m && m[1] === head && m[3] === name))) {
+      const count = m && m[1] === head ? Number(m[2]) : 1;
+      s.log[s.log.length - 1] = `${head} ×${count + n} · ${name}`;
+    } else logLine(s, n > 1 ? `${head} ×${n} · ${name}` : `${head} · ${name}`);
+  }
+  if (bucketDone(s, target)) logLine(s, target === 'new' ? `${name} ready to ship` : `${name} ready to update`);
+  return used;
+}
 
 export function postChat(s: GameState, from: string, text: string, alert = false): void {
   s.chat.push(alert ? { from, text, alert } : { from, text });
@@ -45,9 +78,15 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   }
 
   const tank = tankSize(s);
-  s.tokens = Math.min(Math.max(tank, s.tokens), s.tokens + (dailyRegen(s) / 86400) * seconds);
+  dailyReset(s, now);
 
-  if (!options.noBots) {
+  if (!options.offline && s.autoCashUnlocked && s.autoCashOn && s.tokens < tank * 0.2) autoCashIn(s, now);
+  if (!options.offline && s.qol.spikeSniper && s.spikeSniperOn && tokenValue(s, now) > 1) spikeCashIn(s, now);
+  // Bots that ran dry wait for a fresh prompt's worth of Tokens.
+  if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
+
+  if (!options.noBots && !botsPaused(s)) {
+    let burned = false;
     for (let ci = 0; ci < ciCount(s); ci++) {
       const target = s.cis[ci]?.target;
       if (!target || !canBuild(s, target)) continue;
@@ -58,17 +97,40 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
       if (share <= 0) continue;
       const units = crewInput(s, crew) * seconds * share;
       // A build that finishes partway through only burns Tokens for the part worked.
-      const used = feed(bucketBars(s, target), bucketCaps(s, target), stageGains(s, crew), units);
+      const used = feedBuild(s, target, stageGains(s, crew), units);
       s.tokens = Math.max(0, s.tokens - need * share * (used / units));
+      burned = true;
+    }
+    if (burned && s.tokens < 1) {
+      s.tokens = 0;
+      s.tokenPause = true;
+      if (!options.offline) logLine(s, 'Bots stopped: out of Tokens');
     }
   }
 
-  if (!options.offline && s.autoCashUnlocked && s.autoCashOn && s.tokens < tank * 0.2) autoCashIn(s, now);
+  runAutomation(s);
   if (!options.offline) {
     moveMarket(s, now, rng);
     chatter(s, now, rng);
   }
   checkOffer(s, now);
+}
+
+/** Local midnight: the day's Tokens come back, up to the tank. Nothing trickles in between. */
+function dailyReset(s: GameState, now: number): void {
+  const day = dayKey(now);
+  if (!s.tokenDay) {
+    s.tokenDay = day;
+    return;
+  }
+  // A clock set back never resets again.
+  if (day <= s.tokenDay) return;
+  s.tokenDay = day;
+  const tank = tankSize(s);
+  const before = s.tokens;
+  s.tokens = Math.min(Math.max(tank, s.tokens), s.tokens + dailyRegen(s));
+  if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
+  logLine(s, `Daily usage reset: +${Math.round(s.tokens - before)} Tokens`);
 }
 
 function autoCashIn(s: GameState, now: number): void {
@@ -84,6 +146,74 @@ function autoCashIn(s: GameState, now: number): void {
   s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
 }
 
+/** Spike Sniper: while Token Value is up, buys packs while they fit in the tank. */
+function spikeCashIn(s: GameState, now: number): void {
+  for (let n = 0; n < 20; n++) {
+    const day = dayKey(now);
+    const byClicks = packOffer(s, 'clicks', now, day);
+    const byShares = packOffer(s, 'shares', now, day);
+    const options = (['clicks', 'shares'] as const)
+      .map((key) => ({ key, offer: key === 'clicks' ? byClicks : byShares }))
+      .filter((o) => s[o.key] >= o.offer.price && s.tokens + o.offer.tokens <= tankSize(s) + 1e-9)
+      .sort((a, b) => b.key.localeCompare(a.key) === 0 ? 0 : s[a.key] / a.offer.price >= s[b.key] / b.offer.price ? -1 : 1);
+    const pick = options[0];
+    if (!pick) return;
+    s[pick.key] -= pick.offer.price;
+    s.tokens = Math.min(tankSize(s), s.tokens + pick.offer.tokens);
+    s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
+  }
+}
+
+/** The unfinished build worth the most: demand and popularity for apps, a flat value for a new app. */
+export function bestTarget(s: GameState): string | null {
+  let best: string | null = null;
+  let score = -1;
+  const consider = (target: string, value: number) => {
+    if (!canBuild(s, target) || bucketDone(s, target)) return;
+    if (value > score) {
+      score = value;
+      best = target;
+    }
+  };
+  consider('new', 1);
+  for (const app of s.apps) {
+    const r = appRatesSafe(s, app);
+    consider(app.id, r);
+  }
+  return best;
+}
+
+function appRatesSafe(s: GameState, app: GameState['apps'][number]): number {
+  return EDITION_INCOME[app.edition]! * s.market.demand[app.genre] * (0.35 + 0.65 * app.hype);
+}
+
+/** Auto-Update ships finished edition builds; Auto-Retarget moves a CI off a finished build. */
+function runAutomation(s: GameState): void {
+  if (s.qol.autoUpdate && s.autoUpdateOn) {
+    for (const app of [...s.apps]) {
+      if (app.edition < 3 && bucketDone(s, app.id)) {
+        app.edition += 1;
+        app.bars = emptyBars();
+        app.hype = 1;
+        app.bugsFound = [];
+        s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
+        logLine(s, `${app.name} updated to BitSoft ${EDITIONS[app.edition]}`);
+      }
+    }
+  }
+  if (s.qol.autoRetarget && s.autoRetargetOn) {
+    for (let ci = 0; ci < ciCount(s); ci++) {
+      const target = s.cis[ci]?.target;
+      if (!target || (canBuild(s, target) && !bucketDone(s, target))) continue;
+      const next = bestTarget(s);
+      if (next && next !== target) {
+        s.cis[ci] = { target: next };
+        logLine(s, `CI ${ci + 1} retargeted to ${buildName(s, next)}`);
+      }
+    }
+  }
+}
+
 export const SECRET_TICKERS = ['HAY ▲9.9×', 'OATS ▲4.2×', 'CARROT ▼0.1×'];
 
 export function moveMarket(s: GameState, now: number, rng: () => number): void {
@@ -91,12 +221,12 @@ export function moveMarket(s: GameState, now: number, rng: () => number): void {
   if (now >= m.nextShift) {
     if (m.nextShift > 0) {
       for (const g of GENRE_IDS) m.demand[g] = Math.round(Math.max(0.75, Math.min(1.5, m.demand[g] + (rng() - 0.5) * 0.35)) * 100) / 100;
-      if (rng() < 0.04) {
+      if (rng() < 0.09) {
         m.secretId = Math.floor(rng() * SECRET_TICKERS.length);
-        m.secretUntil = now + 25_000;
+        m.secretUntil = now + 40_000;
       }
     }
-    m.nextShift = now + 8 * 60_000;
+    m.nextShift = now + 6 * 60_000;
   }
   const gap = () => (BLIP_GAP_MIN + rng() * BLIP_GAP_SPREAD) * 60_000;
   // A blip scheduled further out than the longest gap (an older save) is brought closer.
@@ -165,6 +295,8 @@ export interface AwaySummary {
   tokensUsed: number;
   outOfTokens: boolean;
   capped: boolean;
+  /** Bots taken off their CIs when the session ended. */
+  unassigned?: number;
   /** Tokens from a daily check-in claimed on the way back. */
   checkIn?: number;
 }
@@ -189,6 +321,14 @@ export function catchUp(s: GameState, now: number): AwaySummary | null {
   }
   const rest = (ms - Math.min(ms, capMs)) / 1000;
   if (rest > 0) tick(s, rest, now, { offline: true, noBots: true, noIncome: true });
+  // A new session: bots wait to be assigned again, so they can't spend a fresh daily reset unseen.
+  // Only after a real absence (the away summary shows from two minutes), not a quick app switch.
+  const assigned = ms > 120_000 ? s.bots.filter((b) => b.ci !== null).length : 0;
+  if (assigned > 0) {
+    for (const bot of s.bots) bot.ci = null;
+    logLine(s, `Session ended: ${assigned} bot${assigned === 1 ? '' : 's'} unassigned`);
+  }
+  dailyReset(s, now);
   return {
     ms,
     clicks: s.clicks - before.clicks,
@@ -196,6 +336,7 @@ export function catchUp(s: GameState, now: number): AwaySummary | null {
     tokensUsed: Math.max(0, before.tokens - s.tokens),
     outOfTokens,
     capped: ms > capMs,
+    unassigned: assigned,
   };
 }
 
@@ -216,6 +357,6 @@ export function botStatus(game: GameState, i: number, now: number): { label: str
   if (bot.ci === null) return { label: 'Idle', tone: 'off' };
   const target = game.cis[bot.ci]!.target;
   if (!canBuild(game, target) || bucketDone(game, target)) return { label: 'Done', tone: 'off' };
-  if (game.tokens < 1) return { label: 'No tokens', tone: 'bad' };
+  if (botsPaused(game)) return { label: 'No tokens', tone: 'bad' };
   return { label: 'Working', tone: 'ok' };
 }

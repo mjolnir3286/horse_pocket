@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-27b] - 2026-12-27
+
+Vibeco 0.3.0. VibeCo Dev 0.3.0: ramping pipeline, daily Token reset, QoL unlocks, HUD shortcuts
+
 ## [batch-2026-12-27] - 2026-12-27
 
 Vibeco 0.2.0. VibeCo Dev playtest polish: cascading pipeline, pacing rebalance, Token Value ticker, Agent Skill picker & AI Chat badges (#500)

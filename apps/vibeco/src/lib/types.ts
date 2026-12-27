@@ -1,3 +1,4 @@
+import type { BuyMult } from './bulk.ts';
 import type { Genre, HwKey, PermKey, QolKey, SkillId, ToolKey } from './config.ts';
 
 export interface Emblem {
@@ -120,5 +121,5 @@ export interface GameState {
     skin: number;
     eggs: string[];
   };
-  settings: { sfx: boolean; music: boolean; buyTen: boolean };
+  settings: { sfx: boolean; music: boolean; buyMult: BuyMult };
 }

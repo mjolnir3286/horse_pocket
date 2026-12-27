@@ -2,9 +2,10 @@ import { ArrowUp, Plus, Zap } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useState } from 'react';
 import {
-  AGENTS_MAX, AUTO_CASH_COST, HW_DEFS, EDITIONS, QOL, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
+  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, QOL, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
   type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
+import { formatBuyMult, nextBuyMult, quoteBulk, type BulkQuote, type BuyMult } from '../lib/bulk';
 import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, billingBonusPercent, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
@@ -16,10 +17,10 @@ export type UpgradeTab = 'hardware' | 'pipeline' | 'bots' | 'apps';
 const SUBTABS: readonly [UpgradeTab, string][] = [['pipeline', 'CI Pipeline'], ['hardware', 'Hardware'], ['bots', 'AI Bots'], ['apps', 'Apps']];
 
 export interface UpgradeActions {
-  hardware: (key: HwKey, count: number) => void;
+  hardware: (key: HwKey, mult: BuyMult) => void;
   qol: (key: QolKey) => void;
   stage: (i: number) => void;
-  buyTen: () => void;
+  cycleMult: () => void;
   tool: (key: ToolKey) => void;
   autoCash: () => void;
   promote: (bot: number) => void;
@@ -31,7 +32,7 @@ export interface UpgradeActions {
 }
 
 /** Hold to keep buying: repeats, speeding up, until release. A drag (scroll) cancels it. */
-function useHold(action: () => void) {
+function useHold(action: () => void, can: boolean) {
   const ref = useRef<{ timer: number; start: number; x: number; y: number; held: boolean } | null>(null);
   const held = useRef(false);
   const latest = useRef(action);
@@ -44,9 +45,12 @@ function useHold(action: () => void) {
     ref.current = null;
   };
   useEffect(() => stop, []);
+  useEffect(() => {
+    if (!can) stop();
+  }, [can]);
   return {
     onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || !can) return;
       stop();
       held.current = false;
       const h = { timer: 0, start: Date.now(), x: e.clientX, y: e.clientY, held: false };
@@ -79,7 +83,7 @@ function useHold(action: () => void) {
 }
 
 function HoldButton({ tut, can, onBuy, children, label }: { tut?: string; can: boolean; onBuy: () => void; children: ReactNode; label: string }) {
-  const hold = useHold(onBuy);
+  const hold = useHold(onBuy, can);
   return <button type="button" className="vc-buy" data-tut={tut} disabled={!can} aria-label={label} {...hold}>{children}</button>;
 }
 
@@ -94,29 +98,25 @@ function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: st
   );
 }
 
-const HW_MULTS = [1, 5, 10, 0] as const;
+function bulkLabel(q: BulkQuote, mult: BuyMult, currency: 'clicks' | 'shares', remaining: number): ReactNode {
+  if (q.atMax) return 'MAX';
+  if (q.exceedsCap) return `${remaining} left`;
+  const costEl = currency === 'clicks' ? <Cost clicks={q.cost!} /> : <Cost shares={q.cost!} />;
+  if (mult === 'max' && q.count > 0) {
+    return (
+      <span className="vc-buy-max">
+        {costEl}
+        <small>+{q.count}</small>
+      </span>
+    );
+  }
+  return costEl;
+}
 
 export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: number; tab: UpgradeTab; onTab: (tab: UpgradeTab) => void; on: UpgradeActions }) {
-  const [hwMult, setHwMult] = useState(0);
+  const [hwMult, setHwMult] = useState<BuyMult>(1);
   const afford = (c: { clicks: number; shares: number }) => game.clicks >= c.clicks && game.shares >= c.shares;
-  const count = game.settings.buyTen ? 10 : 1;
-  const hwCount = HW_MULTS[hwMult]!;
-  const bulk = (key: HwKey): number | null => {
-    const def = HW_DEFS[key];
-    const level = game.hw[key];
-    if (level >= def.max) return null;
-    if (def.steps) return hwCost(game, key);
-    let total = 0;
-    let bought = 0;
-    const limit = hwCount === 0 ? def.max - level : Math.min(hwCount, def.max - level);
-    while (bought < limit) {
-      const c = hwCost(game, key, level + bought)!;
-      if (total + c > game.shares && hwCount === 0) break;
-      total += c;
-      bought++;
-    }
-    return bought === 0 ? hwCost(game, key) : total;
-  };
+  const stageMult = game.settings.buyMult;
   return (
     <div className="vc-upgrades">
       <div className="vc-subtabs" role="tablist">
@@ -129,20 +129,17 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
           HARDWARE.map((group, gi) => (
             <section key={group.group}>
               <h2>{group.group}{gi === 0 && (
-                <span className="vc-mults" role="group" aria-label="Hardware purchase amount">
-                  {HW_MULTS.map((m, i) => (
-                    <button key={i} type="button" className="vc-mult" aria-pressed={hwMult === i} onClick={() => setHwMult(i)}>{m === 0 ? 'MAX' : '×' + m}</button>
-                  ))}
-                </span>
+                <button type="button" className="vc-mult" aria-pressed={hwMult !== 1} aria-label={`Hardware purchase amount: ${formatBuyMult(hwMult)}`}
+                  onClick={() => setHwMult(nextBuyMult(hwMult))}>{formatBuyMult(hwMult)}</button>
               )}</h2>
               {group.items.map((def) => {
                 const level = game.hw[def.key];
-                const cost = def.steps ? hwCost(game, def.key) : bulk(def.key);
-                const next = hwCost(game, def.key);
+                const effective: BuyMult = def.steps ? 1 : hwMult;
+                const q = quoteBulk(level, def.max, game.shares, effective, (lv) => hwCost(game, def.key, lv));
                 return (
                   <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.key === 'billing' ? `${def.detail} +${billingBonusPercent(game)}%` : def.detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
-                    price={cost === null ? 'MAX' : <Cost shares={cost} />} can={next !== null && game.shares >= next} onBuy={() => on.hardware(def.key, def.steps ? 1 : hwCount === 0 ? 1e6 : hwCount)} />
+                    price={bulkLabel(q, effective, 'shares', def.max - level)} can={q.can} onBuy={() => on.hardware(def.key, effective)} />
                 );
               })}
             </section>
@@ -172,15 +169,14 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               )}
             </section>
             <section>
-              <h2>Stage speed<button type="button" className="vc-mult" aria-pressed={game.settings.buyTen} onClick={on.buyTen}>×{count}</button></h2>
+              <h2>Stage speed<button type="button" className="vc-mult" aria-pressed={stageMult !== 1} aria-label={`Stage speed purchase amount: ${formatBuyMult(stageMult)}`}
+                onClick={on.cycleMult}>{formatBuyMult(stageMult)}</button></h2>
               {STAGES.map((s, i) => {
                 const level = game.stageLevels[i]!;
-                const max = level >= STAGE_UPGRADE_MAX;
-                let cost = 0;
-                for (let n = 0; n < Math.min(count, STAGE_UPGRADE_MAX - level); n++) cost += stageCost(i, level + n);
+                const q = quoteBulk(level, STAGE_UPGRADE_MAX, game.clicks, stageMult, (lv) => stageCost(i, lv));
                 return (
                   <Row key={s.id} name={s.name} detail={`+${(level * STAGE_UPGRADE_BONUS * 100).toFixed(1)}%`} level={`Lv.${level}`} tut={i === 0 ? 'buy-code' : undefined}
-                    price={max ? 'MAX' : <Cost clicks={cost} />} can={!max && game.clicks >= stageCost(i, level)} onBuy={() => on.stage(i)} />
+                    price={bulkLabel(q, stageMult, 'clicks', STAGE_UPGRADE_MAX - level)} can={q.can} onBuy={() => on.stage(i)} />
                 );
               })}
             </section>

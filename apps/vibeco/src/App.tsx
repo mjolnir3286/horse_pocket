@@ -8,6 +8,7 @@ import {
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import * as actions from './lib/actions';
+import { nextBuyMult } from './lib/bulk';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
 import { nextBotSelection, tapKeepsBotSelection } from './lib/botSelect';
@@ -288,10 +289,10 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   };
 
   const upgradeActions: UpgradeActions = {
-    hardware: (key, count) => run((s) => actions.buyHardware(s, key, count)),
+    hardware: (key, mult) => run((s) => actions.buyHardware(s, key, mult)),
     qol: (key) => run((s) => actions.unlockQol(s, key)),
-    stage: (i) => run((s) => actions.buyStage(s, i, s.settings.buyTen ? 10 : 1)),
-    buyTen: () => run((s) => (s.settings.buyTen = !s.settings.buyTen), null),
+    stage: (i) => run((s) => actions.buyStage(s, i, s.settings.buyMult)),
+    cycleMult: () => run((s) => (s.settings.buyMult = nextBuyMult(s.settings.buyMult)), null),
     tool: (key) => run((s) => actions.buyTool(s, key)),
     autoCash: () =>
       run((s) => {

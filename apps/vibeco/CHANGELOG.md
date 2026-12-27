@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Scrolling past the bottom of the Upgrades list (and other scrollable views) no longer scrolls the whole page or pulls the bottom tab bar up into the middle of the screen.
 - AI Chat bots now answer ordinary messages with a wider set of replies, and do not repeat the previous one.
 - Holding ENTER with Key Repeat no longer stops repeating when a thumb slides a little.
+- Fixed ×N upgrade multipliers on Stage Speed and Hardware to stay disabled until all N levels are affordable (and cap-safe), and expanded the multiplier cycle to ×1, ×2, ×5, ×10, ×100, and MAX.
 
 ## [0.3.1] - 2026-12-27
 

@@ -4,6 +4,7 @@ import {
   RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
+import { quoteBulk, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
   agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewInput, crewOn, dayKey, hwCost,
@@ -137,30 +138,24 @@ export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
   return true;
 }
 
-/** Buys up to `count` levels. Horizontal milestones are always bought one at a time. */
-export function buyHardware(s: GameState, key: HwKey, count = 1): boolean {
-  const limit = HW_DEFS[key].steps ? 1 : Math.max(1, Math.floor(count));
-  let bought = 0;
-  while (bought < limit) {
-    const cost = hwCost(s, key);
-    if (cost === null || s.hw[key] >= HW_DEFS[key].max || !pay(s, 0, cost)) break;
-    s.hw[key] += 1;
-    bought++;
-  }
-  if (bought === 0) return false;
+/** Buys hardware levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). Horizontal milestones always buy 1. */
+export function buyHardware(s: GameState, key: HwKey, mult: BuyMult = 1): boolean {
+  const def = HW_DEFS[key];
+  const effective: BuyMult = def.steps ? 1 : mult;
+  const q = quoteBulk(s.hw[key], def.max, s.shares, effective, (lv) => hwCost(s, key, lv));
+  if (!q.can || q.count === 0 || q.cost === null || !pay(s, 0, q.cost)) return false;
+  s.hw[key] += q.count;
   if (key === 'parallel') while (s.cis.length < ciCount(s)) s.cis.push({ target: 'new' });
   if (key === 'seats') while (s.bots.length < seatCount(s)) hireBot(s);
   return true;
 }
 
-/** Buys up to `count` levels of a stage speed upgrade. */
-export function buyStage(s: GameState, i: number, count = 1): boolean {
-  let bought = 0;
-  while (bought < count && s.stageLevels[i]! < STAGE_UPGRADE_MAX && pay(s, stageCost(i, s.stageLevels[i]!))) {
-    s.stageLevels[i]! += 1;
-    bought++;
-  }
-  return bought > 0;
+/** Buys stage speed levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). */
+export function buyStage(s: GameState, i: number, mult: BuyMult = 1): boolean {
+  const q = quoteBulk(s.stageLevels[i]!, STAGE_UPGRADE_MAX, s.clicks, mult, (lv) => stageCost(i, lv));
+  if (!q.can || q.count === 0 || q.cost === null || !pay(s, q.cost)) return false;
+  s.stageLevels[i]! += q.count;
+  return true;
 }
 
 export function buyTool(s: GameState, key: ToolKey): boolean {

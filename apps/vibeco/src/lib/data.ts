@@ -2,6 +2,7 @@
  * The save: an encoded, checksummed blob kept in the `fields` record of `vibeco_data`, and the same
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
+import { parseBuyMult } from './bulk.ts';
 import { emptyBars, feed, stageCaps, v2StageCaps, unitsToFinish, type Bars } from './cascade.ts';
 import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
 import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
@@ -234,6 +235,6 @@ export function sanitizeState(raw: unknown): GameState | null {
     eggs: [...new Set(list(u.eggs).map((e) => str(e, 20)).filter(Boolean))].slice(0, 40),
   };
   const set = obj(r.settings);
-  s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyTen: bool(set.buyTen) };
+  s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyMult: parseBuyMult(set.buyMult, bool(set.buyTen)) };
   return s;
 }

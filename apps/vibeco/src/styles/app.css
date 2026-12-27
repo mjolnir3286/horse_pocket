@@ -365,7 +365,3 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-promote { white-space: nowrap; }
 .vc-promote .vc-up { color: #4ade80; }
 .vc-promote .vc-down { color: #f87171; }
-
-/* 5 Star Ratings row: tight 5 + star icon + Ratings. */
-.vc-starname { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; }
-.vc-starname svg { flex: none; vertical-align: -1px; }

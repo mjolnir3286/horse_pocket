@@ -1,4 +1,4 @@
-import { ArrowUp, Plus, Star, Zap } from 'lucide-react';
+import { ArrowUp, Plus, Zap } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX, UNLOCK_GATES,
@@ -89,13 +89,13 @@ function HoldButton({ tut, can, onBuy, children, label }: { tut?: string; can: b
   return <button type="button" className="vc-buy" data-tut={tut} disabled={!can} aria-label={label} {...hold}>{children}</button>;
 }
 
-function Row({ name, label, detail, level, price, can, onBuy, unlock, tut }: { name: ReactNode; label?: string; detail: ReactNode; level?: string; price: ReactNode; can: boolean; onBuy: () => void; unlock?: boolean; tut?: string }) {
+function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: string; detail: ReactNode; level?: string; price: ReactNode; can: boolean; onBuy: () => void; unlock?: boolean; tut?: string }) {
   return (
     <div className={'vc-row' + (unlock ? ' unlock' : '')}>
       {unlock && <span className="vc-tag">UNLOCK</span>}
       <span className="vc-row-name"><strong>{name}</strong> <small>{detail}</small></span>
       {level && <span className="vc-lv">{level}</span>}
-      <HoldButton tut={tut} can={can} onBuy={onBuy} label={"Buy " + (label ?? (typeof name === 'string' ? name : ''))}>{price}</HoldButton>
+      <HoldButton tut={tut} can={can} onBuy={onBuy} label={"Buy " + name}>{price}</HoldButton>
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                     ? 'Needs a free CI'
                     : def.detail;
                 return (
-                  <Row key={def.key} unlock={!!def.steps} name={def.key === 'stars' ? <span className="vc-starname"><span aria-hidden="true">5<Star size={11} className="c-stars" /> Ratings</span><span className="vc-sr">5 Star Ratings</span></span> : def.name} label={def.name} detail={detail}
+                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
                     price={bulkLabel(q, effective, 'shares', def.max - level)} can={q.can && !gated && !needSlot} onBuy={() => on.hardware(def.key, effective)} />
                 );

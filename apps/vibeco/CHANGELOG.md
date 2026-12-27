@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Terminal pipeline stage rows no longer show cycle counts like 0/3; the bars alone show progress.
 - Holding ENTER with Key Repeat now repeats 4 times a second, and each repeat does one Free bot beat of work, so holding keeps pace with a bot. Single taps keep their full value. All bot tiers work 1.5 times as fast.
+- Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Subscribe to a rookie", the "New Hire" achievement is "New Subscriber", and other "hire" text says "subscribe".
 
 ## [0.3.2] - 2026-12-27
 

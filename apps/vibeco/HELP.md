@@ -1,4 +1,4 @@
-VibeCo Dev is an idle game. Build small apps, hire bots, and grow your studio.
+VibeCo Dev is an idle game. Build small apps, subscribe to bots, and grow your studio.
 
 ## Play
 

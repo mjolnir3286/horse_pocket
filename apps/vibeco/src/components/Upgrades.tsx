@@ -193,7 +193,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
 
         {tab === 'bots' &&
           (game.bots.length === 0 ? (
-            <p className="vc-muted">Deploy your first app to hire a bot.</p>
+            <p className="vc-muted">Deploy your first app to subscribe to a bot.</p>
           ) : (
             <>
               <section>

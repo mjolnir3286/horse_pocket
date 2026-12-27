@@ -47,7 +47,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
     if (draft.trim()) onSend(draft);
     setDraft('');
   };
-  if (game.bots.length === 0) return <div className="vc-empty">Deploy your first app to hire a bot.</div>;
+  if (game.bots.length === 0) return <div className="vc-empty">Deploy your first app to subscribe to a bot.</div>;
   return (
     <div className="vc-bots">
       <div className="vc-room">

@@ -102,7 +102,7 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
   {
     group: 'Memory',
     items: [
-      { key: 'seats', name: 'Bot Seats', detail: 'Hire a rookie', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
+      { key: 'seats', name: 'Bot Licenses', detail: 'Subscribe to a rookie', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
       { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.14 },
       { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.36 },
       { key: 'billing', name: 'Billing Cycle', detail: 'Reset bonus', max: 30, base: 40, growth: 1.23 },

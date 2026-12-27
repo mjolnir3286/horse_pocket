@@ -71,19 +71,21 @@ const emblem = (v: unknown): Emblem => {
 /* Version 1 saves kept one work number per build and sold per-stage automation. */
 const V1_STAGE_WORK = 63;
 const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
+const V1_EDITION_SCALE = [40, 200, 800];
+const V1_NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
 
 /** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
-function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean): Bars {
+function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v1Scale = scale): Bars {
   if (scale <= 0) return emptyBars();
   const caps = stageCaps(scale);
   if (Array.isArray(bars)) {
     if (!v2) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
     // A 0.2.0 save: keep each bar the same fraction of the way through its new cap.
-    const old = v2StageCaps(scale);
+    const old = v2StageCaps(v1Scale);
     return caps.map((cap, i) => (num(bars[i], 0, 0, old[i]!) / old[i]!) * cap);
   }
   const out = emptyBars();
-  const fraction = Math.min(1, num(oldWork) / (V1_STAGE_WORK * scale));
+  const fraction = v1Scale > 0 ? Math.min(1, num(oldWork) / (V1_STAGE_WORK * v1Scale)) : 1;
   feed(out, caps, caps.map(() => 1), fraction * unitsToFinish(out, caps));
   return out;
 }
@@ -121,6 +123,7 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.log = list(r.log).slice(-30).map((l) => str(l, 80)).filter(Boolean);
   s.runClicks = num(r.runClicks);
   s.runShares = num(r.runShares);
+  s.tapCount = int(r.tapCount);
 
   const ids = new Set<string>();
   s.apps = list(r.apps)
@@ -152,10 +155,10 @@ export function sanitizeState(raw: unknown): GameState | null {
   const v2 = r.pipeline !== 3;
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
-    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2);
+    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0);
   }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2);
+  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2, V1_NEW_APP_SCALE[Math.min(s.apps.length, V1_NEW_APP_SCALE.length - 1)]!);
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -166,6 +169,7 @@ export function sanitizeState(raw: unknown): GameState | null {
     .map((v, i) => {
       const b = obj(v);
       const skill = SKILLS.find((k) => k.id === b.skill)?.id ?? (null as SkillId | null);
+      const lastReply = str(b.lastReply, 120);
       return {
         name: BOT_NAMES[i]!,
         tier: int(b.tier, 0, 0, 3),
@@ -173,6 +177,7 @@ export function sanitizeState(raw: unknown): GameState | null {
         skill,
         skillLevel: skill ? int(b.skillLevel, 1, 1, SKILL_MAX) : 0,
         retrainUntil: num(b.retrainUntil),
+        ...(lastReply ? { lastReply } : {}),
       };
     });
   // Older saves and backups may carry chat; it is ignored.

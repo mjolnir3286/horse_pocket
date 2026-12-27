@@ -12,7 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Terminal pipeline stage rows no longer show cycle counts like 0/3; the bars alone show progress.
-- Holding ENTER with Key Repeat now repeats 4 times a second, and each repeat does one Free bot beat of work, so holding keeps pace with a bot. Single taps keep their full value. All bot tiers work 1.5 times as fast.
+- Rebalanced build pacing around one shared work unit (1 unit per ENTER tap or Free bot tick at 4 ticks/s, tier tick sizes 1 / 1.8 / 3 / 4.8) with additive percentage upgrades, no bot cooldowns (VRAM now adds bot speed), no build-size tap scaling, revised build scales and QoL prices, tiered stage-level unlocks, +1 Click per tap (+1 Share every 20 taps), and +25% of the Token tank on edition updates.
+- Horizontal upgrades now unlock and price in order: Node Links first, then Parallel CIs, then Bot Licenses. Bot Licenses require a free CI slot.
+- Spike Sniper now acts as a modifier on Auto Cash-In: Auto Cash-In off never buys, Auto Cash-In on with Spike Sniper off buys below 20% tank, and both on buys only during a Token Value spike (never without one).
+- Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
 - Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".
 - The tutorial no longer calls Byte "him": "Tap Byte to select him." is now "Tap to select Byte."
 

@@ -57,8 +57,8 @@ export const GENRE_IDS = Object.keys(GENRES) as Genre[];
 export const EDITIONS = ["'88", "'98", "'12", "'26"] as const;
 export const EDITION_INCOME = [1, 3, 9, 27];
 /** Work multiplier to reach editions '98, '12 and '26. */
-export const EDITION_SCALE = [40, 200, 800];
-export const NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
+export const EDITION_SCALE = [130, 132, 134];
+export const NEW_APP_SCALE = [1, 4, 8, 14, 22, 32, 44, 58, 72, 88, 104, 132];
 
 export type HwKey =
   | 'clock' | 'cache' | 'bus' | 'api'
@@ -83,26 +83,26 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
   {
     group: 'CPUs',
     items: [
-      { key: 'parallel', name: 'Parallel CIs', detail: 'One more CI', max: 3, steps: [1500, 10000, 50000] },
-      { key: 'clock', name: 'Clock Speed', detail: 'Code/Compile', max: 100, base: 30, growth: 1.18 },
-      { key: 'cache', name: 'Cache Size', detail: 'Commit/Merge', max: 100, base: 30, growth: 1.18 },
-      { key: 'bus', name: 'Bus Timing', detail: 'Build/Debug', max: 100, base: 50, growth: 1.2 },
-      { key: 'api', name: 'API Version', detail: 'Push/Deploy', max: 100, base: 25, growth: 1.18 },
+      { key: 'parallel', name: 'Parallel CIs', detail: 'One more CI', max: 3, steps: [1800, 11000, 55000] },
+      { key: 'clock', name: 'Clock Speed', detail: 'Pipeline +0.3%/lv', max: 100, base: 30, growth: 1.18 },
+      { key: 'cache', name: 'Cache Size', detail: 'Pipeline +0.3%/lv', max: 100, base: 30, growth: 1.18 },
+      { key: 'bus', name: 'Bus Timing', detail: 'Pipeline +0.3%/lv', max: 100, base: 50, growth: 1.2 },
+      { key: 'api', name: 'API Version', detail: 'Pipeline +0.3%/lv', max: 100, base: 25, growth: 1.18 },
     ],
   },
   {
     group: 'GPUs',
     items: [
-      { key: 'nodes', name: 'Node Links', detail: 'Stack more bots on a CI', max: 3, steps: [2000, 12000, 60000] },
-      { key: 'npu', name: 'NPU Cores', detail: 'Bot pacing', max: 100, base: 45, growth: 1.21 },
-      { key: 'vram', name: 'VRAM', detail: 'Bot cooldowns', max: 25, base: 35, growth: 1.32 },
-      { key: 'tops', name: 'TOPS', detail: 'Stack synergy', max: 50, base: 40, growth: 1.23 },
+      { key: 'nodes', name: 'Node Links', detail: 'Stack more bots on a CI', max: 3, steps: [1200, 8000, 40000] },
+      { key: 'npu', name: 'NPU Cores', detail: 'Bot speed +0.5%/lv', max: 100, base: 45, growth: 1.21 },
+      { key: 'vram', name: 'VRAM', detail: 'Bot speed +0.4%/lv', max: 25, base: 35, growth: 1.32 },
+      { key: 'tops', name: 'TOPS', detail: 'Stack +0.2%/lv per extra bot', max: 50, base: 40, growth: 1.23 },
     ],
   },
   {
     group: 'Memory',
     items: [
-      { key: 'seats', name: 'Bot Licenses', detail: 'Add a bot license', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
+      { key: 'seats', name: 'Bot Licenses', detail: 'Add a bot license', max: 7, steps: [2500, 5000, 14000, 30000, 65000, 130000, 260000] },
       { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.14 },
       { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.36 },
       { key: 'billing', name: 'Billing Cycle', detail: 'Reset bonus', max: 30, base: 40, growth: 1.23 },
@@ -126,17 +126,37 @@ export const CPU_FOR_STAGE: readonly HwKey[] = ['clock', 'clock', 'cache', 'cach
 
 export type ToolKey = 'lint' | 'diff' | 'buildCache' | 'canary';
 export const TOOLS: readonly { key: ToolKey; name: string; detail: string; stages: readonly number[] }[] = [
-  { key: 'lint', name: 'Linter & Autocomplete', detail: 'Code + Compile', stages: [0, 1] },
-  { key: 'diff', name: 'Fast Diff', detail: 'Commit + Merge', stages: [2, 3] },
-  { key: 'buildCache', name: 'Build Cache', detail: 'Build + Debug', stages: [5, 6] },
-  { key: 'canary', name: 'Canary Deployments', detail: 'Push + Deploy', stages: [4, 7] },
+  { key: 'lint', name: 'Linter & Autocomplete', detail: 'Pipeline +0.5%/lv', stages: [0, 1] },
+  { key: 'diff', name: 'Fast Diff', detail: 'Pipeline +0.5%/lv', stages: [2, 3] },
+  { key: 'buildCache', name: 'Build Cache', detail: 'Pipeline +0.5%/lv', stages: [5, 6] },
+  { key: 'canary', name: 'Canary Deployments', detail: 'Pipeline +0.5%/lv', stages: [4, 7] },
 ];
 export const TOOL_MAX = 25;
 export const STAGE_UPGRADE_MAX = 200;
-/** Each level takes this share off the stage's cycle requirement: 1% every 5 levels. */
+/** Additive speed bonus per stage upgrade level (+0.2%, shared by taps and bots). */
 export const STAGE_UPGRADE_BONUS = 0.002;
-/** The requirement never drops below this share, however many levels. */
-export const STAGE_UPGRADE_FLOOR = 0.25;
+export const CPU_BONUS = 0.003;
+export const TOOL_BONUS = 0.005;
+export const NPU_BONUS = 0.005;
+export const VRAM_BONUS = 0.004;
+export const STACK_BONUS = 0.05;
+export const TOPS_BONUS = 0.002;
+export const AGENTS_BONUS = 0.01;
+export const PRESTIGE_BASE_BONUS = 0.05;
+/** Lowest stage level required to unlock later upgrade tiers. */
+export const STAGE_GATES = {
+  tools: 40,
+  pro: 40,
+  skills: 60,
+  npu: 80,
+  vram: 80,
+  super: 100,
+  nodes2: 100,
+  cluster: 130,
+  nodes3: 130,
+  tops: 130,
+  agents: 130,
+} as const;
 export const STAGE_UPGRADE_GROWTH = 1.05;
 /** Clicks for each stage's first speed upgrade, in STAGES order. */
 export const STAGE_UPGRADE_BASE = [6, 8, 10, 12, 14, 17, 20, 24];
@@ -145,11 +165,11 @@ export const AUTO_CASH_COST = 4000;
 
 /** Unlockable QoL upgrades, bought with Clicks in CI Pipeline and used on the play screens. */
 export const QOL = [
-  { key: 'keyRepeat', name: 'Key Repeat', detail: 'Hold ENTER to keep typing', cost: 250 },
-  { key: 'autoAssign', name: 'Auto-Assign', detail: 'Puts idle bots to work in one tap', cost: 1500 },
-  { key: 'autoUpdate', name: 'Auto-Update', detail: 'Ships finished edition updates', cost: 6000 },
-  { key: 'autoRetarget', name: 'Auto-Retarget', detail: 'Moves a finished CI to the next build', cost: 9000 },
-  { key: 'spikeSniper', name: 'Spike Sniper', detail: 'Cashes in when Token Value spikes', cost: 12000 },
+  { key: 'keyRepeat', name: 'Key Repeat', detail: 'Hold ENTER to keep typing', cost: 5000 },
+  { key: 'autoAssign', name: 'Auto-Assign', detail: 'Puts idle bots to work in one tap', cost: 8000 },
+  { key: 'autoUpdate', name: 'Auto-Update', detail: 'Ships finished edition updates', cost: 40000 },
+  { key: 'autoRetarget', name: 'Auto-Retarget', detail: 'Moves a finished CI to the next build', cost: 750000 },
+  { key: 'spikeSniper', name: 'Spike Sniper', detail: 'Auto Cash-In waits for spikes', cost: 2500000 },
 ] as const;
 export type QolKey = (typeof QOL)[number]['key'];
 
@@ -160,11 +180,13 @@ export const LAUNCH_CLICKS = 100;
 export const LAUNCH_SHARES = 20;
 
 export const BOT_NAMES = ['Byte', 'Pip', 'Nova', 'Juno', 'Rex', 'Zed', 'Ada', 'Mox'];
+/** Base work units per bot tick (4 ticks/s = the 250 ms App beat). */
+export const TICKS_PER_SEC = 4;
 export const TIERS = [
-  { name: 'Free', speed: 3, burn: 0.028, cooldown: 0.3, clicks: 0, shares: 0 },
-  { name: 'Pro', speed: 5.4, burn: 0.042, cooldown: 0.22, clicks: 1000, shares: 120 },
-  { name: 'Super', speed: 9, burn: 0.063, cooldown: 0.14, clicks: 12000, shares: 1200 },
-  { name: 'Cluster', speed: 14.4, burn: 0.091, cooldown: 0.08, clicks: 100000, shares: 9000 },
+  { name: 'Free', tickUnits: 1, burn: 0.028, clicks: 0, shares: 0 },
+  { name: 'Pro', tickUnits: 1.8, burn: 0.042, clicks: 1000, shares: 120 },
+  { name: 'Super', tickUnits: 3, burn: 0.063, clicks: 12000, shares: 1200 },
+  { name: 'Cluster', tickUnits: 4.8, burn: 0.091, clicks: 100000, shares: 9000 },
 ] as const;
 
 export const SKILLS = [
@@ -175,7 +197,7 @@ export const SKILLS = [
 ] as const;
 export type SkillId = (typeof SKILLS)[number]['id'];
 export const SKILL_MAX = 5;
-export const SKILL_BONUS = 0.15;
+export const SKILL_BONUS = 0.02;
 export const RETRAIN_TOKENS = 50;
 export const RETRAIN_MS = 3 * 3600_000;
 export const AGENTS_MAX = 10;
@@ -203,6 +225,10 @@ export const BOOST_CLICKS = 300;
 export const BOOST_SHARES = 25;
 export const BUGS_PER_APP = 3;
 export const TAP_WORK = 1;
+/** Every Nth successful ENTER tap awards 1 Share (+1 Click on every tap). */
+export const TAP_SHARE_EVERY = 20;
+/** Share of the Token tank awarded when shipping an edition update. */
+export const UPDATE_TOKEN_SHARE = 0.25;
 /** Held ENTER (Key Repeat) auto-repeats in step with the App beat, 4 times a second. */
 export const HOLD_REPEAT_MS = 250;
 

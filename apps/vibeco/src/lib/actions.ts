@@ -1,14 +1,15 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
   AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SKILL_MAX, HOLD_REPEAT_MS, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
+  RETRAIN_TOKENS, SKILL_MAX, STAGE_GATES, STAGE_UPGRADE_MAX, STAGES, TAP_SHARE_EVERY, TIERS, TOOL_MAX, UPDATE_TOKEN_SHARE,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
 import { quoteBulk, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
-  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewInput, crewOn, dayKey, hwCost,
-  offerStars, packOffer, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, synergy, resetTarget, tankSize, tierCost, toolCost,
+  agentsCost, boostCost, boostLength, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hasFreeBotSlot, hwCost, hwGate,
+  lowestStage, offerStars, packOffer, resetTarget, seatCount, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
+  tierGate, toolCost,
 } from './economy.ts';
 import { bestTarget, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
@@ -21,27 +22,37 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
   return true;
 }
 
-/** One press of ENTER on a CI. The CI's crew skills count for taps too. */
+/** One press of ENTER on a CI. Single taps and held repeats both add one unit of work times shared bonuses. */
 export function pressEnter(s: GameState, ci: number, now: number = Date.now(), heldRepeat = false): boolean {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
   // The tutorial's first app takes one ENTER per stage, to show the flow.
-  if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') return tutorialStageTap(s);
-  // An auto-repeat while holding ENTER does one Free bot beat's work, so holding keeps pace with a bot.
-  // Single presses, and the first press of a hold, keep the full tap.
-  // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
-  const units = heldRepeat ? heldRepeatWork(s) : TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
-  return feedBuild(s, target, stageGains(s, crewOn(s, ci, now)), units) > 0;
+  if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') {
+    const ok = tutorialStageTap(s);
+    if (ok) awardTapIncome(s);
+    return ok;
+  }
+  const crew = crewOn(s, ci, now);
+  const units = heldRepeat ? heldRepeatWork(s, crew) : tapWork(s, crew);
+  const used = feedBuild(s, target, stageGains(s, crew), units);
+  if (used <= 0) return false;
+  awardTapIncome(s);
+  return true;
 }
 
-/**
- * Work for one held-ENTER auto-repeat: a Free bot's work per second for this player (NPU and VRAM included,
- * no bot skills or stacking), split across the 4 repeats a second.
- */
-export function heldRepeatWork(s: GameState): number {
-  const free = TIERS[0]!;
-  const cooldown = free.cooldown * (1 - 0.02 * s.hw.vram);
-  return (free.speed * (1 + 0.03 * s.hw.npu) * (1 - cooldown)) / (1000 / HOLD_REPEAT_MS);
+function awardTapIncome(s: GameState): void {
+  s.clicks += 1;
+  s.runClicks += 1;
+  s.tapCount += 1;
+  if (s.tapCount % TAP_SHARE_EVERY === 0) {
+    s.shares += 1;
+    s.runShares += 1;
+  }
+}
+
+/** Work for one held-ENTER auto-repeat: one Free bot base tick (1 unit) times shared bonuses. */
+export function heldRepeatWork(s: GameState, crew: readonly GameState['bots'][number][] = []): number {
+  return tapWork(s, crew);
 }
 
 /**
@@ -128,6 +139,7 @@ export function updateApp(s: GameState, id: string): boolean {
   app.hype = 1;
   app.bugsFound = [];
   s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
+  s.tokens += tankSize(s) * UPDATE_TOKEN_SHARE;
   logLine(s, `${app.name} updated to BitSoft ${EDITIONS[app.edition]}`);
   return true;
 }
@@ -153,6 +165,8 @@ export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
 /** Buys hardware levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). Horizontal milestones always buy 1. */
 export function buyHardware(s: GameState, key: HwKey, mult: BuyMult = 1): boolean {
   const def = HW_DEFS[key];
+  if (lowestStage(s) < hwGate(key, s.hw[key])) return false;
+  if (key === 'seats' && !hasFreeBotSlot(s)) return false;
   const effective: BuyMult = def.steps ? 1 : mult;
   const q = quoteBulk(s.hw[key], def.max, s.shares, effective, (lv) => hwCost(s, key, lv));
   if (!q.can || q.count === 0 || q.cost === null || !pay(s, 0, q.cost)) return false;
@@ -171,7 +185,7 @@ export function buyStage(s: GameState, i: number, mult: BuyMult = 1): boolean {
 }
 
 export function buyTool(s: GameState, key: ToolKey): boolean {
-  if (s.tools[key] >= TOOL_MAX || !pay(s, toolCost(s.tools[key]))) return false;
+  if (lowestStage(s) < STAGE_GATES.tools || s.tools[key] >= TOOL_MAX || !pay(s, toolCost(s.tools[key]))) return false;
   s.tools[key] += 1;
   return true;
 }
@@ -204,19 +218,8 @@ export function autoAssign(s: GameState, now: number): number {
       if (crew.length >= stackCap(s)) continue;
       const app = s.apps.find((x) => x.id === target);
       const worth = app ? s.market.demand[app.genre] * (0.35 + 0.65 * app.hype) : 1;
-      const gain = crewInput(s, [...crew, bot]) * synergy(s, crew.length + 1) - crewInput(s, crew) * synergy(s, crew.length);
-      const bars = bucketBars(s, target);
-      const caps = bucketCaps(s, target);
-      // Stages still ahead count more.
-      let skill = 0;
-      let weight = 0;
-      for (let st = 0; st < caps.length; st++) {
-        const left = Math.max(0, 1 - bars[st]! / caps[st]!);
-        skill += skillBonus(bot, st) * left;
-        weight += left;
-      }
-      const skillFit = 1 + (weight > 0 ? skill / weight : 0) * 2;
-      const score = worth * Math.max(gain, 0.01) * skillFit;
+      const gain = crewInput(s, [...crew, bot]) - crewInput(s, crew);
+      const score = worth * Math.max(gain, 0.01);
       if (score > bestScore) {
         bestScore = score;
         best = ci;
@@ -245,7 +248,7 @@ export function unlockAutoCash(s: GameState): boolean {
 
 export function promoteBot(s: GameState, i: number): boolean {
   const bot = s.bots[i];
-  if (!bot || bot.tier >= TIERS.length - 1) return false;
+  if (!bot || bot.tier >= TIERS.length - 1 || lowestStage(s) < tierGate(bot.tier + 1)) return false;
   const cost = tierCost(bot.tier + 1);
   if (!pay(s, cost.clicks, cost.shares)) return false;
   bot.tier += 1;
@@ -256,7 +259,7 @@ export function promoteBot(s: GameState, i: number): boolean {
 /** Learns a first skill, or levels the current one. */
 export function trainSkill(s: GameState, i: number, skill: SkillId): boolean {
   const bot = s.bots[i];
-  if (!bot || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
+  if (!bot || lowestStage(s) < STAGE_GATES.skills || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
   const cost = skillCost(bot.skillLevel);
   if (!pay(s, cost.clicks, cost.shares)) return false;
   bot.skill = skill;
@@ -275,7 +278,7 @@ export function retrain(s: GameState, i: number, skill: SkillId, now: number): b
 }
 
 export function buyAgents(s: GameState): boolean {
-  if (s.agents >= AGENTS_MAX) return false;
+  if (lowestStage(s) < STAGE_GATES.agents || s.agents >= AGENTS_MAX) return false;
   const cost = agentsCost(s.agents);
   if (!pay(s, cost.clicks, cost.shares)) return false;
   s.agents += 1;

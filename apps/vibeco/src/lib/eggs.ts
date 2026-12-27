@@ -1,7 +1,7 @@
 /** Secrets. Nothing here is listed anywhere until it has been found. */
 import { findEgg } from './actions.ts';
 import { postChat } from './engine.ts';
-import { REPLIES, replyQuip } from './names.ts';
+import { replyQuip } from './names.ts';
 import type { GameState } from './types.ts';
 
 export const EGG_NAMES: Record<string, string> = {
@@ -62,11 +62,11 @@ export function chatEgg(message: string): ChatEgg {
 export function sendChat(s: GameState, message: string, now: number, rng: () => number = Math.random): string | null {
   const text = message.trim().slice(0, 120);
   if (!text) return null;
-  const previous = [...s.chat].reverse().find((m) => m.from !== 'You' && REPLIES.includes(m.text))?.text;
   postChat(s, 'You', text);
   const awake = s.bots.filter((b) => b.retrainUntil <= now);
   if (awake.length === 0) return null;
-  const bot = awake[Math.floor(rng() * awake.length)]!.name;
+  const chosen = awake[Math.floor(rng() * awake.length)]!;
+  const bot = chosen.name;
   const egg = chatEgg(text);
   if (egg === 'die') postChat(s, bot, `🎲 ${1 + Math.floor(rng() * 6)}`);
   else if (egg === 'neigh') {
@@ -77,6 +77,10 @@ export function sendChat(s: GameState, message: string, now: number, rng: () => 
   else if (egg === 'hello') postChat(s, bot, 'Hello, world. It never gets old.');
   else if (egg === 'shipit') postChat(s, bot, '🚀 Shipping without reading the diff.');
   else if (egg === 'goodbot') postChat(s, bot, 'beep ♥');
-  else postChat(s, bot, replyQuip(previous, rng));
+  else {
+    const reply = replyQuip(chosen.lastReply, rng);
+    chosen.lastReply = reply;
+    postChat(s, bot, reply);
+  }
   return egg && findEgg(s, egg) ? egg : null;
 }

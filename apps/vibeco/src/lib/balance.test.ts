@@ -1,0 +1,259 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as a from './actions.ts';
+import { HW_DEFS, STAGE_GATES, TAP_SHARE_EVERY, UPDATE_TOKEN_SHARE } from './config.ts';
+import { decodeSave, encodeSave } from './data.ts';
+import {
+  botBonus, botCapacity, bucketCaps, crewInput, hasFreeBotSlot, hwCost, hwGate, sharedBonus, tankSize, tapWork, tierGate,
+} from './economy.ts';
+import { sendChat } from './eggs.ts';
+import { tick } from './engine.ts';
+import { foundStudio, newGame } from './state.ts';
+import type { Bot, GameState } from './types.ts';
+
+const T0 = new Date(2026, 0, 10, 12).getTime();
+const emblem = { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 };
+const input = { name: 'BitCalc', genre: 'tool' as const, accent: 0, emblem };
+const near = (actual: number, expected: number, message?: string) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, message ?? `${actual} != ${expected}`);
+
+function shipped(): GameState {
+  const s = newGame(T0);
+  foundStudio(s, 'Test Labs', emblem, () => 0);
+  while (a.pressEnter(s, 0, T0));
+  a.shipApp(s, input, T0, () => 0);
+  s.tutorial = -1;
+  a.toggleAssign(s, 0, 0);
+  return s;
+}
+
+test('additive percentage bonuses sum instead of multiplying, and prestige multiplies the total', () => {
+  const s = shipped();
+  s.stageLevels = [200, 200, 200, 200, 200, 200, 200, 200]; // +320%
+  s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;      // +120%
+  s.tools = { lint: 25, diff: 25, buildCache: 25, canary: 25 }; // +50%
+  s.hw.npu = 100;   // +50% bots
+  s.hw.vram = 25;   // +10% bots
+  s.hw.tops = 50;   // +10% per extra bot
+  s.agents = 10;    // +10% per extra bot
+  s.prestige.perms.base = 4; // x1.20
+
+  const crew: Bot[] = [
+    { name: 'Byte', tier: 3, ci: 0, skill: 'front', skillLevel: 5, retrainUntil: 0 },
+    { name: 'Pip', tier: 3, ci: 0, skill: 'merge', skillLevel: 5, retrainUntil: 0 },
+    { name: 'Nova', tier: 3, ci: 0, skill: 'build', skillLevel: 5, retrainUntil: 0 },
+    { name: 'Juno', tier: 3, ci: 0, skill: 'ship', skillLevel: 5, retrainUntil: 0 },
+  ];
+  // Shared: 3.20 + 1.20 + 0.50 + 4*5*0.02 (0.40) = 5.30 (+530%)
+  near(sharedBonus(s, crew), 5.3);
+  // Bot-only: 0.50 + 0.10 + 3 * (0.05 + 0.10 + 0.10) = 1.35 (+135%)
+  near(botBonus(s, crew), 1.35);
+  // Tap work: 1 * (1 + 5.30) * 1.20 = 7.56
+  near(tapWork(s, crew), 6.3 * 1.2);
+  // Crew work/s: (4 * 4.8 * 4) * (1 + 5.30 + 1.35) * 1.20
+  near(crewInput(s, crew), 4 * 4.8 * 4 * 7.65 * 1.2);
+});
+
+test('taps grant +1 Click per tap and +1 Share every 20 taps, with no build-size tap scaling', () => {
+  const s = newGame(T0);
+  foundStudio(s, 'Test Labs', emblem, () => 0);
+  s.tutorial = -1;
+  for (let i = 0; i < TAP_SHARE_EVERY; i++) assert.ok(a.pressEnter(s, 0, T0));
+  assert.equal(s.clicks, TAP_SHARE_EVERY);
+  assert.equal(s.shares, 1);
+  assert.equal(s.tapCount, TAP_SHARE_EVERY);
+  // Tap weight is 1 unit even on a large edition build (scale 130).
+  const s2 = shipped();
+  const before = s2.apps[0]!.bars[0]!;
+  assert.ok(a.pressEnter(s2, 0, T0));
+  near(s2.apps[0]!.bars[0]! - before, 1);
+});
+
+test('manual update and Auto-Update both award 25% of the Token tank', () => {
+  const s = shipped();
+  const caps = bucketCaps(s, 'app1');
+  s.apps[0]!.bars = [...caps];
+  const before = s.tokens;
+  assert.ok(a.updateApp(s, 'app1'));
+  near(s.tokens - before, tankSize(s) * UPDATE_TOKEN_SHARE);
+
+  // Auto-Update also awards 25% of the tank.
+  s.qol.autoUpdate = true;
+  s.autoUpdateOn = true;
+  s.apps[0]!.bars = [...bucketCaps(s, 'app1')];
+  const beforeAuto = s.tokens;
+  tick(s, 1, T0, { rng: () => 0.5, noIncome: true, noBots: true });
+  assert.equal(s.apps[0]!.edition, 2);
+  near(s.tokens - beforeAuto, tankSize(s) * UPDATE_TOKEN_SHARE);
+});
+
+test('Spike Sniper is strictly a modifier of Auto Cash-In (full truth table)', () => {
+  const runCase = (opts: { autoCashOn: boolean; sniperOwned: boolean; sniperOn: boolean; spike: boolean; tokens: number }) => {
+    const s = shipped();
+    s.clicks = 1e6;
+    s.shares = 1e6;
+    s.autoCashUnlocked = true;
+    s.autoCashOn = opts.autoCashOn;
+    s.qol.spikeSniper = opts.sniperOwned;
+    s.spikeSniperOn = opts.sniperOn;
+    s.tokens = opts.tokens;
+    s.market.blipUntil = opts.spike ? T0 + 60_000 : 0;
+    s.market.blipValue = opts.spike ? 1.35 : 1;
+    tick(s, 1, T0, { rng: () => 0.5, noIncome: true, noBots: true });
+    return s.tokens;
+  };
+
+  // Auto Cash-In OFF -> NEVER buys, even with Sniper on, during a spike, at 0 Tokens.
+  assert.equal(runCase({ autoCashOn: false, sniperOwned: false, sniperOn: false, spike: false, tokens: 0 }), 0);
+  assert.equal(runCase({ autoCashOn: false, sniperOwned: true, sniperOn: true, spike: true, tokens: 0 }), 0);
+
+  // Auto Cash-In ON + Sniper OFF -> buys below 20% tank regardless of spike.
+  assert.ok(runCase({ autoCashOn: true, sniperOwned: false, sniperOn: false, spike: false, tokens: 10 }) > 10);
+  assert.ok(runCase({ autoCashOn: true, sniperOwned: true, sniperOn: false, spike: false, tokens: 10 }) > 10);
+
+  // Auto Cash-In ON + Sniper ON + NO spike -> NEVER buys, even at 0 Tokens!
+  assert.equal(runCase({ autoCashOn: true, sniperOwned: true, sniperOn: true, spike: false, tokens: 0 }), 0);
+  assert.equal(runCase({ autoCashOn: true, sniperOwned: true, sniperOn: true, spike: false, tokens: 10 }), 10);
+
+  // Auto Cash-In ON + Sniper ON + spike -> buys packs to fill the tank!
+  const filled = runCase({ autoCashOn: true, sniperOwned: true, sniperOn: true, spike: true, tokens: 10 });
+  assert.ok(filled >= 330 && filled <= 400, 'filled tank on spike: ' + filled);
+});
+
+test('horizontal order is Node Link -> Parallel CI -> Bot License, and licenses need a free CI slot', () => {
+  const s = shipped();
+  // Prices enforce Node Link < Parallel CI < Bot License at every wave.
+  assert.ok(hwCost(s, 'nodes', 0)! < hwCost(s, 'parallel', 0)!);
+  assert.ok(hwCost(s, 'parallel', 0)! < hwCost(s, 'seats', 0)!);
+  assert.ok(hwCost(s, 'nodes', 1)! < hwCost(s, 'parallel', 1)!);
+  assert.ok(hwCost(s, 'parallel', 1)! < hwCost(s, 'seats', 2)!);
+  assert.ok(hwCost(s, 'nodes', 2)! < hwCost(s, 'parallel', 2)!);
+  assert.ok(hwCost(s, 'parallel', 2)! < hwCost(s, 'seats', 4)!);
+
+  // Node Link #1 is unlocked at stage 0 (no stage 60 gate).
+  assert.equal(hwGate('nodes', 0), 0);
+  assert.equal(hwGate('nodes', 1), STAGE_GATES.nodes2);
+  assert.equal(hwGate('nodes', 2), STAGE_GATES.nodes3);
+
+  // Initially 1 CI x 1 stack = 1 slot, 1 bot -> cannot buy a 2nd bot license.
+  s.shares = 1e9;
+  assert.equal(botCapacity(s), 1);
+  assert.equal(hasFreeBotSlot(s), false);
+  assert.equal(a.buyHardware(s, 'seats'), false);
+
+  // Buying Node Link #1 opens a 2nd slot -> 2nd bot license succeeds, 3rd fails.
+  assert.equal(a.buyHardware(s, 'nodes'), true);
+  assert.equal(hasFreeBotSlot(s), true);
+  assert.equal(a.buyHardware(s, 'seats'), true);
+  assert.equal(hasFreeBotSlot(s), false);
+  assert.equal(a.buyHardware(s, 'seats'), false);
+
+  // Buying Parallel CI #1 raises capacity to 4 -> 2 more bot licenses succeed, 5th fails.
+  assert.equal(a.buyHardware(s, 'parallel'), true);
+  assert.equal(botCapacity(s), 4);
+  assert.equal(a.buyHardware(s, 'seats'), true);
+  assert.equal(a.buyHardware(s, 'seats'), true);
+  assert.equal(a.buyHardware(s, 'seats'), false);
+});
+
+test('tiered stage gates enforce lowest stage level on Tools, Pro, Skills, NPU/VRAM, Super/Nodes2, Cluster/Nodes3/TOPS/Agents', () => {
+  const s = shipped();
+  s.clicks = s.shares = 1e12;
+  assert.equal(a.buyTool(s, 'lint'), false);
+  assert.equal(a.promoteBot(s, 0), false);
+  assert.equal(a.trainSkill(s, 0, 'front'), false);
+  assert.equal(a.buyHardware(s, 'npu'), false);
+  assert.equal(a.buyHardware(s, 'vram'), false);
+  assert.equal(a.buyHardware(s, 'tops'), false);
+  assert.equal(a.buyAgents(s), false);
+
+  // Stage 40 unlocks Tools and Pro, not Skills.
+  s.stageLevels = [40, 40, 40, 40, 40, 40, 40, 39];
+  assert.equal(a.buyTool(s, 'lint'), false, 'uses lowest stage');
+  s.stageLevels[7] = 40;
+  assert.equal(a.buyTool(s, 'lint'), true);
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.promoteBot(s, 0), false, 'Super needs 100');
+  assert.equal(a.trainSkill(s, 0, 'front'), false, 'Skills need 60');
+
+  // Stage 60 unlocks Skills.
+  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
+  assert.equal(a.trainSkill(s, 0, 'front'), true);
+  assert.equal(a.buyHardware(s, 'npu'), false, 'NPU needs 80');
+
+  // Stage 80 unlocks NPU and VRAM.
+  s.stageLevels = [80, 80, 80, 80, 80, 80, 80, 80];
+  assert.equal(a.buyHardware(s, 'npu'), true);
+  assert.equal(a.buyHardware(s, 'vram'), true);
+
+  // Stage 100 unlocks Super and Node Links #2.
+  assert.equal(a.buyHardware(s, 'nodes'), true); // #1 always unlocked
+  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #2 needs 100');
+  s.stageLevels = [100, 100, 100, 100, 100, 100, 100, 100];
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.buyHardware(s, 'nodes'), true);
+  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #3 needs 130');
+  assert.equal(a.buyHardware(s, 'tops'), false);
+  assert.equal(a.buyAgents(s), false);
+
+  // Stage 130 unlocks Cluster, Node Links #3, TOPS, and Agents.
+  s.stageLevels = [130, 130, 130, 130, 130, 130, 130, 130];
+  assert.equal(tierGate(3), 130);
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.buyHardware(s, 'nodes'), true);
+  assert.equal(a.buyHardware(s, 'tops'), true);
+  assert.equal(a.buyAgents(s), true);
+  assert.equal(HW_DEFS.nodes.max, 3);
+});
+
+test('each bot tracks its own last AI Chat reply and never repeats it, even across bots or save/load', () => {
+  const s = shipped();
+  s.shares = 1e9;
+  assert.ok(a.buyHardware(s, 'nodes'));
+  assert.ok(a.buyHardware(s, 'seats'));
+  // Force alternating bots: Byte (0.0), Pip (0.9), Byte (0.0), Pip (0.9)...
+  // with fixed reply index 0 so without lastReply tracking a bot would repeat immediately.
+  const seq = [0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.9, 0.0];
+  let idx = 0;
+  const rng = () => seq[idx++ % seq.length]!;
+
+  sendChat(s, 'hi 1', T0, rng);
+  const byteFirst = s.bots[0]!.lastReply!;
+  assert.ok(byteFirst);
+
+  sendChat(s, 'hi 2', T0, rng);
+  const pipFirst = s.bots[1]!.lastReply!;
+  assert.ok(pipFirst);
+
+  // Simulate chat trim and save/load round-trip.
+  s.chat = [];
+  const loaded = decodeSave(encodeSave(s))!;
+  assert.equal(loaded.bots[0]!.lastReply, byteFirst);
+  assert.equal(loaded.bots[1]!.lastReply, pipFirst);
+
+  // Byte replies again -> must not equal byteFirst!
+  sendChat(loaded, 'hi 3', T0, rng);
+  assert.notEqual(loaded.bots[0]!.lastReply, byteFirst);
+
+  // Pip replies again -> must not equal pipFirst!
+  sendChat(loaded, 'hi 4', T0, rng);
+  assert.notEqual(loaded.bots[1]!.lastReply, pipFirst);
+});
+
+test('existing 0.3.2 saves load without losing bots, upgrades, or progress', () => {
+  const s = shipped();
+  // Simulate a 0.3.2 save: 2nd bot already owned on 1 CI with 0 Node Links, NPU owned below stage 80, no tapCount/lastReply.
+  s.hw.seats = 1;
+  s.bots.push({ name: 'Pip', tier: 1, ci: null, skill: 'front', skillLevel: 2, retrainUntil: 0 });
+  s.hw.npu = 5;
+  s.tools.lint = 3;
+  const raw = JSON.parse(JSON.stringify(s));
+  delete raw.tapCount;
+  const loaded = decodeSave(encodeSave(raw))!;
+  assert.equal(loaded.tapCount, 0);
+  assert.equal(loaded.bots.length, 2, 'keeps existing idle bot');
+  assert.equal(loaded.bots[1]!.tier, 1);
+  assert.equal(loaded.bots[1]!.skillLevel, 2);
+  assert.equal(loaded.hw.npu, 5);
+  assert.equal(loaded.tools.lint, 3);
+});

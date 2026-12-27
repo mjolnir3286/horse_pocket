@@ -4,7 +4,7 @@ import * as a from './actions.ts';
 import { v2StageCaps } from './cascade.ts';
 import { RETRAIN_TOKENS, STAGE_UPGRADE_BONUS } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
-import { bucketCaps, hwCost, promptTokens, stageSpeed, tankSize } from './economy.ts';
+import { bucketCaps, hwCost, promptTokens, sharedBonus, tankSize } from './economy.ts';
 import { catchUp, checkIn, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import type { GameState } from './types.ts';
@@ -25,14 +25,14 @@ function shipped(): GameState {
   return s;
 }
 
-test('0.2% per stage level comes off the cycle requirement', () => {
+test('0.2% per stage level adds to shared pipeline speed', () => {
   assert.equal(STAGE_UPGRADE_BONUS, 0.002);
   const s = shipped();
-  const base = stageSpeed(s, 2);
+  assert.equal(sharedBonus(s, []), 0);
   s.stageLevels[2] = 5;
-  assert.ok(Math.abs(stageSpeed(s, 2) / base - 1 / 0.99) < 1e-9);
+  assert.ok(Math.abs(sharedBonus(s, []) - 0.01) < 1e-9);
   s.stageLevels[2] = 200;
-  assert.ok(Math.abs(stageSpeed(s, 2) / base - 1 / 0.6) < 1e-9);
+  assert.ok(Math.abs(sharedBonus(s, []) - 0.4) < 1e-9);
 });
 
 test('the console log moves through stages instead of sticking on one', () => {
@@ -264,6 +264,8 @@ test('packs can be bought up to the reset ceiling and not beyond it', () => {
 
 test('Spike Sniper respects the same ceiling', () => {
   const s = shipped();
+  s.autoCashUnlocked = true;
+  s.autoCashOn = true;
   s.qol.spikeSniper = true;
   s.spikeSniperOn = true;
   s.clicks = 1e6;
@@ -280,6 +282,7 @@ test('Spike Sniper respects the same ceiling', () => {
 
 test('retraining costs 50 Tokens', () => {
   const s = shipped();
+  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
   s.clicks = s.shares = 1000;
   assert.ok(a.trainSkill(s, 0, 'front'));
   s.tokens = 50;

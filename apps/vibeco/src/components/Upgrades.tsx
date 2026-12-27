@@ -2,11 +2,14 @@ import { ArrowUp, Plus, Zap } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useState } from 'react';
 import {
-  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, QOL, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
+  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGE_GATES, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
   type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
 import { formatBuyMult, nextBuyMult, quoteBulk, type BulkQuote, type BuyMult } from '../lib/bulk';
-import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, billingBonusPercent, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
+import {
+  agentsCost, billingBonusPercent, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hasFreeBotSlot, hwCost, hwGate,
+  lowestStage, stageCost, tierCost, tierGate, toolCost,
+} from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
@@ -117,6 +120,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
   const [hwMult, setHwMult] = useState<BuyMult>(1);
   const afford = (c: { clicks: number; shares: number }) => game.clicks >= c.clicks && game.shares >= c.shares;
   const stageMult = game.settings.buyMult;
+  const lowest = lowestStage(game);
   return (
     <div className="vc-upgrades">
       <div className="vc-subtabs" role="tablist">
@@ -136,10 +140,20 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 const level = game.hw[def.key];
                 const effective: BuyMult = def.steps ? 1 : hwMult;
                 const q = quoteBulk(level, def.max, game.shares, effective, (lv) => hwCost(game, def.key, lv));
+                const gate = hwGate(def.key, level);
+                const gated = !q.atMax && lowest < gate;
+                const needSlot = def.key === 'seats' && !q.atMax && !hasFreeBotSlot(game);
+                const detail = gated
+                  ? `All stages Lv.${gate}`
+                  : needSlot
+                    ? 'Needs a free CI'
+                    : def.key === 'billing'
+                      ? `${def.detail} +${billingBonusPercent(game)}%`
+                      : def.detail;
                 return (
-                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.key === 'billing' ? `${def.detail} +${billingBonusPercent(game)}%` : def.detail}
+                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
-                    price={bulkLabel(q, effective, 'shares', def.max - level)} can={q.can} onBuy={() => on.hardware(def.key, effective)} />
+                    price={bulkLabel(q, effective, 'shares', def.max - level)} can={q.can && !gated && !needSlot} onBuy={() => on.hardware(def.key, effective)} />
                 );
               })}
             </section>
@@ -185,7 +199,11 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               {TOOLS.map((t) => {
                 const level = game.tools[t.key];
                 const max = level >= TOOL_MAX;
-                return <Row key={t.key} name={t.name} detail={t.detail} level={`Lv.${level}`} price={max ? 'MAX' : <Cost clicks={toolCost(level)} />} can={!max && game.clicks >= toolCost(level)} onBuy={() => on.tool(t.key)} />;
+                const gated = !max && lowest < STAGE_GATES.tools;
+                return (
+                  <Row key={t.key} name={t.name} detail={gated ? `All stages Lv.${STAGE_GATES.tools}` : t.detail} level={`Lv.${level}`}
+                    price={max ? 'MAX' : <Cost clicks={toolCost(level)} />} can={!max && !gated && game.clicks >= toolCost(level)} onBuy={() => on.tool(t.key)} />
+                );
               })}
             </section>
           </>
@@ -198,16 +216,23 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
             <>
               <section>
                 <h2>Team</h2>
-                <Row name="AGENTS.md" detail="Stacked bots work better" level={`Lv.${game.agents}/${AGENTS_MAX}`}
-                  price={game.agents >= AGENTS_MAX ? 'MAX' : <Cost {...agentsCost(game.agents)} />} can={game.agents < AGENTS_MAX && afford(agentsCost(game.agents))} onBuy={on.agents} />
+                {(() => {
+                  const agentsGated = game.agents < AGENTS_MAX && lowest < STAGE_GATES.agents;
+                  return (
+                    <Row name="AGENTS.md" detail={agentsGated ? `All stages Lv.${STAGE_GATES.agents}` : 'Stack +1%/lv per extra bot'} level={`Lv.${game.agents}/${AGENTS_MAX}`}
+                      price={game.agents >= AGENTS_MAX ? 'MAX' : <Cost {...agentsCost(game.agents)} />} can={!agentsGated && game.agents < AGENTS_MAX && afford(agentsCost(game.agents))} onBuy={on.agents} />
+                  );
+                })()}
               </section>
               {game.bots.map((bot, i) => {
                 const next = bot.tier < TIERS.length - 1 ? tierCost(bot.tier + 1) : null;
+                const nextGate = next ? tierGate(bot.tier + 1) : 0;
+                const tierGated = !!next && lowest < nextGate;
                 const busy = bot.retrainUntil > now;
                 return (
                   <section key={bot.name} className="vc-botcard">
                     <h2><BotSprite index={i} tier={bot.tier} size={20} />{bot.name}<span className={'vc-pill t' + bot.tier}>{TIERS[bot.tier]!.name}</span></h2>
-                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail="Faster, shorter cooldowns" price={next ? <Cost {...next} /> : 'MAX'} can={!!next && afford(next)} onBuy={() => on.promote(i)} />
+                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail={tierGated ? `All stages Lv.${nextGate}` : 'Faster'} price={next ? <Cost {...next} /> : 'MAX'} can={!!next && !tierGated && afford(next)} onBuy={() => on.promote(i)} />
                     <div className="vc-row">
                       <span className="vc-row-name vc-equipped">
                         {bot.skill && <SkillIcon skill={bot.skill} size={14} />}

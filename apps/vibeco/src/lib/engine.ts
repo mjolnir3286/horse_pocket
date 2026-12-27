@@ -1,6 +1,6 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
 import {
   botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, resetTarget,
   dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
@@ -83,8 +83,14 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   const tank = tankSize(s);
   dailyReset(s, now);
 
-  if (!options.offline && s.autoCashUnlocked && s.autoCashOn && s.tokens < tank * 0.2) autoCashIn(s, now);
-  if (!options.offline && s.qol.spikeSniper && s.spikeSniperOn && tokenValue(s, now) > 1) spikeCashIn(s, now);
+  // Spike Sniper modifies Auto Cash-In: when both are on, only buy on a spike (never without one).
+  if (!options.offline && s.autoCashUnlocked && s.autoCashOn) {
+    if (s.qol.spikeSniper && s.spikeSniperOn) {
+      if (tokenValue(s, now) > 1) spikeCashIn(s, now);
+    } else if (s.tokens < tank * 0.2) {
+      autoCashIn(s, now);
+    }
+  }
   // Bots that ran dry wait for a fresh prompt's worth of Tokens.
   if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
 
@@ -200,6 +206,7 @@ function runAutomation(s: GameState): void {
         app.hype = 1;
         app.bugsFound = [];
         s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
+        s.tokens += tankSize(s) * UPDATE_TOKEN_SHARE;
         logLine(s, `${app.name} updated to BitSoft ${EDITIONS[app.edition]}`);
       }
     }

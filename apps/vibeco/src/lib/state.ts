@@ -19,6 +19,7 @@ export function newGame(now: number): GameState {
     log: [],
     runClicks: 0,
     runShares: 0,
+    tapCount: 0,
     apps: [],
     nextAppId: 1,
     newBars: emptyBars(),

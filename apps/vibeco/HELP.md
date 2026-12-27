@@ -12,7 +12,7 @@ VibeCo Dev is an idle game. Build small apps, subscribe to bots, and grow your s
 
 ## Tokens
 
-- **Fuel**: Bots burn Tokens while they work. At midnight the Daily Usage Reset refills your tank, plus any Billing Cycle bonus, and a daily check-in adds more.
+- **Fuel**: Bots burn Tokens while they work. At midnight the Daily Usage Reset refills your tank, plus any Billing Cycle bonus. Daily check-ins and edition updates (+25% of your tank) add more.
 - **Dry tank**: When the tank runs dry, bots stop. They wait for a small prompt's worth of Tokens (at least 10) before they start again.
 - **New session**: If your offline time runs out, your bots run out of Tokens, or the daily reset happens while you're away, bots leave their CIs. Assign them again, or use Auto-Assign once unlocked.
 - **Trading**: Tap Tokens at the top to trade Clicks or Shares for Tokens. Prices climb until tomorrow. The Portal shows Token Value, which spikes now and then.
@@ -20,7 +20,7 @@ VibeCo Dev is an idle game. Build small apps, subscribe to bots, and grow your s
 ## Quality of life
 
 - **Hold to buy**: Hold a buy button to keep buying.
-- **Unlocks**: CI Pipeline sells Key Repeat (hold ENTER), Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper. Once unlocked, Auto-Assign is a button in AI Chat and on the Terminal. Auto-Update and Auto-Retarget switches sit on the Terminal. Auto Cash-In and Spike Sniper switches sit on the Portal Token Value ticker.
+- **Unlocks**: CI Pipeline sells Key Repeat (hold ENTER), Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper. Auto-Assign sits in AI Chat and on the Terminal; Auto-Update and Auto-Retarget switches sit on the Terminal. Auto Cash-In and Spike Sniper sit on the Portal Token Value ticker—with both on, Auto Cash-In waits for spikes.
 - **Hardware**: Pick ×1, ×5, ×10 or MAX to buy several levels at once.
 
 ## Your data

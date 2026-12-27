@@ -34,6 +34,8 @@ export interface Bot {
   skill: SkillId | null;
   skillLevel: number;
   retrainUntil: number;
+  /** Last plain AI Chat reply from this bot, so it never repeats its own previous line. */
+  lastReply?: string;
 }
 
 export interface Ci {
@@ -65,6 +67,8 @@ export interface GameState {
   log: string[];
   runClicks: number;
   runShares: number;
+  /** Successful ENTER taps this run; every 20th awards 1 Share. */
+  tapCount: number;
   apps: App[];
   nextAppId: number;
   /** Pipeline bars of the next new app. */

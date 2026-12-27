@@ -370,6 +370,20 @@ test('Easter eggs trigger from chat and names', () => {
   assert.equal(s.chat.at(-1)!.text, 'Neigh!');
 });
 
+test('a plain chat message gets a reply that is not the previous reply', () => {
+  const s = shipped();
+  const seen = new Set<string>();
+  let last = '';
+  for (let i = 0; i < 80; i++) {
+    sendChat(s, 'how is the build going', T0, () => (i * 0.37) % 1);
+    const reply = s.chat.at(-1)!.text;
+    assert.notEqual(reply, last);
+    seen.add(reply);
+    last = reply;
+  }
+  assert.ok(seen.size > 7, 'replies use more than the original handful');
+});
+
 test('the save round-trips and rejects tampering', () => {
   const s = shipped();
   s.studio!.name = 'Ünïcode 🐴';

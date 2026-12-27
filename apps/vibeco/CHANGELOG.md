@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Scrolling past the bottom of the Upgrades list (and other scrollable views) no longer scrolls the whole page or pulls the bottom tab bar up into the middle of the screen.
+- AI Chat bots now answer ordinary messages with a wider set of replies, and do not repeat the previous one.
 
 ## [0.3.1] - 2026-12-27
 

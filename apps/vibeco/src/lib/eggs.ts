@@ -1,7 +1,7 @@
 /** Secrets. Nothing here is listed anywhere until it has been found. */
 import { findEgg } from './actions.ts';
 import { postChat } from './engine.ts';
-import { REPLIES, quip } from './names.ts';
+import { REPLIES, replyQuip } from './names.ts';
 import type { GameState } from './types.ts';
 
 export const EGG_NAMES: Record<string, string> = {
@@ -62,6 +62,7 @@ export function chatEgg(message: string): ChatEgg {
 export function sendChat(s: GameState, message: string, now: number, rng: () => number = Math.random): string | null {
   const text = message.trim().slice(0, 120);
   if (!text) return null;
+  const previous = [...s.chat].reverse().find((m) => m.from !== 'You' && REPLIES.includes(m.text))?.text;
   postChat(s, 'You', text);
   const awake = s.bots.filter((b) => b.retrainUntil <= now);
   if (awake.length === 0) return null;
@@ -76,6 +77,6 @@ export function sendChat(s: GameState, message: string, now: number, rng: () => 
   else if (egg === 'hello') postChat(s, bot, 'Hello, world. It never gets old.');
   else if (egg === 'shipit') postChat(s, bot, '🚀 Shipping without reading the diff.');
   else if (egg === 'goodbot') postChat(s, bot, 'beep ♥');
-  else postChat(s, bot, quip(REPLIES, rng));
+  else postChat(s, bot, replyQuip(previous, rng));
   return egg && findEgg(s, egg) ? egg : null;
 }

@@ -38,6 +38,7 @@ function shipped(): GameState {
 
 test('the first app takes about a minute of ENTER, rippling down all eight bars, then Byte joins', () => {
   const s = founded();
+  s.tutorial = -1; // Outside the tutorial, which builds the first app with one ENTER per stage.
   const moved = new Set<number>();
   let taps = 0;
   while (a.pressEnter(s, 0, T0)) {
@@ -446,6 +447,47 @@ test('Acquisition: offer, decline, request, and a reset that keeps what it shoul
   assert.ok(a.buyPerm(next, 'ceiling'));
   // Achievements live in their own store; the reset state never asks to remove one.
   assert.ok(earnedIds(next).includes('acquired'));
+});
+
+test('during the tutorial, the first app takes one ENTER per stage, then normal costs apply', () => {
+  const s = founded();
+  const ui = { tab: 'terminal', upgradeTab: 'hardware', selectedBot: null as number | null };
+  let taps = 0;
+  while (a.pressEnter(s, 0, T0)) {
+    taps++;
+    assert.ok(taps <= STAGES.length);
+  }
+  assert.equal(taps, STAGES.length);
+  assert.ok(bucketDone(s, 'new'));
+  advanceTutorial(s, ui);
+  assert.equal(s.tutorial, 2);
+  a.shipApp(s, input, T0);
+  advanceTutorial(s, ui);
+  assert.equal(s.tutorial, 3);
+  // The next build (the first app's update, since there is one slot) uses the normal costs.
+  assert.equal(s.cis[0]!.target, 'app1');
+  taps = 0;
+  for (let i = 0; i < 1000 && a.pressEnter(s, 0, T0); i++) taps++;
+  assert.equal(taps, 1000);
+  assert.ok(!bucketDone(s, 'app1'));
+
+  // Skipping the tutorial keeps the normal first-app cost.
+  const skipped = founded();
+  skipped.tutorial = -1;
+  taps = 0;
+  while (a.pressEnter(skipped, 0, T0)) taps++;
+  assert.ok(taps > STAGES.length, String(taps));
+
+  // A save partway through the tutorial's first app moves forward one stage per ENTER.
+  const mid = founded();
+  mid.tutorial = -1;
+  for (let i = 0; i < 20; i++) a.pressEnter(mid, 0, T0);
+  mid.tutorial = 1;
+  const before = mid.newBars.reduce((sum, v, i) => sum + v * 10 ** i, 0);
+  taps = 0;
+  while (a.pressEnter(mid, 0, T0)) taps++;
+  assert.ok(taps <= STAGES.length, String(taps));
+  assert.ok(before > 0);
 });
 
 test('the tutorial follows what the player has done', () => {

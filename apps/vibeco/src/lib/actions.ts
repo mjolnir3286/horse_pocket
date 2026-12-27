@@ -1,7 +1,7 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
   AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
+  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
 import { emptyBars } from './cascade.ts';
@@ -24,9 +24,33 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
 export function pressEnter(s: GameState, ci: number, now: number = Date.now()): boolean {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
+  // The tutorial's first app takes one ENTER per stage, to show the flow.
+  if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') return tutorialStageTap(s);
   // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
   const units = TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
   return feedBuild(s, target, stageGains(s, crewOn(s, ci, now)), units) > 0;
+}
+
+/**
+ * One tutorial ENTER finishes the furthest stage that has started and bumps the next one.
+ * A save already partway through the first app only moves forward.
+ */
+function tutorialStageTap(s: GameState): boolean {
+  const bars = s.newBars;
+  const caps = bucketCaps(s, 'new');
+  const last = caps.length - 1;
+  let stage = 0;
+  for (let i = 1; i <= last; i++) if (bars[i]! > 1e-7) stage = i;
+  if (stage === last) {
+    for (let i = 0; i <= last; i++) bars[i] = caps[i]!;
+    logLine(s, 'Deploy done · New App #1');
+    logLine(s, 'New App #1 ready to ship');
+    return true;
+  }
+  for (let i = 0; i <= last; i++) bars[i] = 0;
+  bars[stage + 1] = 1;
+  logLine(s, `${STAGES[stage]!.name} done · New App #1`);
+  return true;
 }
 
 export function retarget(s: GameState, ci: number, target: string): boolean {

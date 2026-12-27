@@ -69,7 +69,7 @@ export const REPLIES = [
   "I'll circle back after this compile.",
   'Big if true.',
   'Processing. Results may vary.',
-  'LGTM, pending a closer look. Or any look.',
+  'Love that for you.',
 ];
 export const quip = (list: readonly string[], rng: () => number = Math.random): string => pick(list, rng);
 /** Picks a chat reply, skipping the previous one so the same line is not said twice in a row. */

@@ -9,7 +9,7 @@ const RULES: readonly { id: string; name: string; hint: string; when: (s: GameSt
   { id: 'edition-98', name: 'Beveled', hint: "Reached BitSoft '98.", when: (s) => s.unlocks.maxEdition >= 1 },
   { id: 'edition-26', name: 'State of the Art', hint: "Reached BitSoft '26.", when: (s) => s.unlocks.maxEdition >= 3 },
   { id: 'four-ci', name: 'Parallel Universe', hint: 'Ran four CIs.', when: (s) => s.cis.length >= 4 },
-  { id: 'automated', name: 'Hands Off', hint: 'Automated all the way to Deploy.', when: (s) => s.automation >= 8 },
+  { id: 'automated', name: 'Hands Off', hint: 'Let the Tokens buy themselves.', when: (s) => s.autoCashUnlocked },
   { id: 'cluster', name: 'Big Iron', hint: 'Promoted a bot to Cluster.', when: (s) => s.unlocks.maxTier >= 3 },
   { id: 'acquired', name: 'Exit Strategy', hint: 'Sold the studio.', when: (s) => s.prestige.round >= 1 },
   { id: 'bug-hunter', name: 'Exterminator', hint: 'Squashed a bug.', when: (s) => s.apps.some((a) => a.bugsFound.length > 0) },

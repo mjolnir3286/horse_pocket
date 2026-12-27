@@ -1,17 +1,26 @@
 /** Game data and tuning numbers. All names are generic (no third-party trademarks). */
 
+/**
+ * The pipeline is an odometer. Work goes into Write Code; each time a bar fills it wraps and adds one
+ * step to the next bar, and a full Deploy bar finishes the build. `cap` is the bar's size at scale 1:
+ * work units for Write Code, steps from the bar before for the rest. A bigger build grows each cap by
+ * `scale ** weight`. The weights add up to 1, so total work grows exactly with the scale, Write Code
+ * stays short, and most of the growth lands on the later bars.
+ */
 export const STAGES = [
-  { id: 'code', name: 'Write Code', work: 10 },
-  { id: 'compile', name: 'Compile', work: 6 },
-  { id: 'commit', name: 'Commit', work: 3 },
-  { id: 'merge', name: 'Merge', work: 4 },
-  { id: 'push', name: 'Push', work: 3 },
-  // Build and Debug are the built-in bottlenecks: even upgrading is not the best play.
-  { id: 'build', name: 'Build', work: 14 },
-  { id: 'debug', name: 'Debug', work: 18 },
-  { id: 'deploy', name: 'Deploy', work: 5 },
+  { id: 'code', name: 'Write Code', cap: 3, weight: 0 },
+  { id: 'compile', name: 'Compile', cap: 1.5, weight: 0.06 },
+  { id: 'commit', name: 'Commit', cap: 1.5, weight: 0.08 },
+  { id: 'merge', name: 'Merge', cap: 2, weight: 0.1 },
+  { id: 'push', name: 'Push', cap: 2, weight: 0.13 },
+  { id: 'build', name: 'Build', cap: 2, weight: 0.17 },
+  { id: 'debug', name: 'Debug', cap: 2, weight: 0.21 },
+  { id: 'deploy', name: 'Deploy', cap: 3, weight: 0.25 },
 ] as const;
-export const STAGE_TOTAL = STAGES.reduce((sum, s) => sum + s.work, 0);
+/** Work units in a scale-1 build. */
+export const STAGE_TOTAL = STAGES.reduce((product, s) => product * s.cap, 1);
+/** A bar finishing at least this often draws as solid. */
+export const BLUR_RATE = 5;
 
 export type Genre = 'tool' | 'personal' | 'educational' | 'creative' | 'security' | 'arcade';
 export interface GenreDef {
@@ -63,37 +72,37 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
   {
     group: 'CPUs',
     items: [
-      { key: 'parallel', name: 'Parallel CIs', detail: 'One more CI', max: 3, steps: [300, 2500, 15000] },
-      { key: 'clock', name: 'Clock Speed', detail: 'Code/Compile', max: 100, base: 25, growth: 1.17 },
-      { key: 'cache', name: 'Cache Size', detail: 'Commit/Merge', max: 100, base: 25, growth: 1.17 },
-      { key: 'bus', name: 'Bus Timing', detail: 'Build/Debug', max: 100, base: 45, growth: 1.19 },
-      { key: 'api', name: 'API Version', detail: 'Push/Deploy', max: 100, base: 20, growth: 1.17 },
+      { key: 'parallel', name: 'Parallel CIs', detail: 'One more CI', max: 3, steps: [1500, 10000, 50000] },
+      { key: 'clock', name: 'Clock Speed', detail: 'Code/Compile', max: 100, base: 30, growth: 1.18 },
+      { key: 'cache', name: 'Cache Size', detail: 'Commit/Merge', max: 100, base: 30, growth: 1.18 },
+      { key: 'bus', name: 'Bus Timing', detail: 'Build/Debug', max: 100, base: 50, growth: 1.2 },
+      { key: 'api', name: 'API Version', detail: 'Push/Deploy', max: 100, base: 25, growth: 1.18 },
     ],
   },
   {
     group: 'GPUs',
     items: [
-      { key: 'nodes', name: 'Node Links', detail: 'Stack more bots on a CI', max: 3, steps: [500, 4000, 20000] },
-      { key: 'npu', name: 'NPU Cores', detail: 'Bot pacing', max: 100, base: 40, growth: 1.2 },
-      { key: 'vram', name: 'VRAM', detail: 'Bot cooldowns', max: 25, base: 30, growth: 1.3 },
-      { key: 'tops', name: 'TOPS', detail: 'Stack synergy', max: 50, base: 35, growth: 1.22 },
+      { key: 'nodes', name: 'Node Links', detail: 'Stack more bots on a CI', max: 3, steps: [2000, 12000, 60000] },
+      { key: 'npu', name: 'NPU Cores', detail: 'Bot pacing', max: 100, base: 45, growth: 1.21 },
+      { key: 'vram', name: 'VRAM', detail: 'Bot cooldowns', max: 25, base: 35, growth: 1.32 },
+      { key: 'tops', name: 'TOPS', detail: 'Stack synergy', max: 50, base: 40, growth: 1.23 },
     ],
   },
   {
     group: 'Memory',
     items: [
-      { key: 'seats', name: 'Bot Seats', detail: 'Hire a rookie', max: 7, steps: [200, 700, 2000, 5500, 13000, 30000, 70000] },
-      { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.13 },
-      { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.35 },
-      { key: 'billing', name: 'Billing Cycle', detail: 'Daily regen', max: 30, base: 40, growth: 1.22 },
+      { key: 'seats', name: 'Bot Seats', detail: 'Hire a rookie', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
+      { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.14 },
+      { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.36 },
+      { key: 'billing', name: 'Billing Cycle', detail: 'Daily regen', max: 30, base: 40, growth: 1.23 },
     ],
   },
   {
     group: 'Cloud Hosts',
     items: [
-      { key: 'slots', name: 'App Slots', detail: 'One more app', max: 11, steps: [60, 250, 700, 1600, 3500, 7500, 15000, 28000, 50000, 85000, 140000] },
-      { key: 'ads', name: 'Ads & Mentions', detail: 'Clicks', max: 100, base: 45, growth: 1.16 },
-      { key: 'streamers', name: 'Live Streamers', detail: 'Shares', max: 100, base: 45, growth: 1.16 },
+      { key: 'slots', name: 'App Slots', detail: 'One more app', max: 11, steps: [80, 1500, 6000, 16000, 35000, 70000, 130000, 220000, 360000, 560000, 850000] },
+      { key: 'ads', name: 'Ads & Mentions', detail: 'Clicks', max: 100, base: 45, growth: 1.17 },
+      { key: 'streamers', name: 'Live Streamers', detail: 'Shares', max: 100, base: 45, growth: 1.17 },
       { key: 'stars', name: '5 Star Ratings', detail: 'Slower cooling', max: 20, base: 80, growth: 1.4 },
     ],
   },
@@ -113,24 +122,32 @@ export const TOOLS: readonly { key: ToolKey; name: string; detail: string; stage
 ];
 export const TOOL_MAX = 25;
 export const STAGE_UPGRADE_MAX = 200;
-export const STAGE_UPGRADE_BONUS = 0.0025;
-/** Clicks to automate each stage. Write Code comes free with the first bot. */
-export const AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
-export const AUTO_CASH_COST = 3000;
+export const STAGE_UPGRADE_BONUS = 0.005;
+export const STAGE_UPGRADE_GROWTH = 1.05;
+/** Clicks for each stage's first speed upgrade, in STAGES order. */
+export const STAGE_UPGRADE_BASE = [6, 8, 10, 12, 14, 17, 20, 24];
+export const TOOL_BASE_COST = 150;
+export const AUTO_CASH_COST = 4000;
+
+/** Scale on every app's income. Clicks roll in; Shares are the scarce one. */
+export const CLICK_RATE = 3;
+export const SHARE_RATE = 0.35;
+export const LAUNCH_CLICKS = 100;
+export const LAUNCH_SHARES = 20;
 
 export const BOT_NAMES = ['Byte', 'Pip', 'Nova', 'Juno', 'Rex', 'Zed', 'Ada', 'Mox'];
 export const TIERS = [
-  { name: 'Free', speed: 0.5, burn: 0.2, cooldown: 0.3, clicks: 0, shares: 0 },
-  { name: 'Pro', speed: 0.9, burn: 0.3, cooldown: 0.22, clicks: 500, shares: 150 },
-  { name: 'Super', speed: 1.5, burn: 0.45, cooldown: 0.14, clicks: 5000, shares: 1500 },
-  { name: 'Cluster', speed: 2.4, burn: 0.65, cooldown: 0.08, clicks: 40000, shares: 12000 },
+  { name: 'Free', speed: 2, burn: 0.2, cooldown: 0.3, clicks: 0, shares: 0 },
+  { name: 'Pro', speed: 3.6, burn: 0.3, cooldown: 0.22, clicks: 1000, shares: 120 },
+  { name: 'Super', speed: 6, burn: 0.45, cooldown: 0.14, clicks: 12000, shares: 1200 },
+  { name: 'Cluster', speed: 9.6, burn: 0.65, cooldown: 0.08, clicks: 100000, shares: 9000 },
 ] as const;
 
 export const SKILLS = [
-  { id: 'front', name: 'Code + Compile', stages: [0, 1] },
-  { id: 'merge', name: 'Commit + Merge', stages: [2, 3] },
-  { id: 'build', name: 'Build + Debug', stages: [5, 6] },
-  { id: 'ship', name: 'Push + Deploy', stages: [4, 7] },
+  { id: 'front', file: '/skills/code_compile.md', stages: [0, 1] },
+  { id: 'merge', file: '/skills/commit_merge.md', stages: [2, 3] },
+  { id: 'build', file: '/skills/build_debug.md', stages: [5, 6] },
+  { id: 'ship', file: '/skills/push_deploy.md', stages: [4, 7] },
 ] as const;
 export type SkillId = (typeof SKILLS)[number]['id'];
 export const SKILL_MAX = 5;
@@ -143,18 +160,24 @@ export const TOKEN_BASE_TANK = 400;
 export const TOKEN_PER_LIMIT = 150;
 export const TOKEN_BASE_DAILY = 1200;
 export const TOKEN_PACK = 50;
-export const PACK_CLICKS = 80;
-export const PACK_SHARES = 35;
+export const PACK_CLICKS = 240;
+export const PACK_SHARES = 15;
+/** Token Value blips: minutes between them (min plus up to the spread) and how long one lasts. */
+export const BLIP_GAP_MIN = 6;
+export const BLIP_GAP_SPREAD = 8;
+export const BLIP_MS = 45_000;
 export const PACK_GROWTH = 1.15;
 export const CHECKIN_TOKENS = [100, 150, 200, 250, 300, 400, 600];
 
 export const BOOST_MS = 15 * 60_000;
-export const BOOST_CLICKS = 120;
-export const BOOST_SHARES = 60;
+export const BOOST_CLICKS = 300;
+export const BOOST_SHARES = 25;
 export const BUGS_PER_APP = 3;
-export const TAP_WORK = 0.8;
+export const TAP_WORK = 1;
 
-export const OFFER_THRESHOLDS = [60_000, 600_000, 5_000_000, 40_000_000];
+export const OFFER_THRESHOLDS = [90_000, 900_000, 7_500_000, 60_000_000];
+/** How much a Share counts toward an offer, next to a Click. */
+export const OFFER_SHARE_WEIGHT = 4;
 export const OFFER_STARS = [10, 30, 75, 160];
 export const OFFER_MIN_APPS = 3;
 

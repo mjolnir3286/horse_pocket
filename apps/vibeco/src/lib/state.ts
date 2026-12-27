@@ -1,3 +1,4 @@
+import { emptyBars } from './cascade.ts';
 import { GENRE_IDS, HW_KEYS, TOKEN_BASE_TANK, type Genre, type HwKey } from './config.ts';
 import { randomTagline } from './names.ts';
 import type { Emblem, GameState } from './types.ts';
@@ -16,7 +17,7 @@ export function newGame(now: number): GameState {
     runShares: 0,
     apps: [],
     nextAppId: 1,
-    newWork: 0,
+    newBars: emptyBars(),
     cis: [{ target: 'new' }],
     bots: [],
     chat: [],
@@ -24,7 +25,6 @@ export function newGame(now: number): GameState {
     lastAlertAt: 0,
     hw: Object.fromEntries(HW_KEYS.map((k) => [k, 0])) as Record<HwKey, number>,
     stageLevels: [0, 0, 0, 0, 0, 0, 0, 0],
-    automation: 1,
     tools: { lint: 0, diff: 0, buildCache: 0, canary: 0 },
     autoCashUnlocked: false,
     autoCashOn: false,

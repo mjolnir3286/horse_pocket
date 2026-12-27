@@ -8,6 +8,7 @@ import type { AwaySummary } from '../lib/engine';
 import { randomAppName, randomStudioName } from '../lib/names';
 import type { Emblem, GameState } from '../lib/types';
 import { AppIcon, StudioMark } from './Art';
+import { Cost } from './Cost';
 
 const randomEmblem = (): Emblem => {
   const n = (max: number) => Math.floor(Math.random() * max);
@@ -122,7 +123,7 @@ export function CashSheet({ game, now, onClose, onBuy }: { game: GameState; now:
           const offer = packOffer(game, currency, now, day);
           return (
             <button key={currency} type="button" className="vc-primary" disabled={full || game[currency] < offer.price} onClick={() => onBuy(currency)}>
-              {formatNumber(offer.price)} {currency === 'clicks' ? 'Clicks' : 'Shares'} → {offer.tokens} Tokens
+              <Cost {...{ [currency]: offer.price }} /> → <Cost tokens={offer.tokens} />
             </button>
           );
         })}

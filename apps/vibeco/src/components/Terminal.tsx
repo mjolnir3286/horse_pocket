@@ -1,6 +1,7 @@
 import { CornerDownLeft } from 'lucide-react';
-import { EDITIONS, STAGES } from '../lib/config';
-import { bucketScale, bucketWork, ciCount, currentStage, stageFractions } from '../lib/economy';
+import { fillRates } from '../lib/cascade';
+import { BLUR_RATE, EDITIONS, STAGES, STAGE_TOTAL } from '../lib/config';
+import { bucketBars, bucketCaps, bucketDone, bucketFraction, bucketScale, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 
@@ -19,8 +20,9 @@ function bar(fraction: number) {
   return Array.from({ length: 10 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 10 + 1e-6) ? 'on' : ''} />);
 }
 
-export function Terminal({ game, ci, focus, skin, onCi, onFocus, onRetarget, onEnter, onShip, onUpdate }: {
+export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget, onEnter, onShip, onUpdate }: {
   game: GameState;
+  now: number;
   ci: number;
   focus: number | null;
   skin: number;
@@ -34,16 +36,20 @@ export function Terminal({ game, ci, focus, skin, onCi, onFocus, onRetarget, onE
   const target = game.cis[ci]?.target ?? 'new';
   const app = game.apps.find((a) => a.id === target);
   const scale = bucketScale(game, target);
-  const work = bucketWork(game, target);
+  const caps = bucketCaps(game, target);
+  const bars = bucketBars(game, target);
   const open = canBuild(game, target);
-  const stage = currentStage(work, scale);
-  const fractions = open ? stageFractions(work, scale) : STAGES.map(() => (app ? 1 : 0));
-  const shown = focus ?? Math.min(stage, STAGES.length - 1);
+  const full = open && bucketDone(game, target);
+  const fraction = open ? bucketFraction(game, target) : 1;
+  const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
+  // Bots only: a bar that fills too fast to read draws solid with its rate instead.
+  const crew = crewOn(game, ci, now);
+  const running = open && !full && crew.length > 0 && game.tokens >= 1;
+  const rates = running ? fillRates(crewInput(game, crew), caps, stageGains(game, crew)) : [];
+  const shown = focus ?? Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1);
   const code = CODE[shown]!;
-  const offset = Math.floor(work * 2);
+  const offset = Math.floor(fraction * STAGE_TOTAL * scale);
   const lines = Array.from({ length: 7 }, (_, i) => code[(offset + i) % code.length]!);
-  const full = open && stage >= STAGES.length;
-  const blocked = open && !full && stage >= game.automation && game.bots.some((b) => b.ci === ci);
   return (
     <div className="vc-terminal">
       <div className={`vc-crt skin-${game.unlocks.skin >= 0 ? game.unlocks.skin : skin}`}>
@@ -65,20 +71,23 @@ export function Terminal({ game, ci, focus, skin, onCi, onFocus, onRetarget, onE
             </select>
           </label>
           <ul className="vc-stages">
-            {STAGES.map((s, i) => (
-              <li key={s.id}>
-                <button type="button" className={(i === stage ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
-                  <span className="vc-cells" aria-hidden="true">[<span>{bar(fractions[i]!)}</span>]</span>
-                  <span className="nm">{s.name}{i >= game.automation && game.bots.length > 0 ? ' *' : ''}</span>
-                  <span className="pc">{Math.floor(fractions[i]! * 100)}%</span>
-                </button>
-              </li>
-            ))}
+            {STAGES.map((s, i) => {
+              const rate = rates[i] ?? 0;
+              const blur = rate >= BLUR_RATE;
+              return (
+                <li key={s.id}>
+                  <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
+                    <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : fractions[i]!)}</span>]</span>
+                    <span className="nm">{s.name}</span>
+                    <span className="pc">{blur ? formatRate(rate) + '/s' : Math.floor(fractions[i]! * 100) + '%'}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           <pre aria-hidden="true">
             {!open ? (app ? '> this app is on the latest BitSoft' : '> no free app slot\n> add one in Upgrades') : full ? '> build complete\n> ready to ship' : lines.join('\n') + ' ▌'}
           </pre>
-          {blocked && <p className="vc-note">* bots wait here until it is automated</p>}
         </div>
         <div className="vc-bezel"><span>BitSoft {EDITIONS[game.unlocks.skin >= 0 ? game.unlocks.skin : skin]}</span><i>PWR</i></div>
       </div>

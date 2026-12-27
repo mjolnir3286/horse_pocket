@@ -1,10 +1,10 @@
 /** The game clock. `tick` advances a state in place. */
-import { GENRE_IDS, STAGES, CHECKIN_TOKENS, OFFER_MIN_APPS } from './config.ts';
+import { feed } from './cascade.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, GENRES, GENRE_IDS, OFFER_MIN_APPS } from './config.ts';
 import {
-  botBurn, botRate, bucketScale, bucketTotal, bucketWork, ciCount, coolingMultiplier, currentStage, dailyRegen, dayKey,
-  offerStars, offerThreshold, offlineCapHours, packOffer, runScore, stageSpeed, synergy, tankSize, totalRates,
+  botBurn, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, dailyRegen, dayKey,
+  offerStars, offerThreshold, offlineCapHours, packOffer, runScore, stageGains, tankSize, totalRates,
 } from './economy.ts';
-import { GENRES } from './config.ts';
 import { QUIPS, quip } from './names.ts';
 import type { GameState } from './types.ts';
 
@@ -16,44 +16,9 @@ export function postChat(s: GameState, from: string, text: string, alert = false
   if (from !== 'You') s.unread += 1;
 }
 
-export function setBucketWork(s: GameState, target: string, work: number): void {
-  if (target === 'new') s.newWork = work;
-  else {
-    const app = s.apps.find((a) => a.id === target);
-    if (app) app.work = work;
-  }
-}
-
 /** A new app can only be built while there is a free slot. */
 export const canBuild = (s: GameState, target: string): boolean =>
   target === 'new' ? s.apps.length < 1 + s.hw.slots : bucketScale(s, target) > 0;
-
-/**
- * Runs `seconds` of bot work at `rate` into a bucket, stage by stage. Stops at the first stage that
- * is not automated. Returns the seconds actually worked.
- */
-function runBots(s: GameState, target: string, rateFor: (stage: number) => number, seconds: number): number {
-  const scale = bucketScale(s, target);
-  let work = bucketWork(s, target);
-  let left = seconds;
-  while (left > 1e-9) {
-    const stage = currentStage(work, scale);
-    if (stage >= STAGES.length || stage >= s.automation) break;
-    const end = STAGES.slice(0, stage + 1).reduce((sum, st) => sum + st.work * scale, 0);
-    const speed = rateFor(stage) * stageSpeed(s, stage);
-    if (speed <= 0) break;
-    const need = (end - work) / speed;
-    if (need <= left) {
-      work = end;
-      left -= need;
-    } else {
-      work += speed * left;
-      left = 0;
-    }
-  }
-  setBucketWork(s, target, work);
-  return seconds - left;
-}
 
 export interface TickOptions {
   rng?: () => number;
@@ -86,16 +51,15 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
     for (let ci = 0; ci < ciCount(s); ci++) {
       const target = s.cis[ci]?.target;
       if (!target || !canBuild(s, target)) continue;
-      const crew = s.bots.filter((b) => b.ci === ci && b.retrainUntil <= now);
-      if (crew.length === 0) continue;
-      const stage = currentStage(bucketWork(s, target), bucketScale(s, target));
-      if (stage >= STAGES.length || stage >= s.automation) continue;
+      const crew = crewOn(s, ci, now);
+      if (crew.length === 0 || bucketDone(s, target)) continue;
       const need = crew.reduce((sum, b) => sum + botBurn(s, b), 0) * seconds;
       const share = need > 0 ? Math.min(1, s.tokens / need) : 0;
       if (share <= 0) continue;
-      const boost = synergy(s, crew.length);
-      const worked = runBots(s, target, (st) => boost * crew.reduce((sum, b) => sum + botRate(s, b, st), 0), seconds * share);
-      s.tokens = Math.max(0, s.tokens - need * (worked / seconds));
+      const units = crewInput(s, crew) * seconds * share;
+      // A build that finishes partway through only burns Tokens for the part worked.
+      const used = feed(bucketBars(s, target), bucketCaps(s, target), stageGains(s, crew), units);
+      s.tokens = Math.max(0, s.tokens - need * share * (used / units));
     }
   }
 
@@ -134,13 +98,16 @@ export function moveMarket(s: GameState, now: number, rng: () => number): void {
     }
     m.nextShift = now + 8 * 60_000;
   }
+  const gap = () => (BLIP_GAP_MIN + rng() * BLIP_GAP_SPREAD) * 60_000;
+  // A blip scheduled further out than the longest gap (an older save) is brought closer.
+  if (m.blipAt - now > (BLIP_GAP_MIN + BLIP_GAP_SPREAD) * 60_000) m.blipAt = now + gap();
   if (now >= m.blipAt) {
-    // Once or twice a day. A window that passed while the app was closed is simply missed.
+    // A short window every few minutes. One that passed while the app was closed is simply missed.
     if (m.blipAt > 0 && now - m.blipAt < 120_000) {
-      m.blipUntil = now + 90_000 + rng() * 90_000;
+      m.blipUntil = now + BLIP_MS * (1 + rng());
       m.blipValue = Math.round((1.25 + rng() * 0.25) * 100) / 100;
     }
-    m.blipAt = now + (8 + rng() * 10) * 3600_000;
+    m.blipAt = now + gap();
   }
 }
 
@@ -150,21 +117,16 @@ function chatter(s: GameState, now: number, rng: () => number): void {
   if (awake.length === 0) return;
   const bot = awake[Math.floor(rng() * awake.length)]!;
   const idle = awake.find((b) => b.ci === null);
-  const blocked = s.cis.slice(0, ciCount(s)).some((c) => {
-    const stage = currentStage(bucketWork(s, c.target), bucketScale(s, c.target));
-    return stage < STAGES.length && stage >= s.automation;
-  });
   let text: string;
   let from = bot.name;
   if (s.tokens < tankSize(s) * 0.1 && awake.some((b) => b.ci !== null)) text = 'Token tank is getting low!';
-  else if (s.cis.slice(0, ciCount(s)).some((c) => canBuild(s, c.target) && bucketWork(s, c.target) >= bucketTotal(s, c.target))) text = 'A build is ready. Go ship it!';
+  else if (s.cis.slice(0, ciCount(s)).some((c) => canBuild(s, c.target) && bucketDone(s, c.target))) text = 'A build is ready. Go ship it!';
   else if (idle) {
     from = idle.name;
     text = 'I am idle. Put me on a CI?';
-  } else if (blocked) text = 'Paused: that stage is not automated yet.';
-  else if (rng() < 0.004) text = quip(QUIPS, rng);
+  } else if (rng() < 0.004) text = quip(QUIPS, rng);
   else return;
-  // The same alert again waits much longer, so a stuck pipeline doesn't nag.
+  // The same alert again waits much longer, so it doesn't nag.
   const previous = [...s.chat].reverse().find((m) => m.alert);
   if (previous?.text === text && now - s.lastAlertAt < 20 * 60_000) return;
   s.lastAlertAt = now;
@@ -253,9 +215,7 @@ export function botStatus(game: GameState, i: number, now: number): { label: str
   if (bot.retrainUntil > now) return { label: 'Retraining', tone: 'warn' };
   if (bot.ci === null) return { label: 'Idle', tone: 'off' };
   const target = game.cis[bot.ci]!.target;
-  const stage = currentStage(bucketWork(game, target), bucketScale(game, target));
-  if (!canBuild(game, target) || stage >= STAGES.length) return { label: 'Done', tone: 'off' };
-  if (stage >= game.automation) return { label: 'Paused', tone: 'warn' };
+  if (!canBuild(game, target) || bucketDone(game, target)) return { label: 'Done', tone: 'off' };
   if (game.tokens < 1) return { label: 'No tokens', tone: 'bad' };
   return { label: 'Working', tone: 'ok' };
 }

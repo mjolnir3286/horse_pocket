@@ -10,9 +10,10 @@ import { HELP } from './config/help';
 import * as actions from './lib/actions';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
-import { RETRAIN_TOKENS, STAGES, type SkillId } from './lib/config';
+import { RETRAIN_TOKENS, type SkillId } from './lib/config';
 import { DATA_STORE, DATA_VERSION, encodeSave, sanitizeData } from './lib/data';
-import { bucketScale, currentStage } from './lib/economy';
+import { devEnabled, devGrant, devOffer, devShip, devWarp } from './lib/dev';
+import { bucketDone } from './lib/economy';
 import { isHorsePocket, realApp, sendChat } from './lib/eggs';
 import { advance, canBuild, checkIn, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
@@ -20,15 +21,18 @@ import { advanceTutorial, type TutorialUi } from './lib/tutorial';
 import type { GameState } from './lib/types';
 import { BetaTest } from './components/BetaTest';
 import { Bots } from './components/Bots';
+import { DevBar, type DevAction } from './components/DevBar';
 import { Header, Toolbar, type Tab } from './components/Chrome';
 import { GameMenu } from './components/GameMenu';
 import { Portal, type Joke } from './components/Portal';
 import { AwaySheet, CashSheet, OfferSheet, OptionsSheet, ShipSheet, StudioSheet } from './components/Sheets';
+import { SkillSheet } from './components/SkillSheet';
 import { StartScreen } from './components/StartScreen';
 import { Terminal } from './components/Terminal';
 import { Tutorial } from './components/Tutorial';
 import { Upgrades, type UpgradeActions, type UpgradeTab } from './components/Upgrades';
 
+const DEV = devEnabled(window.location.search);
 const RESET_PLAN = createResetPlan({ appId: APP_ID, basePath: BASE_PATH });
 
 interface Loaded {
@@ -77,7 +81,8 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   const [screen, setScreen] = useState<'title' | 'game'>('title');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('portal');
-  const [upgradeTab, setUpgradeTab] = useState<UpgradeTab>('hardware');
+  const [upgradeTab, setUpgradeTab] = useState<UpgradeTab>('pipeline');
+  const [skillBot, setSkillBot] = useState<number | null>(null);
   const [selectedBot, setSelectedBot] = useState<number | null>(null);
   const [ci, setCi] = useState(0);
   const [focus, setFocus] = useState<number | null>(null);
@@ -219,6 +224,8 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
     } else if (step === 8 || step === 9) {
       setTab('upgrades');
       if (step === 9) setUpgradeTab('pipeline');
+    } else if (step === 7) {
+      setTab('terminal');
     }
     setOfferOpen(true);
     setScreen('game');
@@ -230,6 +237,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
     setJoke(null);
     setBubble(null);
     setRetrainAsk(null);
+    setSkillBot(null);
     setAcceptAsk(false);
     setScreen('title');
   };
@@ -244,7 +252,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
     }, null, { tab: next });
   };
 
-  const newReady = canBuild(game, 'new') && currentStage(game.newWork, bucketScale(game, 'new')) >= STAGES.length;
+  const newReady = canBuild(game, 'new') && bucketDone(game, 'new');
   const founded = game.studio !== null;
   const showShip = founded && newReady && (shipOpen || game.tutorial === 2 || game.tutorial === 1);
   const showOffer = founded && game.tutorial < 0 && game.prestige.offer !== null && offerOpen && !away;
@@ -265,7 +273,6 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
     hardware: (key) => run((s) => actions.buyHardware(s, key)),
     stage: (i) => run((s) => actions.buyStage(s, i, s.settings.buyTen ? 10 : 1)),
     buyTen: () => run((s) => (s.settings.buyTen = !s.settings.buyTen), null),
-    automate: () => run(actions.buyAutomation),
     tool: (key) => run((s) => actions.buyTool(s, key)),
     autoCash: () =>
       run((s) => {
@@ -274,12 +281,26 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
         return true;
       }),
     promote: (bot) => run((s) => actions.promoteBot(s, bot)),
-    train: (bot, skill) => run((s) => actions.trainSkill(s, bot, skill)),
-    retrain: (bot, skill) => setRetrainAsk({ bot, skill }),
+    skills: setSkillBot,
     agents: () => run(actions.buyAgents),
     boost: (id) => run((s) => actions.boostApp(s, id, Date.now())),
     update: (id) => run((s) => actions.updateApp(s, id), 'ship'),
     ship: () => setShipOpen(true),
+  };
+
+  const dev = (action: DevAction) => {
+    const index = Math.min(ci, latest.current.cis.length - 1);
+    if (action === 'warp') {
+      const summary = act((s) => devWarp(s, Date.now()));
+      if (summary) setAway(summary);
+      save();
+    } else if (action === 'ship') {
+      const result = run((s) => devShip(s, index) ?? false, 'ship');
+      if (result === 'ready') setShipOpen(true);
+    } else if (action === 'offer') {
+      run(devOffer, null);
+      setOfferOpen(true);
+    } else run((s) => devGrant(s, action), 'buy');
   };
 
   const accept = () => {
@@ -343,6 +364,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
 
       {playing && (
       <>
+      {DEV && <DevBar onAction={dev} />}
       <Header game={game} menuRef={menuButtonRef} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} onCashIn={() => game.tutorial < 0 && setCashOpen(true)} />
       <main className="vc-main">
         {tab === 'portal' && (
@@ -350,7 +372,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
             onOpenApp={setOpenApp} onCashIn={() => setCashOpen(true)} onSecret={secret} onJoke={setJoke} />
         )}
         {tab === 'terminal' && (
-          <Terminal game={game} ci={Math.min(ci, game.cis.length - 1)} focus={focus} skin={game.apps.find((a) => a.id === game.cis[ci]?.target)?.edition ?? 0}
+          <Terminal game={game} now={now} ci={Math.min(ci, game.cis.length - 1)} focus={focus} skin={game.apps.find((a) => a.id === game.cis[ci]?.target)?.edition ?? 0}
             onCi={setCi} onFocus={(i) => setFocus(i === focus ? null : i)} onRetarget={(target) => run((s) => actions.retarget(s, ci, target), null)}
             onEnter={enter} onShip={() => setShipOpen(true)} onUpdate={upgradeActions.update} />
         )}
@@ -413,6 +435,11 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
               window.setTimeout(() => setBubble(null), 6000);
             }
           }} />
+      )}
+      {skillBot !== null && (
+        <SkillSheet game={game} now={now} bot={skillBot} onClose={() => setSkillBot(null)}
+          onTrain={(skill) => run((s) => actions.trainSkill(s, skillBot, skill))}
+          onRetrain={(skill) => { setSkillBot(null); setRetrainAsk({ bot: skillBot, skill }); }} />
       )}
       {cashOpen && <CashSheet game={game} now={now} onClose={() => setCashOpen(false)} onBuy={(currency) => run((s) => actions.cashIn(s, currency, Date.now()))} />}
       {away && founded && <AwaySheet summary={away} onClose={() => setAway(null)} />}

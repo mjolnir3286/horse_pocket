@@ -2,8 +2,9 @@
  * The save: an encoded, checksummed blob kept in the `fields` record of `vibeco_data`, and the same
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
+import { emptyBars, feed, stageCaps, unitsToFinish, type Bars } from './cascade.ts';
 import { BOT_NAMES, BUGS_PER_APP, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
-import { bucketTotal, ciCount, seatCount, appSlots } from './economy.ts';
+import { bucketScale, ciCount, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -63,6 +64,21 @@ const emblem = (v: unknown): Emblem => {
   return { shape: int(e.shape, 0, 0, 4), frame: int(e.frame, 0, 0, 2), glyph: int(e.glyph, 0, 0, 9), color: int(e.color, 0, 0, 11), back: int(e.back, 9, 0, 11) };
 };
 
+/* Version 1 saves kept one work number per build and sold per-stage automation. */
+const V1_STAGE_WORK = 63;
+const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
+
+/** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
+function readBars(bars: unknown, oldWork: unknown, scale: number): Bars {
+  if (scale <= 0) return emptyBars();
+  const caps = stageCaps(scale);
+  if (Array.isArray(bars)) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
+  const out = emptyBars();
+  const fraction = Math.min(1, num(oldWork) / (V1_STAGE_WORK * scale));
+  feed(out, caps, caps.map(() => 1), fraction * unitsToFinish(out, caps));
+  return out;
+}
+
 /** Rebuilds a state from untrusted input, clamping every value to what the game allows. */
 export function sanitizeState(raw: unknown): GameState | null {
   const r = obj(raw);
@@ -111,7 +127,7 @@ export function sanitizeState(raw: unknown): GameState | null {
           accent: int(a.accent, 0, 0, 11),
           emblem: emblem(a.emblem),
           edition: int(a.edition, 0, 0, 3),
-          work: num(a.work),
+          bars: emptyBars(),
           hype: num(a.hype, 0, 0, 1),
           boostUntil: num(a.boostUntil),
           freeBoost: bool(a.freeBoost),
@@ -119,9 +135,12 @@ export function sanitizeState(raw: unknown): GameState | null {
         },
       ];
     });
-  for (const app of s.apps) app.work = Math.min(app.work, bucketTotal(s, app.id));
+  for (const app of s.apps) {
+    const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
+    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id));
+  }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newWork = Math.min(num(r.newWork), bucketTotal(s, 'new'));
+  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'));
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -148,7 +167,12 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.unread = int(r.unread, 0, 0, 99);
   s.lastAlertAt = num(r.lastAlertAt);
   s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, STAGE_UPGRADE_MAX));
-  s.automation = int(r.automation, 1, 1, STAGES.length);
+  // Automation is gone: give back the Clicks spent on it, and end the tutorial step that asked for it.
+  if (typeof r.automation === 'number') {
+    const owned = int(r.automation, 1, 1, STAGES.length);
+    s.clicks += V1_AUTOMATION_COST.slice(1, owned).reduce((sum, cost) => sum + cost, 0);
+    if (owned > 1 && s.tutorial >= 7) s.tutorial = -1;
+  }
   const tools = obj(r.tools);
   s.tools = { lint: int(tools.lint, 0, 0, TOOL_MAX), diff: int(tools.diff, 0, 0, TOOL_MAX), buildCache: int(tools.buildCache, 0, 0, TOOL_MAX), canary: int(tools.canary, 0, 0, TOOL_MAX) };
   s.autoCashUnlocked = bool(r.autoCashUnlocked);

@@ -14,7 +14,7 @@ VibeCo Dev is an idle game. Build small apps, hire bots, and grow your studio.
 
 - **Fuel**: Bots burn Tokens while they work. Tokens come back at the Daily Usage Reset at midnight, up to your tank, and with a daily check-in.
 - **Dry tank**: When the tank runs dry, bots stop. They wait for a small prompt's worth of Tokens (at least 10) before they start again.
-- **New session**: After you have been away a while, bots leave their CIs. Assign them again, or use Auto-Assign once unlocked.
+- **New session**: If your offline time runs out, your bots run out of Tokens, or the daily reset happens while you're away, bots leave their CIs. Assign them again, or use Auto-Assign once unlocked.
 - **Trading**: Tap Tokens at the top to trade Clicks or Shares for Tokens. Prices climb until tomorrow. The Portal shows Token Value, which spikes now and then.
 
 ## Quality of life

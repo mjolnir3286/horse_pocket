@@ -80,18 +80,65 @@ test('bots stop at 0 Tokens and wait for a prompt before resuming', () => {
   assert.notDeepEqual(s.apps[0]!.bars, bars);
 });
 
-test('returning after a while unassigns the bots', () => {
+const away = (s: GameState, from: number, ms: number) => {
+  s.lastSeen = from;
+  s.maxSeen = from;
+  return catchUp(s, from + ms)!;
+};
+
+test('away 30 minutes with Tokens left on the same day keeps bots assigned', () => {
   const s = shipped();
-  s.lastSeen = T0;
-  s.maxSeen = T0;
-  const summary = catchUp(s, T0 + 3 * HOUR)!;
+  s.tokens = 400;
+  const summary = away(s, T0, 30 * 60_000);
+  assert.equal(summary.outOfTokens, false);
+  assert.equal(summary.unassigned, 0);
+  assert.equal(s.bots[0]!.ci, 0);
+  assert.ok(!s.log.some((l) => l.startsWith('Session ended')));
+  const quick = shipped();
+  away(quick, T0, 30_000);
+  assert.equal(quick.bots[0]!.ci, 0, 'a quick switch keeps assignments');
+});
+
+test('away a few hours with Tokens left on the same day keeps bots assigned', () => {
+  const s = shipped();
+  s.hw.tokenLimit = 60;
+  s.tokens = 9000;
+  const summary = away(s, T0, 3 * HOUR);
+  assert.equal(summary.outOfTokens, false);
+  assert.equal(s.bots[0]!.ci, 0);
+});
+
+test('bots are unassigned when they ran out of Tokens while away', () => {
+  const s = shipped();
+  s.tokens = 5;
+  const summary = away(s, T0, 3 * HOUR);
+  assert.equal(summary.outOfTokens, true);
   assert.equal(summary.unassigned, 1);
   assert.equal(s.bots[0]!.ci, null);
-  const quick = shipped();
-  quick.lastSeen = T0;
-  quick.maxSeen = T0;
-  catchUp(quick, T0 + 30_000);
-  assert.equal(quick.bots[0]!.ci, 0, 'a quick switch keeps assignments');
+  assert.ok(s.log.some((l) => l === 'Session ended: 1 bot unassigned'));
+});
+
+test('bots are unassigned when the offline cap was reached', () => {
+  const s = shipped();
+  const start = new Date(2026, 0, 10, 0, 30).getTime();
+  s.tokenDay = '2026-01-10';
+  s.hw.tokenLimit = 60;
+  s.tokens = 9000;
+  const summary = away(s, start, 13 * HOUR);
+  assert.equal(summary.capped, true);
+  assert.equal(s.bots[0]!.ci, null);
+});
+
+test('bots are unassigned when a Daily Usage Reset happened while away', () => {
+  const s = shipped();
+  const start = new Date(2026, 0, 10, 23, 0).getTime();
+  s.tokenDay = '2026-01-10';
+  s.hw.tokenLimit = 60;
+  s.tokens = 9000;
+  const summary = away(s, start, 2 * HOUR);
+  assert.equal(summary.capped, false);
+  assert.equal(summary.unassigned, 1);
+  assert.equal(s.bots[0]!.ci, null);
 });
 
 test('Auto-Assign places idle bots on open builds', () => {

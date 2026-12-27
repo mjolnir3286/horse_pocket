@@ -321,9 +321,12 @@ export function catchUp(s: GameState, now: number): AwaySummary | null {
   }
   const rest = (ms - Math.min(ms, capMs)) / 1000;
   if (rest > 0) tick(s, rest, now, { offline: true, noBots: true, noIncome: true });
-  // A new session: bots wait to be assigned again, so they can't spend a fresh daily reset unseen.
-  // Only after a real absence (the away summary shows from two minutes), not a quick app switch.
-  const assigned = ms > 120_000 ? s.bots.filter((b) => b.ci !== null).length : 0;
+  // A new session only when the session actually ended while away: the offline cap was reached, the bots
+  // ran out of Tokens, or a Daily Usage Reset happened (so they can't spend a fresh reset unseen).
+  // Shorter breaks with Tokens left and no midnight crossed keep every bot on its CI.
+  const resetWhileAway = dayKey(from) !== dayKey(now);
+  const sessionEnded = ms > capMs || outOfTokens || resetWhileAway;
+  const assigned = sessionEnded ? s.bots.filter((b) => b.ci !== null).length : 0;
   if (assigned > 0) {
     for (const bot of s.bots) bot.ci = null;
     logLine(s, `Session ended: ${assigned} bot${assigned === 1 ? '' : 's'} unassigned`);

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-27d] - 2026-12-27
+
+Vibeco 0.3.2. VibeCo 0.3.2 includes the Upgrades scroll fix, chat replies, ENTER hold, bot deselect, chat keeping only visible lines, equal genre income with ticker moves and a daily viral hour, smoother stage bars, HUD full numbers, a one-tap-per-stage tutorial first app, and strict ×N buy multipliers (×1/×2/×5/×10/×100/MAX).
+
 ## [batch-2026-12-27c] - 2026-12-27
 
 Vibeco 0.3.1. VibeCo Dev 0.3.1: Acquisition offer waits for all 12 apps on '98 or later; Request Offer waits 2 to 48 hours

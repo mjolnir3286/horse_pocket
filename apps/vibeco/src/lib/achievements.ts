@@ -4,7 +4,7 @@ import type { GameState } from './types.ts';
 const RULES: readonly { id: string; name: string; hint: string; when: (s: GameState) => boolean }[] = [
   { id: 'founded', name: 'Open for Business', hint: 'Founded a studio.', when: (s) => s.studio !== null },
   { id: 'first-deploy', name: 'It Lives', hint: 'Deployed an app.', when: (s) => s.apps.length >= 1 },
-  { id: 'first-bot', name: 'New Subscriber', hint: 'Put a bot to work.', when: (s) => s.bots.some((b) => b.ci !== null) },
+  { id: 'first-bot', name: 'Hello, World', hint: 'Put a bot to work.', when: (s) => s.bots.some((b) => b.ci !== null) },
   { id: 'five-apps', name: 'Portfolio', hint: 'Ran five apps at once.', when: (s) => s.unlocks.maxApps >= 5 },
   { id: 'edition-98', name: 'Beveled', hint: "Reached BitSoft '98.", when: (s) => s.unlocks.maxEdition >= 1 },
   { id: 'edition-26', name: 'State of the Art', hint: "Reached BitSoft '26.", when: (s) => s.unlocks.maxEdition >= 3 },

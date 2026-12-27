@@ -2,7 +2,7 @@ import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
 import { EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
-import { dayKey, formatDuration, formatNumber, offerStars, packOffer, tankSize } from '../lib/economy';
+import { dayKey, formatDuration, formatNumber, offerStars, packOffer, resetTarget, tankSize } from '../lib/economy';
 import type { NewAppInput } from '../lib/actions';
 import type { AwaySummary } from '../lib/engine';
 import { randomAppName, randomStudioName } from '../lib/names';
@@ -114,7 +114,8 @@ export function ShipSheet({ game, onClose, onShip }: { game: GameState; onClose:
 
 export function CashSheet({ game, now, onClose, onBuy }: { game: GameState; now: number; onClose: () => void; onBuy: (currency: 'clicks' | 'shares') => void }) {
   const day = dayKey(now);
-  const full = game.tokens >= tankSize(game);
+  const ceiling = resetTarget(game);
+  const full = (['clicks', 'shares'] as const).every((c) => game.tokens + packOffer(game, c, now, dayKey(now)).tokens > ceiling + 1e-9);
   const value = game.market.blipUntil > now ? game.market.blipValue : 1;
   return (
     <ModalSheet open onClose={onClose} dismissStyle="x" kicker="Token Cash-In" title={`${Math.floor(game.tokens)} / ${tankSize(game)} Tokens`} intro={value > 1 ? `Token Value is up: ×${value} right now!` : 'Prices climb with each trade and reset daily.'}>
@@ -122,7 +123,7 @@ export function CashSheet({ game, now, onClose, onBuy }: { game: GameState; now:
         {(['clicks', 'shares'] as const).map((currency) => {
           const offer = packOffer(game, currency, now, day);
           return (
-            <button key={currency} type="button" className="vc-primary" disabled={full || game[currency] < offer.price} onClick={() => onBuy(currency)}>
+            <button key={currency} type="button" className="vc-primary" disabled={game.tokens + offer.tokens > ceiling + 1e-9 || game[currency] < offer.price} onClick={() => onBuy(currency)}>
               <Cost {...{ [currency]: offer.price }} /> → <Cost tokens={offer.tokens} />
             </button>
           );

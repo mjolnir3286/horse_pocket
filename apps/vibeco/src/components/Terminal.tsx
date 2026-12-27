@@ -1,26 +1,24 @@
 import { CornerDownLeft } from 'lucide-react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { fillRates } from '../lib/cascade';
-import { BLUR_RATE, EDITIONS, STAGES, STAGE_TOTAL } from '../lib/config';
-import { bucketBars, bucketCaps, bucketDone, bucketFraction, bucketScale, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
+import { BLUR_RATE, EDITIONS, STAGES } from '../lib/config';
+import { botsPaused } from '../lib/economy';
+import { bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
-
-const CODE: readonly (readonly string[])[] = [
-  ['> open editor', 'fn main(input) {', '  let total = 0;', '  for item in input {', '    total += item.value;', '  }', '  return total;', '}'],
-  ['> compile --fast', 'parsing modules... OK', 'checking types... OK', 'linking symbols... OK'],
-  ['> commit -m "it works"', 'staging 4 files', 'writing snapshot 7f3a', 'commit saved'],
-  ['> merge feature/idea', 'comparing branches', 'resolving 1 conflict', 'merge complete'],
-  ['> push origin main', 'packing objects 100%', 'sending 12 KB', 'remote says thanks'],
-  ['> build --release', 'bundling assets', 'shrinking icons', 'optimizing loops', 'cache warm'],
-  ['> debug', 'breakpoint at line 42', 'value was undefined', 'added a null check', 'try again...', 'still odd. hmm.', 'fixed: off by one'],
-  ['> deploy', 'uploading build', 'health check... OK', 'live on the Portal'],
-];
 
 function bar(fraction: number) {
   return Array.from({ length: 10 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 10 + 1e-6) ? 'on' : ''} />);
 }
 
-export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget, onEnter, onShip, onUpdate }: {
+/** Cycle count text for a bar: whole cycles done out of the bar's cycles. */
+function cycleText(value: number, cap: number, full: boolean): string {
+  const y = Math.max(1, Math.round(cap));
+  const x = full ? y : Math.min(y, Math.floor(value / cap * y + 1e-6));
+  return `${x}/${y}`;
+}
+
+export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget, onEnter, onShip, onUpdate, onAutoAssign, onToggleAutoUpdate, onToggleAutoRetarget }: {
   game: GameState;
   now: number;
   ci: number;
@@ -32,24 +30,56 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   onEnter: () => void;
   onShip: () => void;
   onUpdate: (id: string) => void;
+  onAutoAssign: () => void;
+  onToggleAutoUpdate: () => void;
+  onToggleAutoRetarget: () => void;
 }) {
+  const logRef = useRef<HTMLPreElement>(null);
+  const hold = useRef<{ timer: number; repeat: number } | null>(null);
+  const held = useRef(false);
+  const stopHold = () => {
+    if (!hold.current) return;
+    window.clearTimeout(hold.current.timer);
+    window.clearInterval(hold.current.repeat);
+    hold.current = null;
+  };
+  useEffect(() => stopHold, []);
+  const keyRepeat = game.qol.keyRepeat;
+  const enterDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!keyRepeat || e.button !== 0) return;
+    held.current = false;
+    stopHold();
+    const h = { timer: 0, repeat: 0 };
+    h.timer = window.setTimeout(() => {
+      held.current = true;
+      onEnter();
+      h.repeat = window.setInterval(onEnter, 110);
+    }, 350);
+    hold.current = h;
+  };
+  const enterClick = () => {
+    if (held.current) {
+      held.current = false;
+      return;
+    }
+    onEnter();
+  };
   const target = game.cis[ci]?.target ?? 'new';
   const app = game.apps.find((a) => a.id === target);
-  const scale = bucketScale(game, target);
   const caps = bucketCaps(game, target);
   const bars = bucketBars(game, target);
   const open = canBuild(game, target);
   const full = open && bucketDone(game, target);
-  const fraction = open ? bucketFraction(game, target) : 1;
   const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
   // Bots only: a bar that fills too fast to read draws solid with its rate instead.
   const crew = crewOn(game, ci, now);
-  const running = open && !full && crew.length > 0 && game.tokens >= 1;
+  const running = open && !full && crew.length > 0 && !botsPaused(game);
   const rates = running ? fillRates(crewInput(game, crew), caps, stageGains(game, crew)) : [];
-  const shown = focus ?? Math.min(Math.floor(fraction * STAGES.length), STAGES.length - 1);
-  const code = CODE[shown]!;
-  const offset = Math.floor(fraction * STAGE_TOTAL * scale);
-  const lines = Array.from({ length: 7 }, (_, i) => code[(offset + i) % code.length]!);
+  const logKey = game.log.length + (game.log[game.log.length - 1] ?? '');
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [logKey]);
+  const idleBots = game.bots.some((b) => b.ci === null && b.retrainUntil <= now);
   return (
     <div className="vc-terminal">
       <div className={`vc-crt skin-${game.unlocks.skin >= 0 ? game.unlocks.skin : skin}`}>
@@ -79,24 +109,42 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
                   <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
                     <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : fractions[i]!)}</span>]</span>
                     <span className="nm">{s.name}</span>
-                    <span className="pc">{blur ? formatRate(rate) + '/s' : Math.floor(fractions[i]! * 100) + '%'}</span>
+                    <span className="pc">{blur ? formatRate(rate) + '/s' : cycleText(bars[i]!, caps[i]!, full || !open ? fractions[i]! >= 1 : false)}</span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          <pre aria-hidden="true">
-            {!open ? (app ? '> this app is on the latest BitSoft' : '> no free app slot\n> add one in Upgrades') : full ? '> build complete\n> ready to ship' : lines.join('\n') + ' ▌'}
+          <pre ref={logRef} className="vc-console" role="log" aria-label="Console log">
+            {!open ? (app ? '> this app is on the latest BitSoft' : '> no free app slot\n> add one in Upgrades') : full ? '> build complete\n> ready to ship' : game.log.length === 0 ? '> ready ▌' : game.log.map((l) => '> ' + l).join('\n') + ' ▌'}
           </pre>
         </div>
         <div className="vc-bezel"><span>BitSoft {EDITIONS[game.unlocks.skin >= 0 ? game.unlocks.skin : skin]}</span><i>PWR</i></div>
       </div>
+      {(game.qol.autoUpdate || game.qol.autoRetarget || (game.qol.autoAssign && idleBots)) && (
+        <div className="vc-quick" role="toolbar" aria-label="Pipeline actions">
+          {game.qol.autoUpdate && (
+            <button type="button" role="switch" aria-checked={game.autoUpdateOn} className="vc-quick-btn" onClick={onToggleAutoUpdate}>
+              Auto-Update <i className={'vc-toggle' + (game.autoUpdateOn ? ' on' : '')} aria-hidden="true" />
+            </button>
+          )}
+          {game.qol.autoRetarget && (
+            <button type="button" role="switch" aria-checked={game.autoRetargetOn} className="vc-quick-btn" onClick={onToggleAutoRetarget}>
+              Auto-Retarget <i className={'vc-toggle' + (game.autoRetargetOn ? ' on' : '')} aria-hidden="true" />
+            </button>
+          )}
+          {game.qol.autoAssign && idleBots && (
+            <button type="button" className="vc-quick-btn" onClick={onAutoAssign}>Auto-Assign</button>
+          )}
+        </div>
+      )}
       {full ? (
         <button type="button" className="vc-enter" onClick={() => (app ? onUpdate(app.id) : onShip())}>
           {app ? `Update to BitSoft ${EDITIONS[app.edition + 1]}` : 'Ship it!'}
         </button>
       ) : (
-        <button type="button" className="vc-enter" data-tut="enter" disabled={!open} onClick={onEnter}>
+        <button type="button" className="vc-enter" data-tut="enter" disabled={!open} onClick={enterClick}
+          onPointerDown={enterDown} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} onContextMenu={(e) => keyRepeat && e.preventDefault()}>
           [ <CornerDownLeft size={18} aria-hidden="true" /> ENTER ]
         </button>
       )}

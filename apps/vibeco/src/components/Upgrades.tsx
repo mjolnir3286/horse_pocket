@@ -1,10 +1,11 @@
 import { ArrowUp, Plus, Zap } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
-  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
-  type HwKey, type ToolKey,
+  AGENTS_MAX, AUTO_CASH_COST, HW_DEFS, EDITIONS, QOL, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
+  type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
-import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
+import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, billingBonusPercent, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
@@ -15,7 +16,8 @@ export type UpgradeTab = 'hardware' | 'pipeline' | 'bots' | 'apps';
 const SUBTABS: readonly [UpgradeTab, string][] = [['pipeline', 'CI Pipeline'], ['hardware', 'Hardware'], ['bots', 'AI Bots'], ['apps', 'Apps']];
 
 export interface UpgradeActions {
-  hardware: (key: HwKey) => void;
+  hardware: (key: HwKey, count: number) => void;
+  qol: (key: QolKey) => void;
   stage: (i: number) => void;
   buyTen: () => void;
   tool: (key: ToolKey) => void;
@@ -28,20 +30,93 @@ export interface UpgradeActions {
   ship: () => void;
 }
 
+/** Hold to keep buying: repeats, speeding up, until release. A drag (scroll) cancels it. */
+function useHold(action: () => void) {
+  const ref = useRef<{ timer: number; start: number; x: number; y: number; held: boolean } | null>(null);
+  const held = useRef(false);
+  const latest = useRef(action);
+  useEffect(() => {
+    latest.current = action;
+  });
+  const stop = () => {
+    const h = ref.current;
+    if (h) window.clearTimeout(h.timer);
+    ref.current = null;
+  };
+  useEffect(() => stop, []);
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      stop();
+      held.current = false;
+      const h = { timer: 0, start: Date.now(), x: e.clientX, y: e.clientY, held: false };
+      const step = () => {
+        h.held = true;
+        held.current = true;
+        latest.current();
+        const elapsed = Date.now() - h.start;
+        h.timer = window.setTimeout(step, elapsed > 3000 ? 60 : elapsed > 1500 ? 110 : 180);
+      };
+      h.timer = window.setTimeout(step, 420);
+      ref.current = h;
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const h = ref.current;
+      if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) stop();
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onClick: () => {
+      if (held.current) {
+        held.current = false;
+        return;
+      }
+      action();
+    },
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+  };
+}
+
+function HoldButton({ tut, can, onBuy, children, label }: { tut?: string; can: boolean; onBuy: () => void; children: ReactNode; label: string }) {
+  const hold = useHold(onBuy);
+  return <button type="button" className="vc-buy" data-tut={tut} disabled={!can} aria-label={label} {...hold}>{children}</button>;
+}
+
 function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: string; detail: string; level?: string; price: ReactNode; can: boolean; onBuy: () => void; unlock?: boolean; tut?: string }) {
   return (
     <div className={'vc-row' + (unlock ? ' unlock' : '')}>
       {unlock && <span className="vc-tag">UNLOCK</span>}
       <span className="vc-row-name"><strong>{name}</strong> <small>{detail}</small></span>
       {level && <span className="vc-lv">{level}</span>}
-      <button type="button" className="vc-buy" data-tut={tut} disabled={!can} onClick={onBuy}><span className="vc-sr">Buy {name} </span>{price}</button>
+      <HoldButton tut={tut} can={can} onBuy={onBuy} label={"Buy " + name}>{price}</HoldButton>
     </div>
   );
 }
 
+const HW_MULTS = [1, 5, 10, 0] as const;
+
 export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: number; tab: UpgradeTab; onTab: (tab: UpgradeTab) => void; on: UpgradeActions }) {
+  const [hwMult, setHwMult] = useState(0);
   const afford = (c: { clicks: number; shares: number }) => game.clicks >= c.clicks && game.shares >= c.shares;
   const count = game.settings.buyTen ? 10 : 1;
+  const hwCount = HW_MULTS[hwMult]!;
+  const bulk = (key: HwKey): number | null => {
+    const def = HW_DEFS[key];
+    const level = game.hw[key];
+    if (level >= def.max) return null;
+    if (def.steps) return hwCost(game, key);
+    let total = 0;
+    let bought = 0;
+    const limit = hwCount === 0 ? def.max - level : Math.min(hwCount, def.max - level);
+    while (bought < limit) {
+      const c = hwCost(game, key, level + bought)!;
+      if (total + c > game.shares && hwCount === 0) break;
+      total += c;
+      bought++;
+    }
+    return bought === 0 ? hwCost(game, key) : total;
+  };
   return (
     <div className="vc-upgrades">
       <div className="vc-subtabs" role="tablist">
@@ -51,16 +126,23 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
       </div>
       <div className="vc-scroll">
         {tab === 'hardware' &&
-          HARDWARE.map((group) => (
+          HARDWARE.map((group, gi) => (
             <section key={group.group}>
-              <h2>{group.group}</h2>
+              <h2>{group.group}{gi === 0 && (
+                <span className="vc-mults" role="group" aria-label="Hardware purchase amount">
+                  {HW_MULTS.map((m, i) => (
+                    <button key={i} type="button" className="vc-mult" aria-pressed={hwMult === i} onClick={() => setHwMult(i)}>{m === 0 ? 'MAX' : '×' + m}</button>
+                  ))}
+                </span>
+              )}</h2>
               {group.items.map((def) => {
                 const level = game.hw[def.key];
-                const cost = hwCost(game, def.key);
+                const cost = def.steps ? hwCost(game, def.key) : bulk(def.key);
+                const next = hwCost(game, def.key);
                 return (
-                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.detail}
+                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.key === 'billing' ? `${def.detail} +${billingBonusPercent(game)}%` : def.detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
-                    price={cost === null ? 'MAX' : <Cost shares={cost} />} can={cost !== null && game.shares >= cost} onBuy={() => on.hardware(def.key)} />
+                    price={cost === null ? 'MAX' : <Cost shares={cost} />} can={next !== null && game.shares >= next} onBuy={() => on.hardware(def.key, def.steps ? 1 : hwCount === 0 ? 1e6 : hwCount)} />
                 );
               })}
             </section>
@@ -72,11 +154,21 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               <h2>Automation</h2>
               {game.autoCashUnlocked ? (
                 <div className="vc-row">
-                  <span className="vc-row-name"><strong>Auto Cash-In</strong> <small>Buys Tokens when low</small></span>
-                  <button type="button" className="vc-buy" role="switch" aria-checked={game.autoCashOn} onClick={on.autoCash}>{game.autoCashOn ? 'ON' : 'OFF'}</button>
+                  <span className="vc-row-name"><strong>Auto Cash-In</strong> <small>Switch on the Portal Token Value ticker</small></span>
+                  <span className="vc-lv">Unlocked</span>
                 </div>
               ) : (
                 <Row unlock name="Auto Cash-In" detail="On/off switch" price={<Cost clicks={AUTO_CASH_COST} />} can={game.clicks >= AUTO_CASH_COST} onBuy={on.autoCash} />
+              )}
+              {QOL.map((q) =>
+                game.qol[q.key] ? (
+                  <div key={q.key} className="vc-row">
+                    <span className="vc-row-name"><strong>{q.name}</strong> <small>{q.detail}</small></span>
+                    <span className="vc-lv">Unlocked</span>
+                  </div>
+                ) : (
+                  <Row key={q.key} unlock name={q.name} detail={q.detail} price={<Cost clicks={q.cost} />} can={game.clicks >= q.cost} onBuy={() => on.qol(q.key)} />
+                )
               )}
             </section>
             <section>

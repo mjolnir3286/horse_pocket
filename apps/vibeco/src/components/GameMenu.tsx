@@ -10,7 +10,7 @@ import { BotSprite } from './Art';
 
 type View = 'root' | 'unlocks' | 'acquisition';
 
-export function GameMenu({ game, now, onSetting, onStyle, onPerm, onRequest, onViewOffer, onTitle }: {
+export function GameMenu({ game, now, initialView = 'root', onSetting, onStyle, onPerm, onRequest, onViewOffer, onTitle }: {
   game: GameState;
   now: number;
   onSetting: (key: 'sfx' | 'music') => void;
@@ -19,8 +19,9 @@ export function GameMenu({ game, now, onSetting, onStyle, onPerm, onRequest, onV
   onRequest: () => void;
   onViewOffer: () => void;
   onTitle: () => void;
+  initialView?: 'root' | 'acquisition';
 }) {
-  const [view, setView] = useState<View>('root');
+  const [view, setView] = useState<View>(initialView);
   useBackToClose(view !== 'root', () => setView('root'));
   const p = game.prestige;
 

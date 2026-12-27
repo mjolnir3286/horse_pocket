@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Token packs can be bought up to the tank plus the Billing Cycle bonus.
 - Retraining a bot costs 50 Tokens.
 - Bots stop when the tank runs dry and wait for a small prompt's worth of Tokens.
-- Bots leave their CIs after you have been away a while.
+- Bots leave their CIs only if the offline time ran out, they ran out of Tokens, or the daily reset happened while you were away.
 - Stage speed upgrades take 0.2% off a stage's cycles per level.
 - Auto Cash-In is a sliding switch on the Portal Token Value ticker.
 - Market Demand scrolls by itself, and secret tickers show up a bit more often and stay longer.

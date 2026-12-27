@@ -48,5 +48,32 @@ export const QUIPS = [
   'Merging with confidence. Mostly.',
   'That bug is now a feature.',
 ];
-export const REPLIES = ['On it, Boss.', 'Noted.', 'Copy that.', 'Sounds like a ticket.', 'Adding it to the backlog.', 'Thank you, Boss.', '10/10, would compile again.'];
+export const REPLIES = [
+  'On it, Boss.', 'Noted.', 'Copy that.', 'Sounds like a ticket.', 'Adding it to the backlog.', 'Thank you, Boss.', '10/10, would compile again.',
+  'Bold of you to assume I read that.',
+  'Logged under "probably important."',
+  "I'll pretend that was a spec.",
+  'Shipping vibes, not guarantees.',
+  'Consider it vibe-checked.',
+  'Roger. Compiling enthusiasm.',
+  "Say less. I'll say even less.",
+  'Filed next to the other TODOs.',
+  "That's a you problem. Kidding. Mostly.",
+  'Understood. Ish.',
+  "I'll get right on ignoring the hard part.",
+  'Sounds expensive. I like it.',
+  'Ping received. Brain optional.',
+  "Affirmative, with caveats I'll invent later.",
+  'Put it on the pile. The pile is load-bearing.',
+  'Yes, Chef. I mean, Boss.',
+  "I'll circle back after this compile.",
+  'Big if true.',
+  'Processing. Results may vary.',
+  'Love that for you.',
+];
 export const quip = (list: readonly string[], rng: () => number = Math.random): string => pick(list, rng);
+/** Picks a chat reply, skipping the previous one so the same line is not said twice in a row. */
+export function replyQuip(previous: string | undefined, rng: () => number = Math.random): string {
+  const pool = previous ? REPLIES.filter((r) => r !== previous) : REPLIES;
+  return quip(pool.length > 0 ? pool : REPLIES, rng);
+}

@@ -1,3 +1,4 @@
+import type { BuyMult } from './bulk.ts';
 import type { Genre, HwKey, PermKey, QolKey, SkillId, ToolKey } from './config.ts';
 
 export interface Emblem {
@@ -85,7 +86,12 @@ export interface GameState {
   agents: number;
   exchange: { day: string; count: number };
   market: {
+    /** Current multiplier per genre: 1, a small move, or 2 while viral. */
     demand: Record<Genre, number>;
+    /** Small temporary moves away from 1. */
+    moves: { genre: Genre; factor: number; until: number }[];
+    /** The daily viral hour: the local day it belongs to, its genre and its window. */
+    viral: { day: string; genre: Genre; start: number; end: number };
     nextShift: number;
     blipAt: number;
     blipUntil: number;
@@ -115,5 +121,5 @@ export interface GameState {
     skin: number;
     eggs: string[];
   };
-  settings: { sfx: boolean; music: boolean; buyTen: boolean };
+  settings: { sfx: boolean; music: boolean; buyMult: BuyMult };
 }

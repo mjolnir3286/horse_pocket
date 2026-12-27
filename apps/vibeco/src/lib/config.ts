@@ -37,20 +37,21 @@ export interface GenreDef {
   name: string;
   ticker: string;
   styles: readonly [string, string];
-  clicks: number;
-  shares: number;
-  /** Hours for the launch hype to halve. */
-  halfLife: number;
-  note: string;
 }
+/** Every genre earns and cools the same; only the Market Demand ticker sets them apart. */
 export const GENRES: Record<Genre, GenreDef> = {
-  tool: { name: 'Tool', ticker: 'TOOL', styles: ['Utility', 'Calculator'], clicks: 1.4, shares: 0.2, halfLife: 8, note: 'Steady Clicks' },
-  personal: { name: 'Personal', ticker: 'PERSONAL', styles: ['Tracker', 'Log'], clicks: 0.9, shares: 0.5, halfLife: 6, note: 'Balanced' },
-  educational: { name: 'Educational', ticker: 'EDU', styles: ['Reader', 'Reference'], clicks: 0.7, shares: 0.4, halfLife: 16, note: 'Cools slowly' },
-  creative: { name: 'Creative', ticker: 'CREATIVE', styles: ['Audio Synth', 'Sketchpad'], clicks: 0.4, shares: 1.1, halfLife: 5, note: 'High Shares' },
-  security: { name: 'Security', ticker: 'SECURITY', styles: ['Cipher', 'Vault'], clicks: 0.9, shares: 0.8, halfLife: 5, note: 'Bursty' },
-  arcade: { name: 'Arcade', ticker: 'ARCADE', styles: ['Reflex', 'Puzzle'], clicks: 0.5, shares: 1.4, halfLife: 3, note: 'Most Shares, cools fast' },
+  tool: { name: 'Tool', ticker: 'TOOL', styles: ['Utility', 'Calculator'] },
+  personal: { name: 'Personal', ticker: 'PERSONAL', styles: ['Tracker', 'Log'] },
+  educational: { name: 'Educational', ticker: 'EDU', styles: ['Reader', 'Reference'] },
+  creative: { name: 'Creative', ticker: 'CREATIVE', styles: ['Audio Synth', 'Sketchpad'] },
+  security: { name: 'Security', ticker: 'SECURITY', styles: ['Cipher', 'Vault'] },
+  arcade: { name: 'Arcade', ticker: 'ARCADE', styles: ['Reflex', 'Puzzle'] },
 };
+/** Income multipliers shared by every genre: the averages of the old per-genre values. */
+export const GENRE_CLICKS = 0.8;
+export const GENRE_SHARES = 4.4 / 6;
+/** Hours for the launch hype to halve, for every genre. */
+export const HYPE_HALF_LIFE = 7;
 export const GENRE_IDS = Object.keys(GENRES) as Genre[];
 
 export const EDITIONS = ["'88", "'98", "'12", "'26"] as const;

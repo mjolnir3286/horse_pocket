@@ -1,7 +1,7 @@
 /** Derived numbers: rates, caps and prices. Pure functions of the state. */
 import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
-  AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS,
+  AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRE_CLICKS, GENRE_SHARES, HW_DEFS,
   NEW_APP_SCALE, OFFER_EDITION, OFFER_SLOTS, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
   SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, BILLING_BONUS,
   TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
@@ -87,12 +87,9 @@ export const bucketFraction = (s: GameState, target: string): number =>
 export const popularity = (app: App): number => 0.35 + 0.65 * app.hype;
 
 export function appRates(s: GameState, app: App, now: number): { clicks: number; shares: number } {
-  const genre = GENRES[app.genre];
   let m = EDITION_INCOME[app.edition]! * s.market.demand[app.genre] * popularity(app) * starMultiplier(s);
   if (app.boostUntil > now) m *= 2;
-  // Security apps come in bursts (averages out to 1).
-  if (app.genre === 'security') m *= 1 + 0.6 * Math.sin(now / 20000 + app.id.length);
-  return { clicks: CLICK_RATE * genre.clicks * m * (1 + 0.03 * s.hw.ads), shares: SHARE_RATE * genre.shares * m * (1 + 0.03 * s.hw.streamers) };
+  return { clicks: CLICK_RATE * GENRE_CLICKS * m * (1 + 0.03 * s.hw.ads), shares: SHARE_RATE * GENRE_SHARES * m * (1 + 0.03 * s.hw.streamers) };
 }
 
 export function totalRates(s: GameState, now: number): { clicks: number; shares: number } {
@@ -156,6 +153,21 @@ export function formatNumber(n: number): string {
     i++;
   }
   return (value >= 100 ? Math.floor(value).toString() : (Math.floor(value * 10) / 10).toString()) + units[i];
+}
+/**
+ * HUD amounts: whole numbers with thousands separators up to 999,999, then 3 decimals with a unit
+ * (1.000M, 1.235M). Rounding that would show 1000.000 of a unit rolls over to the next unit.
+ */
+export function formatHud(n: number): string {
+  const units = ['M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
+  if (!(n >= 1_000_000)) return Math.floor(Math.max(0, n)).toLocaleString('en-US');
+  let value = n / 1_000_000;
+  let i = 0;
+  while (i < units.length - 1 && Number(value.toFixed(3)) >= 1000) {
+    value /= 1000;
+    i++;
+  }
+  return value.toFixed(3) + units[i];
 }
 export const formatRate = (n: number): string => (n < 10 ? (Math.round(n * 10) / 10).toString() : formatNumber(n));
 export function formatDuration(ms: number): string {

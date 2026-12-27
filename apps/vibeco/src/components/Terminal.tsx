@@ -5,10 +5,11 @@ import { BLUR_RATE, EDITIONS, STAGES } from '../lib/config';
 import { botsPaused } from '../lib/economy';
 import { bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
+import { smoothFractions } from '../lib/smoothBars';
 import type { GameState } from '../lib/types';
 
 function bar(fraction: number) {
-  return Array.from({ length: 10 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 10 + 1e-6) ? 'on' : ''} />);
+  return Array.from({ length: 20 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 20 + 1e-6) ? 'on' : ''} />);
 }
 
 /** Cycle count text for a bar: whole cycles done out of the bar's cycles. */
@@ -35,7 +36,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   onToggleAutoRetarget: () => void;
 }) {
   const logRef = useRef<HTMLPreElement>(null);
-  const hold = useRef<{ timer: number; repeat: number } | null>(null);
+  const hold = useRef<{ timer: number; repeat: number; pointerId: number } | null>(null);
   const held = useRef(false);
   const stopHold = () => {
     if (!hold.current) return;
@@ -43,19 +44,30 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
     window.clearInterval(hold.current.repeat);
     hold.current = null;
   };
-  useEffect(() => stopHold, []);
+  useEffect(() => {
+    window.addEventListener('blur', stopHold);
+    return () => {
+      window.removeEventListener('blur', stopHold);
+      stopHold();
+    };
+  }, []);
   const keyRepeat = game.qol.keyRepeat;
   const enterDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (!keyRepeat || e.button !== 0) return;
     held.current = false;
     stopHold();
-    const h = { timer: 0, repeat: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const h = { timer: 0, repeat: 0, pointerId: e.pointerId };
     h.timer = window.setTimeout(() => {
       held.current = true;
       onEnter();
       h.repeat = window.setInterval(onEnter, 110);
     }, 350);
     hold.current = h;
+  };
+  const enterEnd = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (hold.current && e.pointerId !== hold.current.pointerId) return;
+    stopHold();
   };
   const enterClick = () => {
     if (held.current) {
@@ -71,6 +83,8 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   const open = canBuild(game, target);
   const full = open && bucketDone(game, target);
   const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
+  // Shown fill only: includes the previous bar's progress toward its next push. Cycle text stays whole cycles.
+  const shown = full || !open ? fractions : smoothFractions(bars, caps, stageGains(game, crewOn(game, ci, now)));
   // Bots only: a bar that fills too fast to read draws solid with its rate instead.
   const crew = crewOn(game, ci, now);
   const running = open && !full && crew.length > 0 && !botsPaused(game);
@@ -107,7 +121,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
               return (
                 <li key={s.id}>
                   <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
-                    <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : fractions[i]!)}</span>]</span>
+                    <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : shown[i]!)}</span>]</span>
                     <span className="nm">{s.name}</span>
                     <span className="pc">{blur ? formatRate(rate) + '/s' : cycleText(bars[i]!, caps[i]!, full || !open ? fractions[i]! >= 1 : false)}</span>
                   </button>
@@ -144,7 +158,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
         </button>
       ) : (
         <button type="button" className="vc-enter" data-tut="enter" disabled={!open} onClick={enterClick}
-          onPointerDown={enterDown} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} onContextMenu={(e) => keyRepeat && e.preventDefault()}>
+          onPointerDown={enterDown} onPointerUp={enterEnd} onPointerCancel={enterEnd} onLostPointerCapture={enterEnd} onContextMenu={(e) => keyRepeat && e.preventDefault()}>
           [ <CornerDownLeft size={18} aria-hidden="true" /> ENTER ]
         </button>
       )}

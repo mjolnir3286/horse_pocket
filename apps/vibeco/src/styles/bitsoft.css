@@ -3,7 +3,7 @@
 .vc-titlebar { display: flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 12px; font-weight: 700; }
 .vc-titlebar span { flex: 1; }
 .vc-titlebar i { width: 11px; height: 11px; }
-.vc-toy { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; font-size: 13px; }
+.vc-toy { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; font-size: 13px; }
 .vc-toy h3 { margin: 0; font-size: 15px; }
 .vc-toy p { margin: 0; }
 .vc-stamp { padding: 4px; text-align: center; font-size: 10px; letter-spacing: 0.08em; opacity: 0.75; }

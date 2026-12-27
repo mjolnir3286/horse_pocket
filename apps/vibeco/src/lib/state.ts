@@ -40,6 +40,8 @@ export function newGame(now: number): GameState {
     exchange: { day: '', count: 0 },
     market: {
       demand: Object.fromEntries(GENRE_IDS.map((g) => [g, 1])) as Record<Genre, number>,
+      moves: [],
+      viral: { day: '', genre: 'tool', start: 0, end: 0 },
       nextShift: 0,
       blipAt: 0,
       blipUntil: 0,
@@ -50,7 +52,7 @@ export function newGame(now: number): GameState {
     checkin: { day: '', streak: 0 },
     prestige: { stars: 0, lifetime: 0, round: 0, perms: { offline: 0, ceiling: 0, discount: 0, base: 0 }, offer: null, declined: false, requestAt: null },
     unlocks: { maxTier: 0, maxEdition: 0, maxApps: 0, botsHired: 0, crt: 'green', bg: 'default', skin: -1, eggs: [] },
-    settings: { sfx: true, music: false, buyTen: false },
+    settings: { sfx: true, music: false, buyMult: 1 },
   };
 }
 

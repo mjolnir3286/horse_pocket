@@ -1,9 +1,10 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
   AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
+  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
+import { quoteBulk, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
   agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewInput, crewOn, dayKey, hwCost,
@@ -24,9 +25,33 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
 export function pressEnter(s: GameState, ci: number, now: number = Date.now()): boolean {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
+  // The tutorial's first app takes one ENTER per stage, to show the flow.
+  if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') return tutorialStageTap(s);
   // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
   const units = TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
   return feedBuild(s, target, stageGains(s, crewOn(s, ci, now)), units) > 0;
+}
+
+/**
+ * One tutorial ENTER finishes the furthest stage that has started and bumps the next one.
+ * A save already partway through the first app only moves forward.
+ */
+function tutorialStageTap(s: GameState): boolean {
+  const bars = s.newBars;
+  const caps = bucketCaps(s, 'new');
+  const last = caps.length - 1;
+  let stage = 0;
+  for (let i = 1; i <= last; i++) if (bars[i]! > 1e-7) stage = i;
+  if (stage === last) {
+    for (let i = 0; i <= last; i++) bars[i] = caps[i]!;
+    logLine(s, 'Deploy done · New App #1');
+    logLine(s, 'New App #1 ready to ship');
+    return true;
+  }
+  for (let i = 0; i <= last; i++) bars[i] = 0;
+  bars[stage + 1] = 1;
+  logLine(s, `${STAGES[stage]!.name} done · New App #1`);
+  return true;
 }
 
 export function retarget(s: GameState, ci: number, target: string): boolean {
@@ -113,30 +138,24 @@ export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
   return true;
 }
 
-/** Buys up to `count` levels. Horizontal milestones are always bought one at a time. */
-export function buyHardware(s: GameState, key: HwKey, count = 1): boolean {
-  const limit = HW_DEFS[key].steps ? 1 : Math.max(1, Math.floor(count));
-  let bought = 0;
-  while (bought < limit) {
-    const cost = hwCost(s, key);
-    if (cost === null || s.hw[key] >= HW_DEFS[key].max || !pay(s, 0, cost)) break;
-    s.hw[key] += 1;
-    bought++;
-  }
-  if (bought === 0) return false;
+/** Buys hardware levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). Horizontal milestones always buy 1. */
+export function buyHardware(s: GameState, key: HwKey, mult: BuyMult = 1): boolean {
+  const def = HW_DEFS[key];
+  const effective: BuyMult = def.steps ? 1 : mult;
+  const q = quoteBulk(s.hw[key], def.max, s.shares, effective, (lv) => hwCost(s, key, lv));
+  if (!q.can || q.count === 0 || q.cost === null || !pay(s, 0, q.cost)) return false;
+  s.hw[key] += q.count;
   if (key === 'parallel') while (s.cis.length < ciCount(s)) s.cis.push({ target: 'new' });
   if (key === 'seats') while (s.bots.length < seatCount(s)) hireBot(s);
   return true;
 }
 
-/** Buys up to `count` levels of a stage speed upgrade. */
-export function buyStage(s: GameState, i: number, count = 1): boolean {
-  let bought = 0;
-  while (bought < count && s.stageLevels[i]! < STAGE_UPGRADE_MAX && pay(s, stageCost(i, s.stageLevels[i]!))) {
-    s.stageLevels[i]! += 1;
-    bought++;
-  }
-  return bought > 0;
+/** Buys stage speed levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). */
+export function buyStage(s: GameState, i: number, mult: BuyMult = 1): boolean {
+  const q = quoteBulk(s.stageLevels[i]!, STAGE_UPGRADE_MAX, s.clicks, mult, (lv) => stageCost(i, lv));
+  if (!q.can || q.count === 0 || q.cost === null || !pay(s, q.cost)) return false;
+  s.stageLevels[i]! += q.count;
+  return true;
 }
 
 export function buyTool(s: GameState, key: ToolKey): boolean {

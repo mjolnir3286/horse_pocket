@@ -160,7 +160,7 @@ test('hardware multipliers buy several vertical levels and milestones stay singl
   assert.equal(s.hw.clock, 5);
   assert.equal(before - s.shares, cost);
   s.shares = 1e15;
-  assert.ok(a.buyHardware(s, 'clock', 1e6));
+  assert.ok(a.buyHardware(s, 'clock', 'max'));
   assert.equal(s.hw.clock, 100, 'MAX stops at the cap');
   s.hw.clock = 100;
   s.shares = 1e9;

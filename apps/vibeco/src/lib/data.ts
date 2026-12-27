@@ -2,6 +2,7 @@
  * The save: an encoded, checksummed blob kept in the `fields` record of `vibeco_data`, and the same
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
+import { parseBuyMult } from './bulk.ts';
 import { emptyBars, feed, stageCaps, v2StageCaps, unitsToFinish, type Bars } from './cascade.ts';
 import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
 import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
@@ -29,7 +30,10 @@ function checksum(text: string): string {
 
 export function encodeSave(state: GameState): string {
   let binary = '';
-  for (const byte of new TextEncoder().encode(JSON.stringify({ ...state, pipeline: 3 }))) binary += String.fromCharCode(byte);
+  // Chat is only what's on screen, so it isn't saved.
+  const saved: Partial<GameState> = { ...state };
+  delete saved.chat;
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 3 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -171,10 +175,8 @@ export function sanitizeState(raw: unknown): GameState | null {
         retrainUntil: num(b.retrainUntil),
       };
     });
-  s.chat = list(r.chat).slice(-40).map((v) => {
-    const m = obj(v);
-    return { from: str(m.from, 8), text: str(m.text, 120), ...(m.alert === true ? { alert: true } : {}) };
-  });
+  // Older saves and backups may carry chat; it is ignored.
+  s.chat = [];
   s.unread = int(r.unread, 0, 0, 99);
   s.lastAlertAt = num(r.lastAlertAt);
   s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, STAGE_UPGRADE_MAX));
@@ -198,8 +200,23 @@ export function sanitizeState(raw: unknown): GameState | null {
   const ex = obj(r.exchange);
   s.exchange = { day: str(ex.day, 10), count: int(ex.count, 0, 0, 500) };
   const m = obj(r.market);
-  const demand = obj(m.demand);
-  for (const g of GENRE_IDS) s.market.demand[g] = num(demand[g], 1, 0.75, 1.5);
+  // Saves from before equal genres carry random-walk demand (0.75 to 1.5); everyone starts back at 1.
+  for (const g of GENRE_IDS) s.market.demand[g] = 1;
+  s.market.moves = list(m.moves).slice(0, 2).flatMap((v) => {
+    const mv = obj(v);
+    const genre = mv.genre as Genre;
+    const factor = num(mv.factor, 1, 0.8, 1.2);
+    const until = num(mv.until);
+    return GENRE_IDS.includes(genre) && until > 0 ? [{ genre, factor, until }] : [];
+  });
+  const viral = obj(m.viral);
+  const viralGenre = viral.genre as Genre;
+  s.market.viral = {
+    day: str(viral.day, 10),
+    genre: GENRE_IDS.includes(viralGenre) ? viralGenre : 'tool',
+    start: num(viral.start),
+    end: num(viral.end),
+  };
   s.market.nextShift = num(m.nextShift);
   s.market.blipAt = num(m.blipAt);
   s.market.blipUntil = num(m.blipUntil);
@@ -218,6 +235,6 @@ export function sanitizeState(raw: unknown): GameState | null {
     eggs: [...new Set(list(u.eggs).map((e) => str(e, 20)).filter(Boolean))].slice(0, 40),
   };
   const set = obj(r.settings);
-  s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyTen: bool(set.buyTen) };
+  s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyMult: parseBuyMult(set.buyMult, bool(set.buyTen)) };
   return s;
 }

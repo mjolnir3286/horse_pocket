@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-26d] - 2026-12-26
+
+Vibeco 0.1.0. New game: VibeCo Dev (AI dev-studio incremental game, #498/#499)
+
 ### Added
 
 - VibeCo Dev (`apps/vibeco`), an idle studio game (#498).

@@ -131,6 +131,8 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   );
 
   const ui: TutorialUi = { tab, upgradeTab, selectedBot };
+  // AI Chat drops messages that scrolled off the top; this doesn't touch the tutorial or save.
+  const trimChat = useCallback((count: number) => act((s) => { s.chat.splice(0, Math.min(count, s.chat.length - 1)); }), [act]);
   // With a bot selected in AI Chat, a tap anywhere but a bot or a CI pipeline clears the selection.
   // Listening for click (not pointerdown) leaves scrolling alone, and not stopping the event lets
   // whatever was tapped still do its job.
@@ -194,7 +196,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       else if (result.tokens > 0) showToast(`Daily check-in: +${result.tokens} Tokens`);
       const last = latest.current.chat[latest.current.chat.length - 1];
       const alerts = latest.current.chat.filter((m) => m.alert).length;
-      if (last?.alert && (last.text !== before?.text || alerts !== lastAlert)) {
+      if (last?.alert && (last.text !== before?.text || alerts > lastAlert)) {
         setBubble(last.from);
         window.clearTimeout(bubbleTimer);
         bubbleTimer = window.setTimeout(() => setBubble(null), 4500);
@@ -411,6 +413,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
             }}
             onAssign={(target) => selectedBot !== null && run((s) => actions.toggleAssign(s, selectedBot, target))}
             onAutoAssign={() => run((s) => actions.autoAssign(s, Date.now()) > 0)}
+            onTrimChat={trimChat}
             onSend={(text) => {
               const egg = run((s) => {
                 const found = sendChat(s, text, Date.now());

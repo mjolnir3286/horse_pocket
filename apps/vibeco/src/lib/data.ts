@@ -29,7 +29,10 @@ function checksum(text: string): string {
 
 export function encodeSave(state: GameState): string {
   let binary = '';
-  for (const byte of new TextEncoder().encode(JSON.stringify({ ...state, pipeline: 3 }))) binary += String.fromCharCode(byte);
+  // Chat is only what's on screen, so it isn't saved.
+  const saved: Partial<GameState> = { ...state };
+  delete saved.chat;
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 3 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -171,10 +174,8 @@ export function sanitizeState(raw: unknown): GameState | null {
         retrainUntil: num(b.retrainUntil),
       };
     });
-  s.chat = list(r.chat).slice(-40).map((v) => {
-    const m = obj(v);
-    return { from: str(m.from, 8), text: str(m.text, 120), ...(m.alert === true ? { alert: true } : {}) };
-  });
+  // Older saves and backups may carry chat; it is ignored.
+  s.chat = [];
   s.unread = int(r.unread, 0, 0, 99);
   s.lastAlertAt = num(r.lastAlertAt);
   s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, STAGE_UPGRADE_MAX));

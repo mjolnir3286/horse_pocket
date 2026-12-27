@@ -388,7 +388,8 @@ test('the save round-trips and rejects tampering', () => {
   const s = shipped();
   s.studio!.name = 'Ünïcode 🐴';
   const blob = encodeSave(s);
-  assert.deepEqual(decodeSave(blob), JSON.parse(JSON.stringify(s)));
+  // Chat isn't saved, so it comes back empty.
+  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [] });
   assert.deepEqual(sanitizeData({ save: blob })?.apps, s.apps);
   assert.equal(decodeSave(blob.slice(0, 20) + (blob[20] === 'A' ? 'B' : 'A') + blob.slice(21)), null);
   assert.equal(decodeSave('VC1.e30.00000000'), null);

@@ -8,7 +8,8 @@ import {
 import { QUIPS, quip } from './names.ts';
 import type { GameState } from './types.ts';
 
-export const CHAT_LIMIT = 40;
+/** Safety cap on chat messages kept in memory while the AI Chat screen isn't showing. */
+export const CHAT_LIMIT = 30;
 
 /** Adds a line to the Terminal console log. */
 export function logLine(s: GameState, text: string): void {

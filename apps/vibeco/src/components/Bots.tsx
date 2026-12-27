@@ -2,12 +2,13 @@ import { Send } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { TIERS } from '../lib/config';
 import { bucketDone, bucketFraction, ciCount, stackCap } from '../lib/economy';
+import { chatDropCount } from '../lib/chatTrim';
 import { botStatus, canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
 import { SkillBadge } from './SkillIcon';
 
-export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAssign }: {
+export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAssign, onTrimChat }: {
   game: GameState;
   now: number;
   selected: number | null;
@@ -15,6 +16,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
   onAssign: (ci: number) => void;
   onSend: (text: string) => void;
   onAutoAssign: () => void;
+  onTrimChat: (count: number) => void;
 }) {
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
@@ -22,6 +24,24 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
   useLayoutEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [last?.text, game.chat.length]);
+  // Drop messages that have scrolled fully off the top, so only what fits on screen stays in memory.
+  const chatLength = game.chat.length;
+  useLayoutEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const drop = () => {
+      // Stay pinned to the newest message, including after the area changes size.
+      el.scrollTop = el.scrollHeight;
+      const top = el.getBoundingClientRect().top + el.clientTop;
+      const bottoms = Array.from(el.children, (child) => child.getBoundingClientRect().bottom);
+      const count = chatDropCount(top, bottoms);
+      if (count > 0) onTrimChat(count);
+    };
+    drop();
+    const observer = new ResizeObserver(drop);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [chatLength, last?.text, onTrimChat]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (draft.trim()) onSend(draft);

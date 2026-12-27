@@ -1,14 +1,15 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
-  AGENTS_MAX, AUTO_CASH_COST, AUTOMATION_COST, BOOST_CLICKS, BOOST_SHARES, BOT_NAMES, BUGS_PER_APP, HW_DEFS, PERMS,
-  RETRAIN_MS, RETRAIN_TOKENS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
+  AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, RETRAIN_MS,
+  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
   type Genre, type HwKey, type PermKey, type SkillId, type ToolKey,
 } from './config.ts';
+import { emptyBars, feed } from './cascade.ts';
 import {
-  agentsCost, boostLength, bucketScale, bucketWork, ciCount, currentStage, dayKey, hwCost, offerStars, packOffer, seatCount,
-  skillCost, stackCap, stageCost, stageSpeed, tankSize, tierCost, toolCost,
+  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, crewOn, dayKey, hwCost, offerStars,
+  packOffer, seatCount, skillCost, stackCap, stageCost, stageGains, tankSize, tierCost, toolCost,
 } from './economy.ts';
-import { canBuild, postChat, setBucketWork } from './engine.ts';
+import { canBuild, postChat } from './engine.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -19,17 +20,13 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
   return true;
 }
 
-/** One press of ENTER on a CI. */
-export function pressEnter(s: GameState, ci: number): boolean {
+/** One press of ENTER on a CI. The CI's crew skills count for taps too. */
+export function pressEnter(s: GameState, ci: number, now: number = Date.now()): boolean {
   const target = s.cis[ci]?.target;
-  if (!target || !canBuild(s, target)) return false;
-  const scale = bucketScale(s, target);
-  const work = bucketWork(s, target);
-  const stage = currentStage(work, scale);
-  if (stage >= STAGES.length) return false;
-  const end = STAGES.slice(0, stage + 1).reduce((sum, st) => sum + st.work * scale, 0);
-  setBucketWork(s, target, Math.min(end, work + (TAP_WORK + scale * 0.01) * stageSpeed(s, stage)));
-  return true;
+  if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
+  // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
+  const units = TAP_WORK + Math.min(bucketScale(s, target), 1000) * 0.01;
+  return feed(bucketBars(s, target), bucketCaps(s, target), stageGains(s, crewOn(s, ci, now)), units) > 0;
 }
 
 export function retarget(s: GameState, ci: number, target: string): boolean {
@@ -46,7 +43,7 @@ export interface NewAppInput {
 }
 
 export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () => number = Math.random): App | null {
-  if (!canBuild(s, 'new') || currentStage(s.newWork, bucketScale(s, 'new')) < STAGES.length) return null;
+  if (!canBuild(s, 'new') || !bucketDone(s, 'new')) return null;
   const app: App = {
     id: 'app' + s.nextAppId,
     name: input.name.trim().slice(0, 18) || 'Untitled',
@@ -55,7 +52,7 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
     accent: input.accent,
     emblem: input.emblem,
     edition: 0,
-    work: 0,
+    bars: emptyBars(),
     hype: 1,
     boostUntil: 0,
     freeBoost: false,
@@ -63,11 +60,11 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
   };
   s.apps.push(app);
   s.nextAppId += 1;
-  s.newWork = 0;
+  s.newBars = emptyBars();
   s.unlocks.maxApps = Math.max(s.unlocks.maxApps, s.apps.length);
   // Launch day traffic.
-  s.clicks += 60;
-  s.shares += 30;
+  s.clicks += LAUNCH_CLICKS;
+  s.shares += LAUNCH_SHARES;
   // With no free slot left, CIs building new apps move to this app's next edition.
   if (!canBuild(s, 'new') && s.bots.length > 0) s.cis = s.cis.map((c) => (c.target === 'new' ? { target: app.id } : c));
   if (s.bots.length === 0) {
@@ -87,9 +84,9 @@ function hireBot(s: GameState): void {
 /** Ships the next BitSoft edition of an app whose bucket is full. */
 export function updateApp(s: GameState, id: string): boolean {
   const app = s.apps.find((a) => a.id === id);
-  if (!app || app.edition >= 3 || currentStage(app.work, bucketScale(s, id)) < STAGES.length) return false;
+  if (!app || app.edition >= 3 || !bucketDone(s, id)) return false;
   app.edition += 1;
-  app.work = 0;
+  app.bars = emptyBars();
   app.hype = 1;
   app.bugsFound = [];
   s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
@@ -131,12 +128,6 @@ export function buyStage(s: GameState, i: number, count = 1): boolean {
     bought++;
   }
   return bought > 0;
-}
-
-export function buyAutomation(s: GameState): boolean {
-  if (s.automation >= STAGES.length || !pay(s, AUTOMATION_COST[s.automation]!)) return false;
-  s.automation += 1;
-  return true;
 }
 
 export function buyTool(s: GameState, key: ToolKey): boolean {
@@ -204,7 +195,10 @@ export function boostApp(s: GameState, id: string, now: number): boolean {
   const app = s.apps.find((a) => a.id === id);
   if (!app || app.boostUntil > now) return false;
   if (app.freeBoost) app.freeBoost = false;
-  else if (!pay(s, BOOST_CLICKS * (1 + app.edition * 3), BOOST_SHARES * (1 + app.edition * 3))) return false;
+  else {
+    const cost = boostCost(app.edition);
+    if (!pay(s, cost.clicks, cost.shares)) return false;
+  }
   app.boostUntil = now + boostLength(s);
   return true;
 }

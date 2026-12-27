@@ -1,8 +1,10 @@
 /** Derived numbers: rates, caps and prices. Pure functions of the state. */
+import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
-  AGENTS_MAX, BOOST_MS, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS, NEW_APP_SCALE, OFFER_STARS,
-  OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SKILL_BONUS, SKILLS, STAGES, STAGE_TOTAL, STAGE_UPGRADE_BONUS,
-  STAR_INCOME, TIERS, TOKEN_BASE_DAILY, TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOLS, type HwKey,
+  AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS,
+  NEW_APP_SCALE, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
+  SKILLS, STAGES, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, TOKEN_BASE_DAILY,
+  TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
 
@@ -27,17 +29,32 @@ export function stageSpeed(s: GameState, i: number): number {
   return cpu * stage * tool * (1 + 0.05 * s.prestige.perms.base);
 }
 
-/** Work units per second one bot adds on a stage, before stacking synergy. */
-export function botRate(s: GameState, bot: Bot, stage: number): number {
+/** Work units per second one bot types, before skills and stacking synergy. */
+export function botRate(s: GameState, bot: Bot): number {
   const tier = TIERS[bot.tier]!;
   const cooldown = tier.cooldown * (1 - 0.02 * s.hw.vram);
+  return tier.speed * (1 + 0.03 * s.hw.npu) * (1 - cooldown);
+}
+export function skillBonus(bot: Bot, stage: number): number {
   const skill = SKILLS.find((k) => k.id === bot.skill);
-  const bonus = skill && (skill.stages as readonly number[]).includes(stage) ? 1 + SKILL_BONUS * bot.skillLevel : 1;
-  return tier.speed * (1 + 0.03 * s.hw.npu) * (1 - cooldown) * bonus;
+  return skill && (skill.stages as readonly number[]).includes(stage) ? SKILL_BONUS * bot.skillLevel : 0;
 }
 export const synergy = (s: GameState, stacked: number): number =>
   stacked < 2 ? 1 : 1 + (stacked - 1) * (0.05 + 0.006 * s.hw.tops + 0.03 * Math.min(s.agents, AGENTS_MAX));
 export const botBurn = (s: GameState, bot: Bot): number => TIERS[bot.tier]!.burn * burnMultiplier(s);
+
+/* ---------- crews ---------- */
+
+/** Bots working a CI right now. A retraining bot sits out. */
+export const crewOn = (s: GameState, ci: number, now: number): Bot[] => s.bots.filter((b) => b.ci === ci && b.retrainUntil <= now);
+
+/** Each stage's multiplier on a CI: upgrades and hardware, times the crew's matching skills. */
+export function stageGains(s: GameState, crew: readonly Bot[]): number[] {
+  return STAGES.map((_, i) => stageSpeed(s, i) * (1 + crew.reduce((sum, b) => sum + skillBonus(b, i), 0)));
+}
+
+/** Work units per second a crew types into Write Code, before that stage's multiplier. */
+export const crewInput = (s: GameState, crew: readonly Bot[]): number => synergy(s, crew.length) * crew.reduce((sum, b) => sum + botRate(s, b), 0);
 
 /* ---------- buckets ---------- */
 
@@ -46,33 +63,17 @@ export function bucketScale(s: GameState, target: string): number {
   const app = s.apps.find((a) => a.id === target);
   return app ? (EDITION_SCALE[app.edition] ?? 0) : 0;
 }
-export const bucketTotal = (s: GameState, target: string): number => bucketScale(s, target) * STAGE_TOTAL;
-export function bucketWork(s: GameState, target: string): number {
-  if (target === 'new') return s.newWork;
-  return s.apps.find((a) => a.id === target)?.work ?? 0;
+export const bucketCaps = (s: GameState, target: string): number[] => stageCaps(bucketScale(s, target));
+/** The bars themselves, so feeding them changes the state. */
+export function bucketBars(s: GameState, target: string): Bars {
+  if (target === 'new') return s.newBars;
+  return s.apps.find((a) => a.id === target)?.bars ?? emptyBars();
 }
-export function bucketFraction(s: GameState, target: string): number {
-  const total = bucketTotal(s, target);
-  return total > 0 ? Math.min(1, bucketWork(s, target) / total) : 1;
-}
-/** Stage being worked on (0-7), or 8 when the bucket is full. */
-export function currentStage(work: number, scale: number): number {
-  let end = 0;
-  for (let i = 0; i < STAGES.length; i++) {
-    end += STAGES[i]!.work * scale;
-    if (work < end - 1e-6) return i;
-  }
-  return STAGES.length;
-}
-export function stageFractions(work: number, scale: number): number[] {
-  let start = 0;
-  return STAGES.map((st) => {
-    const size = st.work * scale;
-    const f = size > 0 ? Math.max(0, Math.min(1, (work - start) / size)) : 1;
-    start += size;
-    return f;
-  });
-}
+/** True when there is nothing left to build: full bars, or an app already on the latest edition. */
+export const bucketDone = (s: GameState, target: string): boolean =>
+  bucketScale(s, target) <= 0 || isComplete(bucketBars(s, target), bucketCaps(s, target));
+export const bucketFraction = (s: GameState, target: string): number =>
+  bucketDone(s, target) ? 1 : overall(bucketBars(s, target), bucketCaps(s, target));
 
 /* ---------- income ---------- */
 
@@ -84,7 +85,7 @@ export function appRates(s: GameState, app: App, now: number): { clicks: number;
   if (app.boostUntil > now) m *= 2;
   // Security apps come in bursts (averages out to 1).
   if (app.genre === 'security') m *= 1 + 0.6 * Math.sin(now / 20000 + app.id.length);
-  return { clicks: genre.clicks * m * (1 + 0.03 * s.hw.ads), shares: genre.shares * m * (1 + 0.03 * s.hw.streamers) };
+  return { clicks: CLICK_RATE * genre.clicks * m * (1 + 0.03 * s.hw.ads), shares: SHARE_RATE * genre.shares * m * (1 + 0.03 * s.hw.streamers) };
 }
 
 export function totalRates(s: GameState, now: number): { clicks: number; shares: number } {
@@ -105,11 +106,12 @@ export function hwCost(s: GameState, key: HwKey, level: number = s.hw[key]): num
   const raw = def.steps ? def.steps[level]! : def.base! * def.growth! ** level;
   return Math.ceil(raw * (1 - 0.05 * s.prestige.perms.discount));
 }
-export const stageCost = (i: number, level: number): number => Math.ceil(4 * STAGES[i]!.work * 1.035 ** level);
-export const toolCost = (level: number): number => Math.ceil(200 * 1.25 ** level);
+export const stageCost = (i: number, level: number): number => Math.ceil(STAGE_UPGRADE_BASE[i]! * STAGE_UPGRADE_GROWTH ** level);
+export const toolCost = (level: number): number => Math.ceil(TOOL_BASE_COST * 1.25 ** level);
 export const tierCost = (tier: number): { clicks: number; shares: number } => ({ clicks: TIERS[tier]!.clicks, shares: TIERS[tier]!.shares });
-export const skillCost = (level: number): { clicks: number; shares: number } => ({ clicks: 150 * 2 ** level, shares: 50 * 2 ** level });
-export const agentsCost = (level: number): { clicks: number; shares: number } => ({ clicks: Math.ceil(300 * 1.8 ** level), shares: Math.ceil(100 * 1.8 ** level) });
+export const skillCost = (level: number): { clicks: number; shares: number } => ({ clicks: 200 * 2 ** level, shares: 30 * 2 ** level });
+export const agentsCost = (level: number): { clicks: number; shares: number } => ({ clicks: Math.ceil(500 * 1.8 ** level), shares: Math.ceil(60 * 1.8 ** level) });
+export const boostCost = (edition: number): { clicks: number; shares: number } => ({ clicks: BOOST_CLICKS * (1 + edition * 3), shares: BOOST_SHARES * (1 + edition * 3) });
 
 export const tokenValue = (s: GameState, now: number): number => (s.market.blipUntil > now ? s.market.blipValue : 1);
 export function packOffer(s: GameState, currency: 'clicks' | 'shares', now: number, day: string): { price: number; tokens: number } {
@@ -120,7 +122,7 @@ export function packOffer(s: GameState, currency: 'clicks' | 'shares', now: numb
 
 /* ---------- acquisition ---------- */
 
-export const runScore = (s: GameState): number => s.runClicks + 2 * s.runShares;
+export const runScore = (s: GameState): number => s.runClicks + OFFER_SHARE_WEIGHT * s.runShares;
 export function offerThreshold(round: number): number {
   const last = OFFER_THRESHOLDS.length - 1;
   return round <= last ? OFFER_THRESHOLDS[round]! : OFFER_THRESHOLDS[last]! * 6 ** (round - last);

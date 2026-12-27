@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
+import { emptyBars, feed, fillRates, isComplete, overall, stageCaps, unitsToFinish } from './cascade.ts';
+import { devEnabled, devOffer, devShip, devWarp } from './dev.ts';
 import { earnedIds } from './achievements.ts';
-import { HW_DEFS, HW_KEYS, STAGE_TOTAL } from './config.ts';
+import { HW_DEFS, HW_KEYS, STAGES, STAGE_TOTAL, TAP_WORK } from './config.ts';
 import { decodeSave, encodeSave, sanitizeData } from './data.ts';
-import { bucketTotal, hwCost, offlineCapHours, tankSize, totalRates } from './economy.ts';
+import { bucketCaps, bucketDone, bucketFraction, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
 import { chatEgg, isGibberish, isHorsePocket, realApp, sendChat } from './eggs.ts';
-import { advance, catchUp, checkIn, moveMarket, tick } from './engine.ts';
+import { advance, botStatus, catchUp, checkIn, moveMarket, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import { advanceTutorial } from './tutorial.ts';
 import type { GameState } from './types.ts';
@@ -15,6 +17,9 @@ const T0 = new Date(2026, 0, 10, 12).getTime();
 const HOUR = 3600_000;
 const emblem = { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 };
 const input = { name: 'BitCalc', genre: 'tool' as const, accent: 0, emblem };
+const ones = STAGES.map(() => 1);
+const near = (actual: number, expected: number, message?: string) => assert.ok(Math.abs(actual - expected) < 1e-6, message ?? `${actual} != ${expected}`);
+const fill = (s: GameState, id: string) => (s.apps.find((x) => x.id === id)!.bars = [...bucketCaps(s, id)]);
 
 function founded(): GameState {
   const s = newGame(T0);
@@ -24,38 +29,131 @@ function founded(): GameState {
 /** A studio with its first app shipped and Byte on CI 1. */
 function shipped(): GameState {
   const s = founded();
-  while (a.pressEnter(s, 0));
+  while (a.pressEnter(s, 0, T0));
   assert.ok(a.shipApp(s, input, T0, () => 0));
   s.tutorial = -1;
   assert.ok(a.toggleAssign(s, 0, 0));
   return s;
 }
 
-test('the first app is built by hand in under 120 presses, then Byte joins', () => {
+test('the first app takes about a minute of ENTER, rippling down all eight bars, then Byte joins', () => {
   const s = founded();
+  const moved = new Set<number>();
   let taps = 0;
-  while (a.pressEnter(s, 0)) taps++;
-  assert.ok(taps > 40 && taps < 120, String(taps));
-  assert.equal(s.newWork, STAGE_TOTAL);
+  while (a.pressEnter(s, 0, T0)) {
+    taps++;
+    s.newBars.forEach((v, i) => v > 0 && moved.add(i));
+  }
+  // 45 to 75 seconds at about 5 taps a second.
+  assert.equal(TAP_WORK, 1);
+  assert.ok(taps >= 225 && taps <= 375, String(taps));
+  assert.equal(moved.size, STAGES.length);
+  assert.deepEqual(s.newBars, bucketCaps(s, 'new'));
   a.shipApp(s, input, T0);
   assert.equal(s.bots[0]?.name, 'Byte');
   assert.equal(s.unread, 1);
-  assert.equal(s.newWork, 0);
+  assert.deepEqual(s.newBars, emptyBars());
   // One slot only, so CI 1 moves on to the app's next edition.
   assert.equal(s.cis[0]!.target, 'app1');
 });
 
-test('bots run automated stages only and burn Tokens as they go', () => {
+test('total work grows exactly with the scale, and Write Code stays short', () => {
+  for (const scale of [1, 8, 40, 800, 1700]) {
+    const caps = stageCaps(scale);
+    assert.equal(caps[0], STAGES[0].cap);
+    near(unitsToFinish(emptyBars(), [...caps.map(Math.ceil)]), caps.map(Math.ceil).reduce((x, y) => x * y, 1));
+    near(caps.reduce((x, y) => x * y, 1) / (STAGE_TOTAL * scale), 1);
+  }
+});
+
+test('a full bar wraps, keeps the overflow and steps the next one', () => {
+  const caps = [3, 2, 2, 2, 2, 2, 2, 2];
+  const bars = emptyBars();
+  assert.equal(feed(bars, caps, ones, 4), 4);
+  assert.deepEqual(bars, [1, 1, 0, 0, 0, 0, 0, 0]);
+  feed(bars, caps, ones, 5);
+  assert.deepEqual(bars, [0, 1, 1, 0, 0, 0, 0, 0]);
+  near(overall(bars, caps), 9 / unitsToFinish(emptyBars(), caps));
+});
+
+test('one big pour and many small ones land in the same place', () => {
+  const caps = stageCaps(40);
+  const gains = [1.3, 1.1, 1, 1.7, 1, 1.2, 1, 1.05];
+  const whole = emptyBars();
+  const bits = emptyBars();
+  feed(whole, caps, gains, 500);
+  for (let i = 0; i < 5000; i++) feed(bits, caps, gains, 0.1);
+  whole.forEach((v, i) => near(bits[i]!, v, 'bar ' + i));
+});
+
+test('a build stops at full and reports only the work it used', () => {
+  const caps = stageCaps(8);
+  const gains = [2, 1.5, 1, 1, 1, 1, 1, 1.25];
+  const need = unitsToFinish(emptyBars(), caps, gains);
+  const bars = emptyBars();
+  feed(bars, caps, gains, need * 0.999);
+  assert.equal(isComplete(bars, caps), false);
+  near(feed(bars, caps, gains, 1e9), need * 0.001);
+  assert.deepEqual(bars, caps);
+  assert.equal(feed(bars, caps, gains, 5), 0);
+});
+
+test('stage upgrades and crew skills multiply their own bars', () => {
   const s = shipped();
-  tick(s, 100_000, T0, { offline: true, noIncome: true });
-  assert.equal(Math.round(s.apps[0]!.work), 400, 'stops after Write Code (10 units x 40)');
+  const rates = () => fillRates(crewInput(s, s.bots), bucketCaps(s, 'app1'), stageGains(s, s.bots));
+  const plain = rates();
+  s.stageLevels[5] = 100;
+  const upgraded = rates();
+  near(upgraded[4]!, plain[4]!);
+  near(upgraded[5]!, plain[5]! * 1.5);
+  near(upgraded[7]!, plain[7]! * 1.5);
+  s.clicks = s.shares = 1e6;
+  assert.ok(a.trainSkill(s, 0, 'front'));
+  s.hw.nodes = 1;
+  s.hw.seats = 1;
+  s.bots.push({ name: 'Pip', tier: 0, ci: 0, skill: 'build', skillLevel: 2, retrainUntil: 0 });
+  const gains = stageGains(s, s.bots);
+  near(gains[0]!, 1.15);
+  near(gains[1]!, 1.15);
+  near(gains[5]!, 1.5 * 1.3);
+  near(gains[6]!, 1.3);
+  // AGENTS.md raises what a stacked crew types.
+  const before = crewInput(s, s.bots);
+  s.agents = 5;
+  assert.ok(crewInput(s, s.bots) > before);
+});
+
+test('a high-rate crew fills many cycles in one tick', () => {
+  const s = shipped();
+  s.bots[0]!.tier = 3;
+  s.hw.clock = 100;
+  s.hw.tokenLimit = 60;
+  s.tokens = 9000;
+  const caps = bucketCaps(s, 'app1');
+  const gains = stageGains(s, s.bots);
+  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! >= 5);
+  const expected = emptyBars();
+  feed(expected, caps, gains, crewInput(s, s.bots) * 60);
+  tick(s, 60, T0, { offline: true, noIncome: true });
+  s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'bar ' + i));
+  assert.ok(expected[3]! > 0 || expected[4]! > 0);
+});
+
+test('bots drive the whole pipeline without any unlock, burning Tokens, and never pause', () => {
+  const s = shipped();
+  s.tokens = 400;
+  tick(s, 600, T0, { offline: true, noIncome: true });
+  assert.ok(s.apps[0]!.bars[1]! > 0 || s.apps[0]!.bars[2]! > 0);
+  assert.ok(s.tokens < 400);
+  assert.equal(botStatus(s, 0, T0).label, 'Working');
+  s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;
+  s.bots[0]!.tier = 3;
+  tick(s, 1000, T0, { offline: true, noIncome: true });
+  assert.ok(bucketDone(s, 'app1'));
+  assert.equal(botStatus(s, 0, T0).label, 'Done');
   const tokens = s.tokens;
   tick(s, 60, T0, { offline: true, noIncome: true });
-  assert.ok(s.tokens >= tokens, 'a paused bot burns nothing');
-  s.clicks = 40;
-  assert.ok(a.buyAutomation(s));
-  tick(s, 60, T0, { offline: true });
-  assert.ok(s.apps[0]!.work > 400);
+  assert.ok(s.tokens >= tokens, 'a finished build burns nothing');
 });
 
 test('progress stays on the app when CIs are retargeted, and CIs stack into one bucket', () => {
@@ -65,27 +163,30 @@ test('progress stays on the app when CIs are retargeted, and CIs stack into one 
   assert.ok(a.buyHardware(s, 'parallel'));
   assert.ok(a.buyHardware(s, 'seats'));
   tick(s, 100, T0, { offline: true });
-  const kept = s.apps[0]!.work;
-  assert.ok(kept > 0);
+  const kept = [...s.apps[0]!.bars];
+  assert.ok(bucketFraction(s, 'app1') > 0);
   assert.ok(a.retarget(s, 0, 'new'));
   tick(s, 10, T0, { offline: true });
-  assert.equal(s.apps[0]!.work, kept);
-  assert.ok(s.newWork > 0);
+  assert.deepEqual(s.apps[0]!.bars, kept);
+  assert.ok(bucketFraction(s, 'new') > 0);
   assert.ok(a.retarget(s, 0, 'app1'));
   assert.ok(a.retarget(s, 1, 'app1'));
   assert.ok(a.toggleAssign(s, 1, 1));
-  const before = s.apps[0]!.work;
+  const caps = bucketCaps(s, 'app1');
+  const expected = [...s.apps[0]!.bars];
+  feed(expected, caps, ones, 14);
+  feed(expected, caps, ones, 14);
   tick(s, 10, T0, { offline: true });
-  assert.ok(Math.abs(s.apps[0]!.work - before - 2 * 0.5 * 0.7 * 10) < 0.01, 'two CIs, two bots, one bucket');
+  s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'two CIs, two bots, one bucket'));
 });
 
 test('an edition update needs a full bucket', () => {
   const s = shipped();
   assert.equal(a.updateApp(s, 'app1'), false);
-  s.apps[0]!.work = bucketTotal(s, 'app1');
+  fill(s, 'app1');
   assert.ok(a.updateApp(s, 'app1'));
   assert.equal(s.apps[0]!.edition, 1);
-  assert.equal(s.apps[0]!.work, 0);
+  assert.deepEqual(s.apps[0]!.bars, emptyBars());
   assert.equal(s.unlocks.maxEdition, 1);
 });
 
@@ -104,12 +205,11 @@ test('catch-up is capped at 12h, or 24h with the upgrade', () => {
 
 test('offline bots stop when the Token tank empties', () => {
   const s = shipped();
-  s.automation = 8;
   s.tokens = 20;
   const summary = catchUp(s, T0 + 6 * HOUR)!;
   assert.equal(summary.outOfTokens, true);
-  // 20 tokens plus a few minutes of regen at 0.2 a second, at 0.35 work a second.
-  assert.ok(s.apps[0]!.work < 80, String(s.apps[0]!.work));
+  // 20 tokens plus a few minutes of regen at 0.2 a second, at 1.4 work a second.
+  assert.ok(bucketFraction(s, 'app1') < 0.03, String(bucketFraction(s, 'app1')));
   assert.ok(s.tokens > 100, 'the tank refills afterwards');
   assert.ok(s.tokens <= tankSize(s));
 });
@@ -144,23 +244,51 @@ test('cash-in prices climb through the day and reset the next', () => {
   s.clicks = 1000;
   assert.ok(a.cashIn(s, 'clicks', T0));
   assert.ok(a.cashIn(s, 'clicks', T0));
-  assert.equal(Math.round(1000 - s.clicks), 80 + 92);
+  assert.equal(Math.round(1000 - s.clicks), 240 + 276);
   const left = s.clicks;
   assert.ok(a.cashIn(s, 'clicks', T0 + 24 * HOUR));
-  assert.equal(left - s.clicks, 80);
+  assert.equal(left - s.clicks, 240);
 });
 
 test('the Token Value blip only opens for someone there to see it', () => {
   const s = shipped();
   moveMarket(s, T0, () => 0);
   const due = s.market.blipAt;
-  assert.ok(due >= T0 + 8 * HOUR);
+  assert.equal(due, T0 + 6 * 60_000);
   moveMarket(s, due + HOUR, () => 0);
   assert.ok(s.market.blipUntil <= due + HOUR, 'missed');
   const again = s.market.blipAt;
   moveMarket(s, again + 1000, () => 0.5);
-  assert.ok(s.market.blipUntil > again && s.market.blipValue > 1);
+  assert.equal(s.market.blipUntil, again + 1000 + 67_500);
+  assert.equal(tokenValue(s, again + 2000), 1.38);
+  assert.equal(tokenValue(s, again + 100_000), 1);
   for (const d of Object.values(s.market.demand)) assert.ok(d >= 0.75 && d <= 1.5);
+});
+
+test('a blip scheduled hours out by an older save is brought closer', () => {
+  const s = shipped();
+  s.market.blipAt = T0 + 10 * HOUR;
+  moveMarket(s, T0, () => 0);
+  assert.equal(s.market.blipAt, T0 + 6 * 60_000);
+});
+
+test('three bots and three app slots are out of reach in the first fifteen minutes', () => {
+  // A generous case: the best Share app from the first second, and as much again from a second one.
+  const s = founded();
+  while (a.pressEnter(s, 0, T0));
+  assert.ok(a.shipApp(s, { ...input, genre: 'arcade' }, T0, () => 0));
+  const shares = s.shares + totalRates(s, T0).shares * 900 * 2;
+  const cost = (key: 'slots' | 'seats', steps: number) => Array.from({ length: steps }, (_, i) => hwCost(s, key, i)!).reduce((x, y) => x + y, 0);
+  assert.ok(shares < cost('slots', 2), 'third app slot: ' + shares);
+  assert.ok(shares < cost('seats', 2), 'third bot: ' + shares);
+  assert.ok(shares > cost('slots', 1), 'but a second app is within reach');
+});
+
+test('Clicks buy a first pipeline upgrade at once and keep buying', () => {
+  const s = shipped();
+  assert.ok(s.clicks >= stageCost(0, 0) * 10);
+  assert.ok(totalRates(s, T0).clicks > stageCost(0, 10) / 5);
+  assert.ok(totalRates(s, T0).clicks > 10 * totalRates(s, T0).shares);
 });
 
 test('every hardware upgrade stops at its global cap', () => {
@@ -199,9 +327,9 @@ test('retraining costs Tokens and pauses the bot, also while away', () => {
   assert.ok(a.retrain(s, 0, 'build', T0));
   assert.equal(s.tokens, 200);
   tick(s, 60, T0, { offline: true });
-  assert.equal(s.apps[0]!.work, 0);
+  assert.deepEqual(s.apps[0]!.bars, emptyBars());
   catchUp(s, T0 + 4 * HOUR);
-  assert.ok(s.apps[0]!.work > 0);
+  assert.ok(bucketFraction(s, 'app1') > 0);
 });
 
 test('bugs earn one free boost', () => {
@@ -269,6 +397,7 @@ test('Acquisition: offer, decline, request, and a reset that keeps what it shoul
   s.hw.slots = 2;
   s.apps.push({ ...s.apps[0]!, id: 'app2' }, { ...s.apps[0]!, id: 'app3' });
   s.runClicks = 100_000;
+  s.runShares = 0;
   tick(s, 1, T0, { offline: true });
   assert.ok(s.prestige.offer);
   a.declineOffer(s);
@@ -302,7 +431,7 @@ test('the tutorial follows what the player has done', () => {
   assert.equal(s.tutorial, 0);
   advanceTutorial(s, { ...ui, tab: 'terminal' });
   assert.equal(s.tutorial, 1);
-  while (a.pressEnter(s, 0));
+  while (a.pressEnter(s, 0, T0));
   advanceTutorial(s, ui);
   assert.equal(s.tutorial, 2);
   a.shipApp(s, input, T0);
@@ -312,8 +441,64 @@ test('the tutorial follows what the player has done', () => {
   a.toggleAssign(s, 0, 0);
   advanceTutorial(s, ui);
   assert.equal(s.tutorial, 7);
-  s.clicks = 40;
-  a.buyAutomation(s);
+  assert.ok(a.buyStage(s, 0));
   advanceTutorial(s, ui);
   assert.equal(s.tutorial, -1);
+});
+
+/** A save as version 1 wrote it: one work number per build, and bought automation. */
+function versionOne(change: (old: Record<string, unknown> & { apps: Record<string, unknown>[] }) => void): string {
+  const old = JSON.parse(JSON.stringify(shipped()));
+  delete old.newBars;
+  for (const app of old.apps) delete app.bars;
+  old.newWork = 0;
+  old.apps[0].work = 0;
+  old.automation = 1;
+  change(old);
+  return encodeSave(old as GameState);
+}
+
+test('a version 1 save keeps its progress and gets its automation Clicks back', () => {
+  const blob = versionOne((old) => {
+    old.apps[0]!.work = 63 * 40 * 0.5;
+    old.automation = 3;
+    old.clicks = 10;
+    old.tutorial = 9;
+  });
+  const s = decodeSave(blob)!;
+  near(overall(s.apps[0]!.bars, bucketCaps(s, 'app1')), 0.5);
+  assert.deepEqual(s.newBars, emptyBars());
+  assert.equal(s.clicks, 10 + 40 + 150);
+  assert.equal(s.tutorial, -1);
+  assert.equal('automation' in s, false);
+  // Loading the new save again changes nothing.
+  assert.deepEqual(decodeSave(encodeSave(s)), JSON.parse(JSON.stringify(s)));
+});
+
+test('a finished version 1 build loads ready to update', () => {
+  const s = decodeSave(versionOne((old) => (old.apps[0]!.work = 63 * 40)))!;
+  assert.ok(bucketDone(s, 'app1'));
+  assert.ok(a.updateApp(s, 'app1'));
+});
+
+test('saved bars are clamped to their caps', () => {
+  const s = shipped();
+  s.apps[0]!.bars = [999, -5, Number.NaN, 1, 1, 1, 1, 1];
+  const loaded = decodeSave(encodeSave(s))!;
+  const caps = bucketCaps(loaded, 'app1');
+  assert.deepEqual(loaded.apps[0]!.bars.slice(0, 3), [caps[0], 0, 0]);
+});
+
+test('the dev shortcuts need ?dev=1 and drive the real game rules', () => {
+  assert.ok(devEnabled('?dev=1'));
+  for (const search of ['', '?dev=0', '?dev', '?developer=1']) assert.equal(devEnabled(search), false);
+  const s = shipped();
+  s.tokens = 400;
+  const summary = devWarp(s, T0)!;
+  assert.equal(summary.ms, 6 * HOUR);
+  assert.ok(summary.clicks > 0);
+  assert.equal(devShip(s, 0), 'updated');
+  assert.equal(s.apps[0]!.edition, 1);
+  devOffer(s);
+  assert.ok(s.prestige.offer);
 });

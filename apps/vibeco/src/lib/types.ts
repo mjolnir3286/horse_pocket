@@ -17,8 +17,8 @@ export interface App {
   emblem: Emblem;
   /** 0 = BitSoft '88 … 3 = '26. */
   edition: number;
-  /** Persistent progress bucket toward the next edition, in stage work units. */
-  work: number;
+  /** Persistent pipeline bars toward the next edition. */
+  bars: number[];
   /** 1 right after shipping or updating, cooling toward 0. */
   hype: number;
   boostUntil: number;
@@ -60,7 +60,8 @@ export interface GameState {
   runShares: number;
   apps: App[];
   nextAppId: number;
-  newWork: number;
+  /** Pipeline bars of the next new app. */
+  newBars: number[];
   cis: Ci[];
   bots: Bot[];
   chat: ChatMessage[];
@@ -68,8 +69,6 @@ export interface GameState {
   lastAlertAt: number;
   hw: Record<HwKey, number>;
   stageLevels: number[];
-  /** Number of stages bots can run, counted from Write Code. */
-  automation: number;
   tools: Record<ToolKey, number>;
   autoCashUnlocked: boolean;
   autoCashOn: boolean;

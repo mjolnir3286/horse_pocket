@@ -1,10 +1,11 @@
 import { Send } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { STAGES, TIERS } from '../lib/config';
-import { bucketScale, bucketWork, ciCount, currentStage, stackCap, stageFractions } from '../lib/economy';
+import { TIERS } from '../lib/config';
+import { bucketDone, bucketFraction, ciCount, stackCap } from '../lib/economy';
 import { botStatus, canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
+import { SkillBadge } from './SkillIcon';
 
 export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
   game: GameState;
@@ -37,7 +38,10 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
               <button key={bot.name} type="button" data-tut={'bot-' + i} aria-pressed={selected === i} onClick={() => onSelect(i)}>
                 <BotSprite index={i} tier={bot.tier} />
                 <span>
-                  <strong>{bot.name}</strong>
+                  <span className="vc-name-line">
+                    <strong>{bot.name}</strong>
+                    <SkillBadge skill={bot.skill} />
+                  </span>
                   <span className={'vc-pill t' + bot.tier}>{TIERS[bot.tier]!.name}</span>
                   <small><i className={'dot ' + status.tone} />{status.label}</small>
                 </span>
@@ -50,17 +54,15 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
           <div className="vc-cis">
             {Array.from({ length: ciCount(game) }, (_, i) => {
               const target = game.cis[i]!.target;
-              const scale = bucketScale(game, target);
-              const work = bucketWork(game, target);
-              const stage = currentStage(work, scale);
               const open = canBuild(game, target);
+              const done = !open || bucketDone(game, target);
+              const fraction = open ? bucketFraction(game, target) : 1;
               const crew = game.bots.map((b, n) => ({ b, n })).filter((x) => x.b.ci === i);
               const name = game.apps.find((a) => a.id === target)?.name ?? 'New App';
-              const fraction = open && stage < STAGES.length ? stageFractions(work, scale)[stage]! : 1;
               return (
                 <button key={i} type="button" className="vc-ci" data-tut={'ci-' + i} disabled={selected === null} onClick={() => onAssign(i)}
                   aria-label={`CI ${i + 1}, ${name}, ${crew.length} of ${stackCap(game)} bots. Assign or remove the selected bot`}>
-                  <span><strong>CI {i + 1}</strong> · {open ? (stage < STAGES.length ? STAGES[stage]!.name : 'Ready') : 'Done'} · {name}</span>
+                  <span><strong>CI {i + 1}</strong> · {open ? (done ? 'Ready' : Math.floor(fraction * 100) + '%') : 'Done'} · {name}</span>
                   <span className="vc-prog"><em style={{ width: fraction * 100 + '%' }} /></span>
                   <span className="vc-crew">{crew.length === 0 ? <small>{selected === null ? 'Select a bot' : 'Tap to assign ' + game.bots[selected]!.name}</small> : crew.map((x) => <BotSprite key={x.n} index={x.n} tier={x.b.tier} size={16} />)}</span>
                 </button>
@@ -70,7 +72,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend }: {
           <h2>Chat</h2>
           <div className="vc-log" ref={log} role="log">
             {game.chat.map((m, i) => (
-              <p key={i} className={(m.from === 'You' ? 'you ' : '') + (m.alert ? 'alert' : '')}><b>{m.from}:</b> {m.text}</p>
+              <p key={i} className={(m.from === 'You' ? 'you ' : '') + (m.alert ? 'alert' : '')}><b>{m.from}<SkillBadge skill={game.bots.find((x) => x.name === m.from)?.skill ?? null} />:</b> {m.text}</p>
             ))}
           </div>
         </div>

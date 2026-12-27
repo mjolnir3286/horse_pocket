@@ -1,7 +1,7 @@
-import { Lock, MousePointer2, Plus, Share2 } from 'lucide-react';
+import { Hexagon, Lock, MousePointer2, Plus, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { EDITIONS, GENRES, GENRE_IDS } from '../lib/config';
-import { appRates, appSlots, formatRate } from '../lib/economy';
+import { appRates, appSlots, dayKey, formatNumber, formatRate, packOffer, tokenValue } from '../lib/economy';
 import { SECRET_TICKERS } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { AppIcon } from './Art';
@@ -25,12 +25,11 @@ export function Portal({ game, now, onPlus, onOpenApp, onCashIn, onSecret, onJok
   const [bug, setBug] = useState(0);
   const m = game.market;
   const slots = appSlots(game);
+  const value = tokenValue(game, now);
+  const up = value > 1;
   return (
     <div className="vc-scroll vc-portal">
       <div className="vc-ticker mono" aria-label="Market demand">
-        {m.blipUntil > now && (
-          <button type="button" className="up blink" onClick={onCashIn}>TOKEN ▲{m.blipValue}×</button>
-        )}
         {m.secretUntil > now && (
           <button type="button" className="secret" onClick={() => onSecret('ticker', 'Insider tip: the horse is up.')}>{SECRET_TICKERS[m.secretId % SECRET_TICKERS.length]}</button>
         )}
@@ -40,6 +39,21 @@ export function Portal({ game, now, onPlus, onOpenApp, onCashIn, onSecret, onJok
           </span>
         ))}
       </div>
+      <button type="button" className={'vc-ticker vc-tokenvalue mono' + (up ? ' spike' : '')} onClick={onCashIn}>
+        <span className={up ? 'up blink' : ''}>TOKEN VALUE {up ? '▲' : '■'}{value.toFixed(2)}×{up && ` ${Math.ceil((m.blipUntil - now) / 1000)}s`}</span>
+        {(['clicks', 'shares'] as const).map((currency) => {
+          const offer = packOffer(game, currency, now, dayKey(now));
+          const Icon = currency === 'clicks' ? MousePointer2 : Share2;
+          return (
+            <span key={currency}>
+              <Icon size={10} className={'c-' + currency} aria-label={currency === 'clicks' ? 'Clicks' : 'Shares'} />
+              {formatNumber(offer.price)}→
+              <Hexagon size={10} className="c-tokens" aria-label="Tokens" />
+              {offer.tokens}
+            </span>
+          );
+        })}
+      </button>
       <p className="vc-tagline">“{game.studio?.tagline}”</p>
       <div className="vc-grid">
         {game.apps.map((app) => {

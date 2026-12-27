@@ -9,7 +9,7 @@ const TABS = [
   { key: 'terminal', label: 'Terminal', icon: SquareTerminal },
   { key: 'upgrades', label: 'Upgrades', icon: ArrowUp },
   { key: 'portal', label: 'Portal', icon: LayoutGrid },
-  { key: 'bots', label: 'Bots', icon: MessageSquare },
+  { key: 'bots', label: 'AI Chat', icon: MessageSquare },
   { key: 'menu', label: 'Menu', icon: Settings },
 ] as const;
 

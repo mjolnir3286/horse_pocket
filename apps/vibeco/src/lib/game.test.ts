@@ -400,8 +400,9 @@ test('loading clamps values the game would never allow', () => {
 
 test('Acquisition: offer, decline, request, and a reset that keeps what it should', () => {
   const s = shipped();
-  s.hw.slots = 2;
-  s.apps.push({ ...s.apps[0]!, id: 'app2' }, { ...s.apps[0]!, id: 'app3' });
+  s.hw.slots = 11;
+  for (let i = 2; i <= 12; i++) s.apps.push({ ...s.apps[0]!, id: 'app' + i, edition: 1 });
+  s.apps[0]!.edition = 1;
   s.runClicks = 100_000;
   s.runShares = 0;
   tick(s, 1, T0, { offline: true });
@@ -410,9 +411,9 @@ test('Acquisition: offer, decline, request, and a reset that keeps what it shoul
   tick(s, 1, T0, { offline: true });
   assert.equal(s.prestige.offer, null);
   assert.ok(a.requestOffer(s, T0, () => 0));
-  tick(s, 1, T0 + 29 * 60_000, { offline: true });
+  tick(s, 1, T0 + 119 * 60_000, { offline: true });
   assert.equal(s.prestige.offer, null);
-  tick(s, 1, T0 + 31 * 60_000, { offline: true });
+  tick(s, 1, T0 + 121 * 60_000, { offline: true });
   assert.ok(s.prestige.offer);
   a.findEgg(s, 'die');
   s.unlocks.maxEdition = 2;

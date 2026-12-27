@@ -1,0 +1,72 @@
+import { ArrowUp, Hexagon, LayoutGrid, Menu, MessageSquare, MousePointer2, Settings, Share2, SquareTerminal, Star } from 'lucide-react';
+import type { RefObject } from 'react';
+import { formatNumber, tankSize } from '../lib/economy';
+import type { GameState } from '../lib/types';
+import { StudioMark } from './Art';
+
+export type Tab = 'terminal' | 'upgrades' | 'portal' | 'bots' | 'menu';
+const TABS = [
+  { key: 'terminal', label: 'Terminal', icon: SquareTerminal },
+  { key: 'upgrades', label: 'Upgrades', icon: ArrowUp },
+  { key: 'portal', label: 'Portal', icon: LayoutGrid },
+  { key: 'bots', label: 'Bots', icon: MessageSquare },
+  { key: 'menu', label: 'Menu', icon: Settings },
+] as const;
+
+export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn }: { game: GameState; menuRef: RefObject<HTMLButtonElement | null>; menuOpen: boolean; onOpenMenu: () => void; onCashIn: () => void }) {
+  const tank = tankSize(game);
+  return (
+    <header className="vc-top">
+      <div className="vc-header">
+        <div className="vc-studio">
+          {game.studio && <StudioMark name={game.studio.name} emblem={game.studio.emblem} />}
+          <h1>{game.studio?.name ?? 'VibeCo Dev'}</h1>
+        </div>
+        <button ref={menuRef} type="button" className="vc-round" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="app-menu" onClick={onOpenMenu}>
+          <Menu size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="vc-hud" data-tut="hud">
+        <button type="button" aria-label={`Clicks ${formatNumber(game.clicks)}. Trade for Tokens`} onClick={onCashIn}>
+          <MousePointer2 size={13} className="c-clicks" aria-hidden="true" />
+          {formatNumber(game.clicks)}
+        </button>
+        <button type="button" aria-label={`Shares ${formatNumber(game.shares)}. Trade for Tokens`} onClick={onCashIn}>
+          <Share2 size={13} className="c-shares" aria-hidden="true" />
+          {formatNumber(game.shares)}
+        </button>
+        <button type="button" className="vc-tank" aria-label={`Tokens ${Math.floor(game.tokens)} of ${tank}. Get more`} onClick={onCashIn}>
+          <span>
+            <Hexagon size={13} className="c-tokens" aria-hidden="true" />
+            {formatNumber(game.tokens)}
+            <i>/{formatNumber(tank)}</i>
+          </span>
+          <b><em style={{ width: `${Math.min(100, (game.tokens / tank) * 100)}%` }} /></b>
+        </button>
+        {game.prestige.lifetime > 0 && (
+          <span aria-label={`Studio Rep ${game.prestige.stars}`}>
+            <Star size={13} className="c-stars" aria-hidden="true" />
+            {formatNumber(game.prestige.stars)}
+          </span>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: number; bubble: string | null; onTab: (tab: Tab) => void }) {
+  return (
+    <nav className="vc-toolbar" aria-label="Primary navigation">
+      {TABS.map(({ key, label, icon: Icon }) => (
+        <button key={key} type="button" data-tut={'tab-' + key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
+          <span className="vc-ico">
+            <Icon size={17} aria-hidden="true" />
+            {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
+          </span>
+          {label}
+          {key === 'bots' && bubble && <span className="vc-bubble" role="status">Message from: {bubble}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+}

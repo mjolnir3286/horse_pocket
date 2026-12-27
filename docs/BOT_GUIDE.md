@@ -27,6 +27,7 @@ icons and service worker cache bumps (`pwa-icons-and-cache`) live under
 - `apps/founding/` — Founding, an offline reader for the U.S. founding documents, PWA at `/founding/` (React 19, Vite 8) on `@hp/shared` 0.29.1 (#415), laid out like Sift. Fully offline (CSP `connect-src 'self'`). Tabs: Daily, Read, Timeline (Events and Founders) and Notes. The text is static JSON in `public/data/library.json`; sources are in its README.
 - `apps/jockey/` — Jockey, calculators and quick reference charts, PWA at `jockey.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.33.3. Fully offline (CSP `connect-src 'self'`). Tabs: Calculator and Reference; the side menu lists the calculator categories. Calculators and charts are registry entries in `src/registry/`; its README says how to add one.
 - `apps/handkerchief/` — Handkerchief, a cozy room designer, PWA at `handkerchief.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.34.0. Fully offline. Start screen, then Room, Studio, and Creations tabs. Pure logic is in `src/lib/` with tests; see the app README.
+- `apps/vibeco/` — VibeCo Dev, an idle studio game, PWA at `vibeco.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.34.0. Fully offline (CSP `connect-src 'self'`). A CRT title screen, then Terminal, Upgrades, Portal, Bots and Menu. Game rules are pure functions in `src/lib/`. It bundles the other apps' and the Portal's own icons at build time (`src/lib/icons.ts`). See its README.
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads (Couch) and USDA FoodData Central reads (Shed, `/usda/` routes) so the keys never ship in the public site, plus Loft's Open Library (`/openlibrary/...`) and Couch's TVmaze (`/tvmaze/...`) JSON reads (#259, keyless; not live until the relay is deployed). Its address is `https://relay.horsepocket.com`; the old `https://couch-relay.mjolnir3286.workers.dev` address was turned off on 2026-12-16 (`workers_dev = false`). #199 (not deployed until Kale OKs it) adds an optional `packageWeight` to the trimmed USDA food shape and caches a `/usda/upc` not-found at the edge for 6 hours (stored as a 200 marker entry, still answered as 404), so repeat scans of a code USDA lacks don't call USDA; USDA errors and 429s stay uncached.
 - `.github/workflows/deploy.yml` — builds the apps (reusing unchanged ones) and publishes one GitHub Pages artifact.
 - `.github/workflows/pr-checks.yml` — on every PR into `next` and every push to `next`: builds and tests only the changed apps, then reports the required check "Build and test apps".
@@ -58,6 +59,7 @@ A push to `main` (or a manual / `workflow_call` run) deploys. Each app is built 
 - `apps/founding/dist/` → `www/founding/`
 - `apps/jockey/dist/` → `www/jockey/`
 - `apps/handkerchief/dist/` → `www/handkerchief/`
+- `apps/vibeco/dist/` → `www/vibeco/`
 
 The root `www/` folder is the Pages artifact, not a source tree.
 
@@ -144,6 +146,7 @@ These are guidelines for app icons, not rigid rules; Kale decides the final look
 - Stall is an "Up next" list.
 - Jockey is its champagne-foil fader and bar artwork on obsidian slate.
 - Handkerchief is an isometric L-shaped room cutout with a pumpkin wall and a blueprint wall on a dark plum slate.
+- VibeCo Dev is a pixel-eyed bot monitor showing an ENTER arrow, on a dark teal slate.
 
 Founding, Leaf and Tencryption keep their own artwork in the same style. An app's icon is its favicon, its PWA icons if it is a PWA, and its portal tile (the Portal shows the app's `favicon.svg`).
 
@@ -154,7 +157,7 @@ Each mini app should have a left SideMenu with:
 - a ‹ Horse Pocket link back to the portal
 - Help
 - About
-- Install, only if the app is a PWA (Couch, Wad, Shed, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, Jockey, and Handkerchief all are)
+- Install, only if the app is a PWA (Couch, Wad, Shed, Loft, Turn, Stall, Bleat, Leaf, Pffft!, Tencryption, Sift, Stable, Founding, Jockey, Handkerchief, and VibeCo Dev all are)
 - a Data section with Export and Import, plus the note that data is saved on this device only and that clearing browser data erases it
 
 Help is the shared `HelpSheet`, written in each app's `HELP.md`, with collapsible sections and icons. About is the shared `AboutSheet`: a short description, "Made by Horse Pocket", the shared "built with" line, links to the portal Terms of Use and Privacy Policy pages, and compact source credits. Couch also credits TVmaze, TMDB, and JustWatch. The header shows a small muted `SITE.brandLine` ("from Horse Pocket") under the app name, and the About title and the install texts use `SITE.fullName` ("<App> from Horse Pocket") (#160). Dialogs use a focus trap.

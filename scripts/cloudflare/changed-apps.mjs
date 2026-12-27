@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 
 export const APPS = [
   'bleat', 'couch', 'founding', 'handkerchief', 'jockey', 'leaf', 'loft', 'pffft', 'shed',
-  'sift', 'stable', 'stall', 'tencryption', 'turn', 'wad',
+  'sift', 'stable', 'stall', 'tencryption', 'turn', 'vibeco', 'wad',
 ];
 
 // A change to any of these can change every subdomain build or deploy.

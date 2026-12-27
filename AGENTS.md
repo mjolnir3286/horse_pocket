@@ -46,6 +46,7 @@ See also:
 | Founding | `apps/founding/` | `founding.horsepocket.com` |
 | Jockey | `apps/jockey/` | `jockey.horsepocket.com` |
 | Handkerchief | `apps/handkerchief/` | `handkerchief.horsepocket.com` |
+| VibeCo Dev | `apps/vibeco/` | `vibeco.horsepocket.com` |
 | couch-relay | `apps/couch-relay/` | Cloudflare Worker (not on Pages) |
 
 Shared code is in `packages/shared`, and the empty starter app is in

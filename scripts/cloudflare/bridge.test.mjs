@@ -199,6 +199,7 @@ import * as stable from '../../apps/stable/src/lib/data.ts';
 import * as stall from '../../apps/stall/src/lib/data.ts';
 import * as stallStores from '../../apps/stall/src/lib/stores.ts';
 import * as tencryption from '../../apps/tencryption/src/lib/data.ts';
+import * as vibeco from '../../apps/vibeco/src/lib/data.ts';
 import * as wad from '../../apps/wad/src/lib/data.ts';
 import * as wadStores from '../../apps/wad/src/lib/stores.ts';
 import { start } from './bridge/page.mjs';
@@ -210,16 +211,16 @@ const versions = {
   bleat: 1, couch: 2, founding: founding.DATA_VERSION, handkerchief: handkerchief.DATA_VERSION, jockey: jockey.DATA_VERSION, leaf: leaf.DATA_VERSION,
   loft: loft.DATA_VERSION, pffft: pffft.DATA_VERSION, shed: 1, sift: sift.DATA_VERSION,
   stable: stable.DATA_VERSION, stall: stall.DATA_VERSION, tencryption: tencryption.DATA_VERSION,
-  turn: turn.DATA_VERSION, wad: wad.DATA_VERSION,
+  turn: turn.DATA_VERSION, vibeco: vibeco.DATA_VERSION, wad: wad.DATA_VERSION,
 };
 const sorted = (items) => [...items].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
 const collectionRecords = (items, id = (item) => item.id) => items.map((item) => ({ key: id(item), value: item }));
 const fieldRecords = (fields) => Object.entries(fields).map(([key, value]) => ({ key, value }));
 const splitRecords = (split) => Object.fromEntries([...split].map(([store, map]) => [store, records(map)]));
 
-test('all 15 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
+test('all 16 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
   assert.deepEqual([...apps].sort(), Object.keys(versions).sort());
-  assert.equal(apps.length, 15);
+  assert.equal(apps.length, 16);
   for (const [appId, version] of Object.entries(versions)) assert.equal(BACKUP_LAYOUT[appId].version, version, appId);
 });
 

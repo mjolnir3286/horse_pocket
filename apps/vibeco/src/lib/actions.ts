@@ -1,0 +1,274 @@
+/** Player actions. Each mutates the state and returns false when it isn't allowed. */
+import {
+  AGENTS_MAX, AUTO_CASH_COST, AUTOMATION_COST, BOOST_CLICKS, BOOST_SHARES, BOT_NAMES, BUGS_PER_APP, HW_DEFS, PERMS,
+  RETRAIN_MS, RETRAIN_TOKENS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_WORK, TIERS, TOOL_MAX,
+  type Genre, type HwKey, type PermKey, type SkillId, type ToolKey,
+} from './config.ts';
+import {
+  agentsCost, boostLength, bucketScale, bucketWork, ciCount, currentStage, dayKey, hwCost, offerStars, packOffer, seatCount,
+  skillCost, stackCap, stageCost, stageSpeed, tankSize, tierCost, toolCost,
+} from './economy.ts';
+import { canBuild, postChat, setBucketWork } from './engine.ts';
+import { newGame } from './state.ts';
+import type { App, Emblem, GameState } from './types.ts';
+
+function pay(s: GameState, clicks: number, shares = 0): boolean {
+  if (s.clicks < clicks || s.shares < shares) return false;
+  s.clicks -= clicks;
+  s.shares -= shares;
+  return true;
+}
+
+/** One press of ENTER on a CI. */
+export function pressEnter(s: GameState, ci: number): boolean {
+  const target = s.cis[ci]?.target;
+  if (!target || !canBuild(s, target)) return false;
+  const scale = bucketScale(s, target);
+  const work = bucketWork(s, target);
+  const stage = currentStage(work, scale);
+  if (stage >= STAGES.length) return false;
+  const end = STAGES.slice(0, stage + 1).reduce((sum, st) => sum + st.work * scale, 0);
+  setBucketWork(s, target, Math.min(end, work + (TAP_WORK + scale * 0.01) * stageSpeed(s, stage)));
+  return true;
+}
+
+export function retarget(s: GameState, ci: number, target: string): boolean {
+  if (ci < 0 || ci >= ciCount(s) || (target !== 'new' && !s.apps.some((a) => a.id === target))) return false;
+  s.cis[ci] = { target };
+  return true;
+}
+
+export interface NewAppInput {
+  name: string;
+  genre: Genre;
+  accent: number;
+  emblem: Emblem;
+}
+
+export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () => number = Math.random): App | null {
+  if (!canBuild(s, 'new') || currentStage(s.newWork, bucketScale(s, 'new')) < STAGES.length) return null;
+  const app: App = {
+    id: 'app' + s.nextAppId,
+    name: input.name.trim().slice(0, 18) || 'Untitled',
+    genre: input.genre,
+    style: rng() < 0.5 ? 0 : 1,
+    accent: input.accent,
+    emblem: input.emblem,
+    edition: 0,
+    work: 0,
+    hype: 1,
+    boostUntil: 0,
+    freeBoost: false,
+    bugsFound: [],
+  };
+  s.apps.push(app);
+  s.nextAppId += 1;
+  s.newWork = 0;
+  s.unlocks.maxApps = Math.max(s.unlocks.maxApps, s.apps.length);
+  // Launch day traffic.
+  s.clicks += 60;
+  s.shares += 30;
+  // With no free slot left, CIs building new apps move to this app's next edition.
+  if (!canBuild(s, 'new') && s.bots.length > 0) s.cis = s.cis.map((c) => (c.target === 'new' ? { target: app.id } : c));
+  if (s.bots.length === 0) {
+    hireBot(s);
+    s.cis[0] = { target: canBuild(s, 'new') ? 'new' : app.id };
+    postChat(s, BOT_NAMES[0]!, `Hi Boss! ${app.name} is live. Put me on CI 1.`, true);
+    s.lastAlertAt = now;
+  }
+  return app;
+}
+
+function hireBot(s: GameState): void {
+  s.bots.push({ name: BOT_NAMES[s.bots.length]!, tier: 0, ci: null, skill: null, skillLevel: 0, retrainUntil: 0 });
+  s.unlocks.botsHired = Math.max(s.unlocks.botsHired, s.bots.length);
+}
+
+/** Ships the next BitSoft edition of an app whose bucket is full. */
+export function updateApp(s: GameState, id: string): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.edition >= 3 || currentStage(app.work, bucketScale(s, id)) < STAGES.length) return false;
+  app.edition += 1;
+  app.work = 0;
+  app.hype = 1;
+  app.bugsFound = [];
+  s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
+  return true;
+}
+
+/** Assigns or removes a bot. A CI holds up to the Node Links cap. */
+export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
+  const b = s.bots[bot];
+  if (!b || ci < 0 || ci >= ciCount(s)) return false;
+  if (b.ci === ci) {
+    b.ci = null;
+    return true;
+  }
+  const crew = s.bots.filter((x) => x.ci === ci);
+  if (crew.length >= stackCap(s)) {
+    // A single-bot CI swaps, which is what a tap means there.
+    if (stackCap(s) !== 1) return false;
+    crew[0]!.ci = null;
+  }
+  b.ci = ci;
+  return true;
+}
+
+export function buyHardware(s: GameState, key: HwKey): boolean {
+  const cost = hwCost(s, key);
+  if (cost === null || s.hw[key] >= HW_DEFS[key].max || !pay(s, 0, cost)) return false;
+  s.hw[key] += 1;
+  if (key === 'parallel') while (s.cis.length < ciCount(s)) s.cis.push({ target: 'new' });
+  if (key === 'seats') while (s.bots.length < seatCount(s)) hireBot(s);
+  return true;
+}
+
+/** Buys up to `count` levels of a stage speed upgrade. */
+export function buyStage(s: GameState, i: number, count = 1): boolean {
+  let bought = 0;
+  while (bought < count && s.stageLevels[i]! < STAGE_UPGRADE_MAX && pay(s, stageCost(i, s.stageLevels[i]!))) {
+    s.stageLevels[i]! += 1;
+    bought++;
+  }
+  return bought > 0;
+}
+
+export function buyAutomation(s: GameState): boolean {
+  if (s.automation >= STAGES.length || !pay(s, AUTOMATION_COST[s.automation]!)) return false;
+  s.automation += 1;
+  return true;
+}
+
+export function buyTool(s: GameState, key: ToolKey): boolean {
+  if (s.tools[key] >= TOOL_MAX || !pay(s, toolCost(s.tools[key]))) return false;
+  s.tools[key] += 1;
+  return true;
+}
+
+export function unlockAutoCash(s: GameState): boolean {
+  if (s.autoCashUnlocked || !pay(s, AUTO_CASH_COST)) return false;
+  s.autoCashUnlocked = true;
+  return true;
+}
+
+export function promoteBot(s: GameState, i: number): boolean {
+  const bot = s.bots[i];
+  if (!bot || bot.tier >= TIERS.length - 1) return false;
+  const cost = tierCost(bot.tier + 1);
+  if (!pay(s, cost.clicks, cost.shares)) return false;
+  bot.tier += 1;
+  s.unlocks.maxTier = Math.max(s.unlocks.maxTier, bot.tier);
+  return true;
+}
+
+/** Learns a first skill, or levels the current one. */
+export function trainSkill(s: GameState, i: number, skill: SkillId): boolean {
+  const bot = s.bots[i];
+  if (!bot || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
+  const cost = skillCost(bot.skillLevel);
+  if (!pay(s, cost.clicks, cost.shares)) return false;
+  bot.skill = skill;
+  bot.skillLevel += 1;
+  return true;
+}
+
+/** Switches specialty: costs Tokens and pauses the bot for a few hours, also while away. */
+export function retrain(s: GameState, i: number, skill: SkillId, now: number): boolean {
+  const bot = s.bots[i];
+  if (!bot || bot.skill === null || bot.skill === skill || bot.retrainUntil > now || s.tokens < RETRAIN_TOKENS) return false;
+  s.tokens -= RETRAIN_TOKENS;
+  bot.skill = skill;
+  bot.retrainUntil = now + RETRAIN_MS;
+  return true;
+}
+
+export function buyAgents(s: GameState): boolean {
+  if (s.agents >= AGENTS_MAX) return false;
+  const cost = agentsCost(s.agents);
+  if (!pay(s, cost.clicks, cost.shares)) return false;
+  s.agents += 1;
+  return true;
+}
+
+export function cashIn(s: GameState, currency: 'clicks' | 'shares', now: number): boolean {
+  const day = dayKey(now);
+  const offer = packOffer(s, currency, now, day);
+  if (s.tokens >= tankSize(s) || s[currency] < offer.price) return false;
+  s[currency] -= offer.price;
+  s.tokens = Math.min(tankSize(s), s.tokens + offer.tokens);
+  s.exchange = { day, count: (s.exchange.day === day ? s.exchange.count : 0) + 1 };
+  return true;
+}
+
+export function boostApp(s: GameState, id: string, now: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.boostUntil > now) return false;
+  if (app.freeBoost) app.freeBoost = false;
+  else if (!pay(s, BOOST_CLICKS * (1 + app.edition * 3), BOOST_SHARES * (1 + app.edition * 3))) return false;
+  app.boostUntil = now + boostLength(s);
+  return true;
+}
+
+/** Returns true when this squash earned the free boost. */
+export function squashBug(s: GameState, id: string, bug: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || bug < 0 || bug >= BUGS_PER_APP || app.bugsFound.includes(bug)) return false;
+  app.bugsFound.push(bug);
+  if (app.bugsFound.length < BUGS_PER_APP) return false;
+  app.freeBoost = true;
+  return true;
+}
+
+export function buyPerm(s: GameState, key: PermKey): boolean {
+  const def = PERMS.find((p) => p.key === key)!;
+  const cost = def.costs[s.prestige.perms[key]];
+  if (cost === undefined || s.prestige.stars < cost) return false;
+  s.prestige.stars -= cost;
+  s.prestige.perms[key] += 1;
+  return true;
+}
+
+export function declineOffer(s: GameState): void {
+  s.prestige.offer = null;
+  s.prestige.declined = true;
+  s.prestige.requestAt = null;
+}
+
+/** After declining, asks again. The recalculated offer arrives after a random wait, also while away. */
+export function requestOffer(s: GameState, now: number, rng: () => number = Math.random): boolean {
+  const p = s.prestige;
+  if (!p.declined || p.requestAt !== null || p.offer !== null) return false;
+  p.requestAt = now + (30 + rng() * 150) * 60_000;
+  return true;
+}
+
+/** Sells the studio. Returns a fresh run that keeps Studio Rep, permanent upgrades, unlocks and settings. */
+export function acceptOffer(s: GameState, now: number): GameState {
+  if (s.prestige.offer === null) return s;
+  const stars = offerStars(s);
+  const next = newGame(now);
+  next.maxSeen = Math.max(s.maxSeen, now);
+  next.tutorial = -1;
+  next.checkin = s.checkin;
+  next.exchange = s.exchange;
+  next.market = s.market;
+  next.settings = s.settings;
+  next.unlocks = s.unlocks;
+  next.prestige = {
+    stars: s.prestige.stars + stars,
+    lifetime: s.prestige.lifetime + stars,
+    round: s.prestige.round + 1,
+    perms: s.prestige.perms,
+    offer: null,
+    declined: false,
+    requestAt: null,
+  };
+  next.tokens = tankSize(next);
+  return next;
+}
+
+export function findEgg(s: GameState, id: string): boolean {
+  if (s.unlocks.eggs.includes(id)) return false;
+  s.unlocks.eggs.push(id);
+  return true;
+}

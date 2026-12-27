@@ -21,6 +21,7 @@ const APPS = [
   'stall',
   'tencryption',
   'turn',
+  'vibeco',
   'wad',
 ];
 
@@ -44,6 +45,7 @@ const DATABASES = {
   stall: { dbVersion: 5, stores: ['_meta', 'alerts', 'data', 'events', 'alert_items', 'achievements'] },
   tencryption: { dbVersion: 1, stores: ['_meta', 'fields'] },
   turn: { dbVersion: 3, stores: ['_meta', 'data', 'lists', 'fields', 'achievements'] },
+  vibeco: { dbVersion: 1, stores: ['_meta', 'fields', 'achievements'] },
   wad: { dbVersion: 3, stores: ['_meta', 'data', 'income', 'taxes', 'expenses', 'fields', 'achievements'] },
 };
 

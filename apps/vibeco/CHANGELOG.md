@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Cycle counts on each pipeline bar, with cycle caps that ramp up for later apps and BitSoft editions.
 - A Daily Usage Reset at local midnight.
+- Billing Cycle now adds a reset bonus of 3% of the tank per level on top of a full tank.
 - Unlockable Key Repeat, Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper.
 - ×1, ×5, ×10 and MAX buying for vertical Hardware upgrades, and hold-to-buy on upgrade buttons.
 - Shortcuts from the top numbers: Tokens opens Cash-In, Clicks opens CI Pipeline, Shares opens Hardware, and ★ opens Acquisition.
@@ -21,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The menu button is on the top left.
 - The Terminal console logs finished stages, ships, updates, bot stops and daily resets.
-- Tokens no longer trickle in between daily resets.
+- Tokens no longer trickle in between daily resets. The reset refills the full tank instead of adding a hidden daily allowance.
+- Bots use about a seventh of the Tokens they did, so one Free bot runs about 4 hours on a starting tank.
 - Bots stop when the tank runs dry and wait for a small prompt's worth of Tokens.
 - Bots leave their CIs after you have been away a while.
 - Stage speed upgrades take 0.2% off a stage's cycles per level.

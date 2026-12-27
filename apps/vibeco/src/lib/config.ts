@@ -104,7 +104,7 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
       { key: 'seats', name: 'Bot Seats', detail: 'Hire a rookie', max: 7, steps: [300, 2500, 9000, 25000, 60000, 130000, 260000] },
       { key: 'tokenLimit', name: 'Token Limit', detail: 'Max tank', max: 60, base: 50, growth: 1.14 },
       { key: 'contextWindow', name: 'Context Window', detail: 'Token burn', max: 20, base: 60, growth: 1.36 },
-      { key: 'billing', name: 'Billing Cycle', detail: 'Daily reset', max: 30, base: 40, growth: 1.23 },
+      { key: 'billing', name: 'Billing Cycle', detail: 'Reset bonus', max: 30, base: 40, growth: 1.23 },
     ],
   },
   {
@@ -160,10 +160,10 @@ export const LAUNCH_SHARES = 20;
 
 export const BOT_NAMES = ['Byte', 'Pip', 'Nova', 'Juno', 'Rex', 'Zed', 'Ada', 'Mox'];
 export const TIERS = [
-  { name: 'Free', speed: 2, burn: 0.2, cooldown: 0.3, clicks: 0, shares: 0 },
-  { name: 'Pro', speed: 3.6, burn: 0.3, cooldown: 0.22, clicks: 1000, shares: 120 },
-  { name: 'Super', speed: 6, burn: 0.45, cooldown: 0.14, clicks: 12000, shares: 1200 },
-  { name: 'Cluster', speed: 9.6, burn: 0.65, cooldown: 0.08, clicks: 100000, shares: 9000 },
+  { name: 'Free', speed: 2, burn: 0.028, cooldown: 0.3, clicks: 0, shares: 0 },
+  { name: 'Pro', speed: 3.6, burn: 0.042, cooldown: 0.22, clicks: 1000, shares: 120 },
+  { name: 'Super', speed: 6, burn: 0.063, cooldown: 0.14, clicks: 12000, shares: 1200 },
+  { name: 'Cluster', speed: 9.6, burn: 0.091, cooldown: 0.08, clicks: 100000, shares: 9000 },
 ] as const;
 
 export const SKILLS = [
@@ -181,7 +181,8 @@ export const AGENTS_MAX = 10;
 
 export const TOKEN_BASE_TANK = 400;
 export const TOKEN_PER_LIMIT = 150;
-export const TOKEN_BASE_DAILY = 1200;
+/** Billing Cycle: each level adds this share of the tank on top of a full tank at the Daily Usage Reset. */
+export const BILLING_BONUS = 0.03;
 /** After running dry, bots wait until the tank holds at least this many Tokens (or a tenth of it). */
 export const PROMPT_TOKENS = 10;
 /** Console log lines kept. */

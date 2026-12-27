@@ -4,7 +4,7 @@ import * as a from './actions.ts';
 import { v2StageCaps } from './cascade.ts';
 import { STAGE_UPGRADE_BONUS } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
-import { bucketCaps, hwCost, promptTokens, stageSpeed } from './economy.ts';
+import { bucketCaps, hwCost, promptTokens, stageSpeed, tankSize } from './economy.ts';
 import { catchUp, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import type { GameState } from './types.ts';
@@ -194,4 +194,46 @@ test('a 0.2.0 save keeps its bar fractions and loads the new fields', () => {
   loaded.apps[0]!.bars.forEach((v, i) => assert.ok(Math.abs(v / now[i]! - 0.5) < 1e-6, 'bar ' + i));
   assert.equal(loaded.qol.autoAssign, false);
   assert.equal(loaded.tokenDay, '2026-01-10');
+});
+
+test('the Daily Usage Reset refills the full tank and never takes Tokens away', () => {
+  const s = shipped();
+  s.bots[0]!.ci = null;
+  s.tokens = 20;
+  const midnight = new Date(2026, 0, 11, 0, 0, 1).getTime();
+  tick(s, 1, midnight, still);
+  assert.equal(s.tokens, tankSize(s));
+  assert.equal(s.tokens, 400);
+  s.tokens = 650;
+  tick(s, 1, midnight + 24 * HOUR, still);
+  assert.equal(s.tokens, 650, 'a higher balance is kept');
+});
+
+test('Billing Cycle adds 3% of the tank per level on top of a full tank at reset', () => {
+  const s = shipped();
+  s.bots[0]!.ci = null;
+  s.hw.billing = 10;
+  s.tokens = 0;
+  tick(s, 1, new Date(2026, 0, 11, 0, 0, 1).getTime(), still);
+  assert.ok(Math.abs(s.tokens - 400 * 1.3) < 1e-9, String(s.tokens));
+});
+
+test('one Free bot burns about 400 Tokens in about 4 hours, and two in about 2 hours', () => {
+  const hours = (bots: number) => {
+    const s = shipped();
+    s.hw.seats = 1;
+    if (bots === 2) s.bots.push({ name: 'Pip', tier: 0, ci: 0, skill: null, skillLevel: 0, retrainUntil: 0 });
+    s.hw.nodes = 1;
+    s.tokens = 400;
+    let t = 0;
+    while (s.tokens > 0 && t < 12 * 3600) {
+      tick(s, 10, T0 + t * 1000, still);
+      t += 10;
+    }
+    return t / 3600;
+  };
+  const one = hours(1);
+  const two = hours(2);
+  assert.ok(one > 3.6 && one < 4.4, 'one bot hours: ' + one);
+  assert.ok(two > 1.8 && two < 2.2, 'two bots hours: ' + two);
 });

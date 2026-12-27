@@ -2,7 +2,7 @@
 import { emptyBars, feed } from './cascade.ts';
 import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRES, GENRE_IDS, LOG_LIMIT, OFFER_MIN_APPS, STAGES } from './config.ts';
 import {
-  botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, dailyRegen,
+  botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, resetTarget,
   dayKey, offerStars, offerThreshold, offlineCapHours, packOffer, promptTokens, runScore, stageGains, tankSize, tokenValue, totalRates,
 } from './economy.ts';
 import { QUIPS, quip } from './names.ts';
@@ -116,7 +116,7 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   checkOffer(s, now);
 }
 
-/** Local midnight: the day's Tokens come back, up to the tank. Nothing trickles in between. */
+/** Local midnight: Tokens refill to the full tank, plus the Billing Cycle bonus. Nothing trickles in between. */
 function dailyReset(s: GameState, now: number): void {
   const day = dayKey(now);
   if (!s.tokenDay) {
@@ -126,9 +126,9 @@ function dailyReset(s: GameState, now: number): void {
   // A clock set back never resets again.
   if (day <= s.tokenDay) return;
   s.tokenDay = day;
-  const tank = tankSize(s);
   const before = s.tokens;
-  s.tokens = Math.min(Math.max(tank, s.tokens), s.tokens + dailyRegen(s));
+  // Never takes Tokens away if the player already holds more.
+  s.tokens = Math.max(s.tokens, resetTarget(s));
   if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
   logLine(s, `Daily usage reset: +${Math.round(s.tokens - before)} Tokens`);
 }

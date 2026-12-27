@@ -3,7 +3,7 @@ import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.
 import {
   AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRES, HW_DEFS,
   NEW_APP_SCALE, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
-  SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, TOKEN_BASE_DAILY,
+  SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, BILLING_BONUS,
   TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
@@ -15,8 +15,9 @@ export const seatCount = (s: GameState): number => 1 + s.hw.seats;
 
 export const tankSize = (s: GameState): number =>
   Math.round((TOKEN_BASE_TANK + s.hw.tokenLimit * TOKEN_PER_LIMIT) * (1 + 0.4 * s.prestige.perms.ceiling));
-/** Tokens the Daily Usage Reset adds at local midnight, up to the tank size. */
-export const dailyRegen = (s: GameState): number => TOKEN_BASE_DAILY * (1 + 0.08 * s.hw.billing);
+/** Tokens the Daily Usage Reset fills to at local midnight: the full tank, plus the Billing Cycle bonus. */
+export const resetTarget = (s: GameState): number => tankSize(s) * (1 + BILLING_BONUS * s.hw.billing);
+export const billingBonusPercent = (s: GameState): number => Math.round(BILLING_BONUS * s.hw.billing * 100);
 /** Tokens the tank needs before bots that ran dry take a new prompt. */
 export const promptTokens = (s: GameState): number => Math.min(tankSize(s), Math.max(PROMPT_TOKENS, Math.round(tankSize(s) * 0.025)));
 /** Bots can work: not waiting after running dry, and with Tokens left. */

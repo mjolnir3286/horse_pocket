@@ -5,7 +5,7 @@ import {
   AGENTS_MAX, AUTO_CASH_COST, HW_DEFS, EDITIONS, QOL, HARDWARE, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
   type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
-import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
+import { agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, billingBonusPercent, hwCost, stageCost, tierCost, toolCost } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
@@ -140,7 +140,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 const cost = def.steps ? hwCost(game, def.key) : bulk(def.key);
                 const next = hwCost(game, def.key);
                 return (
-                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.detail}
+                  <Row key={def.key} unlock={!!def.steps} name={def.name} detail={def.key === 'billing' ? `${def.detail} +${billingBonusPercent(game)}%` : def.detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
                     price={cost === null ? 'MAX' : <Cost shares={cost} />} can={next !== null && game.shares >= next} onBuy={() => on.hardware(def.key, def.steps ? 1 : hwCount === 0 ? 1e6 : hwCount)} />
                 );

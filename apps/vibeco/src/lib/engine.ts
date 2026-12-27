@@ -297,7 +297,7 @@ function chatter(s: GameState, now: number, rng: () => number): void {
   const idle = awake.find((b) => b.ci === null);
   let text: string;
   let from = bot.name;
-  if (s.tokens < tankSize(s) * 0.1 && awake.some((b) => b.ci !== null)) text = 'Token tank is getting low!';
+  if (s.tokens < tankSize(s) * 0.1 && awake.some((b) => b.ci !== null)) text = 'Token bank is getting low!';
   else if (s.cis.slice(0, ciCount(s)).some((c) => canBuild(s, c.target) && bucketDone(s, c.target))) text = 'A build is ready. Go ship it!';
   else if (idle) {
     from = idle.name;

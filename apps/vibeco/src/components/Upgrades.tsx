@@ -89,7 +89,7 @@ function HoldButton({ tut, can, onBuy, children, label }: { tut?: string; can: b
   return <button type="button" className="vc-buy" data-tut={tut} disabled={!can} aria-label={label} {...hold}>{children}</button>;
 }
 
-function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: string; detail: string; level?: string; price: ReactNode; can: boolean; onBuy: () => void; unlock?: boolean; tut?: string }) {
+function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: string; detail: ReactNode; level?: string; price: ReactNode; can: boolean; onBuy: () => void; unlock?: boolean; tut?: string }) {
   return (
     <div className={'vc-row' + (unlock ? ' unlock' : '')}>
       {unlock && <span className="vc-tag">UNLOCK</span>}
@@ -233,7 +233,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                   const q = quoteBulkDual(game.agents, AGENTS_MAX, game.clicks, game.shares, buyMult, (lv) => agentsCost(lv));
                   const agentsGated = !q.atMax && botLv < UNLOCK_GATES.bots.agents;
                   return (
-                    <Row name="AGENTS.md" detail={agentsGated ? `AI Bots Lv.${UNLOCK_GATES.bots.agents}` : 'Stack +1%/lv per extra bot'} level={`Lv.${game.agents}/${AGENTS_MAX}`}
+                    <Row name="AGENTS.md" detail={agentsGated ? `AI Bots Lv.${UNLOCK_GATES.bots.agents}` : 'Collab bonus +1%/lv'} level={`Lv.${game.agents}/${AGENTS_MAX}`}
                       price={dualBulkLabel(q, buyMult, AGENTS_MAX - game.agents)} can={q.can && !agentsGated} onBuy={on.agents} />
                   );
                 })()}
@@ -246,7 +246,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 return (
                   <section key={bot.name} className="vc-botcard">
                     <h2><BotSprite index={i} tier={bot.tier} size={20} />{bot.name}<span className={'vc-pill t' + bot.tier}>{TIERS[bot.tier]!.name}</span></h2>
-                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail={tierGated ? `AI Bots Lv.${nextGate}` : 'Faster'} price={next ? <Cost {...next} /> : 'MAX'} can={!!next && !tierGated && afford(next)} onBuy={() => on.promote(i)} />
+                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail={tierGated ? `AI Bots Lv.${nextGate}` : <span className="vc-promote"><span className="vc-up">▲ Speed</span> <span className="vc-up">▼ Cooldown</span> <span className="vc-down">▲ Tokens</span></span>} price={next ? <Cost {...next} /> : 'MAX'} can={!!next && !tierGated && afford(next)} onBuy={() => on.promote(i)} />
                     <div className="vc-row">
                       <span className="vc-row-name vc-equipped">
                         {bot.skill && <SkillIcon skill={bot.skill} size={14} />}

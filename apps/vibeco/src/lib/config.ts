@@ -101,7 +101,7 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
     group: 'Memory',
     items: [
       { key: 'seats', name: 'Bot Licenses', detail: 'Add a bot license', max: 7, steps: [2500, 5000, 14000, 30000, 65000, 130000, 260000] },
-      { key: 'tokenLimit', name: 'Token Limit', detail: 'Tank size +150/lv', max: 60, base: 50, growth: 1.14 },
+      { key: 'tokenLimit', name: 'Token Limit', detail: 'Bank size +150/lv', max: 60, base: 50, growth: 1.14 },
       { key: 'contextWindow', name: 'Context Window', detail: 'Token cost −2%/lv', max: 20, base: 60, growth: 1.36 },
       { key: 'billing', name: 'Billing Cycle', detail: 'Check-in +3%/lv', max: 30, base: 40, growth: 1.23 },
     ],
@@ -112,7 +112,7 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
       { key: 'slots', name: 'App Slots', detail: 'One more app', max: 11, steps: [80, 1500, 6000, 16000, 35000, 70000, 130000, 220000, 360000, 560000, 850000] },
       { key: 'ads', name: 'Ads & Mentions', detail: 'Clicks +3%/lv', max: 100, base: 45, growth: 1.17 },
       { key: 'streamers', name: 'Live Streamers', detail: 'Shares +3%/lv', max: 100, base: 45, growth: 1.17 },
-      { key: 'stars', name: '5 Star Ratings', detail: 'Cooling −2.5%/lv', max: 20, base: 80, growth: 1.4 },
+      { key: 'stars', name: '5 Star Ratings', detail: 'Boost time +2.5%/lv, Hype fade −2.5%/lv', max: 20, base: 80, growth: 1.4 },
     ],
   },
 ];
@@ -262,10 +262,10 @@ export const OFFER_EDITION = 1;
 
 export type PermKey = 'offline' | 'ceiling' | 'discount' | 'base';
 export const PERMS: readonly { key: PermKey; name: string; detail: (level: number) => string; costs: readonly number[] }[] = [
-  { key: 'offline', name: 'Offline Cap', detail: (l) => `${12 + l * 3}h of catch-up`, costs: [3, 8, 20, 45] },
-  { key: 'ceiling', name: 'Max Token Bank', detail: (l) => `Tank +${l * 40}%`, costs: [2, 5, 10, 20, 40] },
-  { key: 'discount', name: 'Hardware Vendor Discounts', detail: (l) => `Hardware -${l * 5}%`, costs: [2, 5, 10, 20, 40] },
-  { key: 'base', name: 'Base CI Speed', detail: (l) => `All stages +${l * 5}%`, costs: [1, 2, 3, 5, 8, 12, 18, 25, 35, 50] },
+  { key: 'offline', name: 'Offline Cap', detail: () => 'Offline progress +3h/lv', costs: [3, 8, 20, 45] },
+  { key: 'ceiling', name: 'Max Token Bank', detail: () => 'Bank size +40%/lv', costs: [2, 5, 10, 20, 40] },
+  { key: 'discount', name: 'Hardware Vendor Discounts', detail: () => 'Hardware cost −5%/lv', costs: [2, 5, 10, 20, 40] },
+  { key: 'base', name: 'Base CI Speed', detail: () => 'All stages +5%/lv', costs: [1, 2, 3, 5, 8, 12, 18, 25, 35, 50] },
 ];
 export const STAR_INCOME = 0.02;
 

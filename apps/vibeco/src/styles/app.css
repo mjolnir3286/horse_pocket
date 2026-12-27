@@ -360,3 +360,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) {
   .vc-bot-bob { animation: none; }
 }
+
+/* Promote row indicators: green for gains, red for the Token cost. */
+.vc-promote { white-space: nowrap; }
+.vc-promote .vc-up { color: #4ade80; }
+.vc-promote .vc-down { color: #f87171; }

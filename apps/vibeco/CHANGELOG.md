@@ -12,14 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Terminal pipeline stage rows no longer show cycle counts like 0/3; the bars alone show progress.
-- Rebalanced build pacing around one shared work unit (1 unit per ENTER tap or Free bot tick at 4 ticks/s, tier tick sizes 1 / 1.8 / 3 / 4.8) with additive percentage upgrades, no bot cooldowns (VRAM now adds bot speed), no build-size tap scaling, revised build scales and QoL prices, tiered stage-level unlocks, +1 Click per tap (+1 Share every 20 taps), and +25% of the Token tank on edition updates.
+- Rebalanced build pacing around one shared work unit (1 unit per ENTER tap or Free bot tick at 4 ticks/s, tier tick sizes 1 / 1.8 / 3 / 4.8) with additive percentage upgrades, no bot cooldowns (VRAM now adds bot speed), no build-size tap scaling, revised build scales and QoL prices, tiered stage-level unlocks, +1 Click per tap (+1 Share every 20 taps), and +25% of the Token bank on edition updates.
 - Horizontal upgrades now unlock and price in order: Node Links first, then Parallel CIs, then Bot Licenses. Bot Licenses require a free CI slot.
-- Spike Sniper now acts as a modifier on Auto Cash-In: Auto Cash-In off never buys, Auto Cash-In on with Spike Sniper off buys below 20% tank, and both on buys only during a Token Value spike (never without one).
+- Spike Sniper now acts as a modifier on Auto Cash-In: Auto Cash-In off never buys, Auto Cash-In on with Spike Sniper off buys below 20% bank, and both on buys only during a Token Value spike (never without one).
 - Stage upgrade levels, CPU hardware (Clock Speed, Cache Size, Bus Timing, API Version) and Dev Tools again speed up only their own stages, as additive percentages.
 - Bot cooldowns are back: bots work in bursts with short pauses, keeping their average speed (a Free bot averages the same as held ENTER), and VRAM shortens the pauses. AI Chat shows "Thinking…" beside a bot during its pause.
-- Bots pay each work chunk's Tokens up front after the cooldown, and wait (still assigned) when the tank can't cover the next chunk.
+- Bots pay each work chunk's Tokens up front after the cooldown, and wait (still assigned) when the bank can't cover the next chunk.
 - TOPS now boosts Agent Skill bonuses (+2% of the bonus per level) instead of stacking.
-- The Daily Usage Reset fills the tank to exactly its max, and Token packs can be bought up to the tank. Billing Cycle now boosts the daily check-in grant by 3% per level.
+- The Daily Usage Reset fills the bank to exactly its max, and Token packs can be bought up to the bank. Billing Cycle now boosts the daily check-in grant by 3% per level.
 - Upgrade row descriptions now name the mechanic and its bonus per level.
 - Decoupled the 8 CI stages so they fill in parallel (slowest stage sets the pace; finished stages dim while bottlenecks stay lit) with stage weights 1×–1.75× and equal work for every new '88 app.
 - Added random crawling Share bugs on shipped apps (up to 10 waiting per app, 35 / 150 / 400 / 1000 Shares by edition with a flying +Shares pop) and a rare shadowy boost bug granting saved free boosts (up to 1 per shipped app, shown in the Shipped Apps header).
@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Unlock locks now count total levels purchased within each upgrade category (CI Pipeline, Hardware, AI Bots) instead of lowest stage level.
 - Consolidated the upgrade buy multiplier into a single saved button pinned at the top of Upgrades applying to all leveled rows (stages, Hardware, Dev Tools, AGENTS.md, Agent Skills).
 - Bot sprites now bob with a two-frame animation while working (still while thinking or idle, off under reduced motion).
+- Upgrade row wording: AGENTS.md reads "Collab bonus +1%/lv"; Promote shows green "▲ Speed ▼ Cooldown" and red "▲ Tokens"; 5 Star Ratings reads "Boost time +2.5%/lv, Hype fade −2.5%/lv"; Studio Rep perks show per-level bonuses ("Offline progress +3h/lv", "Bank size +40%/lv", "Hardware cost −5%/lv", "All stages +5%/lv"). The Token store is called a "bank" everywhere players see it.
 - Agent Skills again speed up only their own two stages (+15% per level), apply to that CI's crew and taps, and can be trained from the start instead of unlocking at stage level 60. Auto-Assign again favors builds whose remaining stages match a bot's skill.
 - Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
 - Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".
@@ -55,8 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Cycle counts on each pipeline bar, with cycle caps that ramp up for later apps and BitSoft editions.
 - A Daily Usage Reset at local midnight.
-- Billing Cycle now adds a reset bonus of 3% of the tank per level on top of a full tank.
-- The daily check-in always adds its Tokens, even past the tank.
+- Billing Cycle now adds a reset bonus of 3% of the bank per level on top of a full bank.
+- The daily check-in always adds its Tokens, even past the bank.
 - Unlockable Key Repeat, Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper.
 - ×1, ×5, ×10 and MAX buying for vertical Hardware upgrades, and hold-to-buy on upgrade buttons.
 - Shortcuts from the top numbers: Tokens opens Cash-In, Clicks opens CI Pipeline, Shares opens Hardware, and ★ opens Acquisition.
@@ -65,11 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The menu button is on the top left.
 - The Terminal console logs finished stages, ships, updates, bot stops and daily resets.
-- Tokens no longer trickle in between daily resets. The reset refills the full tank instead of adding a hidden daily allowance.
-- Bots use about a seventh of the Tokens they did, so one Free bot runs about 4 hours on a starting tank.
-- Token packs can be bought up to the tank plus the Billing Cycle bonus.
+- Tokens no longer trickle in between daily resets. The reset refills the full bank instead of adding a hidden daily allowance.
+- Bots use about a seventh of the Tokens they did, so one Free bot runs about 4 hours on a starting bank.
+- Token packs can be bought up to the bank plus the Billing Cycle bonus.
 - Retraining a bot costs 50 Tokens.
-- Bots stop when the tank runs dry and wait for a small prompt's worth of Tokens.
+- Bots stop when the bank runs dry and wait for a small prompt's worth of Tokens.
 - Bots leave their CIs only if the offline time ran out, they ran out of Tokens, or the daily reset happened while you were away.
 - Stage speed upgrades take 0.2% off a stage's cycles per level.
 - Auto Cash-In is a sliding switch on the Portal Token Value ticker.

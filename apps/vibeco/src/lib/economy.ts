@@ -154,6 +154,21 @@ export function formatNumber(n: number): string {
   }
   return (value >= 100 ? Math.floor(value).toString() : (Math.floor(value * 10) / 10).toString()) + units[i];
 }
+/**
+ * HUD amounts: whole numbers with thousands separators up to 999,999, then 3 decimals with a unit
+ * (1.000M, 1.235M). Rounding that would show 1000.000 of a unit rolls over to the next unit.
+ */
+export function formatHud(n: number): string {
+  const units = ['M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
+  if (!(n >= 1_000_000)) return Math.floor(Math.max(0, n)).toLocaleString('en-US');
+  let value = n / 1_000_000;
+  let i = 0;
+  while (i < units.length - 1 && Number(value.toFixed(3)) >= 1000) {
+    value /= 1000;
+    i++;
+  }
+  return value.toFixed(3) + units[i];
+}
 export const formatRate = (n: number): string => (n < 10 ? (Math.round(n * 10) / 10).toString() : formatNumber(n));
 export function formatDuration(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / 60000));

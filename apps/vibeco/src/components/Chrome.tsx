@@ -1,6 +1,6 @@
 import { ArrowUp, Hexagon, LayoutGrid, Menu, MessageSquare, MousePointer2, Settings, Share2, SquareTerminal, Star } from 'lucide-react';
 import type { RefObject } from 'react';
-import { formatNumber, tankSize } from '../lib/economy';
+import { formatHud, tankSize } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { StudioMark } from './Art';
 
@@ -36,26 +36,26 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeli
         </div>
       </div>
       <div className="vc-hud" data-tut="hud">
-        <button type="button" aria-label={`Clicks ${formatNumber(game.clicks)}. Open CI Pipeline`} onClick={onPipeline}>
+        <button type="button" aria-label={`Clicks ${formatHud(game.clicks)}. Open CI Pipeline`} onClick={onPipeline}>
           <MousePointer2 size={13} className="c-clicks" aria-hidden="true" />
-          {formatNumber(game.clicks)}
+          {formatHud(game.clicks)}
         </button>
-        <button type="button" aria-label={`Shares ${formatNumber(game.shares)}. Open Hardware`} onClick={onHardware}>
+        <button type="button" aria-label={`Shares ${formatHud(game.shares)}. Open Hardware`} onClick={onHardware}>
           <Share2 size={13} className="c-shares" aria-hidden="true" />
-          {formatNumber(game.shares)}
+          {formatHud(game.shares)}
         </button>
         <button type="button" className="vc-tank" aria-label={`Tokens ${Math.floor(game.tokens)} of ${tank}. Get more`} onClick={onCashIn}>
           <span>
             <Hexagon size={13} className="c-tokens" aria-hidden="true" />
-            {formatNumber(game.tokens)}
-            <i>/{formatNumber(tank)}</i>
+            {formatHud(game.tokens)}
+            <i>/{formatHud(tank)}</i>
           </span>
           <b><em style={{ width: `${Math.min(100, (game.tokens / tank) * 100)}%` }} /></b>
         </button>
         {game.prestige.lifetime > 0 && (
           <button type="button" aria-label={`Studio Rep ${game.prestige.stars}. Open Acquisition`} onClick={onAcquisition}>
             <Star size={13} className="c-stars" aria-hidden="true" />
-            {formatNumber(game.prestige.stars)}
+            {formatHud(game.prestige.stars)}
           </button>
         )}
       </div>

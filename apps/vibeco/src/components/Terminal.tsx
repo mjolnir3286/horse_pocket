@@ -77,7 +77,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   const full = open && bucketDone(game, target);
   const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
   // Shown fill only: includes the previous bar's progress toward its next push.
-  const shown = full || !open ? fractions : smoothFractions(bars, caps, stageGains(game, crewOn(game, ci, now)));
+  const shown = full || !open ? fractions : smoothFractions(bars, caps);
   // Bots only: a bar that fills too fast to read draws solid with its rate instead.
   const crew = crewOn(game, ci, now);
   const running = open && !full && crew.length > 0 && !botsPaused(game);
@@ -113,7 +113,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
               const blur = rate >= BLUR_RATE;
               return (
                 <li key={s.id}>
-                  <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
+                  <button type="button" className={(open && !full && !blur && shown[i]! < 1 - 1e-6 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
                     <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : shown[i]!)}</span>]</span>
                     <span className="nm">{s.name}</span>
                     {blur && <span className="pc">{formatRate(rate) + '/s'}</span>}

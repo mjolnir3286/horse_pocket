@@ -3,8 +3,8 @@
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
 import { parseBuyMult } from './bulk.ts';
-import { emptyBars, feed, stageCaps, v2StageCaps, unitsToFinish, type Bars } from './cascade.ts';
-import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
+import { emptyBars, stageCaps, v2StageCaps, type Bars } from './cascade.ts';
+import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SHARE_BUG_CAP, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
 import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
@@ -33,7 +33,7 @@ export function encodeSave(state: GameState): string {
   // Chat is only what's on screen, so it isn't saved.
   const saved: Partial<GameState> = { ...state };
   delete saved.chat;
-  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 3 }))) binary += String.fromCharCode(byte);
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 4 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -84,10 +84,8 @@ function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v
     const old = v2StageCaps(v1Scale);
     return caps.map((cap, i) => (num(bars[i], 0, 0, old[i]!) / old[i]!) * cap);
   }
-  const out = emptyBars();
   const fraction = v1Scale > 0 ? Math.min(1, num(oldWork) / (V1_STAGE_WORK * v1Scale)) : 1;
-  feed(out, caps, caps.map(() => 1), fraction * unitsToFinish(out, caps));
-  return out;
+  return caps.map((cap) => cap * fraction);
 }
 
 /** Rebuilds a state from untrusted input, clamping every value to what the game allows. */
@@ -124,6 +122,7 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.runClicks = num(r.runClicks);
   s.runShares = num(r.runShares);
   s.tapCount = int(r.tapCount);
+  s.nextTapShare = int(r.nextTapShare, 12, TAP_SHARE_MIN, TAP_SHARE_MAX);
 
   const ids = new Set<string>();
   s.apps = list(r.apps)
@@ -148,11 +147,17 @@ export function sanitizeState(raw: unknown): GameState | null {
           boostUntil: num(a.boostUntil),
           freeBoost: bool(a.freeBoost),
           bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
+          shareBugs: int(a.shareBugs, 0, 0, SHARE_BUG_CAP),
+          nextShareBugAt: num(a.nextShareBugAt),
         },
       ];
     });
-  // 0.3.0 saves carry pipeline: 3. Older saves with bars used the 0.2.0 caps.
-  const v2 = r.pipeline !== 3;
+  // 0.3.3 decoupled saves carry pipeline: 4; 0.3.0–0.3.2 odometer saves carry pipeline: 3; older used 0.2.0 caps.
+  const v2 = r.pipeline !== 3 && r.pipeline !== 4;
+  s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
+  const bugApp = str(r.boostBugAppId, 12);
+  s.boostBugAppId = ids.has(bugApp) && s.savedBoosts < s.apps.length ? bugApp : null;
+  s.nextBoostBugAt = num(r.nextBoostBugAt);
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
     app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0);

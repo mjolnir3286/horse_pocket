@@ -1,17 +1,17 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
-  AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SKILL_MAX, STAGE_GATES, STAGE_UPGRADE_MAX, STAGES, TAP_SHARE_EVERY, TIERS, TOOL_MAX, UPDATE_TOKEN_SHARE,
+  AGENTS_MAX, AUTO_CASH_COST, BOOST_BUG_INTERVAL_MS, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
+  RETRAIN_TOKENS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_SHARE_MAX, TAP_SHARE_MIN, TIERS, TOOL_MAX, UNLOCK_GATES, UPDATE_TOKEN_SHARE,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
-import { quoteBulk, type BuyMult } from './bulk.ts';
+import { quoteBulk, quoteBulkDual, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
-  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hasFreeBotSlot, hwCost, hwGate,
-  lowestStage, offerStars, packOffer, resetTarget, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
+  agentsCost, boostCost, boostLength, botLevels, bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hardwareLevels, hasFreeBotSlot, hwCost, hwGate,
+  offerStars, packOffer, pipelineLevels, resetTarget, savedBoostCap, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
   tierGate, toolCost,
 } from './economy.ts';
-import { bestTarget, canBuild, feedBuild, logLine, postChat } from './engine.ts';
+import { bestTarget, bugDelay, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -23,30 +23,36 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
 }
 
 /** One press of ENTER on a CI. Single taps and held repeats both add one unit of work times shared bonuses. */
-export function pressEnter(s: GameState, ci: number, now: number = Date.now(), heldRepeat = false): boolean {
+const rollTapShare = (rng: () => number): number =>
+  TAP_SHARE_MIN + Math.floor(rng() * (TAP_SHARE_MAX - TAP_SHARE_MIN + 1));
+
+export function pressEnter(s: GameState, ci: number, now: number = Date.now(), heldRepeat = false, rng: () => number = Math.random): boolean {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
   // The tutorial's first app takes one ENTER per stage, to show the flow.
   if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') {
     const ok = tutorialStageTap(s);
-    if (ok) awardTapIncome(s);
+    if (ok) awardTapIncome(s, rng);
     return ok;
   }
   const crew = crewOn(s, ci, now);
   const units = heldRepeat ? heldRepeatWork(s) : tapWork(s);
   const used = feedBuild(s, target, stageGains(s, crew), units);
   if (used <= 0) return false;
-  awardTapIncome(s);
+  awardTapIncome(s, rng);
   return true;
 }
 
-function awardTapIncome(s: GameState): void {
+function awardTapIncome(s: GameState, rng: () => number): void {
   s.clicks += 1;
   s.runClicks += 1;
   s.tapCount += 1;
-  if (s.tapCount % TAP_SHARE_EVERY === 0) {
+  if (s.nextTapShare < TAP_SHARE_MIN || s.nextTapShare > TAP_SHARE_MAX) s.nextTapShare = rollTapShare(rng);
+  if (s.tapCount >= s.nextTapShare) {
     s.shares += 1;
     s.runShares += 1;
+    s.tapCount = 0;
+    s.nextTapShare = rollTapShare(rng);
   }
 }
 
@@ -62,18 +68,11 @@ export function heldRepeatWork(s: GameState): number {
 function tutorialStageTap(s: GameState): boolean {
   const bars = s.newBars;
   const caps = bucketCaps(s, 'new');
-  const last = caps.length - 1;
-  let stage = 0;
-  for (let i = 1; i <= last; i++) if (bars[i]! > 1e-7) stage = i;
-  if (stage === last) {
-    for (let i = 0; i <= last; i++) bars[i] = caps[i]!;
-    logLine(s, 'Deploy done · New App #1');
-    logLine(s, 'New App #1 ready to ship');
-    return true;
-  }
-  for (let i = 0; i <= last; i++) bars[i] = 0;
-  bars[stage + 1] = 1;
+  const stage = caps.findIndex((cap, i) => bars[i]! < cap - 1e-7);
+  if (stage < 0) return false;
+  bars[stage] = caps[stage]!;
   logLine(s, `${STAGES[stage]!.name} done · New App #1`);
+  if (stage === caps.length - 1) logLine(s, 'New App #1 ready to ship');
   return true;
 }
 
@@ -105,6 +104,8 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
     boostUntil: 0,
     freeBoost: false,
     bugsFound: [],
+    shareBugs: 0,
+    nextShareBugAt: now + bugDelay(SHARE_BUG_INTERVAL_MS, rng),
   };
   s.apps.push(app);
   s.nextAppId += 1;
@@ -165,7 +166,7 @@ export function toggleAssign(s: GameState, bot: number, ci: number): boolean {
 /** Buys hardware levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). Horizontal milestones always buy 1. */
 export function buyHardware(s: GameState, key: HwKey, mult: BuyMult = 1): boolean {
   const def = HW_DEFS[key];
-  if (lowestStage(s) < hwGate(key, s.hw[key])) return false;
+  if (hardwareLevels(s) < hwGate(key, s.hw[key])) return false;
   if (key === 'seats' && !hasFreeBotSlot(s)) return false;
   const effective: BuyMult = def.steps ? 1 : mult;
   const q = quoteBulk(s.hw[key], def.max, s.shares, effective, (lv) => hwCost(s, key, lv));
@@ -184,9 +185,11 @@ export function buyStage(s: GameState, i: number, mult: BuyMult = 1): boolean {
   return true;
 }
 
-export function buyTool(s: GameState, key: ToolKey): boolean {
-  if (lowestStage(s) < STAGE_GATES.tools || s.tools[key] >= TOOL_MAX || !pay(s, toolCost(s.tools[key]))) return false;
-  s.tools[key] += 1;
+export function buyTool(s: GameState, key: ToolKey, mult: BuyMult = 1): boolean {
+  if (pipelineLevels(s) < UNLOCK_GATES.pipeline.tools) return false;
+  const q = quoteBulk(s.tools[key], TOOL_MAX, s.clicks, mult, (lv) => toolCost(lv));
+  if (!q.can || q.count === 0 || q.cost === null || !pay(s, q.cost)) return false;
+  s.tools[key] += q.count;
   return true;
 }
 
@@ -259,7 +262,7 @@ export function unlockAutoCash(s: GameState): boolean {
 
 export function promoteBot(s: GameState, i: number): boolean {
   const bot = s.bots[i];
-  if (!bot || bot.tier >= TIERS.length - 1 || lowestStage(s) < tierGate(bot.tier + 1)) return false;
+  if (!bot || bot.tier >= TIERS.length - 1 || botLevels(s) < tierGate(bot.tier + 1)) return false;
   const cost = tierCost(bot.tier + 1);
   if (!pay(s, cost.clicks, cost.shares)) return false;
   bot.tier += 1;
@@ -267,14 +270,14 @@ export function promoteBot(s: GameState, i: number): boolean {
   return true;
 }
 
-/** Learns a first skill, or levels the current one. */
-export function trainSkill(s: GameState, i: number, skill: SkillId): boolean {
+/** Learns a first skill, or levels the current one (supports bulk multiplier). */
+export function trainSkill(s: GameState, i: number, skill: SkillId, mult: BuyMult = 1): boolean {
   const bot = s.bots[i];
   if (!bot || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
-  const cost = skillCost(bot.skillLevel);
-  if (!pay(s, cost.clicks, cost.shares)) return false;
+  const q = quoteBulkDual(bot.skillLevel, SKILL_MAX, s.clicks, s.shares, mult, (lv) => skillCost(lv));
+  if (!q.can || q.count === 0 || q.clicks === null || q.shares === null || !pay(s, q.clicks, q.shares)) return false;
   bot.skill = skill;
-  bot.skillLevel += 1;
+  bot.skillLevel += q.count;
   return true;
 }
 
@@ -288,11 +291,11 @@ export function retrain(s: GameState, i: number, skill: SkillId, now: number): b
   return true;
 }
 
-export function buyAgents(s: GameState): boolean {
-  if (lowestStage(s) < STAGE_GATES.agents || s.agents >= AGENTS_MAX) return false;
-  const cost = agentsCost(s.agents);
-  if (!pay(s, cost.clicks, cost.shares)) return false;
-  s.agents += 1;
+export function buyAgents(s: GameState, mult: BuyMult = 1): boolean {
+  if (botLevels(s) < UNLOCK_GATES.bots.agents) return false;
+  const q = quoteBulkDual(s.agents, AGENTS_MAX, s.clicks, s.shares, mult, (lv) => agentsCost(lv));
+  if (!q.can || q.count === 0 || q.clicks === null || q.shares === null || !pay(s, q.clicks, q.shares)) return false;
+  s.agents += q.count;
   return true;
 }
 
@@ -311,6 +314,7 @@ export function boostApp(s: GameState, id: string, now: number): boolean {
   const app = s.apps.find((a) => a.id === id);
   if (!app || app.boostUntil > now) return false;
   if (app.freeBoost) app.freeBoost = false;
+  else if (s.savedBoosts > 0) s.savedBoosts -= 1;
   else {
     const cost = boostCost(app.edition);
     if (!pay(s, cost.clicks, cost.shares)) return false;
@@ -326,6 +330,31 @@ export function squashBug(s: GameState, id: string, bug: number): boolean {
   app.bugsFound.push(bug);
   if (app.bugsFound.length < BUGS_PER_APP) return false;
   app.freeBoost = true;
+  return true;
+}
+
+/** Squashes one waiting random Share bug on an app; returns Shares awarded (0 if none). */
+export function squashShareBug(s: GameState, id: string, now: number, rng: () => number = Math.random): number {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.shareBugs <= 0) return 0;
+  app.shareBugs -= 1;
+  if (app.shareBugs < SHARE_BUG_CAP && app.nextShareBugAt <= 0) {
+    app.nextShareBugAt = now + bugDelay(SHARE_BUG_INTERVAL_MS, rng);
+  }
+  const reward = SHARE_BUG_REWARD[app.edition] ?? SHARE_BUG_REWARD[0];
+  s.shares += reward;
+  s.runShares += reward;
+  return reward;
+}
+
+/** Squashes the special boost bug on an app, granting one saved free boost (up to 1 per shipped app). */
+export function squashBoostBug(s: GameState, id: string, now: number, rng: () => number = Math.random): boolean {
+  if (s.boostBugAppId !== id) return false;
+  const app = s.apps.find((a) => a.id === id);
+  if (!app) return false;
+  s.boostBugAppId = null;
+  s.savedBoosts = Math.min(savedBoostCap(s), s.savedBoosts + 1);
+  s.nextBoostBugAt = s.savedBoosts < savedBoostCap(s) ? now + bugDelay(BOOST_BUG_INTERVAL_MS, rng) : 0;
   return true;
 }
 

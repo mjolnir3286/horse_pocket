@@ -1,21 +1,18 @@
 /** Game data and tuning numbers. All names are generic (no third-party trademarks). */
 
 /**
- * The pipeline is an odometer. Work goes into Write Code; each time a bar fills it wraps and adds one
- * step to the next bar, and a full Deploy bar finishes the build. `cap` is the bar's size (in cycles) at
- * scale 1: work units for Write Code, steps from the bar before for the rest. A bigger build grows each
- * later cap by `scale ** weight`, rounded to whole cycles, so later apps and BitSoft editions need many
- * more cycles per stage. Write Code stays short.
+ * The 8 stages fill in parallel; a build finishes only when every stage bar is full (slowest stage sets
+ * the pace). `weight` is each stage's work size relative to Write Code.
  */
 export const STAGES = [
-  { id: 'code', name: 'Write Code', cap: 3, weight: 0 },
-  { id: 'compile', name: 'Compile', cap: 2, weight: 0.12 },
-  { id: 'commit', name: 'Commit', cap: 2, weight: 0.16 },
-  { id: 'merge', name: 'Merge', cap: 2, weight: 0.2 },
-  { id: 'push', name: 'Push', cap: 2, weight: 0.24 },
-  { id: 'build', name: 'Build', cap: 2, weight: 0.28 },
-  { id: 'debug', name: 'Debug', cap: 2, weight: 0.32 },
-  { id: 'deploy', name: 'Deploy', cap: 2, weight: 0.36 },
+  { id: 'code', name: 'Write Code', weight: 1 },
+  { id: 'compile', name: 'Compile', weight: 1 },
+  { id: 'commit', name: 'Commit', weight: 1 },
+  { id: 'merge', name: 'Merge', weight: 1.25 },
+  { id: 'push', name: 'Push', weight: 1.25 },
+  { id: 'build', name: 'Build', weight: 1.5 },
+  { id: 'debug', name: 'Debug', weight: 1.75 },
+  { id: 'deploy', name: 'Deploy', weight: 1.5 },
 ] as const;
 
 /** Caps of the 0.2.0 pipeline, kept only to carry a 0.2.0 save's bar progress over as the same fractions. */
@@ -56,9 +53,10 @@ export const GENRE_IDS = Object.keys(GENRES) as Genre[];
 
 export const EDITIONS = ["'88", "'98", "'12", "'26"] as const;
 export const EDITION_INCOME = [1, 3, 9, 27];
-/** Work multiplier to reach editions '98, '12 and '26. */
-export const EDITION_SCALE = [130, 132, 134];
-export const NEW_APP_SCALE = [1, 4, 8, 14, 22, 32, 44, 58, 72, 88, 104, 132];
+/** Base Write Code work units for every new app's first edition ('88). */
+export const NEW_APP_WORK = 200;
+/** Base Write Code work units to reach editions '98, '12 and '26. */
+export const EDITION_WORK = [290_000, 450_000, 600_000] as const;
 
 export type HwKey =
   | 'clock' | 'cache' | 'bus' | 'api'
@@ -147,18 +145,29 @@ export const STACK_BONUS = 0.05;
 export const TOPS_SKILL_BONUS = 0.02;
 export const AGENTS_BONUS = 0.01;
 export const PRESTIGE_BASE_BONUS = 0.05;
-/** Lowest stage level required to unlock later upgrade tiers. */
-export const STAGE_GATES = {
-  tools: 40,
-  pro: 40,
-  npu: 80,
-  vram: 80,
-  super: 100,
-  nodes2: 100,
-  cluster: 130,
-  nodes3: 130,
-  tops: 130,
-  agents: 130,
+/**
+ * Category-level unlock thresholds. Each lock counts total levels purchased in its own upgrade category:
+ * - pipeline: total CI Pipeline levels (stage speed + Dev Tools)
+ * - hardware: total Hardware levels (all Hardware items)
+ * - bots: total AI Bots levels (bot skills + promotions + AGENTS.md)
+ */
+export const UNLOCK_GATES = {
+  pipeline: {
+    tools: 320,
+  },
+  hardware: {
+    npu: 150,
+    vram: 150,
+    nodes2: 200,
+    nodes3: 280,
+    tops: 280,
+  },
+  bots: {
+    pro: 6,
+    super: 15,
+    cluster: 26,
+    agents: 26,
+  },
 } as const;
 export const STAGE_UPGRADE_GROWTH = 1.05;
 /** Clicks for each stage's first speed upgrade, in STAGES order. */
@@ -227,9 +236,17 @@ export const BOOST_MS = 15 * 60_000;
 export const BOOST_CLICKS = 300;
 export const BOOST_SHARES = 25;
 export const BUGS_PER_APP = 3;
+/** Random Share bugs: up to 10 waiting per shipped app, spawning ~1 per 2.4h. */
+export const SHARE_BUG_CAP = 10;
+export const SHARE_BUG_INTERVAL_MS = 2.4 * 3600_000;
+/** Flat Share reward per squashed random Share bug, by edition ('88, '98, '12, '26). */
+export const SHARE_BUG_REWARD = [35, 150, 400, 1000] as const;
+/** Special boost bug: spawns ~2x/day on a random shipped app when below the saved-boost cap. */
+export const BOOST_BUG_INTERVAL_MS = 12 * 3600_000;
 export const TAP_WORK = 1;
-/** Every Nth successful ENTER tap awards 1 Share (+1 Click on every tap). */
-export const TAP_SHARE_EVERY = 20;
+/** Successful ENTER taps award +1 Click each, and +1 Share after a random TAP_SHARE_MIN..TAP_SHARE_MAX taps. */
+export const TAP_SHARE_MIN = 4;
+export const TAP_SHARE_MAX = 20;
 /** Share of the Token tank awarded when shipping an edition update. */
 export const UPDATE_TOKEN_SHARE = 0.25;
 /** Held ENTER (Key Repeat) auto-repeats in step with the App beat, 4 times a second. */

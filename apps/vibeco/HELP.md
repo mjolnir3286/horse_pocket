@@ -3,8 +3,8 @@ VibeCo Dev is an idle game. Build small apps, subscribe to bots, and grow your s
 ## Play
 
 - [Settings] **Title screen**: Continue your studio or change sound in Options. Menu has a Title Screen button.
-- [LayoutGrid] **Portal**: Tap + to start an app, or tap an app to try it. Market Demand scrolls by itself. Poke around.
-- [SquareTerminal] **Terminal**: Press ENTER to fill Write Code. Each full bar bumps the next, and a full Deploy finishes the build. Later apps and BitSoft editions need more cycles. ENTER costs no Tokens. The console logs finished stages, ships, updates and daily resets.
+- [LayoutGrid] **Portal**: Tap + to start an app, or tap an app to try it. Look for bugs inside shipped apps: launch bugs earn a free boost, crawling purple bugs award Shares (up to 10 wait per app), and rare shadowy bugs grant saved free boosts (up to 1 per app).
+- [SquareTerminal] **Terminal**: Press ENTER to fill all eight stages in parallel. Finished stages dim while bottlenecks stay lit, and a build finishes once every stage is full. Later BitSoft editions need more work. ENTER costs no Tokens and earns Clicks (plus a Share every few taps).
 - [MessageSquare] **AI Chat**: Tap a bot, then a CI. Tap the CI again to take it off.
 - [ArrowUp] **Shortcuts**: Tap Tokens to Cash In, Clicks for CI Pipeline, Shares for Hardware, and ★ for Acquisition.
 - [ArrowUp] **Upgrades**: Speed up the CI Pipeline, buy Hardware, give bots an Agent Skill, and manage Apps.
@@ -21,7 +21,7 @@ VibeCo Dev is an idle game. Build small apps, subscribe to bots, and grow your s
 
 - **Hold to buy**: Hold a buy button to keep buying.
 - **Unlocks**: CI Pipeline sells Key Repeat (hold ENTER), Auto-Assign, Auto-Update, Auto-Retarget and Spike Sniper. Auto-Assign sits in AI Chat and on the Terminal; Auto-Update and Auto-Retarget switches sit on the Terminal. Auto Cash-In and Spike Sniper sit on the Portal Token Value ticker—with both on, Auto Cash-In waits for spikes.
-- **Hardware**: Pick ×1, ×5, ×10 or MAX to buy several levels at once.
+- **Bulk buy**: Use the multiplier button pinned at the top of Upgrades (×1, ×2, ×5, ×10, ×100, MAX) to buy several levels at once across every leveled upgrade.
 
 ## Your data
 

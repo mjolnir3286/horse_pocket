@@ -45,9 +45,9 @@ test('the first app takes about a minute of ENTER, rippling down all eight bars,
     taps++;
     s.newBars.forEach((v, i) => v > 0 && moved.add(i));
   }
-  // About 1.5 minutes at 4 taps a second (3 * 2^7 = 384 units at 1 unit per tap).
+  // About 1.5 minutes at 4 taps a second (200 * 1.75 = 350 units at 1 unit per tap).
   assert.equal(TAP_WORK, 1);
-  assert.equal(taps, 384);
+  assert.equal(taps, 350);
   assert.equal(moved.size, STAGES.length);
   assert.deepEqual(s.newBars, bucketCaps(s, 'new'));
   a.shipApp(s, input, T0);
@@ -58,29 +58,25 @@ test('the first app takes about a minute of ENTER, rippling down all eight bars,
   assert.equal(s.cis[0]!.target, 'app1');
 });
 
-test('cycle caps are whole numbers, Write Code stays short, and later builds ramp toward 10-20+ cycles', () => {
-  for (const scale of [1, 8, 40, 800, 1700]) {
-    const caps = stageCaps(scale);
-    assert.equal(caps[0], STAGES[0].cap);
+test('stage caps scale by stage weights relative to Write Code and are whole numbers', () => {
+  for (const work of [200, 290_000, 450_000, 600_000]) {
+    const caps = stageCaps(work);
+    assert.equal(caps[0], work);
     assert.ok(caps.every((c) => Number.isInteger(c)));
+    assert.deepEqual(caps, STAGES.map((s) => Math.round(work * s.weight)));
   }
-  const first = stageCaps(1);
-  assert.deepEqual(first, [3, 2, 2, 2, 2, 2, 2, 2]);
-  const late = stageCaps(1700);
-  assert.ok(late.slice(4).every((c) => c >= 10), late.join(','));
-  assert.ok(late[7]! >= 20);
-  const totals = [1, 8, 24, 60, 200, 800, 1700].map((scale) => stageCaps(scale).reduce((x, y) => x * y, 1));
-  for (let i = 1; i < totals.length; i++) assert.ok(totals[i]! > totals[i - 1]!, 'total work ramps');
 });
 
-test('a full bar wraps, keeps the overflow and steps the next one', () => {
-  const caps = [3, 2, 2, 2, 2, 2, 2, 2];
+test('parallel stages fill together, clamp at their caps, and finish only when all 8 are full', () => {
+  const caps = [10, 10, 10, 12, 12, 15, 18, 15];
   const bars = emptyBars();
-  assert.equal(feed(bars, caps, ones, 4), 4);
-  assert.deepEqual(bars, [1, 1, 0, 0, 0, 0, 0, 0]);
-  feed(bars, caps, ones, 5);
-  assert.deepEqual(bars, [0, 1, 1, 0, 0, 0, 0, 0]);
-  near(overall(bars, caps), 9 / unitsToFinish(emptyBars(), caps));
+  assert.equal(feed(bars, caps, ones, 10), 10);
+  assert.deepEqual(bars, [10, 10, 10, 10, 10, 10, 10, 10]);
+  assert.equal(isComplete(bars, caps), false);
+  assert.equal(feed(bars, caps, ones, 20), 8);
+  assert.deepEqual(bars, caps);
+  assert.equal(isComplete(bars, caps), true);
+  near(overall(bars, caps), 1);
 });
 
 test('one big pour and many small ones land in the same place', () => {
@@ -128,7 +124,7 @@ test('a high-rate crew fills many cycles in one tick', () => {
   s.tokens = 9000;
   const caps = bucketCaps(s, 'app1');
   const gains = stageGains(s, s.bots);
-  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! >= 5);
+  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! > 0);
   const expected = emptyBars();
   feed(expected, caps, gains, crewInput(s, s.bots) * 60);
   tick(s, 60, T0, { offline: true, noIncome: true });
@@ -544,7 +540,8 @@ test('a finished version 1 build loads ready to update', () => {
 
 test('saved bars are clamped to their caps', () => {
   const s = shipped();
-  s.apps[0]!.bars = [999, -5, Number.NaN, 1, 1, 1, 1, 1];
+  const origCaps = bucketCaps(s, 'app1');
+  s.apps[0]!.bars = [origCaps[0]! + 999, -5, Number.NaN, 1, 1, 1, 1, 1];
   const loaded = decodeSave(encodeSave(s))!;
   const caps = bucketCaps(loaded, 'app1');
   assert.deepEqual(loaded.apps[0]!.bars.slice(0, 3), [caps[0], 0, 0]);

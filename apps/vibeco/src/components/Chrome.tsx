@@ -40,7 +40,7 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeli
           <MousePointer2 size={13} className="c-clicks" aria-hidden="true" />
           {formatHud(game.clicks)}
         </button>
-        <button type="button" aria-label={`Shares ${formatHud(game.shares)}. Open Hardware`} onClick={onHardware}>
+        <button type="button" data-hud="shares" aria-label={`Shares ${formatHud(game.shares)}. Open Hardware`} onClick={onHardware}>
           <Share2 size={13} className="c-shares" aria-hidden="true" />
           {formatHud(game.shares)}
         </button>

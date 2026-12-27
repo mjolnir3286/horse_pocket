@@ -1,14 +1,13 @@
 import { ArrowUp, Plus, Zap } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { useState } from 'react';
 import {
-  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGE_GATES, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX,
+  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX, UNLOCK_GATES,
   type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
-import { formatBuyMult, nextBuyMult, quoteBulk, type BulkQuote, type BuyMult } from '../lib/bulk';
+import { formatBuyMult, quoteBulk, quoteBulkDual, type BulkQuote, type BuyMult, type DualBulkQuote } from '../lib/bulk';
 import {
-  agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hasFreeBotSlot, hwCost, hwGate,
-  lowestStage, stageCost, tierCost, tierGate, toolCost,
+  agentsCost, boostCost, botLevels, bucketDone, bucketFraction, ciCount, formatDuration, hardwareLevels, hasFreeBotSlot, hwCost, hwGate,
+  pipelineLevels, stageCost, tierCost, tierGate, toolCost,
 } from '../lib/economy';
 import { canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
@@ -101,6 +100,21 @@ function Row({ name, detail, level, price, can, onBuy, unlock, tut }: { name: st
   );
 }
 
+function dualBulkLabel(q: DualBulkQuote, mult: BuyMult, remaining: number): ReactNode {
+  if (q.atMax) return 'MAX';
+  if (q.exceedsCap) return `${remaining} left`;
+  const costEl = <Cost clicks={q.clicks!} shares={q.shares!} />;
+  if (mult === 'max' && q.count > 0) {
+    return (
+      <span className="vc-buy-max">
+        {costEl}
+        <small>+{q.count}</small>
+      </span>
+    );
+  }
+  return costEl;
+}
+
 function bulkLabel(q: BulkQuote, mult: BuyMult, currency: 'clicks' | 'shares', remaining: number): ReactNode {
   if (q.atMax) return 'MAX';
   if (q.exceedsCap) return `${remaining} left`;
@@ -117,34 +131,36 @@ function bulkLabel(q: BulkQuote, mult: BuyMult, currency: 'clicks' | 'shares', r
 }
 
 export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: number; tab: UpgradeTab; onTab: (tab: UpgradeTab) => void; on: UpgradeActions }) {
-  const [hwMult, setHwMult] = useState<BuyMult>(1);
   const afford = (c: { clicks: number; shares: number }) => game.clicks >= c.clicks && game.shares >= c.shares;
-  const stageMult = game.settings.buyMult;
-  const lowest = lowestStage(game);
+  const buyMult = game.settings.buyMult;
+  const pipeLv = pipelineLevels(game);
+  const hwLv = hardwareLevels(game);
+  const botLv = botLevels(game);
   return (
     <div className="vc-upgrades">
-      <div className="vc-subtabs" role="tablist">
-        {SUBTABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" data-tut={'sub-' + key} aria-selected={tab === key} onClick={() => onTab(key)}>{label}</button>
-        ))}
+      <div className="vc-subtabs-bar">
+        <div className="vc-subtabs" role="tablist">
+          {SUBTABS.map(([key, label]) => (
+            <button key={key} type="button" role="tab" data-tut={'sub-' + key} aria-selected={tab === key} onClick={() => onTab(key)}>{label}</button>
+          ))}
+        </div>
+        <button type="button" className="vc-mult" aria-pressed={buyMult !== 1} aria-label={`Upgrade purchase amount: ${formatBuyMult(buyMult)}`}
+          onClick={on.cycleMult}>{formatBuyMult(buyMult)}</button>
       </div>
       <div className="vc-scroll">
         {tab === 'hardware' &&
-          HARDWARE.map((group, gi) => (
+          HARDWARE.map((group) => (
             <section key={group.group}>
-              <h2>{group.group}{gi === 0 && (
-                <button type="button" className="vc-mult" aria-pressed={hwMult !== 1} aria-label={`Hardware purchase amount: ${formatBuyMult(hwMult)}`}
-                  onClick={() => setHwMult(nextBuyMult(hwMult))}>{formatBuyMult(hwMult)}</button>
-              )}</h2>
+              <h2>{group.group}</h2>
               {group.items.map((def) => {
                 const level = game.hw[def.key];
-                const effective: BuyMult = def.steps ? 1 : hwMult;
+                const effective: BuyMult = def.steps ? 1 : buyMult;
                 const q = quoteBulk(level, def.max, game.shares, effective, (lv) => hwCost(game, def.key, lv));
                 const gate = hwGate(def.key, level);
-                const gated = !q.atMax && lowest < gate;
+                const gated = !q.atMax && hwLv < gate;
                 const needSlot = def.key === 'seats' && !q.atMax && !hasFreeBotSlot(game);
                 const detail = gated
-                  ? `All stages Lv.${gate}`
+                  ? `Hardware Lv.${gate}`
                   : needSlot
                     ? 'Needs a free CI'
                     : def.detail;
@@ -181,14 +197,13 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               )}
             </section>
             <section>
-              <h2>Stage speed<button type="button" className="vc-mult" aria-pressed={stageMult !== 1} aria-label={`Stage speed purchase amount: ${formatBuyMult(stageMult)}`}
-                onClick={on.cycleMult}>{formatBuyMult(stageMult)}</button></h2>
+              <h2>Stage speed</h2>
               {STAGES.map((s, i) => {
                 const level = game.stageLevels[i]!;
-                const q = quoteBulk(level, STAGE_UPGRADE_MAX, game.clicks, stageMult, (lv) => stageCost(i, lv));
+                const q = quoteBulk(level, STAGE_UPGRADE_MAX, game.clicks, buyMult, (lv) => stageCost(i, lv));
                 return (
                   <Row key={s.id} name={s.name} detail={`Speed +${(STAGE_UPGRADE_BONUS * 100).toFixed(1)}%/lv`} level={`Lv.${level}`} tut={i === 0 ? 'buy-code' : undefined}
-                    price={bulkLabel(q, stageMult, 'clicks', STAGE_UPGRADE_MAX - level)} can={q.can} onBuy={() => on.stage(i)} />
+                    price={bulkLabel(q, buyMult, 'clicks', STAGE_UPGRADE_MAX - level)} can={q.can} onBuy={() => on.stage(i)} />
                 );
               })}
             </section>
@@ -196,11 +211,11 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               <h2>Dev tools</h2>
               {TOOLS.map((t) => {
                 const level = game.tools[t.key];
-                const max = level >= TOOL_MAX;
-                const gated = !max && lowest < STAGE_GATES.tools;
+                const q = quoteBulk(level, TOOL_MAX, game.clicks, buyMult, (lv) => toolCost(lv));
+                const gated = !q.atMax && pipeLv < UNLOCK_GATES.pipeline.tools;
                 return (
-                  <Row key={t.key} name={t.name} detail={gated ? `All stages Lv.${STAGE_GATES.tools}` : t.detail} level={`Lv.${level}`}
-                    price={max ? 'MAX' : <Cost clicks={toolCost(level)} />} can={!max && !gated && game.clicks >= toolCost(level)} onBuy={() => on.tool(t.key)} />
+                  <Row key={t.key} name={t.name} detail={gated ? `CI Pipeline Lv.${UNLOCK_GATES.pipeline.tools}` : t.detail} level={`Lv.${level}`}
+                    price={bulkLabel(q, buyMult, 'clicks', TOOL_MAX - level)} can={q.can && !gated} onBuy={() => on.tool(t.key)} />
                 );
               })}
             </section>
@@ -215,22 +230,23 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               <section>
                 <h2>Team</h2>
                 {(() => {
-                  const agentsGated = game.agents < AGENTS_MAX && lowest < STAGE_GATES.agents;
+                  const q = quoteBulkDual(game.agents, AGENTS_MAX, game.clicks, game.shares, buyMult, (lv) => agentsCost(lv));
+                  const agentsGated = !q.atMax && botLv < UNLOCK_GATES.bots.agents;
                   return (
-                    <Row name="AGENTS.md" detail={agentsGated ? `All stages Lv.${STAGE_GATES.agents}` : 'Stack +1%/lv per extra bot'} level={`Lv.${game.agents}/${AGENTS_MAX}`}
-                      price={game.agents >= AGENTS_MAX ? 'MAX' : <Cost {...agentsCost(game.agents)} />} can={!agentsGated && game.agents < AGENTS_MAX && afford(agentsCost(game.agents))} onBuy={on.agents} />
+                    <Row name="AGENTS.md" detail={agentsGated ? `AI Bots Lv.${UNLOCK_GATES.bots.agents}` : 'Stack +1%/lv per extra bot'} level={`Lv.${game.agents}/${AGENTS_MAX}`}
+                      price={dualBulkLabel(q, buyMult, AGENTS_MAX - game.agents)} can={q.can && !agentsGated} onBuy={on.agents} />
                   );
                 })()}
               </section>
               {game.bots.map((bot, i) => {
                 const next = bot.tier < TIERS.length - 1 ? tierCost(bot.tier + 1) : null;
                 const nextGate = next ? tierGate(bot.tier + 1) : 0;
-                const tierGated = !!next && lowest < nextGate;
+                const tierGated = !!next && botLv < nextGate;
                 const busy = bot.retrainUntil > now;
                 return (
                   <section key={bot.name} className="vc-botcard">
                     <h2><BotSprite index={i} tier={bot.tier} size={20} />{bot.name}<span className={'vc-pill t' + bot.tier}>{TIERS[bot.tier]!.name}</span></h2>
-                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail={tierGated ? `All stages Lv.${nextGate}` : 'Faster'} price={next ? <Cost {...next} /> : 'MAX'} can={!!next && !tierGated && afford(next)} onBuy={() => on.promote(i)} />
+                    <Row name={next ? 'Promote to ' + TIERS[bot.tier + 1]!.name : 'Top tier'} detail={tierGated ? `AI Bots Lv.${nextGate}` : 'Faster'} price={next ? <Cost {...next} /> : 'MAX'} can={!!next && !tierGated && afford(next)} onBuy={() => on.promote(i)} />
                     <div className="vc-row">
                       <span className="vc-row-name vc-equipped">
                         {bot.skill && <SkillIcon skill={bot.skill} size={14} />}
@@ -248,7 +264,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
         {tab === 'apps' && (
           <>
             <section>
-              <h2>Shipped apps<span>{game.apps.length} apps</span></h2>
+              <h2>Shipped apps ({game.apps.length})<span className="vc-saved-boosts" aria-label={`${game.savedBoosts} of ${game.apps.length} saved free boosts`} title="Saved free boosts"><Zap size={12} aria-hidden="true" /> {game.savedBoosts}/{game.apps.length}</span></h2>
               {game.apps.map((app) => {
                 const latest = app.edition >= 3;
                 const fraction = latest ? 1 : bucketFraction(game, app.id);
@@ -256,6 +272,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 const price = boostCost(app.edition);
                 const priceLabel = `${price.clicks} Clicks and ${price.shares} Shares`;
                 const boosting = app.boostUntil > now;
+                const hasFree = app.freeBoost || game.savedBoosts > 0;
                 return (
                   <div key={app.id} className="vc-approw">
                     <AppIcon app={app} size={30} />
@@ -272,10 +289,10 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                         <ArrowUp size={13} aria-hidden="true" />{EDITIONS[app.edition + 1]}
                       </button>
                     ) : (
-                      <button type="button" className={'vc-boost' + (boosting ? ' active' : '')} disabled={boosting || (!app.freeBoost && !afford(price))} onClick={() => on.boost(app.id)}
-                        aria-label={boosting ? `${app.name} boosted` : `Boost ${app.name}, ${app.freeBoost ? 'free' : priceLabel}`} title={app.freeBoost ? 'Free boost' : priceLabel}>
+                      <button type="button" className={'vc-boost' + (boosting ? ' active' : '')} disabled={boosting || (!hasFree && !afford(price))} onClick={() => on.boost(app.id)}
+                        aria-label={boosting ? `${app.name} boosted` : `Boost ${app.name}, ${hasFree ? 'free' : priceLabel}`} title={hasFree ? 'Free boost' : priceLabel}>
                         <Zap size={15} aria-hidden="true" />
-                        {boosting ? <small>{formatDuration(app.boostUntil - now)}</small> : app.freeBoost ? <em>FREE</em> : <small><Cost clicks={price.clicks} /><Cost shares={price.shares} /></small>}
+                        {boosting ? <small>{formatDuration(app.boostUntil - now)}</small> : hasFree ? <em>FREE</em> : <small><Cost clicks={price.clicks} /><Cost shares={price.shares} /></small>}
                       </button>
                     )}
                   </div>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
-import { HW_DEFS, STAGE_GATES, TAP_SHARE_EVERY, UPDATE_TOKEN_SHARE } from './config.ts';
+import { BOOST_BUG_INTERVAL_MS, HW_DEFS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, TAP_SHARE_MAX, TAP_SHARE_MIN, UNLOCK_GATES, UPDATE_TOKEN_SHARE } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
 import {
   botBonus, botCapacity, bucketCaps, crewInput, hasFreeBotSlot, hwCost, hwGate, stageGains, tankSize, tapWork, tierGate,
@@ -56,15 +56,21 @@ test('additive percentage bonuses sum instead of multiplying, and prestige multi
   near(crewInput(s, crew), 4 * 4.8 * 4 * (0.96 / 0.92) * 1.95 * 1.2);
 });
 
-test('taps grant +1 Click per tap and +1 Share every 20 taps, with no build-size tap scaling', () => {
+test('taps grant +1 Click per tap and +1 Share after a random 4-20 taps, re-rolled each time', () => {
   const s = newGame(T0);
   foundStudio(s, 'Test Labs', emblem, () => 0);
   s.tutorial = -1;
-  for (let i = 0; i < TAP_SHARE_EVERY; i++) assert.ok(a.pressEnter(s, 0, T0));
-  assert.equal(s.clicks, TAP_SHARE_EVERY);
+  // rng = 0 -> rolls TAP_SHARE_MIN (4); rng = 0.999 -> rolls TAP_SHARE_MAX (20).
+  s.nextTapShare = TAP_SHARE_MIN;
+  for (let i = 0; i < TAP_SHARE_MIN; i++) assert.ok(a.pressEnter(s, 0, T0, false, () => 0.999));
+  assert.equal(s.clicks, TAP_SHARE_MIN);
   assert.equal(s.shares, 1);
-  assert.equal(s.tapCount, TAP_SHARE_EVERY);
-  // Tap weight is 1 unit even on a large edition build (scale 130).
+  assert.equal(s.tapCount, 0);
+  assert.equal(s.nextTapShare, TAP_SHARE_MAX);
+  for (let i = 0; i < TAP_SHARE_MAX; i++) assert.ok(a.pressEnter(s, 0, T0, false, () => 0));
+  assert.equal(s.shares, 2);
+  assert.equal(s.nextTapShare, TAP_SHARE_MIN);
+  // Tap weight is 1 unit even on a large edition build.
   const s2 = shipped();
   const before = s2.apps[0]!.bars[0]!;
   assert.ok(a.pressEnter(s2, 0, T0));
@@ -134,8 +140,8 @@ test('horizontal order is Node Link -> Parallel CI -> Bot License, and licenses 
 
   // Node Link #1 is unlocked at stage 0 (no stage 60 gate).
   assert.equal(hwGate('nodes', 0), 0);
-  assert.equal(hwGate('nodes', 1), STAGE_GATES.nodes2);
-  assert.equal(hwGate('nodes', 2), STAGE_GATES.nodes3);
+  assert.equal(hwGate('nodes', 1), UNLOCK_GATES.hardware.nodes2);
+  assert.equal(hwGate('nodes', 2), UNLOCK_GATES.hardware.nodes3);
 
   // Initially 1 CI x 1 stack = 1 slot, 1 bot -> cannot buy a 2nd bot license.
   s.shares = 1e9;
@@ -158,7 +164,7 @@ test('horizontal order is Node Link -> Parallel CI -> Bot License, and licenses 
   assert.equal(a.buyHardware(s, 'seats'), false);
 });
 
-test('tiered stage gates enforce lowest stage level on Tools, Pro, NPU/VRAM, Super/Nodes2, Cluster/Nodes3/TOPS/Agents', () => {
+test('category unlock gates count total levels purchased within each upgrade category', () => {
   const s = shipped();
   s.clicks = s.shares = 1e12;
   assert.equal(a.buyTool(s, 'lint'), false);
@@ -168,37 +174,91 @@ test('tiered stage gates enforce lowest stage level on Tools, Pro, NPU/VRAM, Sup
   assert.equal(a.buyHardware(s, 'tops'), false);
   assert.equal(a.buyAgents(s), false);
 
-  // Stage 40 unlocks Tools and Pro.
-  s.stageLevels = [40, 40, 40, 40, 40, 40, 40, 39];
-  assert.equal(a.buyTool(s, 'lint'), false, 'uses lowest stage');
-  s.stageLevels[7] = 40;
+  // CI Pipeline category lock for Dev Tools
+  s.stageLevels = [UNLOCK_GATES.pipeline.tools - 1, 0, 0, 0, 0, 0, 0, 0];
+  assert.equal(a.buyTool(s, 'lint'), false);
+  s.stageLevels[1] = 1;
   assert.equal(a.buyTool(s, 'lint'), true);
-  assert.equal(a.promoteBot(s, 0), true);
-  assert.equal(a.promoteBot(s, 0), false, 'Super needs 100');
 
-  // Stage 80 unlocks NPU and VRAM.
-  s.stageLevels = [80, 80, 80, 80, 80, 80, 80, 80];
+  // Hardware category locks for NPU/VRAM, Nodes #2, Nodes #3, TOPS
+  assert.equal(a.buyHardware(s, 'nodes'), true); // #1 always unlocked
+  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #2 needs hardware gate');
+  s.hw.ads = UNLOCK_GATES.hardware.npu - 1; // +1 from nodes #1 = exact threshold
   assert.equal(a.buyHardware(s, 'npu'), true);
   assert.equal(a.buyHardware(s, 'vram'), true);
-
-  // Stage 100 unlocks Super and Node Links #2.
-  assert.equal(a.buyHardware(s, 'nodes'), true); // #1 always unlocked
-  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #2 needs 100');
-  s.stageLevels = [100, 100, 100, 100, 100, 100, 100, 100];
-  assert.equal(a.promoteBot(s, 0), true);
+  s.hw.clock = UNLOCK_GATES.hardware.nodes2 - s.hw.ads - 3;
   assert.equal(a.buyHardware(s, 'nodes'), true);
-  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #3 needs 130');
-  assert.equal(a.buyHardware(s, 'tops'), false);
-  assert.equal(a.buyAgents(s), false);
-
-  // Stage 130 unlocks Cluster, Node Links #3, TOPS, and Agents.
-  s.stageLevels = [130, 130, 130, 130, 130, 130, 130, 130];
-  assert.equal(tierGate(3), 130);
-  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.buyHardware(s, 'nodes'), false, 'Nodes #3 needs hardware gate');
+  s.hw.cache = UNLOCK_GATES.hardware.nodes3;
   assert.equal(a.buyHardware(s, 'nodes'), true);
   assert.equal(a.buyHardware(s, 'tops'), true);
-  assert.equal(a.buyAgents(s), true);
   assert.equal(HW_DEFS.nodes.max, 3);
+
+  // AI Bots category locks for Pro, Super, Cluster, AGENTS.md
+  s.bots[0]!.skill = 'front';
+  s.bots[0]!.skillLevel = 5;
+  assert.equal(a.promoteBot(s, 0), false, 'Pro needs bots gate');
+  s.bots.push({ name: 'Pip', tier: 0, ci: null, skill: 'merge', skillLevel: 1, retrainUntil: 0 });
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.promoteBot(s, 0), false, 'Super needs bots gate');
+  s.bots.push({ name: 'Nova', tier: 0, ci: null, skill: 'build', skillLevel: 5, retrainUntil: 0 });
+  s.bots.push({ name: 'Juno', tier: 0, ci: null, skill: 'ship', skillLevel: 5, retrainUntil: 0 });
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.buyAgents(s), false);
+  s.bots.push({ name: 'Rex', tier: 3, ci: null, skill: 'front', skillLevel: 5, retrainUntil: 0 });
+  s.bots.push({ name: 'Zed', tier: 3, ci: null, skill: 'merge', skillLevel: 5, retrainUntil: 0 });
+  assert.equal(tierGate(3), UNLOCK_GATES.bots.cluster);
+  assert.equal(a.promoteBot(s, 0), true);
+  assert.equal(a.buyAgents(s), true);
+});
+
+test('random Share bugs cap at 10 per app, pay flat edition Shares, and special boost bug grants saved free boosts', () => {
+  const s = shipped();
+  const app = s.apps[0]!;
+  app.shareBugs = 0;
+  app.nextShareBugAt = T0 + SHARE_BUG_INTERVAL_MS;
+  // Advance 30 hours -> caps at 10 Share bugs
+  tick(s, 30 * 3600, T0 + 30 * 3600_000, { rng: () => 0.5, offline: true, noIncome: true, noBots: true });
+  assert.equal(app.shareBugs, SHARE_BUG_CAP);
+  const before = s.shares;
+  const reward = a.squashShareBug(s, app.id, T0 + 30 * 3600_000, () => 0.5);
+  assert.equal(reward, SHARE_BUG_REWARD[0]);
+  assert.equal(s.shares - before, SHARE_BUG_REWARD[0]);
+  assert.equal(app.shareBugs, SHARE_BUG_CAP - 1);
+  assert.ok(app.nextShareBugAt > T0 + 30 * 3600_000);
+
+  // Special boost bug spawns, grants a saved boost (capped at 1 per shipped app), and boostApp uses it first.
+  s.boostBugAppId = null;
+  s.savedBoosts = 0;
+  s.nextBoostBugAt = T0 + BOOST_BUG_INTERVAL_MS;
+  tick(s, 1, T0 + BOOST_BUG_INTERVAL_MS + 1000, { rng: () => 0.5, offline: true, noIncome: true, noBots: true });
+  assert.equal(s.boostBugAppId, app.id);
+  assert.equal(a.squashBoostBug(s, app.id, T0 + BOOST_BUG_INTERVAL_MS + 1000, () => 0.5), true);
+  assert.equal(s.savedBoosts, 1);
+  assert.equal(s.boostBugAppId, null);
+  assert.equal(s.nextBoostBugAt, 0, 'paused at saved-boost cap (1 per shipped app)');
+
+  // Boost button uses saved boost before currency.
+  s.clicks = 0;
+  s.shares = 0;
+  assert.equal(a.boostApp(s, app.id, T0 + BOOST_BUG_INTERVAL_MS + 2000), true);
+  assert.equal(s.savedBoosts, 0);
+  assert.ok(app.boostUntil > T0 + BOOST_BUG_INTERVAL_MS + 2000);
+});
+
+test('consolidated bulk multiplier applies to Dev Tools, AGENTS.md and Agent Skills', () => {
+  const s = shipped();
+  s.clicks = s.shares = 1e12;
+  s.stageLevels = [UNLOCK_GATES.pipeline.tools, 0, 0, 0, 0, 0, 0, 0];
+  assert.equal(a.buyTool(s, 'lint', 5), true);
+  assert.equal(s.tools.lint, 5);
+  assert.equal(a.trainSkill(s, 0, 'front', 5), true);
+  assert.equal(s.bots[0]!.skillLevel, 5);
+  s.bots.push({ name: 'Pip', tier: 3, ci: null, skill: 'merge', skillLevel: 5, retrainUntil: 0 });
+  s.bots.push({ name: 'Nova', tier: 3, ci: null, skill: 'build', skillLevel: 5, retrainUntil: 0 });
+  s.bots.push({ name: 'Juno', tier: 3, ci: null, skill: 'ship', skillLevel: 5, retrainUntil: 0 });
+  assert.equal(a.buyAgents(s, 'max'), true);
+  assert.equal(s.agents, 10);
 });
 
 test('each bot tracks its own last AI Chat reply and never repeats it, even across bots or save/load', () => {

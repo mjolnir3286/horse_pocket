@@ -1,6 +1,6 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, BILLING_BONUS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, BILLING_BONUS, BOOST_BUG_INTERVAL_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
 import {
   botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, botBurstRate, chunkCost, ciCount, coolingMultiplier, crewOn, resetTarget, thinkMs, workMs,
   dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
@@ -82,6 +82,7 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
 
   const tank = tankSize(s);
   dailyReset(s, now);
+  spawnBugs(s, now, rng);
 
   // Spike Sniper modifies Auto Cash-In: when both are on, only buy on a spike (never without one).
   if (!options.offline && s.autoCashUnlocked && s.autoCashOn) {
@@ -308,6 +309,42 @@ function chatter(s: GameState, now: number, rng: () => number): void {
   if (previous?.text === text && now - s.lastAlertAt < 20 * 60_000) return;
   s.lastAlertAt = now;
   postChat(s, from, text, true);
+}
+
+
+/** Random delay around `mean` ms (uniform 0.5x..1.5x, average = mean). */
+export const bugDelay = (mean: number, rng: () => number = Math.random): number =>
+  Math.round(mean * (0.5 + rng()));
+
+/** Spawns waiting Share bugs (up to 10/app) and the special boost bug (~2x/day, paused at saved-boost cap). */
+export function spawnBugs(s: GameState, now: number, rng: () => number = Math.random): void {
+  for (const app of s.apps) {
+    if (app.shareBugs >= SHARE_BUG_CAP) {
+      app.nextShareBugAt = 0;
+      continue;
+    }
+    if (app.nextShareBugAt <= 0) {
+      app.nextShareBugAt = now + bugDelay(SHARE_BUG_INTERVAL_MS, rng);
+      continue;
+    }
+    while (app.shareBugs < SHARE_BUG_CAP && app.nextShareBugAt <= now) {
+      app.shareBugs += 1;
+      app.nextShareBugAt = app.shareBugs >= SHARE_BUG_CAP ? 0 : app.nextShareBugAt + bugDelay(SHARE_BUG_INTERVAL_MS, rng);
+    }
+  }
+  if (s.apps.length === 0 || s.savedBoosts >= s.apps.length) {
+    if (s.boostBugAppId === null) s.nextBoostBugAt = 0;
+    return;
+  }
+  if (s.boostBugAppId !== null) return;
+  if (s.nextBoostBugAt <= 0) {
+    s.nextBoostBugAt = now + bugDelay(BOOST_BUG_INTERVAL_MS, rng);
+    return;
+  }
+  if (now >= s.nextBoostBugAt) {
+    s.boostBugAppId = s.apps[Math.floor(rng() * s.apps.length)]!.id;
+    s.nextBoostBugAt = 0;
+  }
 }
 
 function checkOffer(s: GameState, now: number): void {

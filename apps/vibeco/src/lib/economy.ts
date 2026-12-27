@@ -1,11 +1,11 @@
 /** Derived numbers: rates, caps and prices. Pure functions of the state. */
 import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
-  AGENTS_BONUS, AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_BONUS, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE,
-  GENRE_CLICKS, GENRE_SHARES, HW_DEFS, NEW_APP_SCALE, NPU_BONUS, OFFER_EDITION, OFFER_SHARE_WEIGHT, OFFER_SLOTS, OFFER_STARS, OFFER_THRESHOLDS,
-  BOT_CYCLE_MS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, PRESTIGE_BASE_BONUS, PROMPT_TOKENS, SHARE_RATE, SKILL_BONUS, SKILLS, STACK_BONUS, STAGE_GATES, STAGES,
+  AGENTS_BONUS, AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_BONUS, CPU_FOR_STAGE, EDITION_INCOME, EDITION_WORK,
+  GENRE_CLICKS, GENRE_SHARES, HW_DEFS, HW_KEYS, NEW_APP_WORK, NPU_BONUS, OFFER_EDITION, OFFER_SHARE_WEIGHT, OFFER_SLOTS, OFFER_STARS, OFFER_THRESHOLDS,
+  BOT_CYCLE_MS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, PRESTIGE_BASE_BONUS, PROMPT_TOKENS, SHARE_RATE, SKILL_BONUS, SKILLS, STACK_BONUS, STAGES,
   STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_GROWTH, STAR_INCOME, TAP_WORK, TICKS_PER_SEC, TIERS, TOKEN_BASE_TANK, TOKEN_PACK,
-  TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOL_BONUS, TOOLS, TOPS_SKILL_BONUS, VRAM_COOLDOWN_CUT, type HwKey,
+  TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOL_BONUS, TOOLS, TOPS_SKILL_BONUS, UNLOCK_GATES, VRAM_COOLDOWN_CUT, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
 
@@ -17,22 +17,31 @@ export const seatCount = (s: GameState): number => 1 + s.hw.seats;
 export const botCapacity = (s: GameState): number => ciCount(s) * stackCap(s);
 /** True when another bot license would have a CI slot to work in. */
 export const hasFreeBotSlot = (s: GameState): boolean => seatCount(s) < botCapacity(s);
-/** Lowest stage upgrade level across all eight stages; gates later upgrade tiers. */
-export const lowestStage = (s: GameState): number => Math.min(...s.stageLevels);
+/** Total levels purchased in the CI Pipeline category (stage speed + Dev Tools). */
+export const pipelineLevels = (s: GameState): number =>
+  s.stageLevels.reduce((sum, lv) => sum + lv, 0) + TOOLS.reduce((sum, t) => sum + s.tools[t.key], 0);
+/** Total levels purchased in the Hardware category (all Hardware rows). */
+export const hardwareLevels = (s: GameState): number =>
+  HW_KEYS.reduce((sum, k) => sum + s.hw[k], 0);
+/** Total levels purchased in the AI Bots category (bot skills + promotions + AGENTS.md). */
+export const botLevels = (s: GameState): number =>
+  s.agents + s.bots.reduce((sum, b) => sum + b.tier + b.skillLevel, 0);
+/** Maximum saved free boosts (1 per shipped app). */
+export const savedBoostCap = (s: GameState): number => s.apps.length;
 
-/** Lowest stage level required to buy the next level of a hardware item (0 = unlocked from the start). */
+/** Hardware category levels required to buy the next level of a hardware item (0 = unlocked from the start). */
 export function hwGate(key: HwKey, level: number): number {
-  if (key === 'npu') return STAGE_GATES.npu;
-  if (key === 'vram') return STAGE_GATES.vram;
-  if (key === 'tops') return STAGE_GATES.tops;
-  if (key === 'nodes') return level === 0 ? 0 : level === 1 ? STAGE_GATES.nodes2 : STAGE_GATES.nodes3;
+  if (key === 'npu') return UNLOCK_GATES.hardware.npu;
+  if (key === 'vram') return UNLOCK_GATES.hardware.vram;
+  if (key === 'tops') return UNLOCK_GATES.hardware.tops;
+  if (key === 'nodes') return level === 0 ? 0 : level === 1 ? UNLOCK_GATES.hardware.nodes2 : UNLOCK_GATES.hardware.nodes3;
   return 0;
 }
-/** Lowest stage level required to promote a bot to nextTier. */
+/** AI Bots category levels required to promote a bot to nextTier. */
 export function tierGate(nextTier: number): number {
-  if (nextTier === 1) return STAGE_GATES.pro;
-  if (nextTier === 2) return STAGE_GATES.super;
-  if (nextTier === 3) return STAGE_GATES.cluster;
+  if (nextTier === 1) return UNLOCK_GATES.bots.pro;
+  if (nextTier === 2) return UNLOCK_GATES.bots.super;
+  if (nextTier === 3) return UNLOCK_GATES.bots.cluster;
   return 0;
 }
 
@@ -147,9 +156,9 @@ export function botBurstRate(s: GameState, bot: Bot, crew: readonly Bot[]): numb
 /* ---------- buckets ---------- */
 
 export function bucketScale(s: GameState, target: string): number {
-  if (target === 'new') return NEW_APP_SCALE[Math.min(s.apps.length, NEW_APP_SCALE.length - 1)]!;
+  if (target === 'new') return NEW_APP_WORK;
   const app = s.apps.find((a) => a.id === target);
-  return app ? (EDITION_SCALE[app.edition] ?? 0) : 0;
+  return app ? (EDITION_WORK[app.edition] ?? 0) : 0;
 }
 export const bucketCaps = (s: GameState, target: string): number[] => stageCaps(bucketScale(s, target));
 /** The bars themselves, so feeding them changes the state. */

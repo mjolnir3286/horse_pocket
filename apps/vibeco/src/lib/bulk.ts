@@ -1,4 +1,4 @@
-/** Shared bulk-purchase quoting and multiplier cycling for Stage Speed and Hardware upgrades. */
+/** Shared bulk-purchase quoting and multiplier cycling for all leveled upgrades. */
 export const BUY_MULTS = [1, 2, 5, 10, 100, 'max'] as const;
 export type BuyMult = (typeof BUY_MULTS)[number];
 
@@ -68,4 +68,55 @@ export function quoteBulk(
   }
   const can = balance >= total;
   return { count: can ? mult : 0, cost: total, can, atMax: false, exceedsCap: false };
+}
+
+export interface DualBulkQuote {
+  count: number;
+  clicks: number | null;
+  shares: number | null;
+  can: boolean;
+  atMax: boolean;
+  exceedsCap: boolean;
+}
+
+/** Dual-currency bulk quote (for Clicks + Shares leveled rows like AGENTS.md and Agent Skills). */
+export function quoteBulkDual(
+  level: number,
+  max: number,
+  clicks: number,
+  shares: number,
+  mult: BuyMult,
+  costAt: (lv: number) => { clicks: number; shares: number } | null
+): DualBulkQuote {
+  const remaining = max - level;
+  if (remaining <= 0) return { count: 0, clicks: null, shares: null, can: false, atMax: true, exceedsCap: false };
+
+  if (mult === 'max') {
+    let tc = 0;
+    let ts = 0;
+    let count = 0;
+    while (count < remaining) {
+      const c = costAt(level + count);
+      if (c === null || tc + c.clicks > clicks || ts + c.shares > shares) break;
+      tc += c.clicks;
+      ts += c.shares;
+      count++;
+    }
+    if (count > 0) return { count, clicks: tc, shares: ts, can: true, atMax: false, exceedsCap: false };
+    const next = costAt(level);
+    return { count: 0, clicks: next?.clicks ?? null, shares: next?.shares ?? null, can: false, atMax: false, exceedsCap: false };
+  }
+
+  if (remaining < mult) return { count: 0, clicks: null, shares: null, can: false, atMax: false, exceedsCap: true };
+
+  let tc = 0;
+  let ts = 0;
+  for (let n = 0; n < mult; n++) {
+    const c = costAt(level + n);
+    if (c === null) return { count: 0, clicks: null, shares: null, can: false, atMax: false, exceedsCap: true };
+    tc += c.clicks;
+    ts += c.shares;
+  }
+  const can = clicks >= tc && shares >= ts;
+  return { count: can ? mult : 0, clicks: tc, shares: ts, can, atMax: false, exceedsCap: false };
 }

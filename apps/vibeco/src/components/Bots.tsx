@@ -61,7 +61,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
             const thinking = status.label === 'Working' && (botThinking(bot) || botWaiting(bot));
             return (
               <button key={bot.name} type="button" data-tut={'bot-' + i} aria-pressed={selected === i} onClick={() => onSelect(i)}>
-                <BotSprite index={i} tier={bot.tier} />
+                <BotSprite index={i} tier={bot.tier} working={status.label === 'Working' && !thinking} />
                 <span>
                   <span className="vc-name-line">
                     <strong>{bot.name}</strong>
@@ -95,7 +95,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
                   aria-label={`CI ${i + 1}, ${name}, ${crew.length} of ${stackCap(game)} bots. Assign or remove the selected bot`}>
                   <span><strong>CI {i + 1}</strong> · {open ? (done ? 'Ready' : Math.floor(fraction * 100) + '%') : 'Done'} · {name}</span>
                   <span className="vc-prog"><em style={{ width: fraction * 100 + '%' }} /></span>
-                  <span className="vc-crew">{crew.length === 0 ? <small>{selected === null ? 'Select a bot' : 'Tap to assign ' + game.bots[selected]!.name}</small> : crew.map((x) => <BotSprite key={x.n} index={x.n} tier={x.b.tier} size={16} />)}</span>
+                  <span className="vc-crew">{crew.length === 0 ? <small>{selected === null ? 'Select a bot' : 'Tap to assign ' + game.bots[selected]!.name}</small> : crew.map((x) => { const st = botStatus(game, x.n, now); const work = st.label === 'Working' && !botThinking(x.b) && !botWaiting(x.b); return <BotSprite key={x.n} index={x.n} tier={x.b.tier} size={16} working={work} />; })}</span>
                 </button>
               );
             })}

@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - TOPS now boosts Agent Skill bonuses (+2% of the bonus per level) instead of stacking.
 - The Daily Usage Reset fills the tank to exactly its max, and Token packs can be bought up to the tank. Billing Cycle now boosts the daily check-in grant by 3% per level.
 - Upgrade row descriptions now name the mechanic and its bonus per level.
+- Decoupled the 8 CI stages so they fill in parallel (slowest stage sets the pace; finished stages dim while bottlenecks stay lit) with stage weights 1×–1.75× and equal work for every new '88 app.
+- Added random crawling Share bugs on shipped apps (up to 10 waiting per app, 35 / 150 / 400 / 1000 Shares by edition with a flying +Shares pop) and a rare shadowy boost bug granting saved free boosts (up to 1 per shipped app, shown in the Shipped Apps header).
+- Tap Share income now awards +1 Share after a random 4–20 taps (re-rolled each time) alongside +1 Click per tap.
+- Unlock locks now count total levels purchased within each upgrade category (CI Pipeline, Hardware, AI Bots) instead of lowest stage level.
+- Consolidated the upgrade buy multiplier into a single saved button pinned at the top of Upgrades applying to all leveled rows (stages, Hardware, Dev Tools, AGENTS.md, Agent Skills).
+- Bot sprites now bob with a two-frame animation while working (still while thinking or idle, off under reduced motion).
 - Agent Skills again speed up only their own two stages (+15% per level), apply to that CI's crew and taps, and can be trained from the start instead of unlocking at stage level 60. Auto-Assign again favors builds whose remaining stages match a bot's skill.
 - Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
 - Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".

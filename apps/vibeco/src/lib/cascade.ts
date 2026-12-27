@@ -1,77 +1,77 @@
 /**
- * The odometer pipeline. A build is eight bars. Work fills the first; every time a bar fills it wraps,
- * keeps the overflow, and pushes steps into the next one. A full last bar finishes the build.
- * `gains[0]` multiplies incoming work, and `gains[i]` is the steps one finished bar `i - 1` adds to bar `i`.
+ * Parallel stage build math. Each of the 8 stages fills its own bar at the same time from incoming
+ * work units, multiplied by that stage's gain. A build finishes once every stage bar is full, so the
+ * slowest stage sets the pace.
  */
 import { STAGES, V2_STAGES } from './config.ts';
 
 export type Bars = number[];
-const LAST = STAGES.length - 1;
-/** Absorbs floating point error, so a bar filled by many small steps still wraps on time. */
-const EPS = 1e-7;
-const ONES: readonly number[] = STAGES.map(() => 1);
+const EPS = 1e-9;
 
 export const emptyBars = (): Bars => STAGES.map(() => 0);
-export const stageCaps = (scale: number): number[] => STAGES.map((s, i) => (i === 0 ? s.cap : Math.max(s.cap, Math.round(s.cap * scale ** s.weight))));
-/** The 0.2.0 caps, for migrating old saves. */
-export const v2StageCaps = (scale: number): number[] => V2_STAGES.map((s) => s.cap * scale ** s.weight);
-export const isComplete = (bars: Bars, caps: readonly number[]): boolean => bars[LAST]! >= caps[LAST]! - EPS;
 
-/** Work still needed to finish, before `gains[0]`. */
-export function unitsToFinish(bars: Bars, caps: readonly number[], gains: readonly number[] = ONES): number {
-  if (isComplete(bars, caps)) return 0;
-  let need = caps[LAST]! - bars[LAST]!;
-  for (let i = LAST; i > 0; i--) {
-    const wraps = Math.ceil(need / gains[i]! - EPS);
-    need = wraps * caps[i - 1]! - bars[i - 1]!;
+/** Work needed to fill each stage bar for a build whose Write Code work is `work`. */
+export const stageCaps = (work: number): number[] =>
+  STAGES.map((s) => Math.max(1, Math.round(work * s.weight)));
+
+/** Caps of the 0.2.0 pipeline, for migrating old saves. */
+export const v2StageCaps = (scale: number): number[] =>
+  V2_STAGES.map((s) => Math.max(1, Math.round(s.cap * scale ** s.weight)));
+
+export const isComplete = (bars: Bars, caps: readonly number[]): boolean =>
+  caps.every((cap, i) => (bars[i] ?? 0) >= cap - EPS);
+
+/**
+ * Input work units still needed to finish the build (determined by the slowest unfinished stage).
+ * Defaults to gains = 1 when omitted.
+ */
+export function unitsToFinish(bars: Bars, caps: readonly number[], gains?: readonly number[]): number {
+  let need = 0;
+  for (let i = 0; i < caps.length; i++) {
+    const left = Math.max(0, caps[i]! - (bars[i] ?? 0));
+    if (left <= EPS) continue;
+    const g = Math.max(EPS, gains ? (gains[i] ?? 1) : 1);
+    need = Math.max(need, left / g);
   }
-  return Math.max(0, need) / gains[0]!;
+  return need;
 }
 
 /**
- * Pours work into the first bar, carrying all overflow up the chain, however many times a bar wraps.
- * Changes `bars` and returns the work used, which is less than given when the build finishes early.
+ * Feeds `units` of work into every unfinished stage in parallel, scaled by each stage's `gains[i]`.
+ * Mutates `bars`, records newly completed stages (0 or 1) in `wrapsOut`, and returns the input units
+ * actually consumed (capped at what the build needed to finish).
  */
 export function feed(bars: Bars, caps: readonly number[], gains: readonly number[], units: number, wrapsOut?: number[]): number {
   if (units <= 0 || isComplete(bars, caps)) return 0;
   const need = unitsToFinish(bars, caps, gains);
-  if (units >= need - EPS) {
-    if (wrapsOut) {
-      // Count the cycles each bar still had to finish.
-      let left = caps[LAST]! - bars[LAST]!;
-      wrapsOut[LAST] = (wrapsOut[LAST] ?? 0) + 1;
-      for (let i = LAST; i > 0; i--) {
-        const w = Math.ceil(left / gains[i]! - EPS);
-        wrapsOut[i - 1] = (wrapsOut[i - 1] ?? 0) + w;
-        left = w * caps[i - 1]! - bars[i - 1]!;
-      }
+  const used = Math.min(units, need);
+  for (let i = 0; i < caps.length; i++) {
+    const cap = caps[i]!;
+    if ((bars[i] ?? 0) >= cap - EPS) continue;
+    const next = (bars[i] ?? 0) + used * Math.max(EPS, gains[i] ?? 1);
+    if (next >= cap - EPS) {
+      bars[i] = cap;
+      if (wrapsOut) wrapsOut[i] = (wrapsOut[i] ?? 0) + 1;
+    } else {
+      bars[i] = next;
     }
-    for (let i = 0; i <= LAST; i++) bars[i] = caps[i]!;
-    return need;
   }
-  let add = units * gains[0]!;
-  for (let i = 0; i < LAST; i++) {
-    const total = bars[i]! + add;
-    const wraps = Math.floor(total / caps[i]! + EPS);
-    bars[i] = Math.max(0, total - wraps * caps[i]!);
-    if (wraps === 0) return units;
-    if (wrapsOut) wrapsOut[i] = (wrapsOut[i] ?? 0) + wraps;
-    add = wraps * gains[i + 1]!;
-  }
-  bars[LAST]! += add;
-  return units;
+  return used;
 }
 
-/** How far a whole build is, 0 to 1, by the work still needed. */
-export const overall = (bars: Bars, caps: readonly number[]): number =>
-  Math.max(0, Math.min(1, 1 - unitsToFinish(bars, caps) / unitsToFinish(emptyBars(), caps)));
+/** How far a whole build is, 0 to 1, by total bar progress across all stages. */
+export function overall(bars: Bars, caps: readonly number[]): number {
+  let done = 0;
+  let total = 0;
+  for (let i = 0; i < caps.length; i++) {
+    const cap = caps[i]!;
+    total += cap;
+    done += Math.min(cap, Math.max(0, bars[i] ?? 0));
+  }
+  return total > 0 ? Math.max(0, Math.min(1, done / total)) : 1;
+}
 
-/** Times per second each bar fills, for work arriving at `input` units per second. */
+/** Bars per second each stage fills, for work arriving at `input` units per second. */
 export function fillRates(input: number, caps: readonly number[], gains: readonly number[]): number[] {
-  let arriving = input;
-  return caps.map((cap, i) => {
-    const rate = (arriving * gains[i]!) / cap;
-    arriving = rate;
-    return rate;
-  });
+  return caps.map((cap, i) => (cap > 0 ? (input * (gains[i] ?? 1)) / cap : 0));
 }

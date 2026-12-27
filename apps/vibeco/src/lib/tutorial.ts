@@ -14,7 +14,7 @@ export const TUTORIAL: readonly { target: string; text: string; next?: string }[
   { target: '', text: '' },
   { target: 'hud', text: 'Clicks buy Pipeline upgrades, Shares buy Hardware, and Tokens fuel your bots.', next: 'Got it' },
   { target: 'tab-bots', text: 'You subscribed to Byte. Open AI Chat.' },
-  { target: 'bot-0', text: 'Tap Byte to select him.' },
+  { target: 'bot-0', text: 'Tap to select Byte.' },
   { target: 'ci-0', text: 'Now tap CI 1 to put Byte to work.' },
   { target: 'tab-upgrades', text: 'Byte is on the job. Open Upgrades.' },
   { target: 'sub-pipeline', text: 'Open CI Pipeline.' },

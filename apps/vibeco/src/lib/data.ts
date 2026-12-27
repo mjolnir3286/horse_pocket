@@ -177,6 +177,7 @@ export function sanitizeState(raw: unknown): GameState | null {
         skill,
         skillLevel: skill ? int(b.skillLevel, 1, 1, SKILL_MAX) : 0,
         retrainUntil: num(b.retrainUntil),
+        ...(b.phase === 0 || b.phase === 1 || b.phase === 2 ? { phase: b.phase as 0 | 1 | 2, phaseLeft: Math.max(0, num(b.phaseLeft)) } : {}),
         ...(lastReply ? { lastReply } : {}),
       };
     });

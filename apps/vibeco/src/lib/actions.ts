@@ -7,8 +7,8 @@ import {
 import { quoteBulk, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
-  agentsCost, boostCost, boostLength, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hasFreeBotSlot, hwCost, hwGate,
-  lowestStage, offerStars, packOffer, resetTarget, seatCount, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
+  agentsCost, boostCost, boostLength, bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hasFreeBotSlot, hwCost, hwGate,
+  lowestStage, offerStars, packOffer, resetTarget, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
   tierGate, toolCost,
 } from './economy.ts';
 import { bestTarget, canBuild, feedBuild, logLine, postChat } from './engine.ts';
@@ -33,7 +33,7 @@ export function pressEnter(s: GameState, ci: number, now: number = Date.now(), h
     return ok;
   }
   const crew = crewOn(s, ci, now);
-  const units = heldRepeat ? heldRepeatWork(s, crew) : tapWork(s, crew);
+  const units = heldRepeat ? heldRepeatWork(s) : tapWork(s);
   const used = feedBuild(s, target, stageGains(s, crew), units);
   if (used <= 0) return false;
   awardTapIncome(s);
@@ -51,8 +51,8 @@ function awardTapIncome(s: GameState): void {
 }
 
 /** Work for one held-ENTER auto-repeat: one Free bot base tick (1 unit) times shared bonuses. */
-export function heldRepeatWork(s: GameState, crew: readonly GameState['bots'][number][] = []): number {
-  return tapWork(s, crew);
+export function heldRepeatWork(s: GameState): number {
+  return tapWork(s);
 }
 
 /**
@@ -219,7 +219,18 @@ export function autoAssign(s: GameState, now: number): number {
       const app = s.apps.find((x) => x.id === target);
       const worth = app ? s.market.demand[app.genre] * (0.35 + 0.65 * app.hype) : 1;
       const gain = crewInput(s, [...crew, bot]) - crewInput(s, crew);
-      const score = worth * Math.max(gain, 0.01);
+      const bars = bucketBars(s, target);
+      const caps = bucketCaps(s, target);
+      // Stages still ahead count more.
+      let skill = 0;
+      let weight = 0;
+      for (let st = 0; st < caps.length; st++) {
+        const left = Math.max(0, 1 - bars[st]! / caps[st]!);
+        skill += skillBonus(s, bot, st) * left;
+        weight += left;
+      }
+      const skillFit = 1 + (weight > 0 ? skill / weight : 0) * 2;
+      const score = worth * Math.max(gain, 0.01) * skillFit;
       if (score > bestScore) {
         bestScore = score;
         best = ci;
@@ -259,7 +270,7 @@ export function promoteBot(s: GameState, i: number): boolean {
 /** Learns a first skill, or levels the current one. */
 export function trainSkill(s: GameState, i: number, skill: SkillId): boolean {
   const bot = s.bots[i];
-  if (!bot || lowestStage(s) < STAGE_GATES.skills || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
+  if (!bot || (bot.skill !== null && bot.skill !== skill) || bot.skillLevel >= SKILL_MAX) return false;
   const cost = skillCost(bot.skillLevel);
   if (!pay(s, cost.clicks, cost.shares)) return false;
   bot.skill = skill;

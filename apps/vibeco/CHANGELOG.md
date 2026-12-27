@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Rebalanced build pacing around one shared work unit (1 unit per ENTER tap or Free bot tick at 4 ticks/s, tier tick sizes 1 / 1.8 / 3 / 4.8) with additive percentage upgrades, no bot cooldowns (VRAM now adds bot speed), no build-size tap scaling, revised build scales and QoL prices, tiered stage-level unlocks, +1 Click per tap (+1 Share every 20 taps), and +25% of the Token tank on edition updates.
 - Horizontal upgrades now unlock and price in order: Node Links first, then Parallel CIs, then Bot Licenses. Bot Licenses require a free CI slot.
 - Spike Sniper now acts as a modifier on Auto Cash-In: Auto Cash-In off never buys, Auto Cash-In on with Spike Sniper off buys below 20% tank, and both on buys only during a Token Value spike (never without one).
+- Stage upgrade levels, CPU hardware (Clock Speed, Cache Size, Bus Timing, API Version) and Dev Tools again speed up only their own stages, as additive percentages.
+- Bot cooldowns are back: bots work in bursts with short pauses, keeping their average speed (a Free bot averages the same as held ENTER), and VRAM shortens the pauses. AI Chat shows "Thinking…" beside a bot during its pause.
+- Bots pay each work chunk's Tokens up front after the cooldown, and wait (still assigned) when the tank can't cover the next chunk.
+- TOPS now boosts Agent Skill bonuses (+2% of the bonus per level) instead of stacking.
+- The Daily Usage Reset fills the tank to exactly its max, and Token packs can be bought up to the tank. Billing Cycle now boosts the daily check-in grant by 3% per level.
+- Upgrade row descriptions now name the mechanic and its bonus per level.
+- Agent Skills again speed up only their own two stages (+15% per level), apply to that CI's crew and taps, and can be trained from the start instead of unlocking at stage level 60. Auto-Assign again favors builds whose remaining stages match a bot's skill.
 - Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
 - Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".
 - The tutorial no longer calls Byte "him": "Tap Byte to select him." is now "Tap to select Byte."

@@ -105,16 +105,12 @@ test('a build stops at full and reports only the work it used', () => {
   assert.equal(feed(bars, caps, gains, 5), 0);
 });
 
-test('stage upgrades, crew skills and AGENTS.md add to crew output', () => {
+test('stage upgrades speed up their stage, and AGENTS.md adds to crew output', () => {
   const s = shipped();
-  const base = crewInput(s, s.bots);
   s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
-  // 480 total stage levels * 0.2% = +96%
-  near(crewInput(s, s.bots), base * 1.96);
+  // Each stage level adds 0.2% to its own stage: 60 * 0.2% = +12%
+  stageGains(s, s.bots).forEach((g) => near(g, 1.12));
   s.clicks = s.shares = 1e6;
-  assert.ok(a.trainSkill(s, 0, 'front'));
-  // +2% for 1 skill level -> +98%
-  near(crewInput(s, s.bots), base * 1.98);
   s.hw.nodes = 1;
   s.hw.seats = 1;
   s.bots.push({ name: 'Pip', tier: 0, ci: 0, skill: 'build', skillLevel: 2, retrainUntil: 0 });

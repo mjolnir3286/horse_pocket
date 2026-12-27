@@ -4,7 +4,7 @@ import * as a from './actions.ts';
 import { HW_DEFS, STAGE_GATES, TAP_SHARE_EVERY, UPDATE_TOKEN_SHARE } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
 import {
-  botBonus, botCapacity, bucketCaps, crewInput, hasFreeBotSlot, hwCost, hwGate, sharedBonus, tankSize, tapWork, tierGate,
+  botBonus, botCapacity, bucketCaps, crewInput, hasFreeBotSlot, hwCost, hwGate, stageGains, tankSize, tapWork, tierGate,
 } from './economy.ts';
 import { sendChat } from './eggs.ts';
 import { tick } from './engine.ts';
@@ -34,7 +34,7 @@ test('additive percentage bonuses sum instead of multiplying, and prestige multi
   s.tools = { lint: 25, diff: 25, buildCache: 25, canary: 25 }; // +50%
   s.hw.npu = 100;   // +50% bots
   s.hw.vram = 25;   // +10% bots
-  s.hw.tops = 50;   // +10% per extra bot
+  s.hw.tops = 50;   // doubles skill bonuses
   s.agents = 10;    // +10% per extra bot
   s.prestige.perms.base = 4; // x1.20
 
@@ -44,14 +44,16 @@ test('additive percentage bonuses sum instead of multiplying, and prestige multi
     { name: 'Nova', tier: 3, ci: 0, skill: 'build', skillLevel: 5, retrainUntil: 0 },
     { name: 'Juno', tier: 3, ci: 0, skill: 'ship', skillLevel: 5, retrainUntil: 0 },
   ];
-  // Shared: 3.20 + 1.20 + 0.50 + 4*5*0.02 (0.40) = 5.30 (+530%)
-  near(sharedBonus(s, crew), 5.3);
-  // Bot-only: 0.50 + 0.10 + 3 * (0.05 + 0.10 + 0.10) = 1.35 (+135%)
-  near(botBonus(s, crew), 1.35);
-  // Tap work: 1 * (1 + 5.30) * 1.20 = 7.56
-  near(tapWork(s, crew), 6.3 * 1.2);
-  // Crew work/s: (4 * 4.8 * 4) * (1 + 5.30 + 1.35) * 1.20
-  near(crewInput(s, crew), 4 * 4.8 * 4 * 7.65 * 1.2);
+  // Stage, CPU and Dev Tool bonuses are per stage: each stage's own level +40%, its CPU +30%, its tool +12.5%.
+  stageGains(s, []).forEach((g, i) => near(g, 1 + 0.4 + 0.3 + 0.125, 'stage ' + i));
+  // With skills, each stage also gets its crew skill's +75%, doubled by TOPS 50.
+  stageGains(s, crew).forEach((g, i) => near(g, 1 + 0.4 + 0.3 + 0.125 + 1.5, 'stage ' + i));
+  // Bot-only: 0.50 + 3 * (0.05 + 0.10) = 0.95 (+95%). VRAM shortens cooldowns; TOPS boosts skills.
+  near(botBonus(s, crew), 0.95);
+  // Tap work: 1 * 1.20 (stage bonuses act per stage, not on the input)
+  near(tapWork(s), 1.2);
+  // Crew work/s, cooldowns included: Cluster cooldown 0.08 halved by VRAM 25 -> duty 0.96 / 0.92
+  near(crewInput(s, crew), 4 * 4.8 * 4 * (0.96 / 0.92) * 1.95 * 1.2);
 });
 
 test('taps grant +1 Click per tap and +1 Share every 20 taps, with no build-size tap scaling', () => {
@@ -156,30 +158,23 @@ test('horizontal order is Node Link -> Parallel CI -> Bot License, and licenses 
   assert.equal(a.buyHardware(s, 'seats'), false);
 });
 
-test('tiered stage gates enforce lowest stage level on Tools, Pro, Skills, NPU/VRAM, Super/Nodes2, Cluster/Nodes3/TOPS/Agents', () => {
+test('tiered stage gates enforce lowest stage level on Tools, Pro, NPU/VRAM, Super/Nodes2, Cluster/Nodes3/TOPS/Agents', () => {
   const s = shipped();
   s.clicks = s.shares = 1e12;
   assert.equal(a.buyTool(s, 'lint'), false);
   assert.equal(a.promoteBot(s, 0), false);
-  assert.equal(a.trainSkill(s, 0, 'front'), false);
   assert.equal(a.buyHardware(s, 'npu'), false);
   assert.equal(a.buyHardware(s, 'vram'), false);
   assert.equal(a.buyHardware(s, 'tops'), false);
   assert.equal(a.buyAgents(s), false);
 
-  // Stage 40 unlocks Tools and Pro, not Skills.
+  // Stage 40 unlocks Tools and Pro.
   s.stageLevels = [40, 40, 40, 40, 40, 40, 40, 39];
   assert.equal(a.buyTool(s, 'lint'), false, 'uses lowest stage');
   s.stageLevels[7] = 40;
   assert.equal(a.buyTool(s, 'lint'), true);
   assert.equal(a.promoteBot(s, 0), true);
   assert.equal(a.promoteBot(s, 0), false, 'Super needs 100');
-  assert.equal(a.trainSkill(s, 0, 'front'), false, 'Skills need 60');
-
-  // Stage 60 unlocks Skills.
-  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
-  assert.equal(a.trainSkill(s, 0, 'front'), true);
-  assert.equal(a.buyHardware(s, 'npu'), false, 'NPU needs 80');
 
   // Stage 80 unlocks NPU and VRAM.
   s.stageLevels = [80, 80, 80, 80, 80, 80, 80, 80];
@@ -256,4 +251,18 @@ test('existing 0.3.2 saves load without losing bots, upgrades, or progress', () 
   assert.equal(loaded.bots[1]!.skillLevel, 2);
   assert.equal(loaded.hw.npu, 5);
   assert.equal(loaded.tools.lint, 3);
+});
+
+test('Agent Skills speed up only their own two stages, per level, and train without a stage gate', () => {
+  const s = shipped();
+  s.clicks = s.shares = 1e6;
+  assert.equal(Math.min(...s.stageLevels), 0);
+  assert.ok(a.trainSkill(s, 0, 'front'), 'skills train from the start');
+  const bot = s.bots[0]!;
+  assert.deepEqual(stageGains(s, [bot]), [1.15, 1.15, 1, 1, 1, 1, 1, 1]);
+  bot.skillLevel = 5;
+  assert.deepEqual(stageGains(s, [bot]).map((g) => +g.toFixed(2)), [1.75, 1.75, 1, 1, 1, 1, 1, 1]);
+  bot.skill = 'ship';
+  assert.deepEqual(stageGains(s, [bot]).map((g) => +g.toFixed(2)), [1, 1, 1, 1, 1.75, 1, 1, 1.75]);
+  near(tapWork(s), 1);
 });

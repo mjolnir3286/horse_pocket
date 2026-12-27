@@ -1,8 +1,8 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, BILLING_BONUS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
 import {
-  botBurn, botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, ciCount, coolingMultiplier, crewInput, crewOn, resetTarget,
+  botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, botBurstRate, chunkCost, ciCount, coolingMultiplier, crewOn, resetTarget, thinkMs, workMs,
   dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
 } from './economy.ts';
 import { QUIPS, quip } from './names.ts';
@@ -94,28 +94,7 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   // Bots that ran dry wait for a fresh prompt's worth of Tokens.
   if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
 
-  if (!options.noBots && !botsPaused(s)) {
-    let burned = false;
-    for (let ci = 0; ci < ciCount(s); ci++) {
-      const target = s.cis[ci]?.target;
-      if (!target || !canBuild(s, target)) continue;
-      const crew = crewOn(s, ci, now);
-      if (crew.length === 0 || bucketDone(s, target)) continue;
-      const need = crew.reduce((sum, b) => sum + botBurn(s, b), 0) * seconds;
-      const share = need > 0 ? Math.min(1, s.tokens / need) : 0;
-      if (share <= 0) continue;
-      const units = crewInput(s, crew) * seconds * share;
-      // A build that finishes partway through only burns Tokens for the part worked.
-      const used = feedBuild(s, target, stageGains(s, crew), units);
-      s.tokens = Math.max(0, s.tokens - need * share * (used / units));
-      burned = true;
-    }
-    if (burned && s.tokens < 1) {
-      s.tokens = 0;
-      s.tokenPause = true;
-      if (!options.offline) logLine(s, 'Bots stopped: out of Tokens');
-    }
-  }
+  if (!options.noBots && !botsPaused(s)) runBotChunks(s, seconds, now, !!options.offline);
 
   runAutomation(s);
   if (!options.offline) {
@@ -354,7 +333,8 @@ export function checkIn(s: GameState, now: number): number {
   if (!s.studio || s.tutorial >= 0 || day <= s.checkin.day) return 0;
   const streak = (s.checkin.streak % 7) + 1;
   s.checkin = { day, streak };
-  const grant = CHECKIN_TOKENS[streak - 1]!;
+  // Billing Cycle boosts the daily check-in grant.
+  const grant = CHECKIN_TOKENS[streak - 1]! * (1 + BILLING_BONUS * s.hw.billing);
   const before = s.tokens;
   // The check-in always pays, even past the tank.
   s.tokens += grant;
@@ -414,6 +394,96 @@ export function catchUp(s: GameState, now: number): AwaySummary | null {
     capped: ms > capMs,
     unassigned: assigned,
   };
+}
+
+
+/**
+ * Bots work in chunks. Each bot thinks (cools down), then pays its whole next chunk's Tokens up front and
+ * works the chunk. If the tank can't cover the chunk, the bot waits, still assigned, until it can.
+ * Phases are stepped event by event, so long offline steps stay exact.
+ */
+function runBotChunks(s: GameState, seconds: number, now: number, offline: boolean): void {
+  const total = seconds * 1000;
+  // Bots that aren't working start fresh with a thinking pause next time.
+  for (const bot of s.bots) {
+    if (bot.ci === null || bot.retrainUntil > now) {
+      bot.phase = 0;
+      bot.phaseLeft = thinkMs(s, bot);
+    }
+  }
+  const active = () => {
+    const list: { bot: GameState['bots'][number]; ci: number; target: string }[] = [];
+    for (let ci = 0; ci < ciCount(s); ci++) {
+      const target = s.cis[ci]?.target;
+      if (!target || !canBuild(s, target) || bucketDone(s, target)) continue;
+      for (const bot of crewOn(s, ci, now)) list.push({ bot, ci, target });
+    }
+    return list;
+  };
+  let left = total;
+  let guard = 0;
+  while (left > 1e-6 && guard++ < 100000) {
+    const list = active();
+    if (list.length === 0) break;
+    // Waiting bots pay as soon as the tank covers their chunk.
+    for (const { bot } of list) {
+      if (bot.phase === undefined) {
+        bot.phase = 0;
+        bot.phaseLeft = thinkMs(s, bot);
+      }
+      if (bot.phase === 2 && s.tokens >= chunkCost(s, bot)) {
+        s.tokens -= chunkCost(s, bot);
+        bot.phase = 1;
+        bot.phaseLeft = workMs(s, bot);
+      }
+    }
+    let dt = left;
+    for (const { bot } of list) if (bot.phase !== 2) dt = Math.min(dt, Math.max(0, bot.phaseLeft ?? 0));
+    if (dt > 0) {
+      const byTarget = new Map<string, { ci: number; units: number }>();
+      for (const { bot, ci, target } of list) {
+        if (bot.phase !== 1) continue;
+        const crew = crewOn(s, ci, now);
+        const units = botBurstRate(s, bot, crew) * (dt / 1000);
+        const cur = byTarget.get(target) ?? { ci, units: 0 };
+        cur.units += units;
+        byTarget.set(target, cur);
+      }
+      for (const [target, v] of byTarget) {
+        const crew = crewOn(s, v.ci, now);
+        if (v.units > 0) feedBuild(s, target, stageGains(s, crew), v.units);
+      }
+      for (const { bot } of list) if (bot.phase !== 2) bot.phaseLeft = (bot.phaseLeft ?? 0) - dt;
+      left -= dt;
+    }
+    // Phase changes at the end of thinking or working.
+    for (const { bot } of list) {
+      if (bot.phase === 2 || (bot.phaseLeft ?? 0) > 1e-6) continue;
+      if (bot.phase === 0) {
+        const cost = chunkCost(s, bot);
+        if (s.tokens >= cost) {
+          s.tokens -= cost;
+          bot.phase = 1;
+          bot.phaseLeft = workMs(s, bot);
+        } else bot.phase = 2;
+      } else {
+        bot.phase = 0;
+        bot.phaseLeft = thinkMs(s, bot);
+      }
+    }
+    if (dt <= 0 && list.every(({ bot }) => bot.phase === 2)) break;
+    if (s.tokens < 1 && list.every(({ bot }) => bot.phase === 2 || chunkCost(s, bot) > s.tokens)) {
+      // Everyone who could pay has; the rest wait.
+      if (list.every(({ bot }) => bot.phase === 2)) break;
+    }
+  }
+  if (s.tokens < 1 && s.bots.some((b) => b.ci !== null)) {
+    s.tokens = 0;
+    if (!s.tokenPause) {
+      s.tokenPause = true;
+      if (!offline) logLine(s, 'Bots stopped: out of Tokens');
+    }
+  }
 }
 
 /** The running game's clock: a short gap ticks, a long one (app was away) catches up. */

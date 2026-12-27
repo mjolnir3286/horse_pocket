@@ -7,7 +7,7 @@ import {
 } from '../lib/config';
 import { formatBuyMult, nextBuyMult, quoteBulk, type BulkQuote, type BuyMult } from '../lib/bulk';
 import {
-  agentsCost, billingBonusPercent, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hasFreeBotSlot, hwCost, hwGate,
+  agentsCost, boostCost, bucketDone, bucketFraction, ciCount, formatDuration, hasFreeBotSlot, hwCost, hwGate,
   lowestStage, stageCost, tierCost, tierGate, toolCost,
 } from '../lib/economy';
 import { canBuild } from '../lib/engine';
@@ -147,9 +147,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                   ? `All stages Lv.${gate}`
                   : needSlot
                     ? 'Needs a free CI'
-                    : def.key === 'billing'
-                      ? `${def.detail} +${billingBonusPercent(game)}%`
-                      : def.detail;
+                    : def.detail;
                 return (
                   <Row key={def.key} unlock={!!def.steps} name={def.name} detail={detail}
                     level={def.steps ? `${level + 1}/${def.max + 1}` : `Lv.${level}/${def.max}`}
@@ -189,7 +187,7 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 const level = game.stageLevels[i]!;
                 const q = quoteBulk(level, STAGE_UPGRADE_MAX, game.clicks, stageMult, (lv) => stageCost(i, lv));
                 return (
-                  <Row key={s.id} name={s.name} detail={`+${(level * STAGE_UPGRADE_BONUS * 100).toFixed(1)}%`} level={`Lv.${level}`} tut={i === 0 ? 'buy-code' : undefined}
+                  <Row key={s.id} name={s.name} detail={`Speed +${(STAGE_UPGRADE_BONUS * 100).toFixed(1)}%/lv`} level={`Lv.${level}`} tut={i === 0 ? 'buy-code' : undefined}
                     price={bulkLabel(q, stageMult, 'clicks', STAGE_UPGRADE_MAX - level)} can={q.can} onBuy={() => on.stage(i)} />
                 );
               })}

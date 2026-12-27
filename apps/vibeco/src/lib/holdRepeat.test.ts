@@ -49,7 +49,7 @@ test('single taps and held-ENTER repeats both equal one Free bot base tick (1 un
 test('bot-only upgrades (NPU and VRAM) speed bots above tapping', () => {
   const s = playing();
   s.hw.npu = 10;  // +5% bots
-  s.hw.vram = 5;  // +2% bots
-  near(botRate(s, bot(0)), 4 * 1.07);
+  s.hw.vram = 5;  // Free cooldown 0.30 -> 0.27, average duty 0.73 / 0.70
+  near(botRate(s, bot(0)), 4 * 1.05 * (0.73 / 0.7));
   near(a.heldRepeatWork(s), 1);
 });

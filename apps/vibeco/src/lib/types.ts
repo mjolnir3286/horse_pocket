@@ -34,6 +34,10 @@ export interface Bot {
   skill: SkillId | null;
   skillLevel: number;
   retrainUntil: number;
+  /** Burst cycle: 0 thinking (cooldown), 1 working a paid chunk, 2 waiting for Tokens to pay the next chunk. */
+  phase?: 0 | 1 | 2;
+  /** Milliseconds left in the thinking or working phase. */
+  phaseLeft?: number;
   /** Last plain AI Chat reply from this bot, so it never repeats its own previous line. */
   lastReply?: string;
 }

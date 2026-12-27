@@ -337,7 +337,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-marquee-copy { display: flex; gap: 12px; padding: 0 6px; }
 @keyframes vc-marquee { to { transform: translateX(-50%); } }
 .vc-crt-screen pre.vc-console { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.vc-app button.vc-enter { touch-action: manipulation; }
+.vc-app button.vc-enter { touch-action: none; }
 .vc-app button.vc-buy { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   .vc-marquee { overflow-x: auto; }

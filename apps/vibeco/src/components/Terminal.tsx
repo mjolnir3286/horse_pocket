@@ -35,7 +35,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   onToggleAutoRetarget: () => void;
 }) {
   const logRef = useRef<HTMLPreElement>(null);
-  const hold = useRef<{ timer: number; repeat: number } | null>(null);
+  const hold = useRef<{ timer: number; repeat: number; pointerId: number } | null>(null);
   const held = useRef(false);
   const stopHold = () => {
     if (!hold.current) return;
@@ -43,19 +43,30 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
     window.clearInterval(hold.current.repeat);
     hold.current = null;
   };
-  useEffect(() => stopHold, []);
+  useEffect(() => {
+    window.addEventListener('blur', stopHold);
+    return () => {
+      window.removeEventListener('blur', stopHold);
+      stopHold();
+    };
+  }, []);
   const keyRepeat = game.qol.keyRepeat;
   const enterDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (!keyRepeat || e.button !== 0) return;
     held.current = false;
     stopHold();
-    const h = { timer: 0, repeat: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const h = { timer: 0, repeat: 0, pointerId: e.pointerId };
     h.timer = window.setTimeout(() => {
       held.current = true;
       onEnter();
       h.repeat = window.setInterval(onEnter, 110);
     }, 350);
     hold.current = h;
+  };
+  const enterEnd = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (hold.current && e.pointerId !== hold.current.pointerId) return;
+    stopHold();
   };
   const enterClick = () => {
     if (held.current) {
@@ -144,7 +155,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
         </button>
       ) : (
         <button type="button" className="vc-enter" data-tut="enter" disabled={!open} onClick={enterClick}
-          onPointerDown={enterDown} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} onContextMenu={(e) => keyRepeat && e.preventDefault()}>
+          onPointerDown={enterDown} onPointerUp={enterEnd} onPointerCancel={enterEnd} onLostPointerCapture={enterEnd} onContextMenu={(e) => keyRepeat && e.preventDefault()}>
           [ <CornerDownLeft size={18} aria-hidden="true" /> ENTER ]
         </button>
       )}

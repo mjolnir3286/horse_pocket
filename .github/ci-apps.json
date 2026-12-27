@@ -150,6 +150,14 @@
       ]
     },
     {
+      "name": "vibeco",
+      "path": "apps/vibeco",
+      "site": "vibeco",
+      "extraInputs": [
+        "scripts/cloudflare"
+      ]
+    },
+    {
       "name": "couch-relay",
       "path": "apps/couch-relay",
       "install": null,

@@ -1,0 +1,183 @@
+/**
+ * The save: an encoded, checksummed blob kept in the `fields` record of `vibeco_data`, and the same
+ * blob in a backup file. Loading rebuilds the state from known fields only.
+ */
+import { BOT_NAMES, BUGS_PER_APP, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
+import { bucketTotal, ciCount, seatCount, appSlots } from './economy.ts';
+import { newGame } from './state.ts';
+import type { App, Emblem, GameState } from './types.ts';
+
+export const DATA_STORE = 'fields';
+export const DATA_VERSION = 1;
+export interface SaveData {
+  save: string;
+}
+
+const HEADER = 'VC1';
+
+function checksum(text: string): string {
+  // FNV-1a. Catches corruption and casual hand edits; it is not security.
+  let h = 0x811c9dc5;
+  const salted = 'vibeco:' + text;
+  for (let i = 0; i < salted.length; i++) {
+    h ^= salted.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+export function encodeSave(state: GameState): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(JSON.stringify(state))) binary += String.fromCharCode(byte);
+  const body = btoa(binary);
+  return `${HEADER}.${body}.${checksum(body)}`;
+}
+
+export function decodeSave(blob: unknown): GameState | null {
+  if (typeof blob !== 'string') return null;
+  const [header, body, sum, extra] = blob.split('.');
+  if (header !== HEADER || !body || !sum || extra !== undefined || checksum(body) !== sum) return null;
+  try {
+    const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+    return sanitizeState(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeData(raw: unknown): GameState | null {
+  return raw && typeof raw === 'object' ? decodeSave((raw as Record<string, unknown>).save) : null;
+}
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {});
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const num = (v: unknown, fallback = 0, min = 0, max = 1e15): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
+const int = (v: unknown, fallback = 0, min = 0, max = 1e15): number => Math.floor(num(v, fallback, min, max));
+const str = (v: unknown, max: number, fallback = ''): string => (typeof v === 'string' ? v.slice(0, max) : fallback);
+const bool = (v: unknown, fallback = false): boolean => (typeof v === 'boolean' ? v : fallback);
+
+const emblem = (v: unknown): Emblem => {
+  const e = obj(v);
+  return { shape: int(e.shape, 0, 0, 4), frame: int(e.frame, 0, 0, 2), glyph: int(e.glyph, 0, 0, 9), color: int(e.color, 0, 0, 11), back: int(e.back, 9, 0, 11) };
+};
+
+/** Rebuilds a state from untrusted input, clamping every value to what the game allows. */
+export function sanitizeState(raw: unknown): GameState | null {
+  const r = obj(raw);
+  if (typeof r.createdAt !== 'number' || typeof r.lastSeen !== 'number') return null;
+  const s = newGame(num(r.createdAt));
+  s.lastSeen = num(r.lastSeen);
+  s.maxSeen = Math.max(s.lastSeen, num(r.maxSeen));
+
+  const p = obj(r.prestige);
+  const perms = obj(p.perms);
+  for (const def of PERMS) s.prestige.perms[def.key] = int(perms[def.key], 0, 0, def.costs.length);
+  s.prestige.lifetime = int(p.lifetime);
+  s.prestige.stars = int(p.stars, 0, 0, s.prestige.lifetime);
+  s.prestige.round = int(p.round, 0, 0, 1000);
+  s.prestige.offer = typeof p.offer === 'number' ? int(p.offer, 1, 1) : null;
+  s.prestige.declined = bool(p.declined);
+  s.prestige.requestAt = typeof p.requestAt === 'number' ? num(p.requestAt) : null;
+
+  const hw = obj(r.hw);
+  for (const key of HW_KEYS) s.hw[key] = int(hw[key], 0, 0, HW_DEFS[key].max);
+
+  const studio = r.studio ? obj(r.studio) : null;
+  s.studio = studio ? { name: str(studio.name, 28, 'Studio'), emblem: emblem(studio.emblem), tagline: str(studio.tagline, 80) } : null;
+  s.tutorial = int(r.tutorial, -1, -1, 9);
+  s.clicks = num(r.clicks);
+  s.shares = num(r.shares);
+  s.tokens = num(r.tokens, 0, 0, 1e7);
+  s.runClicks = num(r.runClicks);
+  s.runShares = num(r.runShares);
+
+  const ids = new Set<string>();
+  s.apps = list(r.apps)
+    .slice(0, appSlots(s))
+    .flatMap((v): App[] => {
+      const a = obj(v);
+      const id = str(a.id, 12);
+      const genre = a.genre as Genre;
+      if (!/^app\d+$/.test(id) || ids.has(id) || !GENRE_IDS.includes(genre)) return [];
+      ids.add(id);
+      return [
+        {
+          id,
+          name: str(a.name, 18, 'Untitled'),
+          genre,
+          style: a.style === 1 ? 1 : 0,
+          accent: int(a.accent, 0, 0, 11),
+          emblem: emblem(a.emblem),
+          edition: int(a.edition, 0, 0, 3),
+          work: num(a.work),
+          hype: num(a.hype, 0, 0, 1),
+          boostUntil: num(a.boostUntil),
+          freeBoost: bool(a.freeBoost),
+          bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
+        },
+      ];
+    });
+  for (const app of s.apps) app.work = Math.min(app.work, bucketTotal(s, app.id));
+  s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
+  s.newWork = Math.min(num(r.newWork), bucketTotal(s, 'new'));
+
+  s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
+    const target = str(obj(list(r.cis)[i]).target, 12, 'new');
+    return { target: ids.has(target) ? target : 'new' };
+  });
+  s.bots = list(r.bots)
+    .slice(0, s.apps.length > 0 ? seatCount(s) : 0)
+    .map((v, i) => {
+      const b = obj(v);
+      const skill = SKILLS.find((k) => k.id === b.skill)?.id ?? (null as SkillId | null);
+      return {
+        name: BOT_NAMES[i]!,
+        tier: int(b.tier, 0, 0, 3),
+        ci: typeof b.ci === 'number' && b.ci >= 0 && b.ci < ciCount(s) ? Math.floor(b.ci) : null,
+        skill,
+        skillLevel: skill ? int(b.skillLevel, 1, 1, SKILL_MAX) : 0,
+        retrainUntil: num(b.retrainUntil),
+      };
+    });
+  s.chat = list(r.chat).slice(-40).map((v) => {
+    const m = obj(v);
+    return { from: str(m.from, 8), text: str(m.text, 120), ...(m.alert === true ? { alert: true } : {}) };
+  });
+  s.unread = int(r.unread, 0, 0, 99);
+  s.lastAlertAt = num(r.lastAlertAt);
+  s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, STAGE_UPGRADE_MAX));
+  s.automation = int(r.automation, 1, 1, STAGES.length);
+  const tools = obj(r.tools);
+  s.tools = { lint: int(tools.lint, 0, 0, TOOL_MAX), diff: int(tools.diff, 0, 0, TOOL_MAX), buildCache: int(tools.buildCache, 0, 0, TOOL_MAX), canary: int(tools.canary, 0, 0, TOOL_MAX) };
+  s.autoCashUnlocked = bool(r.autoCashUnlocked);
+  s.autoCashOn = s.autoCashUnlocked && bool(r.autoCashOn);
+  s.agents = int(r.agents, 0, 0, AGENTS_MAX);
+
+  const ex = obj(r.exchange);
+  s.exchange = { day: str(ex.day, 10), count: int(ex.count, 0, 0, 500) };
+  const m = obj(r.market);
+  const demand = obj(m.demand);
+  for (const g of GENRE_IDS) s.market.demand[g] = num(demand[g], 1, 0.75, 1.5);
+  s.market.nextShift = num(m.nextShift);
+  s.market.blipAt = num(m.blipAt);
+  s.market.blipUntil = num(m.blipUntil);
+  s.market.blipValue = num(m.blipValue, 1, 1, 1.5);
+  const c = obj(r.checkin);
+  s.checkin = { day: str(c.day, 10), streak: int(c.streak, 0, 0, 7) };
+  const u = obj(r.unlocks);
+  s.unlocks = {
+    maxTier: int(u.maxTier, 0, 0, 3),
+    maxEdition: int(u.maxEdition, 0, 0, 3),
+    maxApps: int(u.maxApps, 0, 0, 12),
+    botsHired: int(u.botsHired, 0, 0, 8),
+    crt: str(u.crt, 12, 'green'),
+    bg: str(u.bg, 12, 'default'),
+    skin: int(u.skin, -1, -1, 3),
+    eggs: [...new Set(list(u.eggs).map((e) => str(e, 20)).filter(Boolean))].slice(0, 40),
+  };
+  const set = obj(r.settings);
+  s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyTen: bool(set.buyTen) };
+  return s;
+}

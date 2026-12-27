@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- VibeCo Dev (`apps/vibeco`), an idle studio game (#498).
+
 ## [batch-2026-12-26c] - 2026-12-26
 
 Sift 0.3.1, Founding 0.1.5. Expand Sift Daily Bread to 369 verses and Founding daily passages to 374 entries with coprime-stride rotation

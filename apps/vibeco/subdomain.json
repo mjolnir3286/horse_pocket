@@ -1,0 +1,13 @@
+{
+  "appId": "vibeco",
+  "appName": "VibeCo Dev",
+  "appUrl": "https://vibeco.horsepocket.com/",
+  "dbName": "vibeco_data",
+  "dbVersion": 1,
+  "stores": [
+    "_meta",
+    "fields",
+    "achievements"
+  ],
+  "localStoragePrefix": "vibeco_"
+}

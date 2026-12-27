@@ -36,6 +36,7 @@ export const BACKUP_LAYOUT = {
   stall: { version: 1, lists: ['events'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
   tencryption: { version: 2, fields: 'fields' },
   turn: { version: 1, fields: 'fields', lists: ['lists'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
+  vibeco: { version: 1, fields: 'fields' },
   wad: {
     version: 1,
     fields: 'fields',

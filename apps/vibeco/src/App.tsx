@@ -10,6 +10,7 @@ import { HELP } from './config/help';
 import * as actions from './lib/actions';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
+import { nextBotSelection, tapKeepsBotSelection } from './lib/botSelect';
 import { RETRAIN_TOKENS, type SkillId } from './lib/config';
 import { DATA_STORE, DATA_VERSION, encodeSave, sanitizeData } from './lib/data';
 import { devEnabled, devGrant, devOffer, devShip, devWarp } from './lib/dev';
@@ -130,6 +131,19 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   );
 
   const ui: TutorialUi = { tab, upgradeTab, selectedBot };
+  // With a bot selected in AI Chat, a tap anywhere but a bot or a CI pipeline clears the selection.
+  // Listening for click (not pointerdown) leaves scrolling alone, and not stopping the event lets
+  // whatever was tapped still do its job.
+  useEffect(() => {
+    if (tab !== 'bots' || selectedBot === null) return;
+    const onClick = (event: MouseEvent) => {
+      const node = event.target;
+      const target = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
+      if (!tapKeepsBotSelection(target)) setSelectedBot(null);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [tab, selectedBot]);
   /** An action from a tap: apply it, move the tutorial on, save, and play a sound if it worked. */
   const run = (change: (state: GameState) => unknown, sound: 'buy' | 'ship' | 'key' | 'bug' | null = 'buy', nextUi: Partial<TutorialUi> = {}) => {
     const ok = act((s) => {
@@ -390,7 +404,11 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
         )}
         {tab === 'bots' && (
           <Bots game={game} now={now} selected={selectedBot}
-            onSelect={(bot) => { setSelectedBot(bot); run(() => true, null, { selectedBot: bot }); }}
+            onSelect={(bot) => {
+              const next = nextBotSelection(selectedBot, bot);
+              setSelectedBot(next);
+              run(() => true, null, { selectedBot: next });
+            }}
             onAssign={(target) => selectedBot !== null && run((s) => actions.toggleAssign(s, selectedBot, target))}
             onAutoAssign={() => run((s) => actions.autoAssign(s, Date.now()) > 0)}
             onSend={(text) => {

@@ -4,7 +4,7 @@ VibeCo Dev is an idle game. Build small apps, hire bots, and grow your studio.
 
 - [Settings] **Title screen**: Continue your studio or change sound in Options. Menu has a Title Screen button.
 - [LayoutGrid] **Portal**: Tap + to start an app, or tap an app to try it. Market Demand scrolls by itself. Poke around.
-- [SquareTerminal] **Terminal**: Press ENTER to fill Write Code. Each full bar bumps the next, and a full Deploy finishes the build. Each bar shows its cycles, like 2/5. Later apps and BitSoft editions need more cycles. ENTER costs no Tokens. The console logs finished stages, ships, updates and daily resets.
+- [SquareTerminal] **Terminal**: Press ENTER to fill Write Code. Each full bar bumps the next, and a full Deploy finishes the build. Later apps and BitSoft editions need more cycles. ENTER costs no Tokens. The console logs finished stages, ships, updates and daily resets.
 - [MessageSquare] **AI Chat**: Tap a bot, then a CI. Tap the CI again to take it off.
 - [ArrowUp] **Shortcuts**: Tap Tokens to Cash In, Clicks for CI Pipeline, Shares for Hardware, and ★ for Acquisition.
 - [ArrowUp] **Upgrades**: Speed up the CI Pipeline, buy Hardware, give bots an Agent Skill, and manage Apps.

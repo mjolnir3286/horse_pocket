@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-27
+
+### Changed
+
+- Terminal pipeline stage rows no longer show cycle counts like 0/3; the bars alone show progress.
+
 ## [0.3.2] - 2026-12-27
 
 ### Fixed

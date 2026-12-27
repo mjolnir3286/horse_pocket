@@ -161,10 +161,10 @@ export const LAUNCH_SHARES = 20;
 
 export const BOT_NAMES = ['Byte', 'Pip', 'Nova', 'Juno', 'Rex', 'Zed', 'Ada', 'Mox'];
 export const TIERS = [
-  { name: 'Free', speed: 2, burn: 0.028, cooldown: 0.3, clicks: 0, shares: 0 },
-  { name: 'Pro', speed: 3.6, burn: 0.042, cooldown: 0.22, clicks: 1000, shares: 120 },
-  { name: 'Super', speed: 6, burn: 0.063, cooldown: 0.14, clicks: 12000, shares: 1200 },
-  { name: 'Cluster', speed: 9.6, burn: 0.091, cooldown: 0.08, clicks: 100000, shares: 9000 },
+  { name: 'Free', speed: 3, burn: 0.028, cooldown: 0.3, clicks: 0, shares: 0 },
+  { name: 'Pro', speed: 5.4, burn: 0.042, cooldown: 0.22, clicks: 1000, shares: 120 },
+  { name: 'Super', speed: 9, burn: 0.063, cooldown: 0.14, clicks: 12000, shares: 1200 },
+  { name: 'Cluster', speed: 14.4, burn: 0.091, cooldown: 0.08, clicks: 100000, shares: 9000 },
 ] as const;
 
 export const SKILLS = [
@@ -203,6 +203,8 @@ export const BOOST_CLICKS = 300;
 export const BOOST_SHARES = 25;
 export const BUGS_PER_APP = 3;
 export const TAP_WORK = 1;
+/** Held ENTER (Key Repeat) auto-repeats in step with the App beat, 4 times a second. */
+export const HOLD_REPEAT_MS = 250;
 
 export const OFFER_THRESHOLDS = [90_000, 900_000, 7_500_000, 60_000_000];
 /** How much a Share counts toward an offer, next to a Click. */

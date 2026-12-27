@@ -1,7 +1,7 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
   AGENTS_MAX, AUTO_CASH_COST, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
+  RETRAIN_TOKENS, SKILL_MAX, HOLD_REPEAT_MS, STAGE_UPGRADE_MAX, STAGES, TAP_WORK, TIERS, TOOL_MAX,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
 import { quoteBulk, type BuyMult } from './bulk.ts';
@@ -22,14 +22,26 @@ function pay(s: GameState, clicks: number, shares = 0): boolean {
 }
 
 /** One press of ENTER on a CI. The CI's crew skills count for taps too. */
-export function pressEnter(s: GameState, ci: number, now: number = Date.now()): boolean {
+export function pressEnter(s: GameState, ci: number, now: number = Date.now(), heldRepeat = false): boolean {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
   // The tutorial's first app takes one ENTER per stage, to show the flow.
   if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') return tutorialStageTap(s);
+  // An auto-repeat while holding ENTER does one Free bot beat's work, so holding keeps pace with a bot.
+  // Single presses, and the first press of a hold, keep the full tap.
   // Bigger builds get a slightly heavier tap, so ENTER stays worth pressing.
-  const units = TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
+  const units = heldRepeat ? heldRepeatWork(s) : TAP_WORK + 0.08 + Math.min(bucketScale(s, target), 1000) * 0.01;
   return feedBuild(s, target, stageGains(s, crewOn(s, ci, now)), units) > 0;
+}
+
+/**
+ * Work for one held-ENTER auto-repeat: a Free bot's work per second for this player (NPU and VRAM included,
+ * no bot skills or stacking), split across the 4 repeats a second.
+ */
+export function heldRepeatWork(s: GameState): number {
+  const free = TIERS[0]!;
+  const cooldown = free.cooldown * (1 - 0.02 * s.hw.vram);
+  return (free.speed * (1 + 0.03 * s.hw.npu) * (1 - cooldown)) / (1000 / HOLD_REPEAT_MS);
 }
 
 /**

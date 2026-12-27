@@ -150,7 +150,7 @@ test('bots drive the whole pipeline without any unlock, burning Tokens, and neve
   const s = shipped();
   s.tokens = 400;
   tick(s, 600, T0, { offline: true, noIncome: true });
-  assert.ok(s.apps[0]!.bars[1]! > 0 || s.apps[0]!.bars[2]! > 0);
+  assert.ok(s.apps[0]!.bars.slice(1).some((v) => v > 0), 'work rippled past Write Code');
   assert.ok(s.tokens < 400);
   assert.equal(botStatus(s, 0, T0).label, 'Working');
   s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;
@@ -181,8 +181,9 @@ test('progress stays on the app when CIs are retargeted, and CIs stack into one 
   assert.ok(a.toggleAssign(s, 1, 1));
   const caps = bucketCaps(s, 'app1');
   const expected = [...s.apps[0]!.bars];
-  feed(expected, caps, ones, 14);
-  feed(expected, caps, ones, 14);
+  // Two Free bots, 10 seconds each: 2.1 work per second per bot.
+  feed(expected, caps, ones, 21);
+  feed(expected, caps, ones, 21);
   tick(s, 10, T0, { offline: true });
   s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'two CIs, two bots, one bucket'));
 });

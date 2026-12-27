@@ -277,9 +277,9 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   const showOffer = founded && game.tutorial < 0 && game.prestige.offer !== null && offerOpen && !away;
   const app = game.apps.find((a) => a.id === openApp) ?? null;
 
-  const enter = () => {
+  const enter = (heldRepeat = false) => {
     const index = Math.min(ci, game.cis.length - 1);
-    const ok = run((s) => actions.pressEnter(s, index), 'key');
+    const ok = run((s) => actions.pressEnter(s, index, Date.now(), heldRepeat === true), 'key');
     if (ok) setFocus(null);
   };
 

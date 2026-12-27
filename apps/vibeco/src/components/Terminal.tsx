@@ -1,7 +1,7 @@
 import { CornerDownLeft } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { fillRates } from '../lib/cascade';
-import { BLUR_RATE, EDITIONS, STAGES } from '../lib/config';
+import { BLUR_RATE, EDITIONS, HOLD_REPEAT_MS, STAGES } from '../lib/config';
 import { botsPaused } from '../lib/economy';
 import { bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
@@ -21,7 +21,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   onCi: (ci: number) => void;
   onFocus: (stage: number) => void;
   onRetarget: (target: string) => void;
-  onEnter: () => void;
+  onEnter: (heldRepeat?: boolean) => void;
   onShip: () => void;
   onUpdate: (id: string) => void;
   onAutoAssign: () => void;
@@ -54,7 +54,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
     h.timer = window.setTimeout(() => {
       held.current = true;
       onEnter();
-      h.repeat = window.setInterval(onEnter, 110);
+      h.repeat = window.setInterval(() => onEnter(true), HOLD_REPEAT_MS);
     }, 350);
     hold.current = h;
   };

@@ -58,7 +58,7 @@ export const burnMultiplier = (s: GameState): number => 1 - 0.02 * Math.min(s.hw
 export const offlineCapHours = (s: GameState): number => 12 + 3 * s.prestige.perms.offline;
 export const starMultiplier = (s: GameState): number => 1 + STAR_INCOME * s.prestige.lifetime;
 export const coolingMultiplier = (s: GameState): number => 1 - 0.025 * Math.min(s.hw.stars, HW_DEFS.stars.max);
-export const boostLength = (s: GameState): number => BOOST_MS * (1 + 0.025 * s.hw.stars);
+export const boostLength = (s: GameState): number => BOOST_MS * (1 + 0.025 * s.hw.embeds);
 
 
 /** Additive speed bonus for bots only on a CI (fraction). */

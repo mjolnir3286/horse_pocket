@@ -108,6 +108,8 @@ export function sanitizeState(raw: unknown): GameState | null {
 
   const hw = obj(r.hw);
   for (const key of HW_KEYS) s.hw[key] = int(hw[key], 0, 0, HW_DEFS[key].max);
+  // Saves from before Embeds was split out of Ratings keep that level on both rows.
+  if (!('embeds' in hw)) s.hw.embeds = s.hw.stars;
 
   const studio = r.studio ? obj(r.studio) : null;
   s.studio = studio ? { name: str(studio.name, 28, 'Studio'), emblem: emblem(studio.emblem), tagline: str(studio.tagline, 80) } : null;

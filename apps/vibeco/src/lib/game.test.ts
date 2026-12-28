@@ -6,7 +6,7 @@ import { devEnabled, devOffer, devShip, devWarp } from './dev.ts';
 import { earnedIds } from './achievements.ts';
 import { HW_DEFS, HW_KEYS, STAGES, TAP_WORK } from './config.ts';
 import { decodeSave, encodeSave, sanitizeData } from './data.ts';
-import { bucketCaps, bucketDone, bucketFraction, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
+import { boostLength, bucketCaps, bucketDone, bucketFraction, coolingMultiplier, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
 import { chatEgg, isGibberish, isHorsePocket, realApp, sendChat } from './eggs.ts';
 import { advance, botStatus, catchUp, checkIn, moveMarket, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
@@ -559,4 +559,50 @@ test('the dev shortcuts need ?dev=1 and drive the real game rules', () => {
   assert.equal(s.apps[0]!.edition, 1);
   devOffer(s);
   assert.ok(s.prestige.offer);
+});
+
+function reencode(state: unknown): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(JSON.stringify(state))) binary += String.fromCharCode(byte);
+  const body = btoa(binary);
+  let h = 0x811c9dc5;
+  const salted = 'vibeco:' + body;
+  for (let i = 0; i < salted.length; i++) {
+    h ^= salted.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `VC1.${body}.${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+test('an older Ratings save copies its level onto both Ratings and Embeds', () => {
+  const s = founded();
+  s.hw.stars = 7;
+  s.hw.embeds = 2;
+  const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encodeSave(s).split('.')[1]!), (c) => c.charCodeAt(0))));
+  delete raw.hw.embeds;
+  const loaded = decodeSave(reencode(raw))!;
+  assert.equal(loaded.hw.stars, 7);
+  assert.equal(loaded.hw.embeds, 7);
+  near(coolingMultiplier(loaded), 1 - 0.025 * 7);
+  near(boostLength(loaded), boostLength({ ...loaded, hw: { ...loaded.hw, embeds: 7 } }));
+
+  const kept = founded();
+  kept.hw.stars = 7;
+  kept.hw.embeds = 2;
+  const again = decodeSave(encodeSave(kept))!;
+  assert.equal(again.hw.stars, 7);
+  assert.equal(again.hw.embeds, 2);
+});
+
+test('Ratings only slows hype fade and Embeds only lengthens boosts', () => {
+  const s = founded();
+  s.hw.stars = 4;
+  s.hw.embeds = 0;
+  near(coolingMultiplier(s), 1 - 0.025 * 4);
+  const baseBoost = boostLength({ ...s, hw: { ...s.hw, embeds: 0 } });
+  near(boostLength(s), baseBoost);
+  s.hw.embeds = 4;
+  s.hw.stars = 0;
+  near(coolingMultiplier(s), 1);
+  near(boostLength(s), baseBoost * (1 + 0.025 * 4) / 1);
 });

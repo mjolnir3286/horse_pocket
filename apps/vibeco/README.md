@@ -36,3 +36,5 @@ npm run dev
 - Achievements use the shared engine in their own store and are not in backups.
 - `src/lib/icons.ts` imports the other apps' `favicon.svg` files at build time, so no artwork is copied.
 - Player-facing text calls the Token store a "bank" (never "tank"). Upgrade row details name the mechanic and its per-level bonus.
+- Hardware Ratings slows hype fade (−2.5%/lv) and Embeds lengthens boosts (+2.5%/lv). A save from before the split copies its Ratings level onto Embeds.
+- When bots stop for lack of Tokens, AI Chat shows "Usage paused". The away summary says "The bots hit usage limits." AI Chat warns "Approaching usage limit!" when the bank is low.

@@ -146,7 +146,7 @@ export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose:
           </>
         )}
       </dl>
-      {summary.outOfTokens && <p className="vc-muted">The bots stopped when the Token bank ran dry.</p>}
+      {summary.outOfTokens && <p className="vc-muted">The bots hit usage limits.</p>}
       {summary.capped && <p className="vc-muted">Earnings stopped at your offline cap.</p>}
     </ModalSheet>
   );

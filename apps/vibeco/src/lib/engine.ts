@@ -297,7 +297,7 @@ function chatter(s: GameState, now: number, rng: () => number): void {
   const idle = awake.find((b) => b.ci === null);
   let text: string;
   let from = bot.name;
-  if (s.tokens < tankSize(s) * 0.1 && awake.some((b) => b.ci !== null)) text = 'Token bank is getting low!';
+  if (s.tokens < tankSize(s) * 0.1 && awake.some((b) => b.ci !== null)) text = 'Approaching usage limit!';
   else if (s.cis.slice(0, ciCount(s)).some((c) => canBuild(s, c.target) && bucketDone(s, c.target))) text = 'A build is ready. Go ship it!';
   else if (idle) {
     from = idle.name;
@@ -540,6 +540,6 @@ export function botStatus(game: GameState, i: number, now: number): { label: str
   if (bot.ci === null) return { label: 'Idle', tone: 'off' };
   const target = game.cis[bot.ci]!.target;
   if (!canBuild(game, target) || bucketDone(game, target)) return { label: 'Done', tone: 'off' };
-  if (botsPaused(game)) return { label: 'No tokens', tone: 'bad' };
+  if (botsPaused(game)) return { label: 'Usage paused', tone: 'bad' };
   return { label: 'Working', tone: 'ok' };
 }

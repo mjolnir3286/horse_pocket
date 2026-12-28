@@ -62,7 +62,7 @@ export type HwKey =
   | 'clock' | 'cache' | 'bus' | 'api'
   | 'npu' | 'vram' | 'tops'
   | 'tokenLimit' | 'contextWindow' | 'billing'
-  | 'ads' | 'streamers' | 'stars'
+  | 'ads' | 'streamers' | 'stars' | 'embeds'
   | 'parallel' | 'nodes' | 'seats' | 'slots';
 
 export interface HwDef {
@@ -112,7 +112,8 @@ export const HARDWARE: readonly { group: string; items: readonly HwDef[] }[] = [
       { key: 'slots', name: 'App Slots', detail: 'One more app', max: 11, steps: [80, 1500, 6000, 16000, 35000, 70000, 130000, 220000, 360000, 560000, 850000] },
       { key: 'ads', name: 'Ads & Mentions', detail: 'Clicks +3%/lv', max: 100, base: 45, growth: 1.17 },
       { key: 'streamers', name: 'Live Streamers', detail: 'Shares +3%/lv', max: 100, base: 45, growth: 1.17 },
-      { key: 'stars', name: 'Ratings', detail: 'Boost time +2.5%/lv, Hype fade −2.5%/lv', max: 20, base: 80, growth: 1.4 },
+      { key: 'stars', name: 'Ratings', detail: 'Hype fade −2.5%/lv', max: 20, base: 80, growth: 1.4 },
+      { key: 'embeds', name: 'Embeds', detail: 'Boost time +2.5%/lv', max: 20, base: 80, growth: 1.4 },
     ],
   },
 ];

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-27
+
+### Changed
+
+- The Terminal keeps only the log lines that fit on screen, and the log starts empty when the app is reopened.
+- Stage speed upgrades show their bonus as a percent per level, such as +0.25%/lv.
+- Locked Dev tools show their bonuses, with progress toward unlocking on the Dev tools header.
+
+### Fixed
+
+- The buy multiplier button on Upgrades is fully visible, with a margin on the right.
+
 ## [0.3.5] - 2026-12-27
 
 ### Fixed

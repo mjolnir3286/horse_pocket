@@ -31,9 +31,10 @@ function checksum(text: string): string {
 
 export function encodeSave(state: GameState): string {
   let binary = '';
-  // Chat is only what's on screen, so it isn't saved.
+  // Chat and the Terminal log are only what's on screen, so they aren't saved.
   const saved: Partial<GameState> = { ...state };
   delete saved.chat;
+  delete saved.log;
   for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 5 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
@@ -203,7 +204,8 @@ export function sanitizeState(raw: unknown): GameState | null {
   // Saves from before the Daily Usage Reset start counting from the day they were last played.
   s.tokenDay = typeof r.tokenDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.tokenDay) ? r.tokenDay : dayKey(s.lastSeen);
   s.tokenPause = bool(r.tokenPause) || s.tokens < 1;
-  s.log = list(r.log).slice(-30).map((l) => str(l, 80)).filter(Boolean);
+  // The Terminal log isn't saved; older saves that carry one start with an empty log.
+  s.log = [];
   s.runClicks = num(r.runClicks);
   s.runShares = num(r.runShares);
   s.tapCount = int(r.tapCount);

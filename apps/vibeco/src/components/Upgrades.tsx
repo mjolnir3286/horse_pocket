@@ -203,19 +203,19 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
                 const max = stageMaxLevel(i);
                 const q = quoteBulk(level, max, game.clicks, buyMult, (lv) => stageCost(i, lv));
                 return (
-                  <Row key={s.id} name={s.name} detail={`Weight +${STAGE_WEIGHT_STEP}/lv`} level={`Lv.${level}/${max}`} tut={i === 0 ? 'buy-code' : undefined}
+                  <Row key={s.id} name={s.name} detail={`+${Number((STAGE_WEIGHT_STEP * 100).toPrecision(12))}%/lv`} level={`Lv.${level}/${max}`} tut={i === 0 ? 'buy-code' : undefined}
                     price={bulkLabel(q, buyMult, 'clicks', max - level)} can={q.can} onBuy={() => on.stage(i)} />
                 );
               })}
             </section>
             <section>
-              <h2>Dev tools</h2>
+              <h2><span>Dev tools</span>{pipeLv < UNLOCK_GATES.pipeline.tools && <span>{pipeLv}/{UNLOCK_GATES.pipeline.tools}</span>}</h2>
               {TOOLS.map((t) => {
                 const level = game.tools[t.key];
                 const q = quoteBulk(level, TOOL_MAX, game.clicks, buyMult, (lv) => toolCost(lv));
                 const gated = !q.atMax && pipeLv < UNLOCK_GATES.pipeline.tools;
                 return (
-                  <Row key={t.key} name={t.name} detail={gated ? `CI Pipeline Lv.${UNLOCK_GATES.pipeline.tools}` : t.detail} level={`Lv.${level}`}
+                  <Row key={t.key} name={t.name} detail={t.detail} level={`Lv.${level}`}
                     price={bulkLabel(q, buyMult, 'clicks', TOOL_MAX - level)} can={q.can && !gated} onBuy={() => on.tool(t.key)} />
                 );
               })}

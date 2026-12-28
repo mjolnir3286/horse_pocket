@@ -354,7 +354,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 }
 
 /* 0.3.3: pinned buy multiplier, saved boosts header, working bot bob */
-.vc-subtabs-bar { flex: none; display: flex; align-items: center; gap: 6px; }
+.vc-subtabs-bar { flex: none; display: flex; align-items: center; gap: 6px; padding-right: 14px; }
 .vc-subtabs-bar .vc-subtabs { flex: 1; min-width: 0; }
 .vc-saved-boosts { display: inline-flex; align-items: center; gap: 3px; color: var(--accent-bright); font-size: 11px; font-weight: 700; }
 .vc-bot-bob { animation: vc-bob 0.6s steps(1) infinite; }

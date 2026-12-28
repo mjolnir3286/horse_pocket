@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
 import { emptyBars, feed, fullBars, overall, unitsPerCycle } from './cascade.ts';
-import { BOT_COLORS, CPU_BONUS, EDITION_CYCLES, NEW_APP_CYCLES, SKILL_BONUS, STAGE_BAR_MAX, STAGE_WEIGHT_STEP, STAGES, stageMaxLevel, TOOL_BONUS } from './config.ts';
+import { BOT_COLORS, CPU_BONUS, EDITION_CYCLES, NEW_APP_CYCLES, SKILL_BONUS, STAGE_BAR_MAX, STAGE_WEIGHT_STEP, STAGES, stageMaxLevel, TOOL_BONUS, LOG_LIMIT } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
 import { bucketCycles, bucketFraction, stageMultiplier, stageWeight } from './economy.ts';
+import { logLine } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import { advanceTutorial, aimAtNewApp, grantTutorialSlot } from './tutorial.ts';
 import { BOT_LOG_LINES, LOG_THROTTLE_MS, logBotBurst, logUserTap, USER_LOG_LINES } from './terminalLog.ts';
@@ -177,4 +178,38 @@ test('pipeline 5 round-trip preserves bars, cycles, and clamped stage levels', (
   near(bucketFraction(loaded, 'app1'), bucketFraction(s, 'app1'));
   assert.equal(NEW_APP_CYCLES.length, 12);
   assert.equal(EDITION_CYCLES.length, 3);
+});
+
+test('terminal log keeps only LOG_LIMIT lines, the number visible on a phone', () => {
+  assert.equal(LOG_LIMIT, 15);
+  const s = setup();
+  s.log = [];
+  for (let i = 0; i < 40; i++) logUserTap(s, T0 + i * LOG_THROTTLE_MS, () => 0);
+  assert.equal(s.log.length, LOG_LIMIT);
+  for (let i = 0; i < 40; i++) logLine(s, 'line ' + i);
+  assert.equal(s.log.length, LOG_LIMIT);
+  assert.equal(s.log.at(-1), 'line 39');
+});
+
+test('the terminal log is not saved, and an older save that carries one loads with an empty log and keeps its progress', () => {
+  const s = setup();
+  s.clicks = 4321;
+  s.log = ['git status --short', 'Byte: refactoring auth module…'];
+  const blob = encodeSave(s);
+  const json = JSON.parse(Buffer.from(blob.split('.')[1]!, 'base64').toString()) as Record<string, unknown>;
+  assert.ok(!('log' in json), 'log left out of the save');
+  const loaded = decodeSave(blob)!;
+  assert.deepEqual(loaded.log, []);
+  assert.equal(loaded.clicks, 4321);
+  // An older save that still carries a log loads fine, ignores the log and keeps everything else.
+  json.log = ['old line 1', 'old line 2'];
+  const body = Buffer.from(JSON.stringify(json)).toString('base64');
+  let h = 0x811c9dc5;
+  for (const ch of 'vibeco:' + body) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+  const fromOld = decodeSave(`VC1.${body}.${(h >>> 0).toString(16).padStart(8, '0')}`);
+  assert.ok(fromOld);
+  assert.deepEqual(fromOld.log, []);
+  assert.equal(fromOld.clicks, 4321);
+  assert.equal(fromOld.studio?.name, loaded.studio?.name);
+  assert.deepEqual(fromOld.stageLevels, loaded.stageLevels);
 });

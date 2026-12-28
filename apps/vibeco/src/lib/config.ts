@@ -230,8 +230,8 @@ export const TOKEN_PER_LIMIT = 150;
 export const BILLING_BONUS = 0.03;
 /** After running dry, bots wait until the tank holds at least this many Tokens (or a tenth of it). */
 export const PROMPT_TOKENS = 10;
-/** Console log lines kept. */
-export const LOG_LIMIT = 30;
+/** Console log lines kept: the number of log lines visible in the Terminal at phone width (360×800). */
+export const LOG_LIMIT = 15;
 export const TOKEN_PACK = 50;
 export const PACK_CLICKS = 240;
 export const PACK_SHARES = 15;

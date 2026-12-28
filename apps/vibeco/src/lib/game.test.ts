@@ -392,9 +392,9 @@ test('the save round-trips and rejects tampering', () => {
   const s = shipped();
   s.studio!.name = 'Ünïcode 🐴';
   const blob = encodeSave(s);
-  // Chat isn't saved, so it comes back empty.
+  // Chat and the Terminal log aren't saved, so they come back empty.
   // Loading a save past the tutorial grants the free second App Slot.
-  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [], hw: { ...s.hw, slots: Math.max(1, s.hw.slots) } });
+  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [], log: [], hw: { ...s.hw, slots: Math.max(1, s.hw.slots) } });
   assert.deepEqual(sanitizeData({ save: blob })?.apps, s.apps);
   assert.equal(decodeSave(blob.slice(0, 20) + (blob[20] === 'A' ? 'B' : 'A') + blob.slice(21)), null);
   assert.equal(decodeSave('VC1.e30.00000000'), null);

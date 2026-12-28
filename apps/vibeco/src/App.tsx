@@ -24,7 +24,7 @@ import { Header, Toolbar, type Tab } from './components/Chrome';
 import { GameMenu } from './components/GameMenu';
 import { Inbox } from './components/Inbox';
 import { Portal, type Joke } from './components/Portal';
-import { AwaySheet, OptionsSheet, StudioSheet } from './components/Sheets';
+import { AwaySheet, DeploySheet, OptionsSheet, StudioSheet } from './components/Sheets';
 import { StartScreen } from './components/StartScreen';
 import { Store } from './components/Store';
 import { Terminal, type LogLine } from './components/Terminal';
@@ -93,6 +93,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const [acceptAsk, setAcceptAsk] = useState(false);
   const [resetAsk, setResetAsk] = useState(false);
   const [editStudio, setEditStudio] = useState(false);
+  const [deployOpen, setDeployOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -393,13 +394,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 onBuySpeed={(i) => run((s) => actions.buySpeed(s, i))}
                 onLicense={(i) => run((s) => actions.licenseBot(s, i))}
                 onBotUpgrade={(i, kind) => run((s) => actions.buyBotUpgrade(s, i, kind))}
-                onDeploy={() => {
-                  const made = run((s) => actions.deployApp(s, Date.now()), 'ship') as ReturnType<typeof actions.deployApp>;
-                  if (made && typeof made === 'object') {
-                    pushLog(`${made.name} deployed on BitSoft '88`);
-                    if (realApp(made.name)) run((s) => actions.findEgg(s, 'app-hp'), null);
-                  }
-                }}
+                onDeploy={() => setDeployOpen(true)}
                 onEdition={(id) => run((s) => actions.upgradeEdition(s, id), 'ship')}
                 onCollectAll={() => run((s) => actions.buyCollectAll(s))} />
             )}
@@ -469,7 +464,17 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
               <p>{joke.text}</p>
             </ModalSheet>
           )}
-          {founded && tutStep >= 0 && acknowledged && !away && (
+          {deployOpen && (
+            <DeploySheet game={game} onClose={() => setDeployOpen(false)} onDeploy={(input) => {
+              const made = run((s) => actions.deployApp(s, input, Date.now()), 'ship') as ReturnType<typeof actions.deployApp>;
+              setDeployOpen(false);
+              if (made && typeof made === 'object') {
+                pushLog(`${made.name} deployed on BitSoft '88`);
+                if (realApp(made.name)) run((s) => actions.findEgg(s, 'app-hp'), null);
+              }
+            }} />
+          )}
+          {founded && tutStep >= 0 && acknowledged && !away && !deployOpen && (
             <Tutorial key={tutStep} step={tutStep} onNext={() => run((s) => (s.tutorial += 1), null)} onSkip={() => run((s) => (s.tutorial = -1), null)} />
           )}
         </>

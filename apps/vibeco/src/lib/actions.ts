@@ -1,12 +1,12 @@
 import { BUY_MULTS } from './bulk.ts';
-import { APP_SLOTS, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, GENRE_IDS, STAGES, speedPayIndex, type PerkKey } from './config.ts';
+import { APP_SLOTS, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
 import {
   canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
 import { collectAllApps, startStage } from './engine.ts';
-import { randomAppName } from './names.ts';
 import { COSMETICS, cosmeticValue, isOwned, isUnlocked, refreshCosmeticUnlocks } from './unlocks.ts';
 import { newGame } from './state.ts';
+import type { Genre } from './config.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
 export function findEgg(s: GameState, id: string): boolean {
@@ -74,21 +74,21 @@ export function cycleBuyMult(s: GameState): void {
   s.settings.buyMult = BUY_MULTS[(i + 1) % BUY_MULTS.length]!;
 }
 
-const randomEmblem = (rng: () => number): Emblem => {
-  const n = (max: number) => Math.floor(rng() * max);
-  return { shape: n(5), frame: n(3), glyph: n(10), color: n(8), back: 8 + n(4) };
-};
+export interface NewAppInput {
+  name: string;
+  genre: Genre;
+  emblem: Emblem;
+}
 
-export function deployApp(s: GameState, now: number, rng: () => number = Math.random): App | null {
+export function deployApp(s: GameState, input: NewAppInput, now: number, rng: () => number = Math.random): App | null {
   const recipe = nextAppRecipe(s);
   if (!recipe || s.apps.length >= APP_SLOTS || !canPayRecipe(s, recipe)) return null;
   payRecipe(s, recipe);
-  const genre = GENRE_IDS[Math.floor(rng() * GENRE_IDS.length)]!;
-  const emblem = randomEmblem(rng);
+  const emblem = input.emblem;
   const app: App = {
     id: 'app' + s.nextAppId++,
-    name: randomAppName(genre, rng),
-    genre,
+    name: input.name.trim().slice(0, 18) || 'Untitled',
+    genre: input.genre,
     style: rng() < 0.5 ? 0 : 1,
     accent: emblem.color,
     emblem,

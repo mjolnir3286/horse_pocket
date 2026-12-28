@@ -13,6 +13,7 @@ import { newGame } from './state.ts';
 import { COSMETICS } from './unlocks.ts';
 
 const rng = () => 0.5;
+const newApp = { name: 'Test App', genre: 'tool' as const, emblem: { shape: 0, frame: 0, glyph: 0, color: 2, back: 9 } };
 const game = () => {
   const s = newGame(Date.now());
   s.tutorial = -1;
@@ -114,12 +115,27 @@ test('bot licenses, output and efficiency floor', () => {
   assert.ok(Math.abs(inputFactor(s, 1) - 0.7) < 1e-9);
 });
 
+test('deployApp uses the chosen name, type, and emblem', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const emblem = { shape: 1, frame: 2, glyph: 3, color: 4, back: 10 };
+  const app = actions.deployApp(s, { name: '  Pocket Notes Extra Long  ', genre: 'arcade', emblem }, Date.now(), rng);
+  assert.ok(app);
+  assert.equal(app!.name, 'Pocket Notes Extra');
+  assert.equal(app!.genre, 'arcade');
+  assert.deepEqual(app!.emblem, emblem);
+  assert.equal(app!.accent, 4);
+  assert.equal(s.cur[0], 0);
+  assert.equal(s.cur[1], 0);
+});
+
 test('app and edition recipes', () => {
   const s = game();
   assert.deepEqual(nextAppRecipe(s), { LOC: 20, Commits: 4 });
   s.cur[0] = 20;
   s.cur[1] = 4;
-  const app = actions.deployApp(s, Date.now(), rng);
+  const app = actions.deployApp(s, newApp, Date.now(), rng);
   assert.ok(app);
   assert.equal(s.apps.length, 1);
   assert.deepEqual(editionRecipe(0, 1), { LOC: 600, Commits: 120, Pushes: 200, Builds: 50 });
@@ -135,7 +151,7 @@ test('Token daily cap and Collect All', () => {
   const s = game();
   s.cur[0] = 20;
   s.cur[1] = 4;
-  const app = actions.deployApp(s, 0, rng)!;
+  const app = actions.deployApp(s, newApp, 0, rng)!;
   assert.equal(tokenCap(app), 720);
   app.pending = 719;
   s.lastSeen = 0;
@@ -153,7 +169,7 @@ test('Star bug spawns only during active play, once per day', () => {
   const s = game();
   s.cur[0] = 20;
   s.cur[1] = 4;
-  actions.deployApp(s, Date.now(), rng);
+  actions.deployApp(s, newApp, Date.now(), rng);
   const t = new Date(2026, 11, 28, 10).getTime();
   s.lastSeen = t;
   advance(s, t + 1000, false, rng);
@@ -179,7 +195,7 @@ test('Star bug delay counts only active play with a deployed app and survives re
   assert.equal(s.starBugDelayDay, '');
   s.cur[0] = 20;
   s.cur[1] = 4;
-  actions.deployApp(s, t, rng);
+  actions.deployApp(s, newApp, t, rng);
   s.lastSeen = t + 1000;
   advance(s, t + 2000, true, rng);
   const delay = s.starBugDelayMs;
@@ -203,7 +219,7 @@ test('Star bug waits while an earlier Star bug is still on an app', () => {
   const s = game();
   s.cur[0] = 20;
   s.cur[1] = 4;
-  actions.deployApp(s, Date.now(), rng);
+  actions.deployApp(s, newApp, Date.now(), rng);
   s.apps[0]!.starBug = true;
   s.starBugDay = '2026-12-27';
   const t = new Date(2026, 11, 28, 10).getTime();

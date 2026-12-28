@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Tapping Deploy in Upgrades → Apps opens Deploy your app, where you choose the type, name, and emblem before launching.
+
 ## [2.0.0] - 2026-12-28
 
 ### Changed

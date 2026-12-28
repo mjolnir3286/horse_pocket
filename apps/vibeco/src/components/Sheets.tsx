@@ -1,11 +1,13 @@
 import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
-import { EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES } from '../lib/config';
-import { randomStudioName } from '../lib/names';
+import { EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
+import { randomAppName, randomStudioName } from '../lib/names';
+import { canPayRecipe, nextAppRecipe } from '../lib/economy';
+import type { NewAppInput } from '../lib/actions';
 import type { AwaySummary } from '../lib/engine';
 import type { Emblem, GameState } from '../lib/types';
-import { StudioMark } from './Art';
+import { AppIcon, StudioMark } from './Art';
 
 const randomEmblem = (): Emblem => {
   const n = (max: number) => Math.floor(Math.random() * max);
@@ -88,6 +90,37 @@ export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose:
   return (
     <ModalSheet open onClose={onClose} dismissStyle="x" kicker="VibeCo Dev" title="While you were away">
       <p>Your studio kept running for {text}{summary.capped ? ' (offline cap reached)' : ''}.</p>
+    </ModalSheet>
+  );
+}
+
+export function DeploySheet({ game, onClose, onDeploy }: { game: GameState; onClose: () => void; onDeploy: (input: NewAppInput) => void }) {
+  const [genre, setGenre] = useState<Genre>('tool');
+  const [name, setName] = useState(() => randomAppName('tool'));
+  const [typed, setTyped] = useState(false);
+  const [emblem, setEmblem] = useState(randomEmblem);
+  const pick = (g: Genre) => {
+    setGenre(g);
+    if (!typed) setName(randomAppName(g));
+  };
+  const recipe = nextAppRecipe(game);
+  const canPay = !!recipe && canPayRecipe(game, recipe);
+  return (
+    <ModalSheet open onClose={onClose} dismissStyle="x" kicker="VibeCo Dev" title="Deploy your app">
+      <form className="vc-form" onSubmit={(e) => { e.preventDefault(); if (name.trim() && canPay) onDeploy({ name, genre, emblem }); }}>
+        <div className="vc-genres" role="radiogroup" aria-label="Genre">
+          {GENRE_IDS.map((g) => (
+            <button key={g} type="button" role="radio" aria-checked={genre === g} onClick={() => pick(g)}>
+              <strong>{GENRES[g].name}</strong>
+              <small>{GENRES[g].styles.join(' · ')}</small>
+            </button>
+          ))}
+        </div>
+        <div className="vc-preview"><AppIcon app={{ name, emblem }} size={72} /></div>
+        <NameField label="App name" value={name} max={18} onChange={(v) => { setName(v); setTyped(true); }} onRandom={() => { setName(randomAppName(genre)); setTyped(false); }} />
+        <EmblemPicker value={emblem} onChange={setEmblem} />
+        <button type="submit" className="vc-primary" disabled={!name.trim() || !canPay}>Launch BitSoft {EDITIONS[0]} app</button>
+      </form>
     </ModalSheet>
   );
 }

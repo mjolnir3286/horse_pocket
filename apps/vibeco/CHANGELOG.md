@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-27
+
+### Fixed
+
+- While Token Cash-In is open, the top header and currency counts stay sharp and above the dimmed backdrop, so Clicks and Shares stay visible while trading. Tapping the header closes the sheet, and the header buttons do not open anything else.
+
 ## [0.3.4] - 2026-12-27
 
 ### Changed

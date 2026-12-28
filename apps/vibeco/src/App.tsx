@@ -390,7 +390,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       {DEV && <DevBar onAction={dev} />}
       <Header game={game} menuRef={menuButtonRef} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} onCashIn={() => game.tutorial < 0 && setCashOpen(true)}
         onPipeline={() => { goTab('upgrades'); setUpgradeTab('pipeline'); }} onHardware={() => { goTab('upgrades'); setUpgradeTab('hardware'); }}
-        onAcquisition={() => { goTab('menu'); setMenuView('acquisition'); }} />
+        onAcquisition={() => { goTab('menu'); setMenuView('acquisition'); }} aboveSheet={cashOpen} />
       <main className="vc-main">
         {tab === 'portal' && (
           <Portal game={game} now={now} onPlus={() => { setCi(0); goTab('terminal'); run((s) => actions.retarget(s, 0, 'new'), null, { tab: 'terminal' }); }}

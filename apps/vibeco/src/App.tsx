@@ -19,7 +19,7 @@ import { bucketDone } from './lib/economy';
 import { isHorsePocket, realApp, sendChat } from './lib/eggs';
 import { advance, canBuild, checkIn, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
-import { advanceTutorial, type TutorialUi } from './lib/tutorial';
+import { advanceTutorial, aimAtNewApp, grantTutorialSlot, type TutorialUi } from './lib/tutorial';
 import type { GameState } from './lib/types';
 import { BetaTest } from './components/BetaTest';
 import { Bots } from './components/Bots';
@@ -150,8 +150,11 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   /** An action from a tap: apply it, move the tutorial on, save, and play a sound if it worked. */
   const run = (change: (state: GameState) => unknown, sound: 'buy' | 'ship' | 'key' | 'bug' | null = 'buy', nextUi: Partial<TutorialUi> = {}) => {
     const ok = act((s) => {
+      const inTutorial = s.tutorial >= 0;
       const result = change(s);
-      if (s.tutorial >= 0) advanceTutorial(s, { ...ui, ...nextUi });
+      if (inTutorial) advanceTutorial(s, { ...ui, ...nextUi });
+      grantTutorialSlot(s);
+      if (inTutorial && s.tutorial < 0) aimAtNewApp(s);
       return result;
     });
     if (ok !== false && sound && latest.current.settings.sfx) playSound(sound);

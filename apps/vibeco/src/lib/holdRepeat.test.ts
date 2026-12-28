@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
-import { HOLD_REPEAT_MS, TICKS_PER_SEC, TIERS } from './config.ts';
+import { HOLD_REPEAT_MS, NPU_BONUS, TICKS_PER_SEC, TIERS } from './config.ts';
 import { botRate } from './economy.ts';
 import { foundStudio, newGame } from './state.ts';
 import type { Bot, GameState } from './types.ts';
@@ -48,8 +48,8 @@ test('single taps and held-ENTER repeats both equal one Free bot base tick (1 un
 
 test('bot-only upgrades (NPU and VRAM) speed bots above tapping', () => {
   const s = playing();
-  s.hw.npu = 10;  // +5% bots
+  s.hw.npu = 10;
   s.hw.vram = 5;  // Free cooldown 0.30 -> 0.27, average duty 0.73 / 0.70
-  near(botRate(s, bot(0)), 4 * 1.05 * (0.73 / 0.7));
+  near(botRate(s, bot(0)), 4 * (1 + 10 * NPU_BONUS) * (0.73 / 0.7));
   near(a.heldRepeatWork(s), 1);
 });

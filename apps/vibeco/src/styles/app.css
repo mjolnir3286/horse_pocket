@@ -365,3 +365,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-promote { white-space: nowrap; }
 .vc-promote .vc-up { color: #4ade80; }
 .vc-promote .vc-down { color: #f87171; }
+
+.vc-log-bot { font-weight: 700; text-shadow: none; }
+.vc-deploy-bar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 6px; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--p) 30%, transparent); }
+.vc-deploy-spin { width: 1ch; text-align: center; flex-shrink: 0; opacity: 0.9; }
+.vc-deploy-track { flex: 1; height: 7px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--p) 50%, transparent); background: color-mix(in srgb, var(--p) 10%, transparent); overflow: hidden; }
+.vc-deploy-track em { display: block; height: 100%; background: var(--p); box-shadow: 0 0 6px color-mix(in srgb, var(--p) 70%, transparent); transition: width 120ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .vc-deploy-track em { transition: none; }
+}

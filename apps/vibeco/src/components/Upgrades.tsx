@@ -1,7 +1,7 @@
 import { ArrowUp, Plus, Zap } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
-  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGES, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_MAX, TIERS, TOOLS, TOOL_MAX, UNLOCK_GATES,
+  AGENTS_MAX, AUTO_CASH_COST, EDITIONS, HARDWARE, QOL, SKILLS, STAGES, STAGE_WEIGHT_STEP, stageMaxLevel, TIERS, TOOLS, TOOL_MAX, UNLOCK_GATES,
   type HwKey, type QolKey, type ToolKey,
 } from '../lib/config';
 import { formatBuyMult, quoteBulk, quoteBulkDual, type BulkQuote, type BuyMult, type DualBulkQuote } from '../lib/bulk';
@@ -200,10 +200,11 @@ export function Upgrades({ game, now, tab, onTab, on }: { game: GameState; now: 
               <h2>Stage speed</h2>
               {STAGES.map((s, i) => {
                 const level = game.stageLevels[i]!;
-                const q = quoteBulk(level, STAGE_UPGRADE_MAX, game.clicks, buyMult, (lv) => stageCost(i, lv));
+                const max = stageMaxLevel(i);
+                const q = quoteBulk(level, max, game.clicks, buyMult, (lv) => stageCost(i, lv));
                 return (
-                  <Row key={s.id} name={s.name} detail={`Speed +${(STAGE_UPGRADE_BONUS * 100).toFixed(1)}%/lv`} level={`Lv.${level}`} tut={i === 0 ? 'buy-code' : undefined}
-                    price={bulkLabel(q, buyMult, 'clicks', STAGE_UPGRADE_MAX - level)} can={q.can} onBuy={() => on.stage(i)} />
+                  <Row key={s.id} name={s.name} detail={`Weight +${STAGE_WEIGHT_STEP}/lv`} level={`Lv.${level}/${max}`} tut={i === 0 ? 'buy-code' : undefined}
+                    price={bulkLabel(q, buyMult, 'clicks', max - level)} can={q.can} onBuy={() => on.stage(i)} />
                 );
               })}
             </section>

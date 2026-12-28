@@ -1,7 +1,7 @@
 /** The ?dev=1 playtest shortcuts. They change the real save. */
 import * as actions from './actions.ts';
-import { stageCaps } from './cascade.ts';
-import { bucketBars, bucketDone, bucketScale, offerStars, tankSize } from './economy.ts';
+import { fullBars } from './cascade.ts';
+import { bucketBars, bucketCycles, bucketDone, offerStars, setBucketCyclesDone, tankSize } from './economy.ts';
 import { canBuild, catchUp, type AwaySummary } from './engine.ts';
 import type { GameState } from './types.ts';
 
@@ -24,7 +24,11 @@ export function devWarp(s: GameState, now: number, ms = DEV_WARP_MS): AwaySummar
 export function devShip(s: GameState, ci: number): 'updated' | 'ready' | null {
   const target = s.cis[ci]?.target;
   if (!target || !canBuild(s, target)) return null;
-  if (!bucketDone(s, target)) stageCaps(bucketScale(s, target)).forEach((cap, i) => (bucketBars(s, target)[i] = cap));
+  if (!bucketDone(s, target)) {
+    const full = fullBars();
+    full.forEach((cap, i) => (bucketBars(s, target)[i] = cap));
+    setBucketCyclesDone(s, target, bucketCycles(s, target));
+  }
   if (target === 'new') return 'ready';
   return actions.updateApp(s, target) ? 'updated' : null;
 }

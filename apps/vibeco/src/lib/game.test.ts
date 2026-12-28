@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
-import { emptyBars, feed, fillRates, isComplete, overall, stageCaps, unitsToFinish } from './cascade.ts';
+import { emptyBars, feed, fillRates, fullBars, isComplete, overall, stageCaps, unitsToFinish } from './cascade.ts';
 import { devEnabled, devOffer, devShip, devWarp } from './dev.ts';
 import { earnedIds } from './achievements.ts';
-import { HW_DEFS, HW_KEYS, STAGES, TAP_WORK } from './config.ts';
+import { HW_DEFS, HW_KEYS, STAGE_BAR_MAX, STAGES, TAP_WORK } from './config.ts';
 import { decodeSave, encodeSave, sanitizeData } from './data.ts';
-import { boostLength, bucketCaps, bucketDone, bucketFraction, coolingMultiplier, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
+import { boostLength, bucketCaps, bucketCycles, bucketDone, bucketFraction, coolingMultiplier, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
 import { chatEgg, isGibberish, isHorsePocket, realApp, sendChat } from './eggs.ts';
 import { advance, botStatus, catchUp, checkIn, moveMarket, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
@@ -17,9 +17,8 @@ const T0 = new Date(2026, 0, 10, 12).getTime();
 const HOUR = 3600_000;
 const emblem = { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 };
 const input = { name: 'BitCalc', genre: 'tool' as const, accent: 0, emblem };
-const ones = STAGES.map(() => 1);
 const near = (actual: number, expected: number, message?: string) => assert.ok(Math.abs(actual - expected) < 1e-6, message ?? `${actual} != ${expected}`);
-const fill = (s: GameState, id: string) => (s.apps.find((x) => x.id === id)!.bars = [...bucketCaps(s, id)]);
+const fill = (s: GameState, id: string) => { const app = s.apps.find((x) => x.id === id)!; app.bars = fullBars(); app.cycles = bucketCycles(s, id); };
 
 function founded(): GameState {
   const s = newGame(T0);
@@ -36,76 +35,83 @@ function shipped(): GameState {
   return s;
 }
 
-test('the first app takes about a minute of ENTER, rippling down all eight bars, then Byte joins', () => {
+test('the first app takes ~1 minute of ENTER outside the tutorial, filling all eight bars, then Byte joins', () => {
   const s = founded();
-  s.tutorial = -1; // Outside the tutorial, which builds the first app with one ENTER per stage.
+  s.tutorial = -1; // Outside the tutorial: 1 cycle at starting weights (Debug 0.35 -> 286 taps).
   const moved = new Set<number>();
   let taps = 0;
   while (a.pressEnter(s, 0, T0)) {
     taps++;
     s.newBars.forEach((v, i) => v > 0 && moved.add(i));
   }
-  // About 1.5 minutes at 4 taps a second (200 * 1.75 = 350 units at 1 unit per tap).
   assert.equal(TAP_WORK, 1);
-  assert.equal(taps, 350);
+  assert.equal(taps, Math.ceil(STAGE_BAR_MAX / 0.35));
   assert.equal(moved.size, STAGES.length);
-  assert.deepEqual(s.newBars, bucketCaps(s, 'new'));
+  assert.equal(s.newCycles, 1);
+  assert.deepEqual(s.newBars, fullBars());
   a.shipApp(s, input, T0);
   assert.equal(s.bots[0]?.name, 'Byte');
   assert.equal(s.unread, 1);
   assert.deepEqual(s.newBars, emptyBars());
+  assert.equal(s.newCycles, 0);
   // One slot only, so CI 1 moves on to the app's next edition.
   assert.equal(s.cis[0]!.target, 'app1');
 });
 
-test('stage caps scale by stage weights relative to Write Code and are whole numbers', () => {
-  for (const work of [200, 290_000, 450_000, 600_000]) {
-    const caps = stageCaps(work);
-    assert.equal(caps[0], work);
-    assert.ok(caps.every((c) => Number.isInteger(c)));
-    assert.deepEqual(caps, STAGES.map((s) => Math.round(work * s.weight)));
-  }
+test('all eight stage bars run from 0 to 100', () => {
+  const caps = stageCaps();
+  assert.equal(caps.length, STAGES.length);
+  assert.ok(caps.every((c) => c === STAGE_BAR_MAX));
 });
 
-test('parallel stages fill together, clamp at their caps, and finish only when all 8 are full', () => {
-  const caps = [10, 10, 10, 12, 12, 15, 18, 15];
+test('parallel stages fill together, clamp at 100, and complete a cycle when all 8 hit 100', () => {
+  const gains = [1, 0.7, 0.9, 0.6, 0.9, 0.45, 0.35, 0.55];
   const bars = emptyBars();
-  assert.equal(feed(bars, caps, ones, 10), 10);
-  assert.deepEqual(bars, [10, 10, 10, 10, 10, 10, 10, 10]);
-  assert.equal(isComplete(bars, caps), false);
-  assert.equal(feed(bars, caps, ones, 20), 8);
-  assert.deepEqual(bars, caps);
-  assert.equal(isComplete(bars, caps), true);
-  near(overall(bars, caps), 1);
+  const r1 = feed(bars, 0, 2, gains, 100);
+  assert.equal(r1.used, 100);
+  assert.equal(r1.cycles, 0);
+  assert.equal(bars[0], 100);
+  assert.ok(bars[6]! < 100);
+  assert.equal(isComplete(r1.cycles, 2), false);
+  // Remaining units for cycle 1 + full cycle 2
+  const rem = unitsToFinish(bars, r1.cycles, 2, gains);
+  const r2 = feed(bars, r1.cycles, 2, gains, rem + 50);
+  near(r2.used, rem);
+  assert.equal(r2.cycles, 2);
+  assert.equal(isComplete(r2.cycles, 2), true);
+  assert.deepEqual(bars, fullBars());
+  near(overall(bars, r2.cycles, 2), 1);
 });
 
 test('one big pour and many small ones land in the same place', () => {
-  const caps = stageCaps(40);
-  const gains = [1.3, 1.1, 1, 1.7, 1, 1.2, 1, 1.05];
+  const gains = [1.3, 1.1, 1, 1.7, 1, 1.2, 0.5, 1.05];
   const whole = emptyBars();
   const bits = emptyBars();
-  feed(whole, caps, gains, 500);
-  for (let i = 0; i < 5000; i++) feed(bits, caps, gains, 0.1);
+  const rw = feed(whole, 0, 10, gains, 500);
+  let cb = 0;
+  for (let i = 0; i < 5000; i++) cb = feed(bits, cb, 10, gains, 0.1).cycles;
+  assert.equal(cb, rw.cycles);
   whole.forEach((v, i) => near(bits[i]!, v, 'bar ' + i));
 });
 
 test('a build stops at full and reports only the work it used', () => {
-  const caps = stageCaps(8);
-  const gains = [2, 1.5, 1, 1, 1, 1, 1, 1.25];
-  const need = unitsToFinish(emptyBars(), caps, gains);
+  const gains = [1, 0.8, 0.9, 0.6, 0.9, 0.5, 0.4, 0.6];
+  const need = unitsToFinish(emptyBars(), 0, 3, gains);
   const bars = emptyBars();
-  feed(bars, caps, gains, need * 0.999);
-  assert.equal(isComplete(bars, caps), false);
-  near(feed(bars, caps, gains, 1e9), need * 0.001);
-  assert.deepEqual(bars, caps);
-  assert.equal(feed(bars, caps, gains, 5), 0);
+  const r1 = feed(bars, 0, 3, gains, need * 0.999);
+  assert.equal(isComplete(r1.cycles, 3), false);
+  const r2 = feed(bars, r1.cycles, 3, gains, 1e9);
+  near(r2.used, need * 0.001);
+  assert.equal(r2.cycles, 3);
+  assert.deepEqual(bars, fullBars());
+  assert.equal(feed(bars, r2.cycles, 3, gains, 5).used, 0);
 });
 
-test('stage upgrades speed up their stage, and AGENTS.md adds to crew output', () => {
+test('stage upgrades raise each stage weight toward 1.00, and AGENTS.md adds to crew output', () => {
   const s = shipped();
-  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
-  // Each stage level adds 0.2% to its own stage: 60 * 0.2% = +12%
-  stageGains(s, s.bots).forEach((g) => near(g, 1.12));
+  s.stageLevels = [1, 40, 40, 40, 40, 40, 40, 40];
+  // 40 * 0.0025 = +0.10 weight per stage, capped at 1.00
+  stageGains(s, s.bots).forEach((g, i) => near(g, Math.min(1, STAGES[i]!.weight + s.stageLevels[i]! * 0.0025)));
   s.clicks = s.shares = 1e6;
   s.hw.nodes = 1;
   s.hw.seats = 1;
@@ -122,14 +128,15 @@ test('a high-rate crew fills many cycles in one tick', () => {
   s.hw.clock = 100;
   s.hw.tokenLimit = 60;
   s.tokens = 9000;
-  const caps = bucketCaps(s, 'app1');
+  const total = bucketCycles(s, 'app1');
   const gains = stageGains(s, s.bots);
-  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! > 0);
+  assert.ok(fillRates(crewInput(s, s.bots), gains)[0]! > 0);
   const expected = emptyBars();
-  feed(expected, caps, gains, crewInput(s, s.bots) * 60);
+  const exp = feed(expected, 0, total, gains, crewInput(s, s.bots) * 60);
   tick(s, 60, T0, { offline: true, noIncome: true });
+  assert.equal(s.apps[0]!.cycles, exp.cycles);
+  assert.ok(exp.cycles >= 1, 'filled at least one cycle in 60s');
   s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'bar ' + i));
-  assert.ok(expected[3]! > 0 || expected[4]! > 0);
 });
 
 test('bots drive the whole pipeline without any unlock, burning Tokens, and never pause', () => {
@@ -166,12 +173,15 @@ test('progress stays on the app when CIs are retargeted, and CIs stack into one 
   assert.ok(a.retarget(s, 0, 'app1'));
   assert.ok(a.retarget(s, 1, 'app1'));
   assert.ok(a.toggleAssign(s, 1, 1));
-  const caps = bucketCaps(s, 'app1');
+  const total = bucketCycles(s, 'app1');
+  const gains = stageGains(s, [s.bots[0]!]);
   const expected = [...s.apps[0]!.bars];
+  let expCycles = s.apps[0]!.cycles;
   // Two Free bots, 10 seconds each: 4 work per second per bot.
-  feed(expected, caps, ones, 40);
-  feed(expected, caps, ones, 40);
+  expCycles = feed(expected, expCycles, total, gains, 40).cycles;
+  expCycles = feed(expected, expCycles, total, gains, 40).cycles;
   tick(s, 10, T0, { offline: true });
+  assert.equal(s.apps[0]!.cycles, expCycles);
   s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'two CIs, two bots, one bucket'));
 });
 
@@ -383,7 +393,8 @@ test('the save round-trips and rejects tampering', () => {
   s.studio!.name = 'Ünïcode 🐴';
   const blob = encodeSave(s);
   // Chat isn't saved, so it comes back empty.
-  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [] });
+  // Loading a save past the tutorial grants the free second App Slot.
+  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [], hw: { ...s.hw, slots: Math.max(1, s.hw.slots) } });
   assert.deepEqual(sanitizeData({ save: blob })?.apps, s.apps);
   assert.equal(decodeSave(blob.slice(0, 20) + (blob[20] === 'A' ? 'B' : 'A') + blob.slice(21)), null);
   assert.equal(decodeSave('VC1.e30.00000000'), null);
@@ -431,7 +442,7 @@ test('Acquisition: offer, decline, request, and a reset that keeps what it shoul
   const next = a.acceptOffer(s, T0);
   assert.equal(next.apps.length, 0);
   assert.equal(next.studio, null);
-  assert.equal(next.hw.slots, 0);
+  assert.equal(next.hw.slots, 1); // A new run starts past the tutorial, so it has the free second App Slot.
   assert.ok(next.prestige.stars > 0 && next.prestige.round === 1);
   assert.equal(next.prestige.perms.base, 1);
   assert.deepEqual(next.unlocks, s.unlocks);
@@ -523,7 +534,7 @@ test('a version 1 save keeps its progress and gets its automation Clicks back', 
     old.tutorial = 9;
   });
   const s = decodeSave(blob)!;
-  near(overall(s.apps[0]!.bars, bucketCaps(s, 'app1')), 0.5);
+  near(overall(s.apps[0]!.bars, s.apps[0]!.cycles, bucketCycles(s, 'app1')), 0.5);
   assert.deepEqual(s.newBars, emptyBars());
   assert.equal(s.clicks, 10 + 40 + 150);
   assert.equal(s.tutorial, -1);

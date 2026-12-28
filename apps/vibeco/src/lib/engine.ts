@@ -1,10 +1,12 @@
 /** The game clock. `tick` advances a state in place. */
 import { emptyBars, feed } from './cascade.ts';
-import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, BILLING_BONUS, BOOST_BUG_INTERVAL_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, STAGES, UPDATE_TOKEN_SHARE } from './config.ts';
+import { BLIP_GAP_MIN, BLIP_GAP_SPREAD, BLIP_MS, BILLING_BONUS, BOOST_BUG_INTERVAL_MS, CHECKIN_TOKENS, EDITIONS, EDITION_INCOME, GENRE_IDS, HYPE_HALF_LIFE, LOG_LIMIT, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, UPDATE_TOKEN_SHARE } from './config.ts';
 import {
-  botsPaused, bucketBars, bucketCaps, bucketDone, bucketScale, botBurstRate, chunkCost, ciCount, coolingMultiplier, crewOn, resetTarget, thinkMs, workMs,
+  botsPaused, bucketBars, bucketCycles, bucketCyclesDone, bucketDone, botBurstRate, chunkCost, ciCount, coolingMultiplier, crewOn, resetTarget,
+  setBucketCyclesDone, thinkMs, workMs,
   dayKey, offerStars, offlineCapHours, offerMilestone, packOffer, promptTokens, stageGains, tankSize, tokenValue, totalRates,
 } from './economy.ts';
+import { logBotBurst } from './terminalLog.ts';
 import { QUIPS, quip } from './names.ts';
 import type { GameState } from './types.ts';
 
@@ -21,27 +23,18 @@ const buildName = (s: GameState, target: string): string =>
   target === 'new' ? 'New App #' + (s.apps.length + 1) : (s.apps.find((a) => a.id === target)?.name ?? 'App');
 
 /**
- * Feeds work into a build and logs the stages that finished. Lines from the same build and stage in a row
- * merge into one counted line, so a fast crew doesn't flood the log.
+ * Feeds work into a build's parallel 0..100 stage bars and cycles.
+ * Per-stage "X done" log lines are gone; random user/bot activity lines are logged by callers.
  */
 export function feedBuild(s: GameState, target: string, gains: readonly number[], units: number): number {
-  const wraps = STAGES.map(() => 0);
-  const used = feed(bucketBars(s, target), bucketCaps(s, target), gains, units, wraps);
-  if (used <= 0) return used;
-  const name = buildName(s, target);
-  for (let i = 0; i < STAGES.length; i++) {
-    const n = wraps[i]!;
-    if (n <= 0) continue;
-    const head = `${STAGES[i]!.name} done`;
-    const last = s.log[s.log.length - 1];
-    const m = last?.match(/^(.*) ×(\d+) · (.*)$/);
-    if (last && (last === `${head} · ${name}` || (m && m[1] === head && m[3] === name))) {
-      const count = m && m[1] === head ? Number(m[2]) : 1;
-      s.log[s.log.length - 1] = `${head} ×${count + n} · ${name}`;
-    } else logLine(s, n > 1 ? `${head} ×${n} · ${name}` : `${head} · ${name}`);
+  const res = feed(bucketBars(s, target), bucketCyclesDone(s, target), bucketCycles(s, target), gains, units);
+  if (res.used <= 0) return 0;
+  setBucketCyclesDone(s, target, res.cycles);
+  if (bucketDone(s, target)) {
+    const name = buildName(s, target);
+    logLine(s, target === 'new' ? `${name} ready to ship` : `${name} ready to update`);
   }
-  if (bucketDone(s, target)) logLine(s, target === 'new' ? `${name} ready to ship` : `${name} ready to update`);
-  return used;
+  return res.used;
 }
 
 export function postChat(s: GameState, from: string, text: string, alert = false): void {
@@ -52,7 +45,7 @@ export function postChat(s: GameState, from: string, text: string, alert = false
 
 /** A new app can only be built while there is a free slot. */
 export const canBuild = (s: GameState, target: string): boolean =>
-  target === 'new' ? s.apps.length < 1 + s.hw.slots : bucketScale(s, target) > 0;
+  target === 'new' ? s.apps.length < 1 + s.hw.slots : bucketCycles(s, target) > 0;
 
 export interface TickOptions {
   rng?: () => number;
@@ -95,7 +88,7 @@ export function tick(s: GameState, seconds: number, now: number, options: TickOp
   // Bots that ran dry wait for a fresh prompt's worth of Tokens.
   if (s.tokenPause && s.tokens >= promptTokens(s)) s.tokenPause = false;
 
-  if (!options.noBots && !botsPaused(s)) runBotChunks(s, seconds, now, !!options.offline);
+  if (!options.noBots && !botsPaused(s)) runBotChunks(s, seconds, now, !!options.offline, rng);
 
   runAutomation(s);
   if (!options.offline) {
@@ -183,6 +176,7 @@ function runAutomation(s: GameState): void {
       if (app.edition < 3 && bucketDone(s, app.id)) {
         app.edition += 1;
         app.bars = emptyBars();
+        app.cycles = 0;
         app.hype = 1;
         app.bugsFound = [];
         s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
@@ -439,7 +433,7 @@ export function catchUp(s: GameState, now: number): AwaySummary | null {
  * works the chunk. If the tank can't cover the chunk, the bot waits, still assigned, until it can.
  * Phases are stepped event by event, so long offline steps stay exact.
  */
-function runBotChunks(s: GameState, seconds: number, now: number, offline: boolean): void {
+function runBotChunks(s: GameState, seconds: number, now: number, offline: boolean, rng: () => number = Math.random): void {
   const total = seconds * 1000;
   // Bots that aren't working start fresh with a thinking pause next time.
   for (const bot of s.bots) {
@@ -488,7 +482,14 @@ function runBotChunks(s: GameState, seconds: number, now: number, offline: boole
       }
       for (const [target, v] of byTarget) {
         const crew = crewOn(s, v.ci, now);
-        if (v.units > 0) feedBuild(s, target, stageGains(s, crew), v.units);
+        if (v.units > 0) {
+          const used = feedBuild(s, target, stageGains(s, crew), v.units);
+          if (used > 0 && !offline) {
+            const working = list.filter((x) => x.target === target && x.bot.phase === 1);
+            const pick = working[Math.min(working.length - 1, Math.floor(rng() * working.length))]?.bot;
+            if (pick) logBotBurst(s, pick.name, now, rng);
+          }
+        }
       }
       for (const { bot } of list) if (bot.phase !== 2) bot.phaseLeft = (bot.phaseLeft ?? 0) - dt;
       left -= dt;

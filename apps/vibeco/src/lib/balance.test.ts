@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
-import { BOOST_BUG_INTERVAL_MS, HW_DEFS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, TAP_SHARE_MAX, TAP_SHARE_MIN, UNLOCK_GATES, UPDATE_TOKEN_SHARE } from './config.ts';
+import { AGENTS_BONUS, BOOST_BUG_INTERVAL_MS, CPU_BONUS, HW_DEFS, NPU_BONUS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, SKILL_BONUS, STACK_BONUS, STAGE_WEIGHT_STEP, STAGES, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_BONUS, UNLOCK_GATES, UPDATE_TOKEN_SHARE } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
 import {
-  botBonus, botCapacity, bucketCaps, crewInput, hasFreeBotSlot, hwCost, hwGate, stageGains, tankSize, tapWork, tierGate,
+  botBonus, botCapacity, bucketCaps, bucketCycles, crewInput, hasFreeBotSlot, hwCost, hwGate, stageGains, stageMultiplier, stageWeight, tankSize, tapWork, tierGate,
 } from './economy.ts';
 import { sendChat } from './eggs.ts';
 import { tick } from './engine.ts';
@@ -29,13 +29,13 @@ function shipped(): GameState {
 
 test('additive percentage bonuses sum instead of multiplying, and prestige multiplies the total', () => {
   const s = shipped();
-  s.stageLevels = [200, 200, 200, 200, 200, 200, 200, 200]; // +320%
-  s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;      // +120%
-  s.tools = { lint: 25, diff: 25, buildCache: 25, canary: 25 }; // +50%
-  s.hw.npu = 100;   // +50% bots
-  s.hw.vram = 25;   // +10% bots
-  s.hw.tops = 50;   // doubles skill bonuses
-  s.agents = 10;    // +10% per extra bot
+  s.stageLevels = [1, 120, 40, 160, 40, 220, 260, 180]; // all reach weight 1.00
+  s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;
+  s.tools = { lint: 25, diff: 25, buildCache: 25, canary: 25 };
+  s.hw.npu = 100;
+  s.hw.vram = 25;
+  s.hw.tops = 50;
+  s.agents = 10;
   s.prestige.perms.base = 4; // x1.20
 
   const crew: Bot[] = [
@@ -44,16 +44,22 @@ test('additive percentage bonuses sum instead of multiplying, and prestige multi
     { name: 'Nova', tier: 3, ci: 0, skill: 'build', skillLevel: 5, retrainUntil: 0 },
     { name: 'Juno', tier: 3, ci: 0, skill: 'ship', skillLevel: 5, retrainUntil: 0 },
   ];
-  // Stage, CPU and Dev Tool bonuses are per stage: each stage's own level +40%, its CPU +30%, its tool +12.5%.
-  stageGains(s, []).forEach((g, i) => near(g, 1 + 0.4 + 0.3 + 0.125, 'stage ' + i));
-  // With skills, each stage also gets its crew skill's +75%, doubled by TOPS 50.
-  stageGains(s, crew).forEach((g, i) => near(g, 1 + 0.4 + 0.3 + 0.125 + 1.5, 'stage ' + i));
-  // Bot-only: 0.50 + 3 * (0.05 + 0.10) = 0.95 (+95%). VRAM shortens cooldowns; TOPS boosts skills.
-  near(botBonus(s, crew), 0.95);
+  const cpuB = 100 * CPU_BONUS;
+  const toolB = 25 * TOOL_BONUS;
+  const skillB = 5 * SKILL_BONUS * (1 + 50 * 0.02);
+  // Stage weight caps at 1.00; CPU, Dev Tool and Agent Skills sum additively per stage pair.
+  stageGains(s, []).forEach((g, i) => {
+    near(stageWeight(s, i), 1, 'weight ' + i);
+    near(stageMultiplier(s, [], i), 1 + cpuB + toolB, 'mult ' + i);
+    near(g, 1 + cpuB + toolB, 'stage ' + i);
+  });
+  stageGains(s, crew).forEach((g, i) => near(g, 1 + cpuB + toolB + skillB, 'crew stage ' + i));
+  // Bot-only: 100 * 0.004 + 3 * (0.05 + 0.10) = 0.85 (+85%).
+  near(botBonus(s, crew), 100 * NPU_BONUS + 3 * (STACK_BONUS + 10 * AGENTS_BONUS));
   // Tap work: 1 * 1.20 (stage bonuses act per stage, not on the input)
   near(tapWork(s), 1.2);
   // Crew work/s, cooldowns included: Cluster cooldown 0.08 halved by VRAM 25 -> duty 0.96 / 0.92
-  near(crewInput(s, crew), 4 * 4.8 * 4 * (0.96 / 0.92) * 1.95 * 1.2);
+  near(crewInput(s, crew), 4 * 4.8 * 4 * (0.96 / 0.92) * (1 + botBonus(s, crew)) * 1.2);
 });
 
 test('taps grant +1 Click per tap and +1 Share after a random 4-20 taps, re-rolled each time', () => {
@@ -79,8 +85,8 @@ test('taps grant +1 Click per tap and +1 Share after a random 4-20 taps, re-roll
 
 test('manual update and Auto-Update both award 25% of the Token tank', () => {
   const s = shipped();
-  const caps = bucketCaps(s, 'app1');
-  s.apps[0]!.bars = [...caps];
+  s.apps[0]!.bars = [...bucketCaps(s, 'app1')];
+  s.apps[0]!.cycles = bucketCycles(s, 'app1');
   const before = s.tokens;
   assert.ok(a.updateApp(s, 'app1'));
   near(s.tokens - before, tankSize(s) * UPDATE_TOKEN_SHARE);
@@ -89,6 +95,7 @@ test('manual update and Auto-Update both award 25% of the Token tank', () => {
   s.qol.autoUpdate = true;
   s.autoUpdateOn = true;
   s.apps[0]!.bars = [...bucketCaps(s, 'app1')];
+  s.apps[0]!.cycles = bucketCycles(s, 'app1');
   const beforeAuto = s.tokens;
   tick(s, 1, T0, { rng: () => 0.5, noIncome: true, noBots: true });
   assert.equal(s.apps[0]!.edition, 2);
@@ -319,10 +326,24 @@ test('Agent Skills speed up only their own two stages, per level, and train with
   assert.equal(Math.min(...s.stageLevels), 0);
   assert.ok(a.trainSkill(s, 0, 'front'), 'skills train from the start');
   const bot = s.bots[0]!;
-  assert.deepEqual(stageGains(s, [bot]), [1.15, 1.15, 1, 1, 1, 1, 1, 1]);
+  const w = STAGES.map((st) => st.weight);
+  const b1 = 1 + SKILL_BONUS;
+  const b5 = 1 + 5 * SKILL_BONUS;
+  assert.deepEqual(
+    stageGains(s, [bot]).map((g) => +g.toFixed(4)),
+    w.map((wt, i) => +(wt * (i === 0 || i === 1 ? b1 : 1)).toFixed(4)),
+  );
   bot.skillLevel = 5;
-  assert.deepEqual(stageGains(s, [bot]).map((g) => +g.toFixed(2)), [1.75, 1.75, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(
+    stageGains(s, [bot]).map((g) => +g.toFixed(4)),
+    w.map((wt, i) => +(wt * (i === 0 || i === 1 ? b5 : 1)).toFixed(4)),
+  );
   bot.skill = 'ship';
-  assert.deepEqual(stageGains(s, [bot]).map((g) => +g.toFixed(2)), [1, 1, 1, 1, 1.75, 1, 1, 1.75]);
+  assert.deepEqual(
+    stageGains(s, [bot]).map((g) => +g.toFixed(4)),
+    w.map((wt, i) => +(wt * (i === 4 || i === 7 ? b5 : 1)).toFixed(4)),
+  );
   near(tapWork(s), 1);
+  // Sanity: STAGE_WEIGHT_STEP is positive
+  assert.ok(STAGE_WEIGHT_STEP > 0);
 });

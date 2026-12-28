@@ -1,11 +1,11 @@
 /** Derived numbers: rates, caps and prices. Pure functions of the state. */
 import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
-  AGENTS_BONUS, AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_BONUS, CPU_FOR_STAGE, EDITION_INCOME, EDITION_WORK,
-  GENRE_CLICKS, GENRE_SHARES, HW_DEFS, HW_KEYS, NEW_APP_WORK, NPU_BONUS, OFFER_EDITION, OFFER_SHARE_WEIGHT, OFFER_SLOTS, OFFER_STARS, OFFER_THRESHOLDS,
+  AGENTS_BONUS, AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_BONUS, CPU_FOR_STAGE, EDITION_CYCLES, EDITION_INCOME,
+  GENRE_CLICKS, GENRE_SHARES, HW_DEFS, HW_KEYS, NEW_APP_CYCLES, NPU_BONUS, OFFER_EDITION, OFFER_SHARE_WEIGHT, OFFER_SLOTS, OFFER_STARS, OFFER_THRESHOLDS,
   BOT_CYCLE_MS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, PRESTIGE_BASE_BONUS, PROMPT_TOKENS, SHARE_RATE, SKILL_BONUS, SKILLS, STACK_BONUS, STAGES,
-  STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_GROWTH, STAR_INCOME, TAP_WORK, TICKS_PER_SEC, TIERS, TOKEN_BASE_TANK, TOKEN_PACK,
-  TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOL_BONUS, TOOLS, TOPS_SKILL_BONUS, UNLOCK_GATES, VRAM_COOLDOWN_CUT, type HwKey,
+  STAGE_UPGRADE_BASE, STAGE_UPGRADE_GROWTH, STAGE_WEIGHT_CAP, STAGE_WEIGHT_STEP, STAR_INCOME, TAP_WORK, TICKS_PER_SEC, TIERS, TOKEN_BASE_TANK, TOKEN_PACK,
+  TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOL_BONUS, TOOL_COST_GROWTH, TOOLS, TOPS_SKILL_BONUS, UNLOCK_GATES, VRAM_COOLDOWN_CUT, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
 
@@ -122,23 +122,29 @@ export function skillBonus(s: GameState, bot: Bot, stage: number): number {
   return SKILL_BONUS * bot.skillLevel * (1 + TOPS_SKILL_BONUS * Math.min(s.hw.tops, HW_DEFS.tops.max));
 }
 
+/** Effective weight of stage `i`: starting weight plus direct per-level raises, capped at 1.00. */
+export function stageWeight(s: GameState, i: number): number {
+  return Math.min(STAGE_WEIGHT_CAP, STAGES[i]!.weight + STAGE_WEIGHT_STEP * (s.stageLevels[i] ?? 0));
+}
+
+/** Per-stage-pair work multiplier (CPU + Dev Tool + crew Agent Skills for that stage only). */
+export function stageMultiplier(s: GameState, crew: readonly Bot[], i: number): number {
+  const tool = TOOLS.find((x) => (x.stages as readonly number[]).includes(i));
+  return (
+    1 +
+    CPU_BONUS * s.hw[CPU_FOR_STAGE[i]!] +
+    (tool ? TOOL_BONUS * s.tools[tool.key] : 0) +
+    crew.reduce((acc, b) => acc + skillBonus(s, b, i), 0)
+  );
+}
+
 /**
- * Stage step multipliers on a CI. Each stage's own upgrade level (+0.2%/lv), its CPU upgrade
- * (+0.3%/lv), its Dev Tool (+0.5%/lv) and the crew's Agent Skills for that stage (+15%/lv) add together,
- * so upgrades speed up only the stages they target. Taps on the CI use the crew's skills too.
- * Bot-wide bonuses stay on the input work (crewInput), and Prestige multiplies the input.
+ * Progress added to each stage bar (0..100) per 1 unit of incoming work:
+ * `stageWeight(s, i) * stageMultiplier(s, crew, i)`.
+ * Bot-wide bonuses stay on input work (`crewInput`/`botBurstRate`), and Prestige multiplies input.
  */
 export function stageGains(s: GameState, crew: readonly Bot[]): number[] {
-  return STAGES.map((_, i) => {
-    const tool = TOOLS.find((x) => (x.stages as readonly number[]).includes(i));
-    return (
-      1 +
-      STAGE_UPGRADE_BONUS * s.stageLevels[i]! +
-      CPU_BONUS * s.hw[CPU_FOR_STAGE[i]!] +
-      (tool ? TOOL_BONUS * s.tools[tool.key] : 0) +
-      crew.reduce((acc, b) => acc + skillBonus(s, b, i), 0)
-    );
-  });
+  return STAGES.map((_, i) => stageWeight(s, i) * stageMultiplier(s, crew, i));
 }
 
 /** Average work units per second a crew adds to Write Code, cooldowns included. */
@@ -155,22 +161,46 @@ export function botBurstRate(s: GameState, bot: Bot, crew: readonly Bot[]): numb
 
 /* ---------- buckets ---------- */
 
-export function bucketScale(s: GameState, target: string): number {
-  if (target === 'new') return NEW_APP_WORK;
+/** Total pipeline cycles required for `target`. */
+export function bucketCycles(s: GameState, target: string): number {
+  if (target === 'new') return NEW_APP_CYCLES[Math.min(s.apps.length, NEW_APP_CYCLES.length - 1)]!;
   const app = s.apps.find((a) => a.id === target);
-  return app ? (EDITION_WORK[app.edition] ?? 0) : 0;
+  return app ? (EDITION_CYCLES[app.edition] ?? 0) : 0;
 }
-export const bucketCaps = (s: GameState, target: string): number[] => stageCaps(bucketScale(s, target));
+/** Alias kept for compatibility with callers that read a target's cycle count. */
+export const bucketScale = bucketCycles;
+
+/** Completed pipeline cycles so far for `target`. */
+export function bucketCyclesDone(s: GameState, target: string): number {
+  if (target === 'new') return s.newCycles;
+  return s.apps.find((a) => a.id === target)?.cycles ?? 0;
+}
+
+/** Updates completed pipeline cycles for `target`. */
+export function setBucketCyclesDone(s: GameState, target: string, cycles: number): void {
+  if (target === 'new') {
+    s.newCycles = cycles;
+    return;
+  }
+  const app = s.apps.find((a) => a.id === target);
+  if (app) app.cycles = cycles;
+}
+
+export function bucketCaps(s?: GameState, target?: string): number[] {
+  void s;
+  void target;
+  return stageCaps();
+}
 /** The bars themselves, so feeding them changes the state. */
 export function bucketBars(s: GameState, target: string): Bars {
   if (target === 'new') return s.newBars;
   return s.apps.find((a) => a.id === target)?.bars ?? emptyBars();
 }
-/** True when there is nothing left to build: full bars, or an app already on the latest edition. */
+/** True when there is nothing left to build: all cycles completed, or an app already on the latest edition. */
 export const bucketDone = (s: GameState, target: string): boolean =>
-  bucketScale(s, target) <= 0 || isComplete(bucketBars(s, target), bucketCaps(s, target));
+  isComplete(bucketCyclesDone(s, target), bucketCycles(s, target));
 export const bucketFraction = (s: GameState, target: string): number =>
-  bucketDone(s, target) ? 1 : overall(bucketBars(s, target), bucketCaps(s, target));
+  bucketDone(s, target) ? 1 : overall(bucketBars(s, target), bucketCyclesDone(s, target), bucketCycles(s, target));
 
 /* ---------- income ---------- */
 
@@ -179,7 +209,7 @@ export const popularity = (app: App): number => 0.35 + 0.65 * app.hype;
 export function appRates(s: GameState, app: App, now: number): { clicks: number; shares: number } {
   let m = EDITION_INCOME[app.edition]! * s.market.demand[app.genre] * popularity(app) * starMultiplier(s);
   if (app.boostUntil > now) m *= 2;
-  return { clicks: CLICK_RATE * GENRE_CLICKS * m * (1 + 0.03 * s.hw.ads), shares: SHARE_RATE * GENRE_SHARES * m * (1 + 0.03 * s.hw.streamers) };
+  return { clicks: CLICK_RATE * GENRE_CLICKS * m * (1 + 0.03 * s.hw.ads), shares: SHARE_RATE * GENRE_SHARES * m * (1 + 0.04 * s.hw.streamers) };
 }
 
 export function totalRates(s: GameState, now: number): { clicks: number; shares: number } {
@@ -201,7 +231,7 @@ export function hwCost(s: GameState, key: HwKey, level: number = s.hw[key]): num
   return Math.ceil(raw * (1 - 0.05 * s.prestige.perms.discount));
 }
 export const stageCost = (i: number, level: number): number => Math.ceil(STAGE_UPGRADE_BASE[i]! * STAGE_UPGRADE_GROWTH ** level);
-export const toolCost = (level: number): number => Math.ceil(TOOL_BASE_COST * 1.25 ** level);
+export const toolCost = (level: number): number => Math.ceil(TOOL_BASE_COST * TOOL_COST_GROWTH ** level);
 export const tierCost = (tier: number): { clicks: number; shares: number } => ({ clicks: TIERS[tier]!.clicks, shares: TIERS[tier]!.shares });
 export const skillCost = (level: number): { clicks: number; shares: number } => ({ clicks: 200 * 2 ** level, shares: 30 * 2 ** level });
 export const agentsCost = (level: number): { clicks: number; shares: number } => ({ clicks: Math.ceil(500 * 1.8 ** level), shares: Math.ceil(60 * 1.8 ** level) });

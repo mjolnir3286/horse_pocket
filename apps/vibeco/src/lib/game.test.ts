@@ -383,7 +383,8 @@ test('the save round-trips and rejects tampering', () => {
   s.studio!.name = 'Ünïcode 🐴';
   const blob = encodeSave(s);
   // Chat isn't saved, so it comes back empty.
-  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [] });
+  // Loading a save past the tutorial grants the free second App Slot.
+  assert.deepEqual(decodeSave(blob), { ...JSON.parse(JSON.stringify(s)), chat: [], hw: { ...s.hw, slots: Math.max(1, s.hw.slots) } });
   assert.deepEqual(sanitizeData({ save: blob })?.apps, s.apps);
   assert.equal(decodeSave(blob.slice(0, 20) + (blob[20] === 'A' ? 'B' : 'A') + blob.slice(21)), null);
   assert.equal(decodeSave('VC1.e30.00000000'), null);
@@ -431,7 +432,7 @@ test('Acquisition: offer, decline, request, and a reset that keeps what it shoul
   const next = a.acceptOffer(s, T0);
   assert.equal(next.apps.length, 0);
   assert.equal(next.studio, null);
-  assert.equal(next.hw.slots, 0);
+  assert.equal(next.hw.slots, 1); // A new run starts past the tutorial, so it has the free second App Slot.
   assert.ok(next.prestige.stars > 0 && next.prestige.round === 1);
   assert.equal(next.prestige.perms.base, 1);
   assert.deepEqual(next.unlocks, s.unlocks);

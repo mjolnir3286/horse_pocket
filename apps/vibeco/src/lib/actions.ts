@@ -13,6 +13,7 @@ import {
 } from './economy.ts';
 import { bestTarget, bugDelay, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
+import { grantTutorialSlot } from './tutorial.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
 function pay(s: GameState, clicks: number, shares = 0): boolean {
@@ -388,6 +389,8 @@ export function acceptOffer(s: GameState, now: number): GameState {
   const next = newGame(now);
   next.maxSeen = Math.max(s.maxSeen, now);
   next.tutorial = -1;
+  // A new run starts past the tutorial, so it gets the same second App Slot.
+  grantTutorialSlot(next);
   next.checkin = s.checkin;
   next.exchange = s.exchange;
   next.market = s.market;

@@ -7,6 +7,7 @@ import { emptyBars, stageCaps, v2StageCaps, type Bars } from './cascade.ts';
 import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SHARE_BUG_CAP, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
 import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
+import { grantTutorialSlot } from './tutorial.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
 export const DATA_STORE = 'fields';
@@ -74,10 +75,50 @@ const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
 const V1_EDITION_SCALE = [40, 200, 800];
 const V1_NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
 
+/** The 0.3.0–0.3.2 odometer pipeline: caps and scale tables, kept only to migrate those saves. */
+const ODOMETER_STAGES = [
+  { cap: 3, weight: 0 },
+  { cap: 2, weight: 0.12 },
+  { cap: 2, weight: 0.16 },
+  { cap: 2, weight: 0.2 },
+  { cap: 2, weight: 0.24 },
+  { cap: 2, weight: 0.28 },
+  { cap: 2, weight: 0.32 },
+  { cap: 2, weight: 0.36 },
+] as const;
+const ODOMETER_EDITION_SCALE = [40, 200, 800];
+const ODOMETER_NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
+const odometerCaps = (scale: number): number[] =>
+  ODOMETER_STAGES.map((s, i) => (i === 0 ? s.cap : Math.max(s.cap, Math.round(s.cap * scale ** s.weight))));
+
+/** How far an odometer build is, 0 to 1, by the work still needed (the old `overall`). */
+function odometerFraction(bars: unknown, scale: number): number {
+  const caps = odometerCaps(scale);
+  const last = caps.length - 1;
+  const saved = list(bars).map((v, i) => num(v, 0, 0, caps[i] ?? 0));
+  const at = (i: number): number => saved[i] ?? 0;
+  if (at(last) >= caps[last]! - 1e-7) return 1;
+  const left = (b: readonly number[]): number => {
+    let need = caps[last]! - (b[last] ?? 0);
+    for (let i = last; i > 0; i--) {
+      const wraps = Math.ceil(need - 1e-7);
+      need = wraps * caps[i - 1]! - (b[i - 1] ?? 0);
+    }
+    return Math.max(0, need);
+  };
+  const total = left(caps.map(() => 0));
+  return total > 0 ? Math.max(0, Math.min(1, 1 - left(caps.map((_, i) => at(i))) / total)) : 1;
+}
+
 /** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
-function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v1Scale = scale): Bars {
+function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v1Scale = scale, odometerScale: number | null = null): Bars {
   if (scale <= 0) return emptyBars();
   const caps = stageCaps(scale);
+  if (odometerScale !== null && Array.isArray(bars)) {
+    // A 0.3.0–0.3.2 odometer save: carry the build's completion over as the same fraction of every new bar.
+    const fraction = odometerScale > 0 ? odometerFraction(bars, odometerScale) : 1;
+    return caps.map((cap) => cap * fraction);
+  }
   if (Array.isArray(bars)) {
     if (!v2) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
     // A 0.2.0 save: keep each bar the same fraction of the way through its new cap.
@@ -126,6 +167,9 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.tapCount = int(r.tapCount);
   s.nextTapShare = int(r.nextTapShare, 12, TAP_SHARE_MIN, TAP_SHARE_MAX);
 
+  // Saves that finished the tutorial with only 1 App Slot get the free second slot. Never takes a slot away.
+  grantTutorialSlot(s);
+
   const ids = new Set<string>();
   s.apps = list(r.apps)
     .slice(0, appSlots(s))
@@ -156,16 +200,17 @@ export function sanitizeState(raw: unknown): GameState | null {
     });
   // 0.3.3 decoupled saves carry pipeline: 4; 0.3.0–0.3.2 odometer saves carry pipeline: 3; older used 0.2.0 caps.
   const v2 = r.pipeline !== 3 && r.pipeline !== 4;
+  const odometer = r.pipeline === 3;
   s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
   const bugApp = str(r.boostBugAppId, 12);
   s.boostBugAppId = ids.has(bugApp) && s.savedBoosts < s.apps.length ? bugApp : null;
   s.nextBoostBugAt = num(r.nextBoostBugAt);
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
-    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0);
+    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0, odometer ? (ODOMETER_EDITION_SCALE[app.edition] ?? 0) : null);
   }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2, V1_NEW_APP_SCALE[Math.min(s.apps.length, V1_NEW_APP_SCALE.length - 1)]!);
+  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2, V1_NEW_APP_SCALE[Math.min(s.apps.length, V1_NEW_APP_SCALE.length - 1)]!, odometer ? ODOMETER_NEW_APP_SCALE[Math.min(s.apps.length, ODOMETER_NEW_APP_SCALE.length - 1)]! : null);
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -249,5 +294,7 @@ export function sanitizeState(raw: unknown): GameState | null {
   };
   const set = obj(r.settings);
   s.settings = { sfx: bool(set.sfx, true), music: bool(set.music), buyMult: parseBuyMult(set.buyMult, bool(set.buyTen)) };
+  // Older saves can have the tutorial ended above.
+  grantTutorialSlot(s);
   return s;
 }

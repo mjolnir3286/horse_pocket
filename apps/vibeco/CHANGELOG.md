@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-27
+
+### Fixed
+
+- The tutorial now ends with 2 App Slots, and CI 1 moves on to a new '88 app, so progress no longer stalls on the first app's '98 update right after the tutorial. The App Slots upgrade starts at slot 3 with the same prices as before. Saves that already finished the tutorial with only 1 App Slot get the free second slot when loaded; slots and Shares already bought are kept.
+- Saves from 0.3.2 with a build in progress now keep how far that build was, instead of dropping it to about 0%.
+
 ## [0.3.3] - 2026-12-27
 
 ### Changed

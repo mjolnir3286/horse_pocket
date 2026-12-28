@@ -407,7 +407,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-app button.vc-stage-btn.has-bot { padding-right: 20px; }
 .vc-stage-meta { display: contents; font-size: 7px; }
 .vc-stage-meta > span { grid-column: 2; min-width: 0; }
-.vc-stage-meta .vc-yield { justify-self: start; }
+.vc-stage-meta .vc-yield { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; width: 100%; }
 .vc-stage-meta .vc-muted { color: color-mix(in srgb, var(--p) 60%, transparent); }
 .vc-cost-short { color: #fde047; text-shadow: none; white-space: nowrap; }
 .vc-yield { white-space: nowrap; opacity: 0.85; }

@@ -5,6 +5,12 @@ import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
 import { CurrencyAmount, CurrencyIcon } from './CurrencyIcon';
 
+function formatRate(r: number): string {
+  if (r < 0.01) return '<0.01/sec';
+  if (r < 1) return r.toFixed(2) + '/sec';
+  return formatHud(r) + '/sec';
+}
+
 function Segments({ fraction }: { fraction: number }) {
   return <span className="vc-cells" aria-hidden="true">[<span>{Array.from({ length: 16 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 16 + 1e-6) ? 'on' : ''} />)}</span>]</span>;
 }
@@ -43,7 +49,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
                     {game.bots[i]!.licensed && <span className="vc-stage-bot"><BotSprite index={i} tier={game.cosmetics.sprite} size={16} working={active} /></span>}
                     <span>{stage.name}</span>
                     <span className="vc-stage-time">
-                      {pulsing ? `${formatHud(cyclesPerSecond(game, i) * stageYield(game, i))}/sec` : st.running ? formatTimer((1 - st.progress) * stageTimer(game, i)) : formatTimer(stageTimer(game, i))}
+                      {pulsing ? formatTimer(stageTimer(game, i)) : st.running ? formatTimer((1 - st.progress) * stageTimer(game, i)) : formatTimer(stageTimer(game, i))}
                     </span>
                   </button>
                   <div className="vc-stage-bar">
@@ -59,7 +65,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
                     ) : (
                       <span className="vc-muted">{active ? 'Running' : pulsing ? 'Tap to start' : 'Idle'}</span>
                     )}
-                    <span className="vc-yield"><CurrencyAmount index={i} amount={stageYield(game, i)} prefix="+" size={10} /></span>
+                    <span className="vc-yield"><CurrencyAmount index={i} amount={stageYield(game, i)} prefix="+" size={10} /><span>{formatRate(cyclesPerSecond(game, i) * stageYield(game, i))}</span></span>
                   </div>
                 </li>
               );

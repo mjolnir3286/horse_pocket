@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Easter eggs: retired Insider feed, kept the other 13, and added Force Push, Nice Try, CRT Degauss, Refresh Anxiety and Rubber Duck (18 total).
 - Achievements now follow 2.0 milestones.
 - Stage timers sit under the stage name on each Terminal button, and spaces between time units are removed (`7m17s`, `2h0m`). Progress bars fill the width beside the button.
+- A pulsing stage button shows the stage's cycle time, and cycles shorter than 0.01s read `<0.01s`. Each stage's output line keeps the per-cycle amount on the left and shows the per-second rate on the right, with rates under 0.01/sec shown as `<0.01/sec`.
 
 ## [0.3.5] - 2026-12-27
 

@@ -13,7 +13,8 @@ interface Box {
  * so the target itself stays a normal, tappable element.
  */
 export function Tutorial({ step, onNext, onSkip }: { step: number; onNext: () => void; onSkip: () => void }) {
-  const { target, text, next } = TUTORIAL[step]!;
+  const { target, text } = TUTORIAL[step]!;
+  const next: string | undefined = undefined;
   const [box, setBox] = useState<Box | null>(null);
   useEffect(() => {
     let scrolled = false;

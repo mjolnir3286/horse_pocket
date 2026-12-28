@@ -1,14 +1,11 @@
 import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
-import { EDITIONS, EMBLEM_COLORS, GENRE_CLICKS, GENRE_SHARES, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
-import { dayKey, formatDuration, formatNumber, offerStars, packOffer, resetTarget, tankSize } from '../lib/economy';
-import type { NewAppInput } from '../lib/actions';
+import { EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES } from '../lib/config';
+import { randomStudioName } from '../lib/names';
 import type { AwaySummary } from '../lib/engine';
-import { randomAppName, randomStudioName } from '../lib/names';
 import type { Emblem, GameState } from '../lib/types';
-import { AppIcon, StudioMark } from './Art';
-import { Cost } from './Cost';
+import { StudioMark } from './Art';
 
 const randomEmblem = (): Emblem => {
   const n = (max: number) => Math.floor(Math.random() * max);
@@ -64,103 +61,33 @@ export function OptionsSheet({ game, onClose, onSetting, onData }: { game: GameS
   );
 }
 
-export function StudioSheet({ onBack, onFound }: { onBack: () => void; onFound: (name: string, emblem: Emblem) => void }) {
-  const [name, setName] = useState(() => randomStudioName());
-  const [emblem, setEmblem] = useState(randomEmblem);
+export function StudioSheet({ onBack, onFound, initial, title = 'Found your studio', confirm = 'Open the doors' }: {
+  onBack: () => void;
+  onFound: (name: string, emblem: Emblem) => void;
+  initial?: { name: string; emblem: Emblem } | null;
+  title?: string;
+  confirm?: string;
+}) {
+  const [name, setName] = useState(() => initial?.name ?? randomStudioName());
+  const [emblem, setEmblem] = useState(() => initial?.emblem ?? randomEmblem());
   return (
-    <ModalSheet open onClose={onBack} dismissStyle="x" closeLabel="Title screen" kicker="VibeCo Dev" title="Found your studio">
+    <ModalSheet open onClose={onBack} dismissStyle="x" kicker="VibeCo Dev" title={title}>
       <form className="vc-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onFound(name, emblem); }}>
         <div className="vc-preview"><StudioMark name={name} emblem={emblem} size={72} /></div>
         <NameField label="Studio name" value={name} max={28} onChange={setName} onRandom={() => setName(randomStudioName())} />
         <EmblemPicker value={emblem} onChange={setEmblem} />
-        <button type="submit" className="vc-primary" disabled={!name.trim()}>Open the doors</button>
+        <button type="submit" className="vc-primary" disabled={!name.trim()}>{confirm}</button>
       </form>
-    </ModalSheet>
-  );
-}
-
-export function ShipSheet({ game, onClose, onShip }: { game: GameState; onClose: () => void; onShip: (input: NewAppInput) => void }) {
-  const [genre, setGenre] = useState<Genre>('tool');
-  const [name, setName] = useState(() => randomAppName('tool'));
-  const [typed, setTyped] = useState(false);
-  const [emblem, setEmblem] = useState(randomEmblem);
-  const pick = (g: Genre) => {
-    setGenre(g);
-    if (!typed) setName(randomAppName(g));
-  };
-  return (
-    <ModalSheet open onClose={onClose} dismissStyle="x" kicker="Deploy complete" title="Ship your app">
-      <form className="vc-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onShip({ name, genre, accent: emblem.color, emblem }); }}>
-        <div className="vc-genres" role="radiogroup" aria-label="Genre">
-          {GENRE_IDS.map((g) => {
-            const m = game.market.demand[g];
-            return (
-              <button key={g} type="button" role="radio" aria-checked={genre === g} onClick={() => pick(g)}>
-                <strong>{GENRES[g].name}</strong>
-                <small>~{(GENRE_CLICKS * m).toFixed(1)} Clicks · {(GENRE_SHARES * m).toFixed(1)} Shares /s</small>
-              </button>
-            );
-          })}
-        </div>
-        <div className="vc-preview"><AppIcon app={{ name, emblem }} size={72} /></div>
-        <NameField label="App name" value={name} max={18} onChange={(v) => { setName(v); setTyped(true); }} onRandom={() => { setName(randomAppName(genre)); setTyped(false); }} />
-        <EmblemPicker value={emblem} onChange={setEmblem} />
-        <button type="submit" className="vc-primary" disabled={!name.trim()}>Launch BitSoft {EDITIONS[0]} app</button>
-      </form>
-    </ModalSheet>
-  );
-}
-
-export function CashSheet({ game, now, onClose, onBuy }: { game: GameState; now: number; onClose: () => void; onBuy: (currency: 'clicks' | 'shares') => void }) {
-  const day = dayKey(now);
-  const ceiling = resetTarget(game);
-  const full = (['clicks', 'shares'] as const).every((c) => game.tokens + packOffer(game, c, now, dayKey(now)).tokens > ceiling + 1e-9);
-  const value = game.market.blipUntil > now ? game.market.blipValue : 1;
-  return (
-    <ModalSheet open onClose={onClose} dismissStyle="x" kicker="Token Cash-In" title={`${Math.floor(game.tokens)} / ${tankSize(game)} Tokens`} intro={value > 1 ? `Token Value is up: ×${value} right now!` : 'Prices climb with each trade and reset daily.'}>
-      <div className="vc-form">
-        {(['clicks', 'shares'] as const).map((currency) => {
-          const offer = packOffer(game, currency, now, day);
-          return (
-            <button key={currency} type="button" className="vc-primary" disabled={game.tokens + offer.tokens > ceiling + 1e-9 || game[currency] < offer.price} onClick={() => onBuy(currency)}>
-              <Cost {...{ [currency]: offer.price }} /> → <Cost tokens={offer.tokens} />
-            </button>
-          );
-        })}
-        {full && <p className="vc-muted">The bank is full.</p>}
-      </div>
     </ModalSheet>
   );
 }
 
 export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose: () => void }) {
+  const hours = summary.ms / 3_600_000;
+  const text = hours >= 1 ? `${Math.floor(hours)}h ${Math.round((hours % 1) * 60)}m` : `${Math.max(1, Math.round(summary.ms / 60_000))}m`;
   return (
-    <ModalSheet open onClose={onClose} kicker={formatDuration(summary.ms)} title="While you were away…">
-      <dl className="vc-stats">
-        <dt>Clicks</dt><dd>+{formatNumber(summary.clicks)}</dd>
-        <dt>Shares</dt><dd>+{formatNumber(summary.shares)}</dd>
-        <dt>Tokens used</dt><dd>{formatNumber(summary.tokensUsed)}</dd>
-        {!!summary.checkIn && (
-          <>
-            <dt>Daily check-in</dt><dd>+{summary.checkIn} Tokens</dd>
-          </>
-        )}
-      </dl>
-      {summary.outOfTokens && <p className="vc-muted">The bots hit usage limits.</p>}
-      {summary.capped && <p className="vc-muted">Earnings stopped at your offline cap.</p>}
-    </ModalSheet>
-  );
-}
-
-export function OfferSheet({ game, onClose, onAccept, onDecline }: { game: GameState; onClose: () => void; onAccept: () => void; onDecline: () => void }) {
-  return (
-    <ModalSheet open onClose={onClose} showDismissButton={false} kicker="Acquisition Offer" title={`★ ${offerStars(game)} Studio Rep`}
-      intro="A big company wants your studio. Accepting starts a new studio from scratch. You keep Studio Rep, permanent upgrades, Unlocks and Achievements.">
-      <div className="vc-form">
-        <button type="button" className="vc-primary" onClick={onAccept}>Accept offer</button>
-        <button type="button" className="vc-secondary" onClick={onDecline}>Decline</button>
-        <button type="button" className="vc-link" onClick={onClose}>Decide later</button>
-      </div>
+    <ModalSheet open onClose={onClose} dismissStyle="x" kicker="VibeCo Dev" title="While you were away">
+      <p>Your studio kept running for {text}{summary.capped ? ' (offline cap reached)' : ''}.</p>
     </ModalSheet>
   );
 }

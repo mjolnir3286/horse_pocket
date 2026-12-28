@@ -1,0 +1,255 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as actions from './actions.ts';
+import { ACHIEVEMENTS } from './achievements.ts';
+import { STAGES } from './config.ts';
+import { decodeSave, encodeSave, sanitizeState } from './data.ts';
+import {
+  atTokenCap, editionRecipe, formatHud, inputFactor, isPulsing, milestoneTokens, nextAppRecipe, offerStars, quoteSpeed, stageInputs, stageTimer, tokenCap,
+} from './economy.ts';
+import { EGG_IDS, chatEgg, sendChat } from './eggs.ts';
+import { advance } from './engine.ts';
+import { newGame } from './state.ts';
+import { COSMETICS } from './unlocks.ts';
+
+const rng = () => 0.5;
+const game = () => {
+  const s = newGame(Date.now());
+  s.tutorial = -1;
+  s.studio = { name: 'Test Studio', emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, tagline: '' };
+  return s;
+};
+
+test('sliding two-currency stage inputs', () => {
+  const s = game();
+  const inputs = (i: number) => stageInputs(s, i).map((x) => [x.index, x.amount]);
+  assert.deepEqual(inputs(0), []);
+  assert.deepEqual(inputs(1), [[0, 1]]);
+  assert.deepEqual(inputs(2), [[0, 2], [1, 1]]);
+  assert.deepEqual(inputs(3), [[1, 2], [2, 1]]);
+  assert.deepEqual(inputs(4), [[2, 2], [3, 1]]);
+  assert.deepEqual(inputs(5), [[3, 2], [4, 1]]);
+  assert.deepEqual(STAGES.map((x) => x.base), [10, 30, 120, 480, 1800, 7200]);
+});
+
+test('tapping a stage consumes inputs at start and pays 2 at the end', () => {
+  const s = game();
+  s.cur[0] = 5;
+  assert.equal(actions.tapStage(s, 1), 'started');
+  assert.equal(s.cur[0], 4);
+  s.lastSeen = 1000;
+  advance(s, 1000 + 30_000, true, rng);
+  assert.equal(s.cur[1], 2);
+  assert.equal(actions.tapStage(s, 3), 'short');
+});
+
+test('speed upgrades are paid with the previous stage currency', () => {
+  const s = game();
+  s.cur[0] = 1000; // LOC
+  assert.equal(actions.buySpeed(s, 1), true); // Commit costs 24 LOC
+  assert.equal(s.cur[0], 976);
+  assert.equal(s.speed[1], 1);
+  s.cur[1] = 5; // Commits pay for Push
+  assert.equal(actions.buySpeed(s, 2), true);
+  assert.equal(s.cur[1], 0);
+  s.cur[4] = 1; // Debugs pay for Release
+  assert.equal(actions.buySpeed(s, 5), true);
+  assert.equal(s.cur[4], 0);
+  assert.equal(actions.buySpeed(s, 0), true); // Write Code pays LOC
+});
+
+test('milestone Token costs match the spec table and gate multi-buys', () => {
+  const table = [
+    [1, 3, 5, 8, 11, 15, 19, 23],
+    [2, 6, 10, 16, 22, 29, 37, 45],
+    [3, 8, 16, 24, 34, 44, 56, 68],
+    [4, 11, 21, 32, 45, 59, 74, 91],
+    [6, 17, 31, 48, 67, 88, 111, 136],
+    [8, 23, 42, 64, 89, 118, 148, 181],
+  ];
+  table.forEach((row, i) => row.forEach((v, k) => assert.equal(milestoneTokens(i, 25 * (k + 1)), v)));
+  assert.equal(milestoneTokens(0, 24), 0);
+  const s = game();
+  s.speed[0] = 24;
+  s.cur[0] = 1e9;
+  s.tokens = 0;
+  s.settings.buyMult = 1;
+  assert.equal(quoteSpeed(s, 0, 1).can, false);
+  s.tokens = 1;
+  assert.equal(actions.buySpeed(s, 0), true);
+  assert.equal(s.tokens, 0);
+  s.speed[0] = 23;
+  s.tokens = 0;
+  s.settings.buyMult = 5;
+  assert.equal(quoteSpeed(s, 0, 5).can, false);
+  s.settings.buyMult = 'max';
+  const q = quoteSpeed(s, 0, 'max');
+  assert.equal(q.count, 1);
+});
+
+test('pulsing starts below 0.25 s and pays continuously', () => {
+  const s = game();
+  assert.equal(isPulsing(s, 0), false);
+  s.speed[0] = 39;
+  assert.ok(stageTimer(s, 0) < 0.25);
+  assert.equal(isPulsing(s, 0), true);
+  s.bots[0]!.licensed = true;
+  s.lastSeen = 0;
+  advance(s, 1000, true, rng);
+  assert.ok(s.cur[0] > 2);
+  assert.equal(s.pulsed[0], true);
+});
+
+test('bot licenses, output and efficiency floor', () => {
+  const s = game();
+  assert.deepEqual(STAGES.map((x) => x.license), [40, 100, 220, 450, 900, 1800]);
+  s.tokens = 39;
+  assert.equal(actions.licenseBot(s, 0), false);
+  s.tokens = 40;
+  assert.equal(actions.licenseBot(s, 0), true);
+  assert.equal(s.tokens, 0);
+  s.bots[1]!.eff = 20;
+  assert.equal(inputFactor(s, 1), 0.4);
+  s.bots[1]!.eff = 10;
+  assert.ok(Math.abs(inputFactor(s, 1) - 0.7) < 1e-9);
+});
+
+test('app and edition recipes', () => {
+  const s = game();
+  assert.deepEqual(nextAppRecipe(s), { LOC: 20, Commits: 4 });
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const app = actions.deployApp(s, Date.now(), rng);
+  assert.ok(app);
+  assert.equal(s.apps.length, 1);
+  assert.deepEqual(editionRecipe(0, 1), { LOC: 600, Commits: 120, Pushes: 200, Builds: 50 });
+  assert.deepEqual(editionRecipe(0, 2), { LOC: 1800, Commits: 360, Builds: 300, Debugs: 60, Releases: 20 });
+  assert.deepEqual(editionRecipe(0, 3), { LOC: 5400, Commits: 1080, Debugs: 400, Releases: 200 });
+  assert.deepEqual(editionRecipe(11, 3), { Debugs: 400, Releases: 13500 });
+  assert.deepEqual(editionRecipe(8, 1), { Pushes: 200, Builds: 50, Releases: 180 });
+  s.apps = Array.from({ length: 12 }, (_, i) => ({ ...app!, id: 'a' + i }));
+  assert.equal(nextAppRecipe(s), null);
+});
+
+test('Token daily cap and Collect All', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const app = actions.deployApp(s, 0, rng)!;
+  assert.equal(tokenCap(app), 720);
+  app.pending = 719;
+  s.lastSeen = 0;
+  advance(s, 3_600_000, true, rng);
+  assert.equal(s.apps[0]!.pending, 720);
+  assert.equal(atTokenCap(s.apps[0]!), true);
+  s.tokens = 6000;
+  assert.equal(actions.buyCollectAll(s), true);
+  assert.equal(s.tokens, 0);
+  assert.equal(actions.collectAll(s), 720);
+  assert.equal(s.tokens, 720);
+});
+
+test('Star bug spawns only during active play, once per day', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  actions.deployApp(s, Date.now(), rng);
+  const t = new Date(2026, 11, 28, 10).getTime();
+  s.lastSeen = t;
+  advance(s, t + 1000, false, rng);
+  assert.equal(s.apps.some((a) => a.starBug), false);
+  advance(s, t + 2000, true, rng);
+  assert.equal(s.apps.some((a) => a.starBug), true);
+  const id = s.apps.find((a) => a.starBug)!.id;
+  assert.equal(actions.tapStarBug(s, id), true);
+  assert.equal(s.stars, 1);
+  advance(s, t + 3000, true, rng);
+  assert.equal(s.apps.some((a) => a.starBug), false);
+});
+
+test('buyout offers replace, expire after 6h, and reset only run progress', () => {
+  const s = game();
+  const t = new Date(2026, 11, 28, 21).getTime();
+  s.apps = Array.from({ length: 10 }, (_, i) => ({ id: 'a' + i, name: 'App', genre: 'tool' as const, style: 0 as const, accent: 0, emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, edition: 0, pending: 3, boostUntil: 0, boostBug: false, starBug: false }));
+  s.lastSeen = t;
+  for (let k = 1; k < 40 && !s.inbox.offer; k++) advance(s, t + k * 1000, true, Math.random);
+  assert.ok(s.inbox.offer, 'offer arrives');
+  assert.equal(s.inbox.offer!.stars, 10);
+  const first = s.inbox.offer!.arrivedAt;
+  s.inbox.offer = { stars: 7, arrivedAt: first };
+  s.offers.delivered = 0;
+  advance(s, first + 500, true, rng);
+  assert.notEqual(s.inbox.offer?.stars, 7);
+  advance(s, s.inbox.offer!.arrivedAt + 6 * 3_600_000 + 1, true, rng);
+  assert.equal(s.inbox.offer, null);
+
+  s.inbox.offer = { stars: 12, arrivedAt: t };
+  s.stars = 5;
+  s.perks.speed = 2;
+  s.cosmetics.owned.push('crt-amber');
+  s.eggs.found.push('die');
+  s.tokens = 99;
+  s.collectAll = true;
+  s.speed[0] = 10;
+  s.bots[0]!.licensed = true;
+  assert.equal(actions.acceptBuyout(s, t), true);
+  assert.equal(s.stars, 17);
+  assert.equal(s.perks.speed, 2);
+  assert.deepEqual(s.cosmetics.owned, ['crt-amber']);
+  assert.deepEqual(s.eggs.found, ['die']);
+  assert.equal(s.tokens, 0);
+  assert.equal(s.collectAll, false);
+  assert.equal(s.apps.length, 0);
+  assert.equal(s.speed[0], 0);
+  assert.equal(s.bots[0]!.licensed, false);
+  assert.equal(s.lifetime.buyouts, 1);
+});
+
+test('offer value formula', () => {
+  const s = game();
+  s.apps = Array.from({ length: 12 }, (_, i) => ({ id: 'a' + i, name: 'App', genre: 'tool' as const, style: 0 as const, accent: 0, emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, edition: 3, pending: 0, boostUntil: 0, boostBug: false, starBug: false }));
+  assert.equal(offerStars(s), 48);
+  s.perks.offer = 1;
+  assert.equal(offerStars(s), 60);
+});
+
+test('18 Easter eggs, claims award 1 Star once', () => {
+  assert.equal(EGG_IDS.length, 18);
+  assert.equal((EGG_IDS as readonly string[]).includes('ticker'), false);
+  assert.equal(chatEgg('git push --force'), 'force-push');
+  assert.equal(chatEgg('rm -rf *'), 'nice-try');
+  assert.equal(chatEgg('RM -RF /'), 'nice-try');
+  assert.equal(chatEgg('roll a die'), 'die');
+  const s = game();
+  for (const id of EGG_IDS) actions.findEgg(s, id);
+  assert.equal(s.eggs.found.length, 18);
+  assert.equal(actions.claimEgg(s, 'force-push'), true);
+  assert.equal(actions.claimEgg(s, 'force-push'), false);
+  assert.equal(s.stars, 1);
+  sendChat(s, 'good bot', Date.now(), rng);
+  assert.ok(s.chat.some((m) => m.text === 'beep ♥'));
+});
+
+test('save round trip and 3 slots keys', () => {
+  const s = game();
+  s.tokens = 123;
+  s.speed[2] = 7;
+  const back = decodeSave(encodeSave(s));
+  assert.ok(back);
+  assert.equal(back!.tokens, 123);
+  assert.equal(back!.speed[2], 7);
+  assert.equal(decodeSave('VC1.abc.def'), null);
+  assert.equal(sanitizeState({}).cur.length, 6);
+});
+
+test('formatHud', () => {
+  assert.equal(formatHud(999_999), '999,999');
+  assert.equal(formatHud(1_000_000), '1.000M');
+  assert.equal(formatHud(1_234_000_000), '1.234B');
+  assert.equal(formatHud(12_345), '12,345');
+});
+
+test('achievements have no You in hints and cosmetics list matches the spec', () => {
+  for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.hint, /\bYou\b/);
+  assert.equal(COSMETICS.length, 18);
+});

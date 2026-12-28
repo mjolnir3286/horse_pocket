@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- VibeCo Dev 2.0: six-stage pipeline rewrite with Tokens from Portal apps, Stars-only Store, Inbox buyout offers, and three save slots.
+
 ## [batch-2026-12-27f] - 2026-12-27
 
 Vibeco 0.3.5. VibeCo Dev 0.3.4–0.3.5: pipeline cycles rework, free second slot, 0.3.2/0.3.3 save fix, Cash-In HUD stays visible

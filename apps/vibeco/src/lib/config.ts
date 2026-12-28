@@ -138,3 +138,6 @@ export const PERKS: readonly { key: PerkKey; name: string; detail: string; costs
 ];
 
 export const BUGS_PER_APP = 3;
+export const TOKEN_BUG_CAP = 10;
+export const TOKEN_BUG_INTERVAL_MS = 2.4 * 3600_000;
+export const TOKEN_BUG_REWARD = [2, 5, 12, 30] as const;

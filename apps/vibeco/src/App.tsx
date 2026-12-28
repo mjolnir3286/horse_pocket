@@ -468,7 +468,8 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             <AppView key={app.id + app.edition} game={game} app={app} now={now} onClose={() => setOpenApp(null)}
               onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id), 'bug')}
               onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')}
-              onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')} />
+              onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')}
+              onTokenBug={() => run((s) => actions.squashTokenBug(s, app.id, Date.now()), 'bug') as number} />
           )}
 
           {acknowledged && !founded && (

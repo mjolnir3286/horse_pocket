@@ -1,9 +1,9 @@
 import { BUY_MULTS } from './bulk.ts';
-import { APP_SLOTS, BUGS_PER_APP, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
+import { APP_SLOTS, BUGS_PER_APP, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS, TOKEN_BUG_REWARD, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
 import {
   canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
-import { collectAllApps, startStage } from './engine.ts';
+import { bugDelay, collectAllApps, startStage } from './engine.ts';
 import { COSMETICS, cosmeticValue, isOwned, isUnlocked, refreshCosmeticUnlocks } from './unlocks.ts';
 import { newGame } from './state.ts';
 import type { Genre } from './config.ts';
@@ -99,6 +99,8 @@ export function deployApp(s: GameState, input: NewAppInput, now: number, rng: ()
     starBug: false,
     bugsFound: [],
     freeBoost: false,
+    tokenBugs: 0,
+    nextTokenBugAt: now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng),
   };
   s.apps.push(app);
   s.lifetime.deploys++;
@@ -264,4 +266,17 @@ export function kudos(s: GameState, i: number, now: number): boolean {
   bot.kudosDay = dayKey(now);
   addStars(s, 1);
   return true;
+}
+
+/** Squashes one waiting Token bug on an app; returns Tokens awarded (0 if none). */
+export function squashTokenBug(s: GameState, id: string, now: number, rng: () => number = Math.random): number {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.tokenBugs <= 0) return 0;
+  app.tokenBugs -= 1;
+  if (app.tokenBugs < TOKEN_BUG_CAP && app.nextTokenBugAt <= 0) {
+    app.nextTokenBugAt = now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+  }
+  const reward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
+  s.tokens += reward;
+  return reward;
 }

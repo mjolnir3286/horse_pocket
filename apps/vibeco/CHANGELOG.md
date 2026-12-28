@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Menu → Studio has a Title Screen button again.
 - The boost bug has its sparkle again.
 - A buyout offer in the Inbox can be declined. The next offer still arrives on the usual schedule.
+- Random crawling Token bugs are back. Each one awards 2, 5, 12, or 30 Tokens by the app's edition.
 
 ## [2.0.0] - 2026-12-28
 

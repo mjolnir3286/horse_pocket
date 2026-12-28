@@ -1,10 +1,39 @@
 import { X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
-import { BUGS_PER_APP, EDITIONS, GENRES } from '../lib/config';
+import { BUGS_PER_APP, EDITIONS, GENRES, TOKEN_BUG_REWARD } from '../lib/config';
 import { formatHud } from '../lib/economy';
 import type { App, GameState } from '../lib/types';
 import { Toy } from './Toys';
+
+/** Deterministic crawl offset & timing per Token bug so they wander independently. */
+function tokenBugStyle(seed: string, i: number): CSSProperties {
+  let h = 2166136261;
+  for (const c of seed + ':s:' + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const left = 10 + (h % 74);
+  const top = 14 + ((h >>> 8) % 68);
+  const dx = ((h >>> 16) % 41) - 20;
+  const dy = ((h >>> 22) % 33) - 16;
+  const dur = 4.2 + ((h >>> 4) % 35) / 10;
+  const delay = -(((h >>> 12) % 40) / 10);
+  return {
+    left: left + '%',
+    top: top + '%',
+    '--crawl-x': dx + 'px',
+    '--crawl-y': dy + 'px',
+    animationDuration: dur + 's',
+    animationDelay: delay + 's',
+  } as CSSProperties;
+}
+
+interface TokenPop {
+  id: number;
+  amount: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
 
 /** Stable, scattered positions for an app's bugs; a new edition brings new ones. */
 function bugSpot(seed: string, i: number): { left: string; top: string } {
@@ -15,7 +44,7 @@ function bugSpot(seed: string, i: number): { left: string; top: string } {
 
 const BUG_PATH = 'M3 1h2v1H3zM2 2h4v4H2zM3 6h2v1H3zM0 2h2v1H0zM6 2h2v1H6zM0 4h2v1H0zM6 4h2v1H6zM1 6h1v1H1zM6 6h1v1H6z';
 
-export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug }: {
+export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTokenBug }: {
   game: GameState;
   app: App;
   now: number;
@@ -23,9 +52,25 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug }: {
   onBoostBug: () => void;
   onStarBug: () => void;
   onBug: (bug: number) => void;
+  onTokenBug: () => number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [pops, setPops] = useState<TokenPop[]>([]);
+  const nextPop = useRef(1);
+  const tokenReward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
+  const tapTokenBug = (e: MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hud = document.querySelector('[data-hud="tokens"]')?.getBoundingClientRect();
+    const dx = hud ? hud.left + hud.width / 2 - x : 0;
+    const dy = hud ? hud.top + hud.height / 2 - y : -120;
+    const id = nextPop.current++;
+    setPops((list) => [...list, { id, amount: tokenReward, x, y, dx, dy }]);
+    window.setTimeout(() => setPops((list) => list.filter((p) => p.id !== id)), 700);
+    onTokenBug();
+  };
   useBackToClose(true, onClose);
   useBodyScrollLock(true);
   useFocusTrap(true, panel, onClose);
@@ -53,6 +98,13 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug }: {
               </button>
             )
           )}
+          {Array.from({ length: app.tokenBugs }, (_, i) => (
+            <button key={'t-' + i} type="button" className="vc-bug vc-token-bug" aria-label="Token bug" style={tokenBugStyle(app.id, i)} onClick={tapTokenBug}>
+              <svg viewBox="0 0 8 8" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
+                <path fill="currentColor" d={BUG_PATH} />
+              </svg>
+            </button>
+          ))}
           {app.boostBug && (
             <button type="button" className="vc-bug vc-boost-bug" aria-label="Boost bug" style={{ left: '70%', top: '20%' }} onClick={() => {
               setToast('Saved free boost earned');
@@ -76,6 +128,11 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug }: {
           {app.boostUntil > now && <span>Boost: ×2 Tokens</span>}
         </div>
       </div>
+      {pops.map((p) => (
+        <span key={p.id} className="vc-token-pop" aria-hidden="true" style={{ left: p.x, top: p.y, '--dx': p.dx + 'px', '--dy': p.dy + 'px' } as CSSProperties}>
+          +{p.amount}
+        </span>
+      ))}
     </div>
   );
 }

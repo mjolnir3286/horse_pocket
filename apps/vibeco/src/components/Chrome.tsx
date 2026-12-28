@@ -40,7 +40,7 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
         </button>
       </div>
       <div className="vc-hud vc-resbar" data-tut="hud">
-        <span className="vc-res" aria-label={`Tokens ${formatHud(game.tokens)}`}>
+        <span className="vc-res" data-hud="tokens" aria-label={`Tokens ${formatHud(game.tokens)}`}>
           <Hexagon size={13} className="c-tokens" aria-hidden="true" />
           {formatHud(game.tokens)}
         </span>

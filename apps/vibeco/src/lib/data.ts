@@ -6,7 +6,7 @@ import { parseBuyMult } from './bulk.ts';
 import { EGG_IDS } from './eggs.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
-import { BUGS_PER_APP, GENRE_IDS, type Genre } from './config.ts';
+import { BUGS_PER_APP, TOKEN_BUG_CAP, GENRE_IDS, type Genre } from './config.ts';
 
 export const DATA_STORE = 'fields';
 export const DATA_VERSION = 2;
@@ -87,6 +87,8 @@ function app(v: unknown, fallbackId: string): App {
     starBug: bool(a.starBug),
     bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
     freeBoost: bool(a.freeBoost),
+    tokenBugs: int(a.tokenBugs, 0, 0, TOKEN_BUG_CAP),
+    nextTokenBugAt: num(a.nextTokenBugAt),
   };
 }
 

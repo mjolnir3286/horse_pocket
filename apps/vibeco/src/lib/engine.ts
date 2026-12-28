@@ -1,4 +1,4 @@
-import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS, STAGES } from './config.ts';
+import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS, STAGES, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS } from './config.ts';
 import { QUIPS, quip } from './names.ts';
 import {
   atTokenCap, cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
@@ -88,8 +88,26 @@ export function collectAllApps(s: GameState): number {
   return total;
 }
 
+/** Random delay around `mean` ms (uniform 0.5x..1.5x, average = mean). */
+export const bugDelay = (mean: number, rng: () => number = Math.random): number =>
+  Math.round(mean * (0.5 + rng()));
+
 function spawnBugs(s: GameState, now: number, active: boolean, rng: () => number, elapsed: number): void {
   if (s.apps.length === 0) return;
+  for (const app of s.apps) {
+    if (app.tokenBugs >= TOKEN_BUG_CAP) {
+      app.nextTokenBugAt = 0;
+      continue;
+    }
+    if (app.nextTokenBugAt <= 0) {
+      app.nextTokenBugAt = now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+      continue;
+    }
+    while (app.tokenBugs < TOKEN_BUG_CAP && app.nextTokenBugAt <= now) {
+      app.tokenBugs += 1;
+      app.nextTokenBugAt = app.tokenBugs >= TOKEN_BUG_CAP ? 0 : app.nextTokenBugAt + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+    }
+  }
   if (s.savedBoosts >= s.apps.length) {
     if (!s.apps.some((a) => a.boostBug)) s.nextBoostBugAt = 0;
   } else {

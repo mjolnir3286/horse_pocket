@@ -510,3 +510,47 @@ test('declineOffer clears the offer and leaves the offer schedule', () => {
   assert.deepEqual(s.offers, { day: '2026-12-28', times: [t, t + 3_600_000], delivered: 1 });
   assert.equal(s.apps.length, 0);
 });
+
+test('token bugs spawn on the 0.3.5 delay, including while away, and pay by edition', () => {
+  const s = game();
+  s.tutorial = -1;
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const app = actions.deployApp(s, newApp, 1_000_000, rng)!;
+  assert.equal(app.tokenBugs, 0);
+  assert.equal(app.nextTokenBugAt, 1_000_000 + Math.round(2.4 * 3600_000 * (0.5 + 0.5)));
+  s.lastSeen = app.nextTokenBugAt - 1000;
+  advance(s, app.nextTokenBugAt, false, rng);
+  assert.equal(app.tokenBugs, 1);
+  const before = s.tokens;
+  assert.equal(actions.squashTokenBug(s, app.id, app.nextTokenBugAt, rng), 2);
+  assert.equal(s.tokens, before + 2);
+  assert.equal(app.tokenBugs, 0);
+  app.edition = 3;
+  app.tokenBugs = 1;
+  assert.equal(actions.squashTokenBug(s, app.id, app.nextTokenBugAt, rng), 30);
+  app.tokenBugs = 10;
+  app.nextTokenBugAt = 0;
+  s.lastSeen = 10_000_000;
+  advance(s, 10_000_000 + 1000, true, rng);
+  assert.equal(app.tokenBugs, 10);
+  assert.equal(app.nextTokenBugAt, 0);
+  assert.equal(actions.squashTokenBug(s, app.id, 20_000_000, rng), 30);
+  assert.equal(app.tokenBugs, 9);
+  assert.ok(app.nextTokenBugAt > 20_000_000);
+});
+
+test('older saves default token bugs to 0 and clamp the count', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  actions.deployApp(s, newApp, 0, rng);
+  const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encodeSave(s).split('.')[1]!), (c) => c.charCodeAt(0))));
+  delete raw.apps[0].tokenBugs;
+  delete raw.apps[0].nextTokenBugAt;
+  const loaded = sanitizeState(raw);
+  assert.equal(loaded.apps[0]!.tokenBugs, 0);
+  assert.equal(loaded.apps[0]!.nextTokenBugAt, 0);
+  raw.apps[0].tokenBugs = 40;
+  assert.equal(sanitizeState(raw).apps[0]!.tokenBugs, 10);
+});

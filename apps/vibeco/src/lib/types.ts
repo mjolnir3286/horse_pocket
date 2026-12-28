@@ -26,6 +26,8 @@ export interface App {
   starBug: boolean;
   bugsFound: number[];
   freeBoost: boolean;
+  tokenBugs: number;
+  nextTokenBugAt: number;
 }
 
 export interface Stage {

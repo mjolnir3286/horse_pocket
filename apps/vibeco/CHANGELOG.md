@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
 ### Changed
 
 - VibeCo Dev 2.0 rewrites the game. Six stages (Code, Commit, Push, Build, Debug, Release) each run on their own timer and turn earlier currencies into the next one, with sliding two-currency inputs from Push down. Stage speed upgrades are paid with the previous stage's currency, and every 25th speed level doubles output and adds a small Token cost.

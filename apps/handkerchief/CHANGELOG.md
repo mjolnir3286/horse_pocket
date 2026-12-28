@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-28
+
 ### Changed
 
 - The Portal tile opens `https://handkerchief.horsepocket.com/` directly. GitHub Pages no longer serves `/handkerchief/`.

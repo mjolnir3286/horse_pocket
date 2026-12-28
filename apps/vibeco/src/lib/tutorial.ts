@@ -6,9 +6,9 @@ export interface TutorialUi {
 }
 
 export const TUTORIAL: readonly { target: string; text: string }[] = [
-  { target: 'stage-0', text: 'Tap Write Code to write some lines of code.' },
+  { target: 'stage-0', text: 'Tap Code to write some lines of code.' },
   { target: 'stage-1', text: 'Tap Commit to turn lines of code into commits.' },
-  { target: 'buy-stage-0', text: 'Open Upgrades and speed up Write Code.' },
+  { target: 'buy-stage-0', text: 'Open Upgrades and speed up Code.' },
   { target: 'deploy', text: 'Deploy your first app in Upgrades → Apps.' },
   { target: 'tab-portal', text: 'Open Portal and tap your app to collect its Tokens.' },
 ];

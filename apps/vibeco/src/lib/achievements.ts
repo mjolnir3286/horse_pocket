@@ -5,7 +5,7 @@ const RULES: readonly { id: string; name: string; hint: string; when: (s: GameSt
   { id: 'first-deploy', name: 'It Lives', hint: 'Deployed an app.', when: (s) => s.lifetime.deploys >= 1 },
   { id: 'first-bot', name: 'Hello, World', hint: 'Licensed a bot.', when: (s) => s.bots.some((b) => b.licensed) || s.lifetime.buyouts >= 1 },
   { id: 'all-bots', name: 'Full Crew', hint: 'Licensed all 6 bots.', when: (s) => s.bots.every((b) => b.licensed) },
-  { id: 'pulse-code', name: 'Typing Speed', hint: 'Write Code started pulsing.', when: (s) => s.pulsed[0]! },
+  { id: 'pulse-code', name: 'Typing Speed', hint: 'Code started pulsing.', when: (s) => s.pulsed[0]! },
   { id: 'pulse-commit', name: 'Commit Streak', hint: 'Commit started pulsing.', when: (s) => s.pulsed[1]! },
   { id: 'pulse-debug', name: 'Bug Squasher', hint: 'Debug started pulsing.', when: (s) => s.pulsed[4]! },
   { id: 'pulse-release', name: 'Release Day', hint: 'Release started pulsing.', when: (s) => s.pulsed[5]! },

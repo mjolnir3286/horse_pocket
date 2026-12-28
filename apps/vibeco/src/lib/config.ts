@@ -43,7 +43,7 @@ export interface StageDef {
 }
 
 export const STAGES: readonly StageDef[] = [
-  { name: 'Write Code', base: 10, inputs: {}, speedBase: 4, speedGrowth: 1.18, factor: 1, bot: 'Byte', license: 40 },
+  { name: 'Code', base: 10, inputs: {}, speedBase: 4, speedGrowth: 1.18, factor: 1, bot: 'Byte', license: 40 },
   { name: 'Commit', base: 30, inputs: { LOC: 1 }, speedBase: 24, speedGrowth: 1.18, factor: 2, bot: 'Pip', license: 100 },
   { name: 'Push', base: 120, inputs: { LOC: 2, Commits: 1 }, speedBase: 5, speedGrowth: 1.19, factor: 3, bot: 'Nova', license: 220 },
   { name: 'Build', base: 480, inputs: { Commits: 2, Pushes: 1 }, speedBase: 4, speedGrowth: 1.19, factor: 4, bot: 'Juno', license: 450 },

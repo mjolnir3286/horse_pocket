@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- VibeCo Dev 2.0 rewrites the game. Six stages (Write Code, Commit, Push, Build, Debug, Release) each run on their own timer and turn earlier currencies into the next one, with sliding two-currency inputs from Push down. Stage speed upgrades are paid with the previous stage's currency, and every 25th speed level doubles output and adds a small Token cost.
+- VibeCo Dev 2.0 rewrites the game. Six stages (Code, Commit, Push, Build, Debug, Release) each run on their own timer and turn earlier currencies into the next one, with sliding two-currency inputs from Push down. Stage speed upgrades are paid with the previous stage's currency, and every 25th speed level doubles output and adds a small Token cost.
 - Tokens now come from deployed apps in the Portal, up to a daily cap per app. Tokens pay for bot licenses, bot upgrades, milestone costs and Collect All.
 - Stars come from studio buyout offers in the Inbox, the daily Star bug, daily bot kudos and claimed Easter eggs. The Store spends Stars only, on global perks, unlocked cosmetics and Easter egg claims.
 - The bottom bar is now Store, Upgrades, Portal, AI Chat, Menu. The Terminal is the home view under the other views. The header shows the studio name and an Inbox mail icon; the popularity and Token price tickers are gone.
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Menu adds Save and Load for three save slots. 2.0 starts with a fresh save.
 - Easter eggs: retired Insider feed, kept the other 13, and added Force Push, Nice Try, CRT Degauss, Refresh Anxiety and Rubber Duck (18 total).
 - Achievements now follow 2.0 milestones.
+- Stage timers sit under the stage name on each Terminal button, and spaces between time units are removed (`7m17s`, `2h0m`). Progress bars fill the width beside the button.
 
 ## [0.3.5] - 2026-12-27
 

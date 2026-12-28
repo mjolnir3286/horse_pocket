@@ -26,8 +26,8 @@ npm run dev
 
 ## Rules worth knowing
 
-- Stage inputs: Write Code is free, Commit costs 1 LOC, Push 2 LOC + 1 Commit, Build 2 Commits + 1 Push, Debug 2 Pushes + 1 Build, Release 2 Builds + 1 Debug. Inputs are consumed when a cycle starts. Base yield is 2, doubled every 25 speed levels.
-- A stage's speed upgrade costs `base × growth^level` of the previous stage's currency (Write Code pays LOC). Timer = base / (1.10^level × prestige speed × Byte's speed). Below 0.25 s the stage pulses and pays continuously.
+- Stage inputs: Code is free, Commit costs 1 LOC, Push 2 LOC + 1 Commit, Build 2 Commits + 1 Push, Debug 2 Pushes + 1 Build, Release 2 Builds + 1 Debug. Inputs are consumed when a cycle starts. Base yield is 2, doubled every 25 speed levels.
+- A stage's speed upgrade costs `base × growth^level` of the previous stage's currency (Code pays LOC). Timer = base / (1.10^level × prestige speed × Byte's speed). Below 0.25 s the stage pulses and pays continuously.
 - The level-up that reaches a milestone (25, 50, …) also costs Tokens: `max(1, round(stageFactor × (L / 25)^1.5))`. Multi-buys include those Tokens.
 - Licensed bots auto-start their stage, including while away. Manual stages finish a running cycle while away but do not start a new one. Offline progress stops after 12 h + 3 h per Offline Cap level.
 - Each deployed app earns 30 / 75 / 180 / 450 Tokens per hour by edition, capped at 24 hours' worth until collected.

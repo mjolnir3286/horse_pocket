@@ -3,6 +3,7 @@ import { CURRENCIES, STAGES } from '../lib/config';
 import { cyclesPerSecond, formatHud, formatTimer, hasInputs, isPulsing, stageInputs, stageTimer, stageYield } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
+import { CurrencyAmount, CurrencyIcon } from './CurrencyIcon';
 
 function Segments({ fraction }: { fraction: number }) {
   return <span className="vc-cells" aria-hidden="true">[<span>{Array.from({ length: 16 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 16 + 1e-6) ? 'on' : ''} />)}</span>]</span>;
@@ -54,11 +55,11 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
                   </div>
                   <div className="vc-stage-meta">
                     {short && inputs.length > 0 ? (
-                      <span className="vc-cost-short">COST: {inputs.map((x) => `${formatHud(x.amount)} ${CURRENCIES[x.index]}`).join(' + ')}</span>
+                      <span className="vc-cost-short">COST: {inputs.map((x, n) => <span key={x.index}>{n > 0 && ' + '}<CurrencyAmount index={x.index} amount={x.amount} size={10} /></span>)}</span>
                     ) : (
                       <span className="vc-muted">{active ? 'Running' : pulsing ? 'Tap to start' : 'Idle'}</span>
                     )}
-                    <span className="vc-yield">+{formatHud(stageYield(game, i))} {CURRENCIES[i]}</span>
+                    <span className="vc-yield"><CurrencyAmount index={i} amount={stageYield(game, i)} prefix="+" size={10} /></span>
                   </div>
                 </li>
               );
@@ -68,7 +69,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
             <h2>PIPELINE OUTPUTS</h2>
             <div className="vc-outputs-grid">
               {CURRENCIES.map((c, i) => (
-                <span key={c}><small>{c}</small><b>{formatHud(game.cur[i]!)}</b></span>
+                <span key={c}><CurrencyIcon index={i} size={11} /><b>{formatHud(game.cur[i]!)}</b></span>
               ))}
             </div>
           </div>

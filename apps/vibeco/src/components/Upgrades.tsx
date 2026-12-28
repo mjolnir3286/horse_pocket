@@ -1,17 +1,24 @@
 import { Hexagon } from 'lucide-react';
-import { COLLECT_ALL_COST, CURRENCIES, EDITIONS, STAGES, speedPayIndex } from '../lib/config';
+import { COLLECT_ALL_COST, EDITIONS, STAGES, speedPayIndex } from '../lib/config';
 import { formatBuyMult } from '../lib/bulk';
 import {
-  canPayRecipe, editionRecipe, formatHud, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
+  canPayRecipe, curIndex, editionRecipe, formatHud, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
 } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
+import { CurrencyAmount } from './CurrencyIcon';
 
 export type UpgradeTab = 'stages' | 'bots' | 'apps';
 const SUBTABS: readonly [UpgradeTab, string][] = [['stages', 'Stages'], ['bots', 'AI Bots'], ['apps', 'Apps']];
 
 function RecipeText({ recipe }: { recipe: ReturnType<typeof recipeList> }) {
-  return <span className="vc-recipe">{recipe.map((x) => `${formatHud(x.amount)} ${x.currency}`).join(' + ')}</span>;
+  return (
+    <span className="vc-recipe">
+      {recipe.map((x, n) => (
+        <span key={x.currency}>{n > 0 && ' + '}<CurrencyAmount index={curIndex(x.currency)} amount={x.amount} size={11} /></span>
+      ))}
+    </span>
+  );
 }
 
 export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense, onBotUpgrade, onDeploy, onEdition, onCollectAll }: {
@@ -41,13 +48,12 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
       <div className="vc-scroll">
         {tab === 'stages' && STAGES.map((stage, i) => {
           const q = quoteSpeed(game, i, mult);
-          const pay = CURRENCIES[speedPayIndex(i)];
           return (
             <div key={stage.name} className="vc-row">
               <span className="vc-row-name"><strong>{stage.name}</strong> <small>Speed +10%/lv</small></span>
               <span className="vc-lv">Lv.{game.speed[i]}</span>
               <button type="button" className="vc-buy" data-tut={'buy-stage-' + i} disabled={!q.can} onClick={() => onBuySpeed(i)} aria-label={`Upgrade ${stage.name} speed`}>
-                {q.cost === null ? 'MAX' : <>{formatHud(q.cost)} {pay}{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}{q.count > 1 && <small>×{q.count}</small>}</>}
+                {q.cost === null ? 'MAX' : <><CurrencyAmount index={speedPayIndex(i)} amount={q.cost} size={11} />{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}{q.count > 1 && <small>×{q.count}</small>}</>}
               </button>
             </div>
           );

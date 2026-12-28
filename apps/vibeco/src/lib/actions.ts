@@ -181,7 +181,11 @@ export function acceptBuyout(s: GameState, now: number): boolean {
   s.cur = fresh.cur;
   s.stages = fresh.stages;
   s.speed = fresh.speed;
+  const kudosDays = s.bots.map((b) => b.kudosDay);
   s.bots = fresh.bots;
+  s.bots.forEach((b, i) => {
+    b.kudosDay = kudosDays[i] ?? '';
+  });
   s.tokens = 0;
   s.apps = [];
   s.collectAll = false;

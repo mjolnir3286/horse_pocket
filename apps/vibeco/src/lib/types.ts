@@ -106,6 +106,12 @@ export interface GameState {
   };
   offers: { day: string; times: number[]; delivered: number };
   starBugDay: string;
+  /** Local day the Star bug delay was chosen. */
+  starBugDelayDay: string;
+  /** Active-play delay before today's Star bug, in ms. */
+  starBugDelayMs: number;
+  /** Active play counted toward today's Star bug delay, in ms. */
+  starBugPlayMs: number;
   nextBoostBugAt: number;
   /** Time before another spyware-ad link may appear. */
   adCooldownUntil: number;

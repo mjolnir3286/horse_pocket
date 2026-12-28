@@ -142,6 +142,9 @@ export function sanitizeState(raw: unknown): GameState {
   const of = obj(r.offers);
   s.offers = { day: str(of.day, 10), times: list(of.times).slice(0, 2).map((t) => num(t)), delivered: int(of.delivered, 0, 0, 2) };
   s.starBugDay = str(r.starBugDay, 10);
+  s.starBugDelayDay = str(r.starBugDelayDay, 10);
+  s.starBugDelayMs = num(r.starBugDelayMs);
+  s.starBugPlayMs = num(r.starBugPlayMs);
   s.nextBoostBugAt = num(r.nextBoostBugAt);
   s.adCooldownUntil = num(r.adCooldownUntil);
   s.adTappedDay = str(r.adTappedDay, 10);

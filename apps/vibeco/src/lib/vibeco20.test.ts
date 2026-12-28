@@ -5,7 +5,7 @@ import { ACHIEVEMENTS } from './achievements.ts';
 import { STAGES } from './config.ts';
 import { decodeSave, encodeSave, sanitizeState } from './data.ts';
 import {
-  atTokenCap, editionRecipe, formatHud, inputFactor, isPulsing, milestoneTokens, nextAppRecipe, offerStars, quoteSpeed, stageInputs, stageTimer, tokenCap,
+  atTokenCap, editionRecipe, formatHud, formatTimer, inputFactor, isPulsing, milestoneTokens, nextAppRecipe, offerStars, quoteSpeed, stageInputs, stageTimer, tokenCap,
 } from './economy.ts';
 import { EGG_IDS, chatEgg, sendChat } from './eggs.ts';
 import { advance } from './engine.ts';
@@ -159,12 +159,94 @@ test('Star bug spawns only during active play, once per day', () => {
   advance(s, t + 1000, false, rng);
   assert.equal(s.apps.some((a) => a.starBug), false);
   advance(s, t + 2000, true, rng);
+  assert.equal(s.apps.some((a) => a.starBug), false);
+  assert.equal(s.starBugDelayMs, 0.5 * 60 * 60_000);
+  s.lastSeen = t + 2000;
+  advance(s, t + 2000 + s.starBugDelayMs, true, rng);
   assert.equal(s.apps.some((a) => a.starBug), true);
   const id = s.apps.find((a) => a.starBug)!.id;
   assert.equal(actions.tapStarBug(s, id), true);
   assert.equal(s.stars, 1);
-  advance(s, t + 3000, true, rng);
+  advance(s, t + 3000 + s.starBugDelayMs, true, rng);
   assert.equal(s.apps.some((a) => a.starBug), false);
+});
+
+test('Star bug delay counts only active play with a deployed app and survives reload', () => {
+  const s = game();
+  const t = new Date(2026, 11, 28, 10).getTime();
+  s.lastSeen = t;
+  advance(s, t + 1000, true, rng);
+  assert.equal(s.starBugDelayDay, '');
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  actions.deployApp(s, t, rng);
+  s.lastSeen = t + 1000;
+  advance(s, t + 2000, true, rng);
+  const delay = s.starBugDelayMs;
+  assert.equal(s.starBugDelayDay, '2026-12-28');
+  assert.equal(s.starBugPlayMs, 1000);
+  advance(s, t + 62_000, false, rng);
+  assert.equal(s.starBugPlayMs, 1000);
+  assert.equal(s.apps.some((a) => a.starBug), false);
+  const back = decodeSave(encodeSave(s));
+  assert.ok(back);
+  assert.equal(back!.starBugDelayDay, '2026-12-28');
+  assert.equal(back!.starBugDelayMs, delay);
+  assert.equal(back!.starBugPlayMs, 1000);
+  back!.lastSeen = t + 62_000;
+  advance(back!, t + 62_000 + (delay - 1000), true, rng);
+  assert.equal(back!.apps.some((a) => a.starBug), true);
+  assert.equal(back!.starBugDay, '2026-12-28');
+});
+
+test('Star bug waits while an earlier Star bug is still on an app', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  actions.deployApp(s, Date.now(), rng);
+  s.apps[0]!.starBug = true;
+  s.starBugDay = '2026-12-27';
+  const t = new Date(2026, 11, 28, 10).getTime();
+  s.lastSeen = t;
+  advance(s, t + 1000, true, () => 0);
+  assert.equal(s.starBugDelayMs, 0);
+  assert.equal(s.starBugDay, '2026-12-27');
+  assert.equal(s.apps.filter((a) => a.starBug).length, 1);
+  s.apps[0]!.starBug = false;
+  advance(s, t + 2000, true, rng);
+  assert.equal(s.apps.some((a) => a.starBug), true);
+  assert.equal(s.starBugDay, '2026-12-28');
+});
+
+test('formatTimer carries 60 into the next unit', () => {
+  assert.equal(formatTimer(0.005), '<0.01s');
+  assert.equal(formatTimer(0.5), '0.50s');
+  assert.equal(formatTimer(9.94), '9.9s');
+  assert.equal(formatTimer(59.5), '1m0s');
+  assert.equal(formatTimer(59), '59s');
+  assert.equal(formatTimer(119.5), '2m0s');
+  assert.equal(formatTimer(3599.5), '1h0m');
+  assert.equal(formatTimer(3600), '1h0m');
+  assert.equal(formatTimer(3660), '1h1m');
+  assert.equal(formatTimer(7199), '2h0m');
+});
+
+test('buyout keeps each bot kudos day', () => {
+  const s = game();
+  const t = new Date(2026, 11, 28, 12).getTime();
+  s.inbox.offer = { stars: 3, arrivedAt: t };
+  s.bots[0]!.licensed = true;
+  s.bots[0]!.kudosDay = '2026-12-28';
+  s.bots[1]!.kudosDay = '2026-12-27';
+  s.perks.autoCollect = true;
+  s.autoCollectOn = true;
+  assert.equal(actions.acceptBuyout(s, t), true);
+  assert.equal(s.bots[0]!.licensed, false);
+  assert.equal(s.bots[0]!.kudosDay, '2026-12-28');
+  assert.equal(s.bots[1]!.kudosDay, '2026-12-27');
+  assert.equal(s.autoCollectOn, false);
+  s.bots[0]!.licensed = true;
+  assert.equal(actions.kudos(s, 0, t), false);
 });
 
 test('buyout offers replace, expire after 6h, and reset only run progress', () => {

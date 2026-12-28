@@ -1,4 +1,4 @@
-import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS } from './config.ts';
+import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS } from './config.ts';
 import {
   atTokenCap, cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
 } from './economy.ts';
@@ -85,7 +85,7 @@ export function collectAllApps(s: GameState): number {
   return total;
 }
 
-function spawnBugs(s: GameState, now: number, active: boolean, rng: () => number): void {
+function spawnBugs(s: GameState, now: number, active: boolean, rng: () => number, elapsed: number): void {
   if (s.apps.length === 0) return;
   if (s.nextBoostBugAt === 0) s.nextBoostBugAt = now + BOOST_BUG_MIN_MS + rng() * BOOST_BUG_SPAN_MS;
   if (now >= s.nextBoostBugAt && !s.apps.some((a) => a.boostBug)) {
@@ -93,9 +93,17 @@ function spawnBugs(s: GameState, now: number, active: boolean, rng: () => number
     s.nextBoostBugAt = now + BOOST_BUG_MIN_MS + rng() * BOOST_BUG_SPAN_MS;
   }
   const day = dayKey(now);
-  if (active && s.starBugDay !== day && !s.apps.some((a) => a.starBug)) {
-    s.apps[Math.floor(rng() * s.apps.length)]!.starBug = true;
-    s.starBugDay = day;
+  if (active && s.starBugDay !== day) {
+    if (s.starBugDelayDay !== day) {
+      s.starBugDelayDay = day;
+      s.starBugDelayMs = rng() * STAR_BUG_WINDOW_MS;
+      s.starBugPlayMs = 0;
+    }
+    s.starBugPlayMs += elapsed;
+    if (s.starBugPlayMs >= s.starBugDelayMs && !s.apps.some((a) => a.starBug)) {
+      s.apps[Math.floor(rng() * s.apps.length)]!.starBug = true;
+      s.starBugDay = day;
+    }
   }
 }
 
@@ -148,7 +156,7 @@ export function advance(s: GameState, now: number, active: boolean, rng: () => n
     }
   }
   if (active) s.lifetime.playMs += elapsed;
-  spawnBugs(s, now, active, rng);
+  spawnBugs(s, now, active, rng, elapsed);
   spawnOffers(s, now, active, rng);
   refreshCosmeticUnlocks(s);
   for (let i = 0; i < 6; i++) if (isPulsing(s, i)) s.pulsed[i] = true;

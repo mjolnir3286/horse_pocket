@@ -187,7 +187,17 @@ export function perkCost(s: GameState, key: PerkKey): number | null {
 export function formatTimer(seconds: number): string {
   if (seconds < 0.01) return '<0.01s';
   if (seconds < 1) return seconds.toFixed(2) + 's';
-  if (seconds < 60) return (seconds < 10 ? seconds.toFixed(1) : Math.ceil(seconds).toString()) + 's';
-  if (seconds < 3600) return Math.floor(seconds / 60) + 'm' + Math.ceil(seconds % 60) + 's';
-  return Math.floor(seconds / 3600) + 'h' + Math.ceil((seconds % 3600) / 60) + 'm';
+  if (seconds < 10) return seconds.toFixed(1) + 's';
+  if (seconds < 60) {
+    const total = Math.ceil(seconds);
+    if (total >= 60) return '1m0s';
+    return total + 's';
+  }
+  if (seconds < 3600) {
+    const total = Math.ceil(seconds);
+    if (total >= 3600) return '1h0m';
+    return Math.floor(total / 60) + 'm' + (total % 60) + 's';
+  }
+  const total = Math.ceil(seconds / 60);
+  return Math.floor(total / 60) + 'h' + (total % 60) + 'm';
 }

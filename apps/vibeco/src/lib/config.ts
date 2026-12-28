@@ -116,6 +116,8 @@ export const BOOST_MS = 15 * 60_000;
 /** Boost bugs spawn about twice a day: every 8–16 hours. */
 export const BOOST_BUG_MIN_MS = 8 * 3_600_000;
 export const BOOST_BUG_SPAN_MS = 8 * 3_600_000;
+/** The daily Star bug appears at a random point in the first 60 minutes of that day's active play. */
+export const STAR_BUG_WINDOW_MS = 60 * 60_000;
 
 export const OFFER_MIN_APPS = 10;
 export const OFFER_BASE = 10;

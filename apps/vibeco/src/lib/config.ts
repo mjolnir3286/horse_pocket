@@ -136,3 +136,5 @@ export const PERKS: readonly { key: PerkKey; name: string; detail: string; costs
   { key: 'autoCollect', name: 'Auto-Collect', detail: 'Unlocks the Auto-Collect toggle', costs: [150] },
   { key: 'offer', name: 'Offer Star Multiplier', detail: 'Buyout offers +25%/lv', costs: [50, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000, 250000] },
 ];
+
+export const BUGS_PER_APP = 3;

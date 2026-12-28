@@ -24,6 +24,8 @@ export interface App {
   boostUntil: number;
   boostBug: boolean;
   starBug: boolean;
+  bugsFound: number[];
+  freeBoost: boolean;
 }
 
 export interface Stage {
@@ -45,11 +47,13 @@ export interface Bot {
   speed: number;
   /** Local day of the last kudos. */
   kudosDay: string;
+  lastReply?: string;
 }
 
 export interface ChatMessage {
   from: string;
   text: string;
+  alert?: boolean;
 }
 
 export interface Offer {
@@ -113,6 +117,9 @@ export interface GameState {
   /** Active play counted toward today's Star bug delay, in ms. */
   starBugPlayMs: number;
   nextBoostBugAt: number;
+  savedBoosts: number;
+  unread: number;
+  lastChatAt: number;
   /** Time before another spyware-ad link may appear. */
   adCooldownUntil: number;
   /** Local day a spyware-ad link was tapped. */

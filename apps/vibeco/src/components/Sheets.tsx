@@ -1,9 +1,9 @@
 import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
-import { EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
+import { CURRENCIES, EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
 import { randomAppName, randomStudioName } from '../lib/names';
-import { canPayRecipe, nextAppRecipe } from '../lib/economy';
+import { canPayRecipe, formatHud, nextAppRecipe } from '../lib/economy';
 import type { NewAppInput } from '../lib/actions';
 import type { AwaySummary } from '../lib/engine';
 import type { Emblem, GameState } from '../lib/types';
@@ -90,6 +90,16 @@ export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose:
   return (
     <ModalSheet open onClose={onClose} dismissStyle="x" kicker="VibeCo Dev" title="While you were away">
       <p>Your studio kept running for {text}{summary.capped ? ' (offline cap reached)' : ''}.</p>
+      {(summary.currencies.some((n) => Math.floor(n) !== 0) || Math.floor(summary.tokens) > 0) && (
+        <dl className="vc-stats">
+          {CURRENCIES.map((name, i) => {
+            const n = summary.currencies[i] ?? 0;
+            if (Math.floor(n) === 0) return null;
+            return <div key={name} style={{ display: 'contents' }}><dt>{name}</dt><dd>{n > 0 ? '+' : '−'}{formatHud(Math.abs(n))}</dd></div>;
+          })}
+          {Math.floor(summary.tokens) > 0 && (<><dt>Tokens</dt><dd>+{formatHud(summary.tokens)}</dd></>)}
+        </dl>
+      )}
     </ModalSheet>
   );
 }

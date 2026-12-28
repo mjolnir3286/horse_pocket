@@ -12,7 +12,7 @@ function playTime(ms: number): string {
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-export function GameMenu({ game, slots, onSetting, onEditStudio, onSaveSlot, onLoadSlot, onReset }: {
+export function GameMenu({ game, slots, onSetting, onEditStudio, onSaveSlot, onLoadSlot, onReset, onTitle }: {
   game: GameState;
   slots: SlotInfo[];
   onSetting: (key: 'sfx' | 'music') => void;
@@ -20,6 +20,7 @@ export function GameMenu({ game, slots, onSetting, onEditStudio, onSaveSlot, onL
   onSaveSlot: (slot: number) => void;
   onLoadSlot: (slot: number) => void;
   onReset: () => void;
+  onTitle: () => void;
 }) {
   const [view, setView] = useState<View>('root');
   useBackToClose(view !== 'root', () => setView('root'));
@@ -43,6 +44,7 @@ export function GameMenu({ game, slots, onSetting, onEditStudio, onSaveSlot, onL
             <button type="button" className="vc-link" onClick={() => setView('load')}>Load</button>
             <h2>Studio</h2>
             <button type="button" className="vc-link" onClick={onEditStudio}>Edit studio name</button>
+            <button type="button" className="vc-link" onClick={onTitle}>Title Screen</button>
             <button type="button" className="vc-link" onClick={onReset}>Reset current slot</button>
             <h2>Lifetime stats</h2>
             <dl className="vc-stats">

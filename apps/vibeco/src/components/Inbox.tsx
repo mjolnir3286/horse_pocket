@@ -4,12 +4,13 @@ import { dailyBonus, dayKey, formatHud } from '../lib/economy';
 import { bonusAvailable } from '../lib/actions';
 import type { GameState } from '../lib/types';
 
-export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onEmptyTap }: {
+export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onDecline, onEmptyTap }: {
   game: GameState;
   now: number;
   onClose: () => void;
   onClaimBonus: () => void;
   onAccept: () => void;
+  onDecline: () => void;
   onEmptyTap: () => void;
 }) {
   const offer = game.inbox.offer && now - game.inbox.offer.arrivedAt < OFFER_EXPIRE_MS ? game.inbox.offer : null;
@@ -29,6 +30,7 @@ export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onEmptyTap }
             <p>A buyer offers <Star size={12} aria-hidden="true" /> {formatHud(offer.stars)} for the studio. Accepting starts a new run.</p>
             <small className="vc-muted">Expires in {Math.max(1, Math.ceil((offer.arrivedAt + OFFER_EXPIRE_MS - now) / 60_000))} min</small>
             <button type="button" className="vc-primary" onClick={onAccept}>Accept offer</button>
+            <button type="button" className="vc-secondary" onClick={onDecline}>Decline</button>
           </div>
         )}
         {bonus && (

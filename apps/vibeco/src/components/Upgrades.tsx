@@ -1,8 +1,8 @@
-import { Hexagon } from 'lucide-react';
+import { Hexagon, Zap } from 'lucide-react';
 import { COLLECT_ALL_COST, EDITIONS, STAGES, speedPayIndex } from '../lib/config';
 import { formatBuyMult } from '../lib/bulk';
 import {
-  canPayRecipe, curIndex, editionRecipe, formatHud, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
+  canPayRecipe, curIndex, editionRecipe, formatHud, formatTimer, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
 } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
@@ -21,7 +21,7 @@ function RecipeText({ recipe }: { recipe: ReturnType<typeof recipeList> }) {
   );
 }
 
-export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense, onBotUpgrade, onDeploy, onEdition, onCollectAll }: {
+export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense, onBotUpgrade, onDeploy, onEdition, onCollectAll, onBoost, now }: {
   game: GameState;
   tab: UpgradeTab;
   onTab: (tab: UpgradeTab) => void;
@@ -32,6 +32,8 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
   onDeploy: () => void;
   onEdition: (id: string) => void;
   onCollectAll: () => void;
+  onBoost: (id: string) => void;
+  now: number;
 }) {
   const mult = game.settings.buyMult;
   const next = nextAppRecipe(game);
@@ -106,13 +108,24 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
                 <button type="button" className="vc-buy" data-tut="deploy" disabled={!canPayRecipe(game, next)} onClick={onDeploy}>Deploy</button>
               </div>
             )}
-            <h2>Editions</h2>
+            <h2>Editions{game.apps.length > 0 && <span className="vc-saved-boosts" aria-label={`${game.savedBoosts} of ${game.apps.length} saved free boosts`} title="Saved free boosts"><Zap size={12} aria-hidden="true" /> {game.savedBoosts}/{game.apps.length}</span>}</h2>
             {game.apps.length === 0 && <p className="vc-muted">No apps deployed yet.</p>}
             {game.apps.map((app, k) => {
               const recipe = app.edition < 3 ? editionRecipe(k, app.edition + 1) : null;
               return (
                 <div key={app.id} className="vc-row">
                   <span className="vc-row-name vc-botname"><AppIcon app={app} size={24} /><strong>{app.name}</strong> <small>BitSoft {EDITIONS[app.edition]}{recipe && <> → {EDITIONS[app.edition + 1]} · <RecipeText recipe={recipeList(recipe)} /></>}</small></span>
+                  {(() => {
+                    const boosting = app.boostUntil > now;
+                    const hasFree = app.freeBoost || game.savedBoosts > 0;
+                    return (
+                      <button type="button" className={'vc-boost' + (boosting ? ' active' : '')} disabled={boosting || !hasFree} onClick={() => onBoost(app.id)}
+                        aria-label={boosting ? `${app.name} boosted` : `Boost ${app.name}${hasFree ? ', free' : ''}`} title={hasFree ? 'Free boost' : undefined}>
+                        <Zap size={15} aria-hidden="true" />
+                        {boosting ? <small>{formatTimer((app.boostUntil - now) / 1000)}</small> : hasFree ? <em>FREE</em> : null}
+                      </button>
+                    );
+                  })()}
                   {recipe ? (
                     <button type="button" className="vc-buy" disabled={!canPayRecipe(game, recipe)} onClick={() => onEdition(app.id)}>Upgrade</button>
                   ) : <span className="vc-lv">Latest</span>}

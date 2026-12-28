@@ -103,7 +103,8 @@ export function sendChat(s: GameState, message: string, now: number, rng: () => 
   else if (egg === 'force-push') postChat(s, bot, 'FORCE PUSH?! Everyone stop typing! Who rewrote main?!');
   else if (egg === 'nice-try') postChat(s, bot, 'Nice try. I moved the delete key somewhere safe. Nothing was deleted.');
   else {
-    const reply = replyQuip(undefined, rng);
+    const reply = replyQuip(s.bots[pickIdx]?.lastReply, rng);
+    if (s.bots[pickIdx]) s.bots[pickIdx]!.lastReply = reply;
     postChat(s, bot, reply);
   }
   return egg && findEgg(s, egg) ? egg : null;

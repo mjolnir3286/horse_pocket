@@ -6,7 +6,7 @@ import { parseBuyMult } from './bulk.ts';
 import { EGG_IDS } from './eggs.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
-import { GENRE_IDS, type Genre } from './config.ts';
+import { BUGS_PER_APP, GENRE_IDS, type Genre } from './config.ts';
 
 export const DATA_STORE = 'fields';
 export const DATA_VERSION = 2;
@@ -85,6 +85,8 @@ function app(v: unknown, fallbackId: string): App {
     boostUntil: num(a.boostUntil),
     boostBug: bool(a.boostBug),
     starBug: bool(a.starBug),
+    bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
+    freeBoost: bool(a.freeBoost),
   };
 }
 
@@ -107,7 +109,8 @@ export function sanitizeState(raw: unknown): GameState {
   });
   s.bots = Array.from({ length: 6 }, (_, i) => {
     const b = obj(list(r.bots)[i]);
-    return { licensed: bool(b.licensed), out: int(b.out, 0, 0, 50), eff: int(b.eff, 0, 0, 20), speed: int(b.speed, 0, 0, 50), kudosDay: str(b.kudosDay, 10) };
+    const lastReply = str(b.lastReply, 120);
+    return { licensed: bool(b.licensed), out: int(b.out, 0, 0, 50), eff: int(b.eff, 0, 0, 20), speed: int(b.speed, 0, 0, 50), kudosDay: str(b.kudosDay, 10), ...(lastReply ? { lastReply } : {}) };
   });
   s.tokens = num(r.tokens);
   s.apps = list(r.apps).slice(0, 12).map((a, i) => app(a, 'app' + (i + 1)));
@@ -146,6 +149,9 @@ export function sanitizeState(raw: unknown): GameState {
   s.starBugDelayMs = num(r.starBugDelayMs);
   s.starBugPlayMs = num(r.starBugPlayMs);
   s.nextBoostBugAt = num(r.nextBoostBugAt);
+  s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
+  s.unread = int(r.unread, 0, 0, 99);
+  s.lastChatAt = num(r.lastChatAt);
   s.adCooldownUntil = num(r.adCooldownUntil);
   s.adTappedDay = str(r.adTappedDay, 10);
   const lt = obj(r.lifetime);

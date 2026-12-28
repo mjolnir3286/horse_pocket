@@ -56,7 +56,7 @@ export function AiChat({ game, now, onSend, onKudos }: {
           <div className="vc-log" ref={log} role="log" aria-label="Chat">
             {game.chat.length === 0 && <p className="vc-muted">Say hi to the bots.</p>}
             {game.chat.map((m, i) => (
-              <p key={i} className={m.from === 'You' ? 'you' : ''}><b>{m.from}</b> {m.text}</p>
+              <p key={i} className={(m.from === 'You' ? 'you ' : '') + (m.alert ? 'alert' : '')}><b>{m.from}</b> {m.text}</p>
             ))}
           </div>
           <form className="vc-compose" onSubmit={submit}>

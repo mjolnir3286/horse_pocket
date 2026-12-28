@@ -61,13 +61,17 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
   );
 }
 
-export function Toolbar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
+export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: number; bubble: string | null; onTab: (tab: Tab) => void }) {
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
         <button key={key} type="button" data-tut={'tab-' + key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
-          <span className="vc-ico"><Icon size={17} aria-hidden="true" /></span>
+          <span className="vc-ico">
+            <Icon size={17} aria-hidden="true" />
+            {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
+          </span>
           {label}
+          {key === 'bots' && bubble && <span className="vc-bubble" role="status">Message from: {bubble}</span>}
         </button>
       ))}
     </nav>

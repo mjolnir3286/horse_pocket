@@ -1,5 +1,5 @@
 import { BUY_MULTS } from './bulk.ts';
-import { APP_SLOTS, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
+import { APP_SLOTS, BUGS_PER_APP, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
 import {
   canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
@@ -97,6 +97,8 @@ export function deployApp(s: GameState, input: NewAppInput, now: number, rng: ()
     boostUntil: 0,
     boostBug: false,
     starBug: false,
+    bugsFound: [],
+    freeBoost: false,
   };
   s.apps.push(app);
   s.lifetime.deploys++;
@@ -114,6 +116,7 @@ export function upgradeEdition(s: GameState, id: string): boolean {
   if (!canPayRecipe(s, recipe)) return false;
   payRecipe(s, recipe);
   app.edition++;
+  app.bugsFound = [];
   refreshCosmeticUnlocks(s);
   return true;
 }
@@ -144,11 +147,31 @@ export function toggleAutoCollect(s: GameState): void {
   if (s.perks.autoCollect) s.autoCollectOn = !s.autoCollectOn;
 }
 
-export function tapBoostBug(s: GameState, id: string, now: number): boolean {
+export function tapBoostBug(s: GameState, id: string): boolean {
   const app = s.apps.find((a) => a.id === id);
   if (!app || !app.boostBug) return false;
   app.boostBug = false;
+  s.savedBoosts = Math.min(s.apps.length, s.savedBoosts + 1);
+  return true;
+}
+
+export function boostApp(s: GameState, id: string, now: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.boostUntil > now) return false;
+  if (app.freeBoost) app.freeBoost = false;
+  else if (s.savedBoosts > 0) s.savedBoosts -= 1;
+  else return false;
   app.boostUntil = now + BOOST_MS;
+  return true;
+}
+
+/** Returns true when this squash earned the free boost. */
+export function squashBug(s: GameState, id: string, bug: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || bug < 0 || bug >= BUGS_PER_APP || app.bugsFound.includes(bug)) return false;
+  app.bugsFound.push(bug);
+  if (app.bugsFound.length < BUGS_PER_APP) return false;
+  app.freeBoost = true;
   return true;
 }
 
@@ -172,6 +195,10 @@ export function claimDailyBonus(s: GameState, now: number): number {
   return amount;
 }
 
+export function declineOffer(s: GameState): void {
+  s.inbox.offer = null;
+}
+
 export function acceptBuyout(s: GameState, now: number): boolean {
   const offer = s.inbox.offer;
   if (!offer) return false;
@@ -192,6 +219,7 @@ export function acceptBuyout(s: GameState, now: number): boolean {
   s.autoCollectOn = false;
   s.inbox.offer = null;
   s.nextBoostBugAt = 0;
+  s.savedBoosts = 0;
   s.tutorial = -1;
   refreshCosmeticUnlocks(s);
   return true;

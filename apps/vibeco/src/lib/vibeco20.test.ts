@@ -8,7 +8,8 @@ import {
   atTokenCap, editionRecipe, formatHud, formatTimer, inputFactor, isPulsing, milestoneTokens, nextAppRecipe, offerStars, quoteSpeed, stageInputs, stageTimer, tokenCap,
 } from './economy.ts';
 import { EGG_IDS, chatEgg, sendChat } from './eggs.ts';
-import { advance } from './engine.ts';
+import { QUIPS } from './names.ts';
+import { advance, chatter, postChat } from './engine.ts';
 import { newGame } from './state.ts';
 import { COSMETICS } from './unlocks.ts';
 
@@ -350,4 +351,162 @@ test('formatHud', () => {
 test('achievements have no You in hints and cosmetics list matches the spec', () => {
   for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.hint, /\bYou\b/);
   assert.equal(COSMETICS.length, 18);
+});
+
+test('chatter posts a random licensed bot quip only under its conditions', () => {
+  const s = game();
+  s.tutorial = -1;
+  s.bots[0]!.licensed = true;
+  const t = 1_000_000;
+  const hit = () => 0;
+  chatter(s, t, hit);
+  assert.equal(s.chat.length, 1);
+  assert.equal(s.chat[0]!.alert, true);
+  assert.equal(s.chat[0]!.from, STAGES[0]!.bot);
+  assert.equal(s.lastChatAt, t);
+  assert.equal(s.unread, 1);
+  chatter(s, t + 1000, hit);
+  assert.equal(s.chat.length, 1);
+  s.tutorial = 0;
+  chatter(s, t + 200_000, hit);
+  assert.equal(s.chat.length, 1);
+  s.tutorial = -1;
+  s.bots[0]!.licensed = false;
+  chatter(s, t + 200_000, hit);
+  assert.equal(s.chat.length, 1);
+  s.bots[0]!.licensed = true;
+  chatter(s, t + 200_000, () => 0.5);
+  assert.equal(s.chat.length, 1);
+  const again = game();
+  again.tutorial = -1;
+  again.bots[1]!.licensed = true;
+  again.chat.push({ from: 'Pip', text: QUIPS[0]!, alert: true });
+  again.lastChatAt = t;
+  chatter(again, t + 5 * 60_000, hit);
+  assert.equal(again.chat.length, 1);
+  chatter(again, t + 20 * 60_000, hit);
+  assert.equal(again.chat.length, 2);
+});
+
+test('postChat counts unread bot messages', () => {
+  const s = game();
+  postChat(s, 'You', 'hi');
+  assert.equal(s.unread, 0);
+  postChat(s, 'Byte', 'hello');
+  assert.equal(s.unread, 1);
+});
+
+test('away summary records currency and token changes', () => {
+  const s = game();
+  s.tutorial = -1;
+  s.cur[0] = 10;
+  s.cur[1] = 4;
+  actions.deployApp(s, newApp, 0, rng);
+  s.bots[0]!.licensed = true;
+  s.lastSeen = 0;
+  const summary = advance(s, 10 * 60_000, false, rng);
+  assert.ok(summary);
+  assert.equal(summary!.currencies.length, 6);
+  assert.ok(summary!.currencies.some((n) => Math.floor(n) !== 0) || Math.floor(summary!.tokens) > 0);
+  assert.ok(summary!.tokens >= 0);
+});
+
+test('saved boosts cap, spend, and reset on buyout', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const app = actions.deployApp(s, newApp, 0, rng)!;
+  app.boostBug = true;
+  assert.equal(actions.tapBoostBug(s, app.id), true);
+  assert.equal(app.boostBug, false);
+  assert.equal(app.boostUntil, 0);
+  assert.equal(s.savedBoosts, 1);
+  app.boostBug = true;
+  actions.tapBoostBug(s, app.id);
+  assert.equal(s.savedBoosts, 1);
+  const now = 50_000;
+  assert.equal(actions.boostApp(s, app.id, now), true);
+  assert.equal(s.savedBoosts, 0);
+  assert.equal(app.boostUntil, now + 15 * 60_000);
+  assert.equal(actions.boostApp(s, app.id, now + 1), false);
+  app.boostUntil = 0;
+  app.freeBoost = true;
+  s.savedBoosts = 1;
+  assert.equal(actions.boostApp(s, app.id, now), true);
+  assert.equal(app.freeBoost, false);
+  assert.equal(s.savedBoosts, 1);
+  s.nextBoostBugAt = 123;
+  s.savedBoosts = 1;
+  app.boostBug = false;
+  s.lastSeen = now;
+  advance(s, now + 1000, true, rng);
+  assert.equal(s.nextBoostBugAt, 0);
+  assert.equal(app.boostBug, false);
+  s.inbox.offer = { stars: 1, arrivedAt: now };
+  s.savedBoosts = 1;
+  assert.equal(actions.acceptBuyout(s, now), true);
+  assert.equal(s.savedBoosts, 0);
+});
+
+test('launch bugs earn a free boost and reset on a new edition', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  const app = actions.deployApp(s, newApp, 0, rng)!;
+  assert.deepEqual(app.bugsFound, []);
+  assert.equal(actions.squashBug(s, app.id, 0), false);
+  assert.equal(actions.squashBug(s, app.id, 1), false);
+  assert.equal(actions.squashBug(s, app.id, 2), true);
+  assert.equal(app.freeBoost, true);
+  app.bugsFound = [0];
+  s.cur = [1e9, 1e9, 1e9, 1e9, 1e9, 1e9];
+  assert.equal(actions.upgradeEdition(s, app.id), true);
+  assert.deepEqual(app.bugsFound, []);
+  assert.equal(app.freeBoost, true);
+});
+
+test('plain chat replies do not repeat the previous reply', () => {
+  const s = game();
+  s.bots[0]!.licensed = true;
+  sendChat(s, 'hello there', Date.now(), () => 0);
+  const first = s.bots[0]!.lastReply;
+  assert.ok(first);
+  sendChat(s, 'hello again', Date.now(), () => 0);
+  assert.notEqual(s.bots[0]!.lastReply, first);
+  const back = decodeSave(encodeSave(s));
+  assert.equal(back!.bots[0]!.lastReply, s.bots[0]!.lastReply);
+});
+
+test('older 2.0 saves load the restored fields with defaults', () => {
+  const s = game();
+  s.cur[0] = 20;
+  s.cur[1] = 4;
+  actions.deployApp(s, newApp, 0, rng);
+  const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encodeSave(s).split('.')[1]!), (c) => c.charCodeAt(0))));
+  delete raw.savedBoosts;
+  delete raw.unread;
+  delete raw.lastChatAt;
+  for (const app of raw.apps) {
+    delete app.bugsFound;
+    delete app.freeBoost;
+  }
+  const loaded = sanitizeState(raw);
+  assert.equal(loaded.savedBoosts, 0);
+  assert.equal(loaded.unread, 0);
+  assert.equal(loaded.lastChatAt, 0);
+  assert.deepEqual(loaded.apps[0]!.bugsFound, []);
+  assert.equal(loaded.apps[0]!.freeBoost, false);
+});
+
+test('declineOffer clears the offer and leaves the offer schedule', () => {
+  const s = game();
+  const t = new Date(2026, 11, 28, 12).getTime();
+  s.inbox.offer = { stars: 8, arrivedAt: t };
+  s.offers = { day: '2026-12-28', times: [t, t + 3_600_000], delivered: 1 };
+  const stars = s.stars;
+  actions.declineOffer(s);
+  assert.equal(s.inbox.offer, null);
+  assert.equal(s.stars, stars);
+  assert.deepEqual(s.offers, { day: '2026-12-28', times: [t, t + 3_600_000], delivered: 1 });
+  assert.equal(s.apps.length, 0);
 });

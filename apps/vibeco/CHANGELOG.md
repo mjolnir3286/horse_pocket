@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Tapping Deploy in Upgrades → Apps opens Deploy your app, where you choose the type, name, and emblem before launching.
+- Hired bots again send random chat messages, and the AI Chat tab shows an unread count and a "Message from" bubble.
+- The away summary lists the stage currencies and Tokens earned while you were away.
+- Finding a chat Easter egg shows "Secret found."
+- Tapping a boost bug saves a free boost. Upgrades → Apps shows the saved boost count and a boost button on each app.
+- Each app starts with 3 bugs. Squashing all 3 earns a free boost for that app.
+- A bot does not repeat its previous plain chat reply.
+- Menu → Studio has a Title Screen button again.
+- The boost bug has its sparkle again.
+- A buyout offer in the Inbox can be declined. The next offer still arrives on the usual schedule.
 
 ## [2.0.0] - 2026-12-28
 

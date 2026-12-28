@@ -14,7 +14,7 @@ import { STAGES } from './lib/config';
 import { DATA_STORE, DATA_VERSION, SLOT_COUNT, decodeSave, encodeSave, slotKey, type SlotInfo } from './lib/data';
 import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
-import { advance, expireOffer, type AwaySummary } from './lib/engine';
+import { advance, expireOffer, postChat, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
 import { advanceTutorial } from './lib/tutorial';
 import type { GameState } from './lib/types';
@@ -89,6 +89,8 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const [inboxOpen, setInboxOpen] = useState(false);
   const [openApp, setOpenApp] = useState<string | null>(null);
   const [away, setAway] = useState<AwaySummary | null>(null);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const bubbleTimer = useRef(0);
   const [joke, setJoke] = useState<Joke | null>(null);
   const [acceptAsk, setAcceptAsk] = useState(false);
   const [resetAsk, setResetAsk] = useState(false);
@@ -181,14 +183,24 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       const at = Date.now();
       const returning = awayRef.current || at - latest.current.lastSeen > 120_000;
       if (document.hidden && !returning) return;
+      const beforeAlert = latest.current.lastChatAt;
       const summary = act((s) => {
         const result = advance(s, at, !returning);
         advanceTutorial(s, { tab, upgradeTab }, collected.current);
+        if (tab === 'bots') s.unread = 0;
         return result;
       });
       awayRef.current = false;
       setNow(at);
       if (returning && summary) setAway(summary);
+      if (latest.current.lastChatAt !== beforeAlert) {
+        const last = [...latest.current.chat].reverse().find((m) => m.alert);
+        if (last && tab !== 'bots') {
+          setBubble(last.from);
+          window.clearTimeout(bubbleTimer.current);
+          bubbleTimer.current = window.setTimeout(() => setBubble(null), 4500);
+        }
+      }
       if (++beats % 8 === 0) save();
     };
     const first = window.setTimeout(beat, 0);
@@ -254,6 +266,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     setOpenApp(null);
     setInboxOpen(false);
     setAway(null);
+    setBubble(null);
     setScreen('title');
     save();
   };
@@ -262,7 +275,14 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const goTab = (next: Tab) => {
     setInboxOpen(false);
     setOpenApp(null);
-    setTab((cur) => (cur === next ? 'terminal' : next));
+    const landing = tab === next ? 'terminal' : next;
+    setTab(landing);
+    if (landing === 'bots') {
+      setBubble(null);
+      run((s) => {
+        s.unread = 0;
+      }, null);
+    }
   };
 
   const overlayOpen = tab !== 'terminal' || inboxOpen;
@@ -396,7 +416,9 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 onBotUpgrade={(i, kind) => run((s) => actions.buyBotUpgrade(s, i, kind))}
                 onDeploy={() => setDeployOpen(true)}
                 onEdition={(id) => run((s) => actions.upgradeEdition(s, id), 'ship')}
-                onCollectAll={() => run((s) => actions.buyCollectAll(s))} />
+                onCollectAll={() => run((s) => actions.buyCollectAll(s))}
+                onBoost={(id) => run((s) => actions.boostApp(s, id, Date.now()))}
+                now={now} />
             )}
             {tab === 'portal' && (
               <Portal game={game} onOpenApp={(id) => {
@@ -409,23 +431,28 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}
-                onSend={(text) => run((s) => sendChat(s, text, Date.now()), 'key')}
+                onSend={(text) => {
+                  const egg = run((s) => sendChat(s, text, Date.now()), 'key');
+                  if (egg) showToast('Secret found.');
+                }}
                 onKudos={(bot) => {
                   run((s) => {
                     if (!actions.kudos(s, bot, Date.now())) return false;
-                    s.chat.push({ from: STAGES[bot]!.bot, text: 'Kudos received. Committing this feeling to memory. ★' });
+                    postChat(s, STAGES[bot]!.bot, 'Kudos received. Committing this feeling to memory. ★');
+                    s.unread = 0;
                     return true;
                   });
                 }} />
             )}
             {tab === 'menu' && (
               <GameMenu game={game} slots={slots} onSetting={setting} onEditStudio={() => setEditStudio(true)}
-                onSaveSlot={(n) => void saveSlot(n)} onLoadSlot={(n) => void loadSlot(n)} onReset={() => setResetAsk(true)} />
+                onSaveSlot={(n) => void saveSlot(n)} onLoadSlot={(n) => void loadSlot(n)} onReset={() => setResetAsk(true)} onTitle={toTitle} />
             )}
             {inboxOpen && (
               <Inbox game={game} now={now} onClose={() => setInboxOpen(false)}
                 onClaimBonus={() => run((s) => actions.claimDailyBonus(s, Date.now()))}
                 onAccept={() => setAcceptAsk(true)}
+                onDecline={() => run((s) => actions.declineOffer(s), null)}
                 onEmptyTap={() => {
                   emptyTaps.current++;
                   if (emptyTaps.current >= 5) {
@@ -435,12 +462,13 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 }} />
             )}
           </main>
-          <Toolbar tab={tab} onTab={goTab} />
+          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} bubble={tab === 'bots' ? null : bubble} onTab={goTab} />
 
           {app && (
             <AppView key={app.id + app.edition} game={game} app={app} now={now} onClose={() => setOpenApp(null)}
-              onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id, Date.now()), 'bug')}
-              onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')} />
+              onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id), 'bug')}
+              onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')}
+              onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')} />
           )}
 
           {acknowledged && !founded && (

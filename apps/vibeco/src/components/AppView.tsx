@@ -1,22 +1,31 @@
 import { X } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
-import { EDITIONS, GENRES } from '../lib/config';
+import { BUGS_PER_APP, EDITIONS, GENRES } from '../lib/config';
 import { formatHud } from '../lib/economy';
 import type { App, GameState } from '../lib/types';
 import { Toy } from './Toys';
 
+/** Stable, scattered positions for an app's bugs; a new edition brings new ones. */
+function bugSpot(seed: string, i: number): { left: string; top: string } {
+  let h = 2166136261;
+  for (const c of seed + i) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return { left: 4 + (h % 86) + '%', top: 8 + ((h >>> 9) % 82) + '%' };
+}
+
 const BUG_PATH = 'M3 1h2v1H3zM2 2h4v4H2zM3 6h2v1H3zM0 2h2v1H0zM6 2h2v1H6zM0 4h2v1H0zM6 4h2v1H6zM1 6h1v1H1zM6 6h1v1H6z';
 
-export function AppView({ app, now, onClose, onBoostBug, onStarBug }: {
+export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug }: {
   game: GameState;
   app: App;
   now: number;
   onClose: () => void;
   onBoostBug: () => void;
   onStarBug: () => void;
+  onBug: (bug: number) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const [toast, setToast] = useState<string | null>(null);
   useBackToClose(true, onClose);
   useBodyScrollLock(true);
   useFocusTrap(true, panel, onClose);
@@ -32,9 +41,25 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug }: {
         <div className={'vc-frame skin-' + app.edition}>
           <div className="vc-titlebar"><span>{app.name}</span><i /><i /><i /></div>
           <div className="vc-toy"><Toy genre={app.genre} style={app.style} /></div>
+          {Array.from({ length: BUGS_PER_APP }, (_, i) =>
+            app.bugsFound.includes(i) ? null : (
+              <button key={'l-' + i} type="button" className="vc-bug" aria-label="Bug" style={bugSpot(app.id + app.edition, i)} onClick={() => {
+                if (app.bugsFound.length + 1 >= BUGS_PER_APP) setToast('Free boost earned');
+                onBug(i);
+              }}>
+                <svg viewBox="0 0 8 8" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
+                  <path fill="currentColor" d={BUG_PATH} />
+                </svg>
+              </button>
+            )
+          )}
           {app.boostBug && (
-            <button type="button" className="vc-bug vc-boost-bug" aria-label="Boost bug" style={{ left: '70%', top: '20%' }} onClick={onBoostBug}>
+            <button type="button" className="vc-bug vc-boost-bug" aria-label="Boost bug" style={{ left: '70%', top: '20%' }} onClick={() => {
+              setToast('Saved free boost earned');
+              onBoostBug();
+            }}>
               <svg viewBox="0 0 8 8" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d={BUG_PATH} /></svg>
+              <i className="vc-sparkle" aria-hidden="true" />
             </button>
           )}
           {app.starBug && (
@@ -43,6 +68,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug }: {
               <span aria-hidden="true">★</span>
             </button>
           )}
+          {toast && <p className="vc-toast-mini" role="status">{toast}</p>}
           <div className="vc-stamp">BitSoft {EDITIONS[app.edition]}</div>
         </div>
         <div className="vc-beta-foot">

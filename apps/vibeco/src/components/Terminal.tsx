@@ -15,18 +15,24 @@ function Segments({ fraction }: { fraction: number }) {
   return <span className="vc-cells" aria-hidden="true">[<span>{Array.from({ length: 16 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 16 + 1e-6) ? 'on' : ''} />)}</span>]</span>;
 }
 
-export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
+export interface LogLine {
+  text: string;
+  ad?: number;
+}
+
+export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }: {
   game: GameState;
   now: number;
-  log: string[];
+  log: LogLine[];
   degauss: boolean;
   onTap: (i: number) => void;
   onLogTap: () => void;
+  onAdLink: (index: number, ad: number) => void;
 }) {
   const logRef = useRef<HTMLPreElement>(null);
   const visual = game.cosmetics.visual;
   const smooth = visual === '3';
-  const key = log.length + (log[log.length - 1] ?? '');
+  const key = log.length + (log[log.length - 1]?.text ?? '');
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [key]);
@@ -45,7 +51,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
               const active = pulsing ? st.on || game.bots[i]!.licensed : st.running;
               return (
                 <li key={stage.name} className={pulsing ? 'pulsing' : ''}>
-                  <button type="button" className={"vc-stage-btn" + (game.bots[i]!.licensed ? ' has-bot' : '')} data-tut={'stage-' + i} onClick={() => onTap(i)} aria-label={stage.name}>
+                  <button type="button" className={"vc-stage-btn" + (game.bots[i]!.licensed ? ' has-bot' : '') + (active ? ' pressed' : '')} data-tut={'stage-' + i} onClick={() => onTap(i)} aria-label={stage.name}>
                     {game.bots[i]!.licensed && <span className="vc-stage-bot"><BotSprite index={i} tier={game.cosmetics.sprite} size={16} working={active} /></span>}
                     <span>{stage.name}</span>
                     <span className="vc-stage-time">
@@ -80,7 +86,15 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap }: {
             </div>
           </div>
           <pre ref={logRef} className="vc-console" role="log" aria-label="Terminal log" onClick={onLogTap}>
-            {log.length === 0 ? '> ready ▌' : log.map((l, i) => <span key={i}>{'> ' + l + '\n'}</span>)}
+            {log.length === 0 ? '> ready ▌' : log.map((l, i) => (
+              <span key={i}>
+                {'> '}
+                {l.ad === undefined ? l.text : (
+                  <button type="button" className="vc-ad-link" onClick={(e) => { e.stopPropagation(); onAdLink(i, l.ad!); }}>{l.text}</button>
+                )}
+                {'\n'}
+              </span>
+            ))}
             {log.length > 0 && '▌'}
           </pre>
         </div>

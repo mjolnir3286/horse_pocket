@@ -107,6 +107,10 @@ export interface GameState {
   offers: { day: string; times: number[]; delivered: number };
   starBugDay: string;
   nextBoostBugAt: number;
+  /** Time before another spyware-ad link may appear. */
+  adCooldownUntil: number;
+  /** Local day a spyware-ad link was tapped. */
+  adTappedDay: string;
   chat: ChatMessage[];
   lifetime: Lifetime;
   settings: { sfx: boolean; music: boolean; buyMult: BuyMult };

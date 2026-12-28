@@ -31,6 +31,8 @@ npm run dev
 - The level-up that reaches a milestone (25, 50, …) also costs Tokens: `max(1, round(stageFactor × (L / 25)^1.5))`. Multi-buys include those Tokens.
 - Licensed bots auto-start their stage, including while away. Manual stages finish a running cycle while away but do not start a new one. Offline progress stops after 12 h + 3 h per Offline Cap level.
 - Each deployed app earns 30 / 75 / 180 / 450 Tokens per hour by edition, capped at 24 hours' worth until collected.
+- While a stage is running and the game is visible, the Terminal log adds bursts of 1–4 random coding and status lines every 1–1.5 seconds.
+- A spyware-ad link can appear in that log while the Terminal is showing and a stage is running: each 60 seconds of that time has a 1 in 60 chance. After a link appears, the next cannot show for a random 1–4 hours. Tapping the link awards 1 Star and stops links for the rest of the local day. Pressing the ad's bait button unlocks the Phished! Easter egg; closing the ad does not.
 - Buyout offers start at 10 deployed apps, 1–2 per day during play, one at a time, expiring after 6 hours. Accepting resets run progress and keeps Stars, perks, cosmetics, achievements, eggs and lifetime stats.
 - The pixel font (Press Start 2P, SIL OFL 1.1) is bundled in `src/assets/`, so the offline CSP (`font-src 'self'`) holds.
 - The save is Base64 with a checksum, in the `fields` store of `vibeco_data`. The current slot autosaves to `save`; manual saves go to `slot0`–`slot2`.

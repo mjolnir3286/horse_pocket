@@ -7,7 +7,7 @@ import type { GameState } from './types.ts';
 export const EGG_IDS = [
   'die', 'neigh', 'encrypted', 'sudo', 'hello', 'shipit', 'goodbot', 'studio-hp', 'app-hp',
   'footer-terms', 'footer-privacy', 'footer-faq', 'footer-bug',
-  'force-push', 'nice-try', 'crt-degauss', 'refresh-anxiety', 'rubber-duck',
+  'force-push', 'nice-try', 'crt-degauss', 'refresh-anxiety', 'rubber-duck', 'phished',
 ] as const;
 
 export const EGG_NAMES: Record<string, string> = {
@@ -29,6 +29,7 @@ export const EGG_NAMES: Record<string, string> = {
   'crt-degauss': 'CRT Degauss',
   'refresh-anxiety': 'Refresh Anxiety',
   'rubber-duck': 'Rubber Duck',
+  phished: 'Phished!',
 };
 
 /** Real Horse Pocket apps, keyed by folder name, which is also their icon's subdomain. */

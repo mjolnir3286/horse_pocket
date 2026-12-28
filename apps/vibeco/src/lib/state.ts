@@ -27,6 +27,8 @@ export function newGame(now: number): GameState {
     offers: { day: '', times: [], delivered: 0 },
     starBugDay: '',
     nextBoostBugAt: 0,
+  adCooldownUntil: 0,
+  adTappedDay: '',
     chat: [],
     lifetime: { deploys: 0, buyouts: 0, starsEarned: 0, playMs: 0 },
     settings: { sfx: true, music: false, buyMult: 1 },

@@ -10,9 +10,9 @@ import { HELP } from './config/help';
 import * as actions from './lib/actions';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
-import { CURRENCIES, STAGES } from './lib/config';
+import { STAGES } from './lib/config';
 import { DATA_STORE, DATA_VERSION, SLOT_COUNT, decodeSave, encodeSave, slotKey, type SlotInfo } from './lib/data';
-import { dayKey, formatHud, hasInputs } from './lib/economy';
+import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
 import { advance, expireOffer, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
@@ -27,7 +27,10 @@ import { Portal, type Joke } from './components/Portal';
 import { AwaySheet, OptionsSheet, StudioSheet } from './components/Sheets';
 import { StartScreen } from './components/StartScreen';
 import { Store } from './components/Store';
-import { Terminal } from './components/Terminal';
+import { Terminal, type LogLine } from './components/Terminal';
+import { AdPopup, FishFlop } from './components/AdPopup';
+import { ADS, LOG_BURST_MAX_LINES, LOG_BURST_MAX_MS, LOG_BURST_MIN_LINES, LOG_BURST_MIN_MS, anyStageRunning, pressAdBait, tapAdLink, tickAdLink } from './lib/ads';
+import { TERMINAL_LINES } from './lib/terminalLines';
 import { Tutorial } from './components/Tutorial';
 import { Upgrades, type UpgradeTab } from './components/Upgrades';
 
@@ -95,7 +98,13 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const [aboutOpen, setAboutOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedLegalNotice(APP_ID));
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<LogLine[]>([]);
+  const [adOpen, setAdOpen] = useState<number | null>(null);
+  const [fish, setFish] = useState(false);
+  const adAcc = useRef(0);
+  const adClock = useRef(0);
+  const adOpenRef = useRef<number | null>(null);
+  useEffect(() => { adOpenRef.current = adOpen; }, [adOpen]);
   const [degauss, setDegauss] = useState(false);
   const [slot, setSlot] = useState(initialSlot);
   const slotRef = useRef(initialSlot);
@@ -108,8 +117,11 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const logTaps = useRef<number[]>([]);
   const collected = useRef(false);
 
-  const pushLog = useCallback((line: string) => {
-    setLog((old) => [...old, line].slice(-LOG_LIMIT));
+  const pushLog = useCallback((line: string, ad?: number) => {
+    setLog((old) => [...old, ad === undefined ? { text: line } : { text: line, ad }].slice(-LOG_LIMIT));
+  }, []);
+  const pushLines = useCallback((lines: LogLine[]) => {
+    setLog((old) => [...old, ...lines].slice(-LOG_LIMIT));
   }, []);
 
   const save = useCallback(() => {
@@ -168,7 +180,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       const at = Date.now();
       const returning = awayRef.current || at - latest.current.lastSeen > 120_000;
       if (document.hidden && !returning) return;
-      const before = latest.current.cur.slice();
       const summary = act((s) => {
         const result = advance(s, at, !returning);
         advanceTutorial(s, { tab, upgradeTab }, collected.current);
@@ -177,9 +188,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       awayRef.current = false;
       setNow(at);
       if (returning && summary) setAway(summary);
-      latest.current.cur.forEach((v, i) => {
-        if (v > before[i]! + 0.999 && Math.random() < 0.35) pushLog(`${STAGES[i]!.name} produced ${formatHud(v - before[i]!)} ${CURRENCIES[i]}`);
-      });
       if (++beats % 8 === 0) save();
     };
     const first = window.setTimeout(beat, 0);
@@ -192,6 +200,44 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       save();
     };
   }, [playing, act, save, pushLog, tab, upgradeTab]);
+
+
+  useEffect(() => {
+    if (!playing) return;
+    let timer = 0;
+    const schedule = () => {
+      const wait = LOG_BURST_MIN_MS + Math.random() * (LOG_BURST_MAX_MS - LOG_BURST_MIN_MS);
+      timer = window.setTimeout(() => {
+        if (!document.hidden && anyStageRunning(latest.current)) {
+          const count = LOG_BURST_MIN_LINES + Math.floor(Math.random() * (LOG_BURST_MAX_LINES - LOG_BURST_MIN_LINES + 1));
+          const lines: LogLine[] = [];
+          for (let n = 0; n < count; n++) lines.push({ text: TERMINAL_LINES[Math.floor(Math.random() * TERMINAL_LINES.length)]! });
+          pushLines(lines);
+        }
+        schedule();
+      }, wait);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [playing, pushLines]);
+
+  useEffect(() => {
+    if (!playing) return;
+    adClock.current = Date.now();
+    const timer = window.setInterval(() => {
+      const at = Date.now();
+      const elapsed = at - adClock.current;
+      adClock.current = at;
+      const eligible = tab === 'terminal' && !inboxOpen && adOpenRef.current === null && !document.hidden && anyStageRunning(latest.current);
+      const rolled = act((s) => tickAdLink(s, adAcc.current, elapsed, at, eligible));
+      adAcc.current = rolled.acc;
+      if (rolled.ad !== null) {
+        pushLog(ADS[rolled.ad]!.link, rolled.ad);
+        save();
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [playing, tab, inboxOpen, act, pushLog, save]);
 
   useEffect(() => {
     setMusic(game.settings.music);
@@ -231,8 +277,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       return;
     }
     if (i === 4) rubber.current = 0;
-    const result = run((s) => actions.tapStage(s, i), 'key');
-    if (result === 'started' || result === 'on') pushLog(`${STAGES[i]!.name} started`);
+    run((s) => actions.tapStage(s, i), 'key');
   };
 
   const onLogTap = () => {
@@ -305,7 +350,8 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
 
   return (
     <div className={'vc-app bg-' + game.cosmetics.bg + ' crt-' + game.cosmetics.crt + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
-      {playing && tab === 'terminal' && !inboxOpen && !app && <BackToTitle onBack={toTitle} />}
+      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackToTitle onBack={toTitle} />}
+      {adOpen !== null && <BackHandler onBack={() => setAdOpen(null)} />}
       {playing && overlayOpen && !app && <BackHandler onBack={() => { setInboxOpen(false); setTab('terminal'); }} />}
       {!playing && (
         <StartScreen studioName={game.studio?.name ?? null} menuRef={menuButtonRef} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)}
@@ -332,7 +378,11 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             onCollectAll={() => run((s) => actions.collectAll(s))}
             onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} />
           <main className="vc-main">
-            <Terminal game={game} now={now} log={log} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} />
+            <Terminal game={game} now={now} log={log} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
+                run((s) => tapAdLink(s, Date.now()), null);
+                setLog((old) => old.filter((_, i) => i !== index));
+                setAdOpen(ad);
+              }} />
             {tab === 'store' && (
               <Store game={game} onPerk={(key) => run((s) => actions.buyPerk(s, key))} onBuy={(id) => run((s) => actions.buyCosmetic(s, id))}
                 onEquip={(id) => run((s) => actions.equipCosmetic(s, id), null)} onClaim={(egg) => run((s) => actions.claimEgg(s, egg))} />
@@ -460,6 +510,15 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       <AboutSheet open={aboutOpen} onClose={() => setAboutOpen(false)} appName={SITE.fullName} description={SITE.description}
         portalName={SITE.portalName} portalUrl={SITE.portalUrl} makerName={SITE.makerName} makerUrl={SITE.makerUrl}
         disclaimer={SITE.disclaimer} restoreFocusRef={menuButtonRef} />
+      {adOpen !== null && (
+        <AdPopup ad={adOpen} onClose={() => setAdOpen(null)} onBait={() => {
+          setAdOpen(null);
+          run((s) => pressAdBait(s), null);
+          setFish(true);
+          window.setTimeout(() => setFish(false), 1500);
+        }} />
+      )}
+      {fish && <FishFlop />}
       <Toast toast={toast} onDismiss={dismissToast} />
       <span hidden>{slot}</span>
     </div>

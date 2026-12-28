@@ -213,8 +213,8 @@ test('offer value formula', () => {
   assert.equal(offerStars(s), 60);
 });
 
-test('18 Easter eggs, claims award 1 Star once', () => {
-  assert.equal(EGG_IDS.length, 18);
+test('19 Easter eggs, claims award 1 Star once', () => {
+  assert.equal(EGG_IDS.length, 19);
   assert.equal((EGG_IDS as readonly string[]).includes('ticker'), false);
   assert.equal(chatEgg('git push --force'), 'force-push');
   assert.equal(chatEgg('rm -rf *'), 'nice-try');
@@ -222,7 +222,7 @@ test('18 Easter eggs, claims award 1 Star once', () => {
   assert.equal(chatEgg('roll a die'), 'die');
   const s = game();
   for (const id of EGG_IDS) actions.findEgg(s, id);
-  assert.equal(s.eggs.found.length, 18);
+  assert.equal(s.eggs.found.length, 19);
   assert.equal(actions.claimEgg(s, 'force-push'), true);
   assert.equal(actions.claimEgg(s, 'force-push'), false);
   assert.equal(s.stars, 1);

@@ -5,6 +5,7 @@ import { PORTAL_LEGAL_PAGES } from './legal-content';
 const BASE_URL = import.meta.env.BASE_URL || '/';
 
 export function appUrl(path: string): string {
+  if (path.startsWith('https://')) return path;
   return `${BASE_URL}${path.replace(/^\//, '')}`;
 }
 

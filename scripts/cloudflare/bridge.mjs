@@ -17,6 +17,9 @@ const KEEP = new Set(['favicon.svg', 'icons', 'manifest.webmanifest']);
  * How each moved app lays out its saved data, for the bridge's Export. The rest of its settings
  * come from apps/<app>/subdomain.json. version is the app's DATA_VERSION.
  */
+/** Apps that launched on their subdomain. GitHub Pages does not serve them, and they get no bridge. */
+export const SUBDOMAIN_ONLY = ['handkerchief', 'jockey', 'vibeco'];
+
 export const BACKUP_LAYOUT = {
   // fields: one record per field. lists: ordered lists, one { position, value } record per item.
   // collections: one record per item, the item itself (order doesn't matter to the app).
@@ -24,8 +27,6 @@ export const BACKUP_LAYOUT = {
   // Couch's small settings live in localStorage; its unprefixed preference keys are left out.
   couch: { version: 2, shape: 'couch' },
   founding: { version: 1, fields: 'fields', lists: ['bookmarks', 'highlights', 'notes'] },
-  handkerchief: { version: 1, fields: 'fields', lists: ['rooms', 'creations'] },
-  jockey: { version: 1, fields: 'fields', lists: ['sites', 'satellites', 'links'] },
   leaf: { version: 1, fields: 'leaf' },
   loft: { version: 2, shape: 'loft' },
   pffft: { version: 1, fields: 'fields', lists: ['creations'] },
@@ -36,7 +37,6 @@ export const BACKUP_LAYOUT = {
   stall: { version: 1, lists: ['events'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
   tencryption: { version: 2, fields: 'fields' },
   turn: { version: 1, fields: 'fields', lists: ['lists'], legacy: { store: 'data', key: 'doc', splitMark: 'split_v1' } },
-  vibeco: { version: 1, fields: 'fields' },
   wad: {
     version: 1,
     fields: 'fields',
@@ -100,6 +100,10 @@ export function writeBridges(siteDir, appsRoot = APPS_ROOT) {
       if (!existsSync(file)) throw new Error('bridge: missing ' + file);
     }
   }
+  for (const appId of SUBDOMAIN_ONLY) {
+    const dir = path.join(siteDir, appId);
+    if (!existsSync(dir)) throw new Error('bridge: missing ' + dir);
+  }
   for (const appId of appIds) {
     const dir = path.join(siteDir, appId);
     for (const name of readdirSync(dir)) {
@@ -108,6 +112,9 @@ export function writeBridges(siteDir, appsRoot = APPS_ROOT) {
     for (const [name, contents] of Object.entries(bridgeFiles(bridgeConfig(appId, appsRoot)))) {
       writeFileSync(path.join(dir, name), contents);
     }
+  }
+  for (const appId of SUBDOMAIN_ONLY) {
+    rmSync(path.join(siteDir, appId), { recursive: true, force: true });
   }
   return appIds;
 }

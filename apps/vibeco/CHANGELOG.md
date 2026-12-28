@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Terminal log prints random coding and status lines while a stage is running, instead of produced and started lines.
 - A spyware-ad link can appear in the Terminal log. Tapping it awards 1 Star once a day and opens a retro ad. Pressing the ad's bait button unlocks Phished! and sends two fish flopping off the screen.
 - A pulsing stage button shows the stage's cycle time, and cycles shorter than 0.01s read `<0.01s`. Each stage's output line keeps the per-cycle amount on the left and shows the per-second rate on the right, with rates under 0.01/sec shown as `<0.01/sec`.
+- The Portal tile opens `https://vibeco.horsepocket.com/` directly. GitHub Pages no longer serves `/vibeco/`.
 
 ## [0.3.5] - 2026-12-27
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Portal tile opens `https://jockey.horsepocket.com/` directly. GitHub Pages no longer serves `/jockey/`.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

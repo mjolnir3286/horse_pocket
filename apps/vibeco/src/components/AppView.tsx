@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
 import { BUGS_PER_APP, EDITIONS, GENRES, TOKEN_BUG_REWARD } from '../lib/config';
 import { formatHud } from '../lib/economy';
@@ -44,7 +44,7 @@ function bugSpot(seed: string, i: number): { left: string; top: string } {
 
 const BUG_PATH = 'M3 1h2v1H3zM2 2h4v4H2zM3 6h2v1H3zM0 2h2v1H0zM6 2h2v1H6zM0 4h2v1H0zM6 4h2v1H6zM1 6h1v1H1zM6 6h1v1H6z';
 
-export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTokenBug }: {
+export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTokenBug, onCollect }: {
   game: GameState;
   app: App;
   now: number;
@@ -53,23 +53,33 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
   onStarBug: () => void;
   onBug: (bug: number) => void;
   onTokenBug: () => number;
+  onCollect: () => number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [pops, setPops] = useState<TokenPop[]>([]);
   const nextPop = useRef(1);
   const tokenReward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
-  const tapTokenBug = (e: MouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
+  const showTokenPop = (control: Element, amount: number) => {
+    const r = control.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
     const hud = document.querySelector('[data-hud="tokens"]')?.getBoundingClientRect();
     const dx = hud ? hud.left + hud.width / 2 - x : 0;
     const dy = hud ? hud.top + hud.height / 2 - y : -120;
     const id = nextPop.current++;
-    setPops((list) => [...list, { id, amount: tokenReward, x, y, dx, dy }]);
+    setPops((list) => [...list, { id, amount, x, y, dx, dy }]);
     window.setTimeout(() => setPops((list) => list.filter((p) => p.id !== id)), 700);
+  };
+  const tapTokenBug = (e: SyntheticEvent<HTMLButtonElement>) => {
+    showTokenPop(e.currentTarget, tokenReward);
     onTokenBug();
+  };
+  const collectFromToy = (e: SyntheticEvent<HTMLDivElement>, selector: string) => {
+    const control = (e.target as Element).closest(selector);
+    if (!control || !e.currentTarget.contains(control)) return;
+    const got = onCollect();
+    if (got > 0) showTokenPop(control, got);
   };
   useBackToClose(true, onClose);
   useBodyScrollLock(true);
@@ -85,7 +95,14 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
         </div>
         <div className={'vc-frame skin-' + app.edition}>
           <div className="vc-titlebar"><span>{app.name}</span><i /><i /><i /></div>
-          <div className="vc-toy"><Toy genre={app.genre} style={app.style} /></div>
+          <div className="vc-toy"
+            onClickCapture={(e) => collectFromToy(e, 'button, label:has(input[type="checkbox"])')}
+            onChangeCapture={(e) => collectFromToy(e, 'input')}
+            onPointerDownCapture={(e) => collectFromToy(e, '.toy-pads button, .toy-canvas')}
+            onKeyDownCapture={(e) => {
+              if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') collectFromToy(e, 'button');
+            }}
+          ><Toy genre={app.genre} style={app.style} /></div>
           {Array.from({ length: BUGS_PER_APP }, (_, i) =>
             app.bugsFound.includes(i) ? null : (
               <button key={'l-' + i} type="button" className="vc-bug" aria-label="Bug" style={bugSpot(app.id + app.edition, i)} onClick={() => {
@@ -140,7 +157,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
       </div>
       {pops.map((p) => (
         <span key={p.id} className="vc-token-pop" aria-hidden="true" style={{ left: p.x, top: p.y, '--dx': p.dx + 'px', '--dy': p.dy + 'px' } as CSSProperties}>
-          +{p.amount}
+          +{formatHud(p.amount)}
         </span>
       ))}
     </div>

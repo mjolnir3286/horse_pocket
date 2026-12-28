@@ -24,7 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Star bug is shiny silver with a twinkling sparkle, instead of yellow with a ★ beside it.
 - Portal app tiles show the Token balance above the icon and the app name below it, without the edition or app type.
 - The FREE label on a boost button sits under the Zap icon, inside the button.
+- The Store is now called Shop. Its toolbar button and Help entry use a star icon, showing that the Shop spends Stars.
 - The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.
+- Opening an app from the Portal no longer collects its Tokens. Using the app's own toy collects them. Collect All and Auto-Collect are unchanged.
 
 ## [2.0.0] - 2026-12-28
 

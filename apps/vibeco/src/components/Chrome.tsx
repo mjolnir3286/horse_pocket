@@ -1,4 +1,4 @@
-import { ArrowUp, Hexagon, LayoutGrid, Mail, Menu, MessageSquare, Settings, ShoppingBag, Star } from 'lucide-react';
+import { ArrowUp, Hexagon, LayoutGrid, Mail, Menu, MessageSquare, Settings, Star } from 'lucide-react';
 import type { RefObject } from 'react';
 import { formatHud } from '../lib/economy';
 import type { GameState } from '../lib/types';
@@ -6,7 +6,7 @@ import { StudioMark } from './Art';
 
 export type Tab = 'terminal' | 'store' | 'upgrades' | 'portal' | 'bots' | 'menu';
 const TABS = [
-  { key: 'store', label: 'Store', icon: ShoppingBag },
+  { key: 'store', label: 'Shop', icon: Star },
   { key: 'upgrades', label: 'Upgrades', icon: ArrowUp },
   { key: 'portal', label: 'Portal', icon: LayoutGrid },
   { key: 'bots', label: 'AI Chat', icon: MessageSquare },

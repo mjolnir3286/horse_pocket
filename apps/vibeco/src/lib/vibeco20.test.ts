@@ -554,3 +554,15 @@ test('older saves default token bugs to 0 and clamp the count', () => {
   raw.apps[0].tokenBugs = 40;
   assert.equal(sanitizeState(raw).apps[0]!.tokenBugs, 10);
 });
+
+test('collecting an app moves only that app\'s waiting Tokens to the balance', () => {
+  const s = game();
+  s.apps = Array.from({ length: 2 }, (_, i) => ({ id: 'a' + i, name: 'App', genre: 'tool' as const, style: 0 as const, accent: 0, emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, edition: 0, pending: 12 + i, boostUntil: 0, boostBug: false, starBug: false, bugsFound: [], freeBoost: false, tokenBugs: 0, nextTokenBugAt: 0 }));
+  s.tokens = 5;
+  assert.equal(actions.collectAppTokens(s, 'a0'), 12);
+  assert.equal(s.tokens, 17);
+  assert.equal(s.apps[0]!.pending, 0);
+  assert.equal(s.apps[1]!.pending, 13);
+  assert.equal(actions.collectAppTokens(s, 'a0'), 0);
+  assert.equal(s.tokens, 17);
+});

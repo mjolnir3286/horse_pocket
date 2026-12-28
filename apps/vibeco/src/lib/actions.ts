@@ -130,8 +130,8 @@ export function buyCollectAll(s: GameState): boolean {
   return true;
 }
 
-/** Opening an app in Portal collects its waiting Tokens. */
-export function openApp(s: GameState, id: string): number {
+/** Using an app's toy collects its waiting Tokens. */
+export function collectAppTokens(s: GameState, id: string): number {
   const app = s.apps.find((a) => a.id === id);
   if (!app) return 0;
   const got = app.pending;

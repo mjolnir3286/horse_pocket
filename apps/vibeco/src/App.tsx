@@ -421,13 +421,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 now={now} />
             )}
             {tab === 'portal' && (
-              <Portal game={game} onOpenApp={(id) => {
-                setOpenApp(id);
-                const got = run((s) => actions.openApp(s, id), null);
-                if (typeof got === 'number' && got > 0) collected.current = true;
-                act((s) => advanceTutorial(s, { tab, upgradeTab }, collected.current));
-                save();
-              }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
+              <Portal game={game} onOpenApp={(id) => setOpenApp(id)} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}
@@ -469,7 +463,16 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
               onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id), 'bug')}
               onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')}
               onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')}
-              onTokenBug={() => run((s) => actions.squashTokenBug(s, app.id, Date.now()), 'bug') as number} />
+              onTokenBug={() => run((s) => actions.squashTokenBug(s, app.id, Date.now()), 'bug') as number}
+              onCollect={() => {
+                const current = latest.current.apps.find((a) => a.id === app.id);
+                if (!current || current.pending < 1) return 0;
+                const got = run((s) => actions.collectAppTokens(s, app.id), null);
+                if (typeof got === 'number' && got > 0) collected.current = true;
+                act((s) => advanceTutorial(s, { tab, upgradeTab }, collected.current));
+                save();
+                return got as number;
+              }} />
           )}
 
           {acknowledged && !founded && (

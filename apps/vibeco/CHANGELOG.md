@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-27
+
+### Changed
+
+- Terminal pipeline stage rows no longer show cycle counts like 0/3; the bars alone show progress.
+- Rebalanced build pacing around one shared work unit (1 unit per ENTER tap or Free bot tick at 4 ticks/s, tier tick sizes 1 / 1.8 / 3 / 4.8) with additive percentage upgrades, no bot cooldowns (VRAM now adds bot speed), no build-size tap scaling, revised build scales and QoL prices, tiered stage-level unlocks, +1 Click per tap (+1 Share every 20 taps), and +25% of the Token bank on edition updates.
+- Horizontal upgrades now unlock and price in order: Node Links first, then Parallel CIs, then Bot Licenses. Bot Licenses require a free CI slot.
+- Spike Sniper now acts as a modifier on Auto Cash-In: Auto Cash-In off never buys, Auto Cash-In on with Spike Sniper off buys below 20% bank, and both on buys only during a Token Value spike (never without one).
+- Stage upgrade levels, CPU hardware (Clock Speed, Cache Size, Bus Timing, API Version) and Dev Tools again speed up only their own stages, as additive percentages.
+- Bot cooldowns are back: bots work in bursts with short pauses, keeping their average speed (a Free bot averages the same as held ENTER), and VRAM shortens the pauses. AI Chat shows "Thinking…" beside a bot during its pause.
+- Bots pay each work chunk's Tokens up front after the cooldown, and wait (still assigned) when the bank can't cover the next chunk.
+- TOPS now boosts Agent Skill bonuses (+2% of the bonus per level) instead of stacking.
+- The Daily Usage Reset fills the bank to exactly its max, and Token packs can be bought up to the bank. Billing Cycle now boosts the daily check-in grant by 3% per level.
+- Upgrade row descriptions now name the mechanic and its bonus per level.
+- Decoupled the 8 CI stages so they fill in parallel (slowest stage sets the pace; finished stages dim while bottlenecks stay lit) with stage weights 1×–1.75× and equal work for every new '88 app.
+- Added random crawling Share bugs on shipped apps (up to 10 waiting per app, 35 / 150 / 400 / 1000 Shares by edition with a flying +Shares pop) and a rare shadowy boost bug granting saved free boosts (up to 1 per shipped app, shown in the Shipped Apps header).
+- Tap Share income now awards +1 Share after a random 4–20 taps (re-rolled each time) alongside +1 Click per tap.
+- Unlock locks now count total levels purchased within each upgrade category (CI Pipeline, Hardware, AI Bots) instead of lowest stage level.
+- Consolidated the upgrade buy multiplier into a single saved button pinned at the top of Upgrades applying to all leveled rows (stages, Hardware, Dev Tools, AGENTS.md, Agent Skills).
+- Bot sprites now bob with a two-frame animation while working (still while thinking or idle, off under reduced motion).
+- Upgrade row wording: AGENTS.md reads "Collab bonus +1%/lv"; Promote shows green "▲ Speed ▼ Cooldown" and red "▲ Tokens"; 5 Star Ratings is split into "Ratings" ("Hype fade −2.5%/lv") and "Embeds" ("Boost time +2.5%/lv"); an older save keeps its Ratings level on both rows; Studio Rep perks show per-level bonuses ("Offline progress +3h/lv", "Bank size +40%/lv", "Hardware cost −5%/lv", "All stages +5%/lv"). The Token store is called a "bank" everywhere players see it.
+- Bot status "No tokens" is now "Usage paused", the away summary says "The bots hit usage limits.", and the AI Chat warning says "Approaching usage limit!".
+- Agent Skills again speed up only their own two stages (+15% per level), apply to that CI's crew and taps, and can be trained from the start instead of unlocking at stage level 60. Auto-Assign again favors builds whose remaining stages match a bot's skill.
+- Each bot now tracks its own last AI Chat reply so it never repeats its previous line.
+- Bot wording now uses AI-subscription terms: "Bot Seats" is "Bot Licenses", "Hire a rookie" is "Add a bot license", the "New Hire" achievement is "Hello, World", and other "hire" text says "subscribe".
+- The tutorial no longer calls Byte "him": "Tap Byte to select him." is now "Tap to select Byte."
+
 ## [0.3.2] - 2026-12-27
 
 ### Fixed

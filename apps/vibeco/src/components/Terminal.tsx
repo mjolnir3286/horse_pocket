@@ -1,7 +1,7 @@
 import { CornerDownLeft } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { fillRates } from '../lib/cascade';
-import { BLUR_RATE, EDITIONS, STAGES } from '../lib/config';
+import { BLUR_RATE, EDITIONS, HOLD_REPEAT_MS, STAGES } from '../lib/config';
 import { botsPaused } from '../lib/economy';
 import { bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, formatRate, stageGains } from '../lib/economy';
 import { canBuild } from '../lib/engine';
@@ -10,13 +10,6 @@ import type { GameState } from '../lib/types';
 
 function bar(fraction: number) {
   return Array.from({ length: 20 }, (_, i) => <b key={i} className={i < Math.floor(fraction * 20 + 1e-6) ? 'on' : ''} />);
-}
-
-/** Cycle count text for a bar: whole cycles done out of the bar's cycles. */
-function cycleText(value: number, cap: number, full: boolean): string {
-  const y = Math.max(1, Math.round(cap));
-  const x = full ? y : Math.min(y, Math.floor(value / cap * y + 1e-6));
-  return `${x}/${y}`;
 }
 
 export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget, onEnter, onShip, onUpdate, onAutoAssign, onToggleAutoUpdate, onToggleAutoRetarget }: {
@@ -28,7 +21,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   onCi: (ci: number) => void;
   onFocus: (stage: number) => void;
   onRetarget: (target: string) => void;
-  onEnter: () => void;
+  onEnter: (heldRepeat?: boolean) => void;
   onShip: () => void;
   onUpdate: (id: string) => void;
   onAutoAssign: () => void;
@@ -61,7 +54,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
     h.timer = window.setTimeout(() => {
       held.current = true;
       onEnter();
-      h.repeat = window.setInterval(onEnter, 110);
+      h.repeat = window.setInterval(() => onEnter(true), HOLD_REPEAT_MS);
     }, 350);
     hold.current = h;
   };
@@ -83,8 +76,8 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
   const open = canBuild(game, target);
   const full = open && bucketDone(game, target);
   const fractions = caps.map((cap, i) => (full || !open ? (open || app ? 1 : 0) : Math.min(1, bars[i]! / cap)));
-  // Shown fill only: includes the previous bar's progress toward its next push. Cycle text stays whole cycles.
-  const shown = full || !open ? fractions : smoothFractions(bars, caps, stageGains(game, crewOn(game, ci, now)));
+  // Shown fill only: includes the previous bar's progress toward its next push.
+  const shown = full || !open ? fractions : smoothFractions(bars, caps);
   // Bots only: a bar that fills too fast to read draws solid with its rate instead.
   const crew = crewOn(game, ci, now);
   const running = open && !full && crew.length > 0 && !botsPaused(game);
@@ -106,7 +99,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
             </div>
           )}
           <label className="vc-crt-target">
-            <span>PIPELINE</span>
+            <span>CI</span>
             <select value={target} onChange={(e) => onRetarget(e.target.value)} aria-label="CI target">
               <option value="new">New App</option>
               {game.apps.map((a) => (
@@ -120,10 +113,10 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
               const blur = rate >= BLUR_RATE;
               return (
                 <li key={s.id}>
-                  <button type="button" className={(blur || fractions[i]! > 0 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
+                  <button type="button" className={(open && !full && !blur && shown[i]! < 1 - 1e-6 ? 'now ' : '') + (i === focus ? 'focus' : '')} onClick={() => onFocus(i)}>
                     <span className={'vc-cells' + (blur ? ' blur' : '')} aria-hidden="true">[<span>{bar(blur ? 1 : shown[i]!)}</span>]</span>
                     <span className="nm">{s.name}</span>
-                    <span className="pc">{blur ? formatRate(rate) + '/s' : cycleText(bars[i]!, caps[i]!, full || !open ? fractions[i]! >= 1 : false)}</span>
+                    {blur && <span className="pc">{formatRate(rate) + '/s'}</span>}
                   </button>
                 </li>
               );
@@ -136,7 +129,7 @@ export function Terminal({ game, now, ci, focus, skin, onCi, onFocus, onRetarget
         <div className="vc-bezel"><span>BitSoft {EDITIONS[game.unlocks.skin >= 0 ? game.unlocks.skin : skin]}</span><i>PWR</i></div>
       </div>
       {(game.qol.autoUpdate || game.qol.autoRetarget || (game.qol.autoAssign && idleBots)) && (
-        <div className="vc-quick" role="toolbar" aria-label="Pipeline actions">
+        <div className="vc-quick" role="toolbar" aria-label="CI actions">
           {game.qol.autoUpdate && (
             <button type="button" role="switch" aria-checked={game.autoUpdateOn} className="vc-quick-btn" onClick={onToggleAutoUpdate}>
               Auto-Update <i className={'vc-toggle' + (game.autoUpdateOn ? ' on' : '')} aria-hidden="true" />

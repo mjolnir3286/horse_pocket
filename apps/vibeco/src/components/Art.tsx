@@ -57,10 +57,10 @@ export function StudioMark({ name, emblem, size = 30 }: { name: string; emblem: 
 
 const BOT_COLORS = ['#fbbf24', '#2dd4bf', '#c084fc', '#f472b6', '#60a5fa', '#4ade80', '#f87171', '#e2e8f0'];
 /** An 8x8 pixel bot. The tier adds shades, a wizard hat or a crown. */
-export function BotSprite({ index, tier, size = 26 }: { index: number; tier: number; size?: number }) {
+export function BotSprite({ index, tier, size = 26, working = false }: { index: number; tier: number; size?: number; working?: boolean }) {
   const color = BOT_COLORS[index % BOT_COLORS.length]!;
   return (
-    <svg width={size} height={size} viewBox="0 -3 8 11" shapeRendering="crispEdges" aria-hidden="true">
+    <svg className={working ? 'vc-bot-bob' : undefined} width={size} height={size} viewBox="0 -3 8 11" shapeRendering="crispEdges" aria-hidden="true">
       <path fill={color} d="M3 0h2v1H3zM1 1h6v5H1zM0 3h1v2H0zM7 3h1v2H7zM2 6h1v2H2zM5 6h1v2H5z" />
       <path fill="#0e1116" d={tier === 1 ? 'M1 2h6v1H6v1H5V3H3v1H2V3H1z' : 'M2 2h1v2H2zM5 2h1v2H5zM3 5h2v.5H3z'} />
       {tier === 2 && <path fill="#818cf8" d="M1 0h6v1H1zM2-1h4v1H2zM3-2h2v1H3zM4-3h1v1H4z" />}

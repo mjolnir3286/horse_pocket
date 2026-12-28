@@ -113,6 +113,7 @@ test('one viral hour per local day, shown as 2x with slow fade', () => {
 test('offline catch-up includes a viral hour that happened while away', () => {
   const make = () => {
     const s = allGenres();
+    s.clicks = 0;
     s.tokens = 1e9;
     s.market.viral = { day: '2026-01-10', genre: 'arcade', start: T0 + HOUR, end: T0 + 2 * HOUR };
     s.lastSeen = T0;

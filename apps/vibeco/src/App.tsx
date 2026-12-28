@@ -277,9 +277,9 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
   const showOffer = founded && game.tutorial < 0 && game.prestige.offer !== null && offerOpen && !away;
   const app = game.apps.find((a) => a.id === openApp) ?? null;
 
-  const enter = () => {
+  const enter = (heldRepeat = false) => {
     const index = Math.min(ci, game.cis.length - 1);
-    const ok = run((s) => actions.pressEnter(s, index), 'key');
+    const ok = run((s) => actions.pressEnter(s, index, Date.now(), heldRepeat === true), 'key');
     if (ok) setFocus(null);
   };
 
@@ -293,7 +293,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
     qol: (key) => run((s) => actions.unlockQol(s, key)),
     stage: (i) => run((s) => actions.buyStage(s, i, s.settings.buyMult)),
     cycleMult: () => run((s) => (s.settings.buyMult = nextBuyMult(s.settings.buyMult)), null),
-    tool: (key) => run((s) => actions.buyTool(s, key)),
+    tool: (key) => run((s) => actions.buyTool(s, key, s.settings.buyMult)),
     autoCash: () =>
       run((s) => {
         if (!s.autoCashUnlocked) return actions.unlockAutoCash(s);
@@ -302,7 +302,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       }),
     promote: (bot) => run((s) => actions.promoteBot(s, bot)),
     skills: setSkillBot,
-    agents: () => run(actions.buyAgents),
+    agents: () => run((s) => actions.buyAgents(s, s.settings.buyMult)),
     boost: (id) => run((s) => actions.boostApp(s, id, Date.now())),
     update: (id) => run((s) => actions.updateApp(s, id), 'ship'),
     ship: () => setShipOpen(true),
@@ -442,6 +442,8 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       {app && (
         <BetaTest key={app.id + app.edition} game={game} app={app} now={now} onClose={() => setOpenApp(null)}
           onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')}
+          onShareBug={() => run((s) => actions.squashShareBug(s, app.id, Date.now()) > 0, 'bug')}
+          onBoostBug={() => run((s) => actions.squashBoostBug(s, app.id, Date.now()), 'bug')}
           onTarget={(index) => run((s) => actions.retarget(s, index, app.id), null)} />
       )}
 
@@ -469,7 +471,7 @@ function Game({ database, achievements, game: initial, damaged }: Loaded) {
       )}
       {skillBot !== null && (
         <SkillSheet game={game} now={now} bot={skillBot} onClose={() => setSkillBot(null)}
-          onTrain={(skill) => run((s) => actions.trainSkill(s, skillBot, skill))}
+          onTrain={(skill) => run((s) => actions.trainSkill(s, skillBot, skill, s.settings.buyMult))}
           onRetrain={(skill) => { setSkillBot(null); setRetrainAsk({ bot: skillBot, skill }); }} />
       )}
       {cashOpen && <CashSheet game={game} now={now} onClose={() => setCashOpen(false)} onBuy={(currency) => run((s) => actions.cashIn(s, currency, Date.now()))} />}

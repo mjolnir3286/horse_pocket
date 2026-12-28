@@ -1,42 +1,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { feed } from './cascade.ts';
+import { feed, stageCaps } from './cascade.ts';
 import { smoothFractions } from './smoothBars.ts';
 
-const caps = [3, 2, 2, 2, 2, 2, 2, 2];
+const caps = stageCaps(100);
 const gains = [1, 1, 1, 1, 1, 1, 1, 1];
 
-test('smoothed bars rise steadily as work feeds in and never look full before the build is done', () => {
+test('parallel bars rise steadily and faster stages reach full while bottlenecks keep filling', () => {
   const bars = caps.map(() => 0);
-  let prev = smoothFractions(bars, caps, gains);
+  let prev = smoothFractions(bars, caps);
   let steps = 0;
+  let sawFullWhileIncomplete = false;
   for (let n = 0; n < 5000; n++) {
-    const before = [...bars];
-    if (feed(bars, caps, gains, 0.1) <= 0) break;
-    if (bars.every((b, i) => b >= caps[i]! - 1e-9)) break;
-    const now = smoothFractions(bars, caps, gains);
+    if (feed(bars, caps, gains, 0.5) <= 0) break;
+    const now = smoothFractions(bars, caps);
     for (let i = 0; i < caps.length; i++) {
-      assert.ok(now[i]! < 1, `bar ${i} looked full`);
-      // A bar only drops when it wraps (completes a cycle) itself.
-      const wrapped = bars[i]! < before[i]! - 1e-9;
-      assert.ok(wrapped || now[i]! >= prev[i]! - 1e-9, `bar ${i} went backwards at step ${n}: ${prev[i]} -> ${now[i]}`);
+      assert.ok(now[i]! >= prev[i]! - 1e-9, `bar ${i} went backwards`);
+      assert.ok(now[i]! <= 1 + 1e-9, `bar ${i} exceeded 1`);
     }
+    if (now[0]! >= 1 - 1e-6 && now[6]! < 1 - 1e-6) sawFullWhileIncomplete = true;
     prev = now;
     steps++;
   }
   assert.ok(steps > 100);
-  // Later bars move in small steps rather than halves.
-  const b2 = caps.map(() => 0);
-  const seen = new Set<number>();
-  for (let n = 0; n < 60; n++) {
-    feed(b2, caps, gains, 0.1);
-    seen.add(Math.round(smoothFractions(b2, caps, gains)[2]! * 1000));
-  }
-  assert.ok(seen.size > 10, 'later bars should show many distinct fills');
+  assert.ok(sawFullWhileIncomplete, 'Write Code finishes before Debug');
+  assert.ok(prev.every((v) => Math.abs(v - 1) < 1e-9));
 });
 
-test('a smoothed bar is never below its actual fill', () => {
-  const bars = [1.5, 1, 0.5, 0, 0, 0, 0, 0];
-  const shown = smoothFractions(bars, caps, gains);
-  bars.forEach((b, i) => assert.ok(shown[i]! + 1e-9 >= b / caps[i]!));
+test('displayed bar fraction matches actual fill so dimming always agrees', () => {
+  const bars = [100, 50, 25, 0, 0, 0, 0, 0];
+  const shown = smoothFractions(bars, caps);
+  bars.forEach((b, i) => assert.ok(Math.abs(shown[i]! - b / caps[i]!) < 1e-9));
 });

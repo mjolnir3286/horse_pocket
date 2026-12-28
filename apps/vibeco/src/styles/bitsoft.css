@@ -61,3 +61,34 @@ label.toy-line { flex-direction: row; align-items: center; gap: 8px; }
 .vc-crt.skin-2 .vc-bezel { color: #24364d; }
 .vc-crt.skin-3 { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); }
 .vc-crt.skin-3 .vc-crt-screen { background: #0a0c12; text-shadow: none; }
+
+/* Random Share bugs: same sprite in Shares color, crawling gently around the app frame. */
+.vc-app button.vc-share-bug { color: #c084fc; animation: vc-crawl 5s ease-in-out infinite alternate; }
+@keyframes vc-crawl {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(calc(var(--crawl-x, 12px) * 0.5), calc(var(--crawl-y, -8px) * 0.5)) rotate(14deg); }
+  100% { transform: translate(var(--crawl-x, 12px), var(--crawl-y, -8px)) rotate(-10deg); }
+}
+
+/* Special boost bug: larger shadowy sprite with a faint occasional sparkle, hard to spot. */
+.vc-app button.vc-boost-bug { width: 32px; height: 32px; color: rgba(15, 23, 42, 0.42); animation: none; opacity: 0.42; }
+.vc-boost-bug .vc-sparkle { position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #fde047; opacity: 0; pointer-events: none; animation: vc-sparkle 6.5s ease-in-out infinite; }
+@keyframes vc-sparkle {
+  0%, 90%, 100% { opacity: 0; transform: scale(0.4); }
+  94% { opacity: 0.7; transform: scale(1.1); }
+}
+
+/* Flying +Shares pop from squashed Share bug to the Shares HUD count. */
+.vc-share-pop { position: fixed; z-index: 80; pointer-events: none; transform: translate(-50%, -50%); color: #c084fc; font-weight: 800; font-size: 13px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); animation: vc-fly-shares 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+@keyframes vc-fly-shares {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -100px))) scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-app button.vc-share-bug { animation: none; }
+  .vc-boost-bug .vc-sparkle { animation: none; opacity: 0.35; }
+  .vc-share-pop { animation: vc-pop-fade 0.5s ease-out forwards; }
+  @keyframes vc-pop-fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+}

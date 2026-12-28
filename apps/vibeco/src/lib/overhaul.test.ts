@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
 import { v2StageCaps } from './cascade.ts';
-import { RETRAIN_TOKENS, STAGE_UPGRADE_BONUS } from './config.ts';
+import { CHECKIN_TOKENS, RETRAIN_TOKENS, STAGE_UPGRADE_BONUS } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
-import { bucketCaps, hwCost, promptTokens, stageSpeed, tankSize } from './economy.ts';
+import { bucketCaps, hwCost, promptTokens, stageGains, tankSize } from './economy.ts';
 import { catchUp, checkIn, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import type { GameState } from './types.ts';
@@ -25,14 +25,15 @@ function shipped(): GameState {
   return s;
 }
 
-test('0.2% per stage level comes off the cycle requirement', () => {
+test('0.2% per stage level speeds up only that stage', () => {
   assert.equal(STAGE_UPGRADE_BONUS, 0.002);
   const s = shipped();
-  const base = stageSpeed(s, 2);
+  assert.deepEqual(stageGains(s, []), [1, 1, 1, 1, 1, 1, 1, 1]);
   s.stageLevels[2] = 5;
-  assert.ok(Math.abs(stageSpeed(s, 2) / base - 1 / 0.99) < 1e-9);
+  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.01) < 1e-9);
   s.stageLevels[2] = 200;
-  assert.ok(Math.abs(stageSpeed(s, 2) / base - 1 / 0.6) < 1e-9);
+  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.4) < 1e-9);
+  assert.equal(stageGains(s, [])[1], 1);
 });
 
 test('the console log moves through stages instead of sticking on one', () => {
@@ -209,13 +210,26 @@ test('the Daily Usage Reset refills the full tank and never takes Tokens away', 
   assert.equal(s.tokens, 650, 'a higher balance is kept');
 });
 
-test('Billing Cycle adds 3% of the tank per level on top of a full tank at reset', () => {
+test('the Daily Usage Reset fills the tank to exactly its max, whatever Billing Cycle is', () => {
   const s = shipped();
   s.bots[0]!.ci = null;
   s.hw.billing = 10;
   s.tokens = 0;
   tick(s, 1, new Date(2026, 0, 11, 0, 0, 1).getTime(), still);
-  assert.ok(Math.abs(s.tokens - 400 * 1.3) < 1e-9, String(s.tokens));
+  assert.equal(s.tokens, tankSize(s));
+  s.tokens = tankSize(s) + 50;
+  tick(s, 1, new Date(2026, 0, 12, 0, 0, 1).getTime(), still);
+  assert.equal(s.tokens, tankSize(s) + 50, 'never lowers Tokens already above the tank');
+});
+
+test('Billing Cycle boosts the daily check-in grant by 3% per level, even past the tank', () => {
+  const s = shipped();
+  s.tutorial = -1;
+  s.hw.billing = 10;
+  s.tokens = tankSize(s);
+  const got = checkIn(s, new Date(2026, 0, 11, 9).getTime());
+  assert.equal(got, Math.round(CHECKIN_TOKENS[0]! * 1.3));
+  assert.ok(s.tokens > tankSize(s));
 });
 
 test('one Free bot burns about 400 Tokens in about 4 hours, and two in about 2 hours', () => {
@@ -246,7 +260,7 @@ test('the daily check-in always adds its Tokens, even past the tank', () => {
   assert.equal(checkIn(s, T0 + HOUR), 0, 'once per day');
 });
 
-test('packs can be bought up to the reset ceiling and not beyond it', () => {
+test('packs can be bought up to the tank and not beyond it', () => {
   const s = shipped();
   s.clicks = 1e6;
   s.tokens = 350;
@@ -254,32 +268,32 @@ test('packs can be bought up to the reset ceiling and not beyond it', () => {
   assert.equal(s.tokens, 400);
   assert.equal(a.cashIn(s, 'clicks', T0), false, 'a pack that would pass the ceiling is blocked');
   assert.equal(s.tokens, 400);
-  s.hw.billing = 10; // ceiling 520
-  assert.equal(a.cashIn(s, 'clicks', T0), true);
-  assert.equal(s.tokens, 450);
-  s.tokens = 480;
+  s.hw.billing = 10; // Billing Cycle no longer raises the ceiling
   assert.equal(a.cashIn(s, 'clicks', T0), false);
-  assert.equal(s.tokens, 480);
+  assert.equal(s.tokens, 400);
 });
 
 test('Spike Sniper respects the same ceiling', () => {
   const s = shipped();
+  s.autoCashUnlocked = true;
+  s.autoCashOn = true;
   s.qol.spikeSniper = true;
   s.spikeSniperOn = true;
   s.clicks = 1e6;
   s.shares = 1e6;
-  s.hw.billing = 10; // ceiling 520
-  s.tokens = 400;
+  s.hw.billing = 10; // ceiling is the tank, 400
+  s.tokens = 300;
   s.market.blipUntil = T0 + 60_000;
   s.market.blipValue = 1.3;
   tick(s, 1, T0, { rng: () => 0.5, noIncome: true, noBots: true });
-  assert.ok(s.tokens > 400, 'buys during a spike');
-  assert.ok(s.tokens <= 520 + 1e-9, 'stays within the ceiling: ' + s.tokens);
-  assert.ok(s.tokens + 65 > 520, 'stopped once the next pack would not fit: ' + s.tokens);
+  assert.ok(s.tokens > 300, 'buys during a spike');
+  assert.ok(s.tokens <= 400 + 1e-9, 'stays within the tank: ' + s.tokens);
+  assert.ok(s.tokens + 65 > 400, 'stopped once the next pack would not fit: ' + s.tokens);
 });
 
 test('retraining costs 50 Tokens', () => {
   const s = shipped();
+  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
   s.clicks = s.shares = 1000;
   assert.ok(a.trainSkill(s, 0, 'front'));
   s.tokens = 50;

@@ -127,7 +127,7 @@ export function CashSheet({ game, now, onClose, onBuy }: { game: GameState; now:
             </button>
           );
         })}
-        {full && <p className="vc-muted">The tank is full.</p>}
+        {full && <p className="vc-muted">The bank is full.</p>}
       </div>
     </ModalSheet>
   );
@@ -146,7 +146,7 @@ export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose:
           </>
         )}
       </dl>
-      {summary.outOfTokens && <p className="vc-muted">The bots stopped when the Token tank ran dry.</p>}
+      {summary.outOfTokens && <p className="vc-muted">The bots hit usage limits.</p>}
       {summary.capped && <p className="vc-muted">Earnings stopped at your offline cap.</p>}
     </ModalSheet>
   );

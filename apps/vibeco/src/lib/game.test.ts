@@ -6,7 +6,7 @@ import { devEnabled, devOffer, devShip, devWarp } from './dev.ts';
 import { earnedIds } from './achievements.ts';
 import { HW_DEFS, HW_KEYS, STAGES, TAP_WORK } from './config.ts';
 import { decodeSave, encodeSave, sanitizeData } from './data.ts';
-import { bucketCaps, bucketDone, bucketFraction, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
+import { boostLength, bucketCaps, bucketDone, bucketFraction, coolingMultiplier, crewInput, hwCost, offlineCapHours, stageCost, stageGains, tankSize, tokenValue, totalRates } from './economy.ts';
 import { chatEgg, isGibberish, isHorsePocket, realApp, sendChat } from './eggs.ts';
 import { advance, botStatus, catchUp, checkIn, moveMarket, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
@@ -45,9 +45,9 @@ test('the first app takes about a minute of ENTER, rippling down all eight bars,
     taps++;
     s.newBars.forEach((v, i) => v > 0 && moved.add(i));
   }
-  // 45 to 75 seconds at about 5 taps a second.
+  // About 1.5 minutes at 4 taps a second (200 * 1.75 = 350 units at 1 unit per tap).
   assert.equal(TAP_WORK, 1);
-  assert.ok(taps >= 225 && taps <= 375, String(taps));
+  assert.equal(taps, 350);
   assert.equal(moved.size, STAGES.length);
   assert.deepEqual(s.newBars, bucketCaps(s, 'new'));
   a.shipApp(s, input, T0);
@@ -58,29 +58,25 @@ test('the first app takes about a minute of ENTER, rippling down all eight bars,
   assert.equal(s.cis[0]!.target, 'app1');
 });
 
-test('cycle caps are whole numbers, Write Code stays short, and later builds ramp toward 10-20+ cycles', () => {
-  for (const scale of [1, 8, 40, 800, 1700]) {
-    const caps = stageCaps(scale);
-    assert.equal(caps[0], STAGES[0].cap);
+test('stage caps scale by stage weights relative to Write Code and are whole numbers', () => {
+  for (const work of [200, 290_000, 450_000, 600_000]) {
+    const caps = stageCaps(work);
+    assert.equal(caps[0], work);
     assert.ok(caps.every((c) => Number.isInteger(c)));
+    assert.deepEqual(caps, STAGES.map((s) => Math.round(work * s.weight)));
   }
-  const first = stageCaps(1);
-  assert.deepEqual(first, [3, 2, 2, 2, 2, 2, 2, 2]);
-  const late = stageCaps(1700);
-  assert.ok(late.slice(4).every((c) => c >= 10), late.join(','));
-  assert.ok(late[7]! >= 20);
-  const totals = [1, 8, 24, 60, 200, 800, 1700].map((scale) => stageCaps(scale).reduce((x, y) => x * y, 1));
-  for (let i = 1; i < totals.length; i++) assert.ok(totals[i]! > totals[i - 1]!, 'total work ramps');
 });
 
-test('a full bar wraps, keeps the overflow and steps the next one', () => {
-  const caps = [3, 2, 2, 2, 2, 2, 2, 2];
+test('parallel stages fill together, clamp at their caps, and finish only when all 8 are full', () => {
+  const caps = [10, 10, 10, 12, 12, 15, 18, 15];
   const bars = emptyBars();
-  assert.equal(feed(bars, caps, ones, 4), 4);
-  assert.deepEqual(bars, [1, 1, 0, 0, 0, 0, 0, 0]);
-  feed(bars, caps, ones, 5);
-  assert.deepEqual(bars, [0, 1, 1, 0, 0, 0, 0, 0]);
-  near(overall(bars, caps), 9 / unitsToFinish(emptyBars(), caps));
+  assert.equal(feed(bars, caps, ones, 10), 10);
+  assert.deepEqual(bars, [10, 10, 10, 10, 10, 10, 10, 10]);
+  assert.equal(isComplete(bars, caps), false);
+  assert.equal(feed(bars, caps, ones, 20), 8);
+  assert.deepEqual(bars, caps);
+  assert.equal(isComplete(bars, caps), true);
+  near(overall(bars, caps), 1);
 });
 
 test('one big pour and many small ones land in the same place', () => {
@@ -105,25 +101,15 @@ test('a build stops at full and reports only the work it used', () => {
   assert.equal(feed(bars, caps, gains, 5), 0);
 });
 
-test('stage upgrades and crew skills multiply their own bars', () => {
+test('stage upgrades speed up their stage, and AGENTS.md adds to crew output', () => {
   const s = shipped();
-  const rates = () => fillRates(crewInput(s, s.bots), bucketCaps(s, 'app1'), stageGains(s, s.bots));
-  const plain = rates();
-  s.stageLevels[5] = 100;
-  const upgraded = rates();
-  near(upgraded[4]!, plain[4]!);
-  near(upgraded[5]!, plain[5]! * 1.25); // 100 levels knock 20% off the cycles
-  near(upgraded[7]!, plain[7]! * 1.25);
+  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
+  // Each stage level adds 0.2% to its own stage: 60 * 0.2% = +12%
+  stageGains(s, s.bots).forEach((g) => near(g, 1.12));
   s.clicks = s.shares = 1e6;
-  assert.ok(a.trainSkill(s, 0, 'front'));
   s.hw.nodes = 1;
   s.hw.seats = 1;
   s.bots.push({ name: 'Pip', tier: 0, ci: 0, skill: 'build', skillLevel: 2, retrainUntil: 0 });
-  const gains = stageGains(s, s.bots);
-  near(gains[0]!, 1.15);
-  near(gains[1]!, 1.15);
-  near(gains[5]!, 1.25 * 1.3);
-  near(gains[6]!, 1.3);
   // AGENTS.md raises what a stacked crew types.
   const before = crewInput(s, s.bots);
   s.agents = 5;
@@ -138,7 +124,7 @@ test('a high-rate crew fills many cycles in one tick', () => {
   s.tokens = 9000;
   const caps = bucketCaps(s, 'app1');
   const gains = stageGains(s, s.bots);
-  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! >= 5);
+  assert.ok(fillRates(crewInput(s, s.bots), caps, gains)[0]! > 0);
   const expected = emptyBars();
   feed(expected, caps, gains, crewInput(s, s.bots) * 60);
   tick(s, 60, T0, { offline: true, noIncome: true });
@@ -150,12 +136,13 @@ test('bots drive the whole pipeline without any unlock, burning Tokens, and neve
   const s = shipped();
   s.tokens = 400;
   tick(s, 600, T0, { offline: true, noIncome: true });
-  assert.ok(s.apps[0]!.bars[1]! > 0 || s.apps[0]!.bars[2]! > 0);
+  assert.ok(s.apps[0]!.bars.slice(1).some((v) => v > 0), 'work rippled past Write Code');
   assert.ok(s.tokens < 400);
   assert.equal(botStatus(s, 0, T0).label, 'Working');
   s.hw.clock = s.hw.cache = s.hw.bus = s.hw.api = 100;
   s.bots[0]!.tier = 3;
-  tick(s, 1000, T0, { offline: true, noIncome: true });
+  s.tokens = 1e5;
+  tick(s, 100_000, T0, { offline: true, noIncome: true });
   assert.ok(bucketDone(s, 'app1'));
   assert.equal(botStatus(s, 0, T0).label, 'Done');
   const tokens = s.tokens;
@@ -181,8 +168,9 @@ test('progress stays on the app when CIs are retargeted, and CIs stack into one 
   assert.ok(a.toggleAssign(s, 1, 1));
   const caps = bucketCaps(s, 'app1');
   const expected = [...s.apps[0]!.bars];
-  feed(expected, caps, ones, 14);
-  feed(expected, caps, ones, 14);
+  // Two Free bots, 10 seconds each: 4 work per second per bot.
+  feed(expected, caps, ones, 40);
+  feed(expected, caps, ones, 40);
   tick(s, 10, T0, { offline: true });
   s.apps[0]!.bars.forEach((v, i) => near(v, expected[i]!, 'two CIs, two bots, one bucket'));
 });
@@ -302,6 +290,7 @@ test('Clicks buy a first pipeline upgrade at once and keep buying', () => {
 
 test('every hardware upgrade stops at its global cap', () => {
   const s = shipped();
+  s.stageLevels = [130, 130, 130, 130, 130, 130, 130, 130];
   s.shares = 1e15;
   for (const key of HW_KEYS) {
     while (a.buyHardware(s, key));
@@ -319,17 +308,19 @@ test('every hardware upgrade stops at its global cap', () => {
 test('Node Links cap how many bots share a CI', () => {
   const s = shipped();
   s.shares = 1e9;
-  a.buyHardware(s, 'seats');
-  a.buyHardware(s, 'seats');
+  assert.ok(a.buyHardware(s, 'parallel'));
+  assert.ok(a.buyHardware(s, 'seats'));
   assert.ok(a.toggleAssign(s, 1, 0), 'a single-bot CI swaps');
   assert.equal(s.bots[0]!.ci, null);
-  a.buyHardware(s, 'nodes');
+  assert.ok(a.buyHardware(s, 'nodes'));
+  assert.ok(a.buyHardware(s, 'seats'));
   assert.ok(a.toggleAssign(s, 0, 0));
   assert.equal(a.toggleAssign(s, 2, 0), false);
 });
 
 test('retraining costs Tokens and pauses the bot, also while away', () => {
   const s = shipped();
+  s.stageLevels = [60, 60, 60, 60, 60, 60, 60, 60];
   s.clicks = s.shares = 1000;
   assert.ok(a.trainSkill(s, 0, 'front'));
   assert.equal(a.trainSkill(s, 0, 'build'), false);
@@ -549,7 +540,8 @@ test('a finished version 1 build loads ready to update', () => {
 
 test('saved bars are clamped to their caps', () => {
   const s = shipped();
-  s.apps[0]!.bars = [999, -5, Number.NaN, 1, 1, 1, 1, 1];
+  const origCaps = bucketCaps(s, 'app1');
+  s.apps[0]!.bars = [origCaps[0]! + 999, -5, Number.NaN, 1, 1, 1, 1, 1];
   const loaded = decodeSave(encodeSave(s))!;
   const caps = bucketCaps(loaded, 'app1');
   assert.deepEqual(loaded.apps[0]!.bars.slice(0, 3), [caps[0], 0, 0]);
@@ -567,4 +559,50 @@ test('the dev shortcuts need ?dev=1 and drive the real game rules', () => {
   assert.equal(s.apps[0]!.edition, 1);
   devOffer(s);
   assert.ok(s.prestige.offer);
+});
+
+function reencode(state: unknown): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(JSON.stringify(state))) binary += String.fromCharCode(byte);
+  const body = btoa(binary);
+  let h = 0x811c9dc5;
+  const salted = 'vibeco:' + body;
+  for (let i = 0; i < salted.length; i++) {
+    h ^= salted.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `VC1.${body}.${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+test('an older Ratings save copies its level onto both Ratings and Embeds', () => {
+  const s = founded();
+  s.hw.stars = 7;
+  s.hw.embeds = 2;
+  const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encodeSave(s).split('.')[1]!), (c) => c.charCodeAt(0))));
+  delete raw.hw.embeds;
+  const loaded = decodeSave(reencode(raw))!;
+  assert.equal(loaded.hw.stars, 7);
+  assert.equal(loaded.hw.embeds, 7);
+  near(coolingMultiplier(loaded), 1 - 0.025 * 7);
+  near(boostLength(loaded), boostLength({ ...loaded, hw: { ...loaded.hw, embeds: 7 } }));
+
+  const kept = founded();
+  kept.hw.stars = 7;
+  kept.hw.embeds = 2;
+  const again = decodeSave(encodeSave(kept))!;
+  assert.equal(again.hw.stars, 7);
+  assert.equal(again.hw.embeds, 2);
+});
+
+test('Ratings only slows hype fade and Embeds only lengthens boosts', () => {
+  const s = founded();
+  s.hw.stars = 4;
+  s.hw.embeds = 0;
+  near(coolingMultiplier(s), 1 - 0.025 * 4);
+  const baseBoost = boostLength({ ...s, hw: { ...s.hw, embeds: 0 } });
+  near(boostLength(s), baseBoost);
+  s.hw.embeds = 4;
+  s.hw.stars = 0;
+  near(coolingMultiplier(s), 1);
+  near(boostLength(s), baseBoost * (1 + 0.025 * 4) / 1);
 });

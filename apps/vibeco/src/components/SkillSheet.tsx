@@ -1,4 +1,5 @@
 import { ModalSheet } from '@hp/shared';
+import { quoteBulkDual } from '../lib/bulk';
 import { RETRAIN_MS, RETRAIN_TOKENS, SKILLS, SKILL_BONUS, SKILL_MAX, STAGES, type SkillId } from '../lib/config';
 import { formatDuration, skillCost } from '../lib/economy';
 import type { GameState } from '../lib/types';
@@ -19,6 +20,7 @@ export function SkillSheet({ game, now, bot: index, onClose, onTrain, onRetrain 
   const bot = game.bots[index];
   if (!bot) return null;
   const busy = bot.retrainUntil > now;
+  const buyMult = game.settings.buyMult;
   const intro = busy ? 'Retraining, ' + formatDuration(bot.retrainUntil - now) + ' left.' : 'One skill at a time.';
   return (
     <ModalSheet open onClose={onClose} dismissStyle="x" kicker={bot.name} title="Agent Skill" intro={intro}>
@@ -27,9 +29,9 @@ export function SkillSheet({ game, now, bot: index, onClose, onTrain, onRetrain 
           const equipped = bot.skill === k.id;
           const swap = bot.skill !== null && !equipped;
           const level = equipped ? bot.skillLevel : 0;
-          const max = equipped && level >= SKILL_MAX;
-          const price = skillCost(swap ? 0 : level);
-          const can = swap ? !busy && game.tokens >= RETRAIN_TOKENS : !max && game.clicks >= price.clicks && game.shares >= price.shares;
+          const q = quoteBulkDual(level, SKILL_MAX, game.clicks, game.shares, buyMult, (lv) => skillCost(lv));
+          const can = swap ? !busy && game.tokens >= RETRAIN_TOKENS : q.can;
+          const remaining = SKILL_MAX - level;
           return (
             <li key={k.id} className={equipped ? 'on' : ''}>
               <SkillIcon skill={k.id} size={22} />
@@ -44,7 +46,17 @@ export function SkillSheet({ game, now, bot: index, onClose, onTrain, onRetrain 
               </span>
               <button type="button" className="vc-buy" disabled={!can} onClick={() => (swap ? onRetrain(k.id) : onTrain(k.id))}>
                 <span className="vc-sr">{swap ? 'Retrain to ' : equipped ? 'Level up ' : 'Train '}{k.file} </span>
-                {max ? 'MAX' : swap ? <Cost tokens={RETRAIN_TOKENS} /> : <Cost {...price} />}
+                {swap ? (
+                  <Cost tokens={RETRAIN_TOKENS} />
+                ) : q.atMax ? (
+                  'MAX'
+                ) : q.exceedsCap ? (
+                  `${remaining} left`
+                ) : buyMult === 'max' && q.count > 0 ? (
+                  <span className="vc-buy-max"><Cost clicks={q.clicks!} shares={q.shares!} /><small>+{q.count}</small></span>
+                ) : (
+                  <Cost clicks={q.clicks!} shares={q.shares!} />
+                )}
               </button>
             </li>
           );

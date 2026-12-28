@@ -1,10 +1,11 @@
 /** Derived numbers: rates, caps and prices. Pure functions of the state. */
 import { emptyBars, isComplete, overall, stageCaps, type Bars } from './cascade.ts';
 import {
-  AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_FOR_STAGE, EDITION_INCOME, EDITION_SCALE, GENRE_CLICKS, GENRE_SHARES, HW_DEFS,
-  NEW_APP_SCALE, OFFER_EDITION, OFFER_SLOTS, OFFER_SHARE_WEIGHT, OFFER_STARS, OFFER_THRESHOLDS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, SHARE_RATE, SKILL_BONUS,
-  SKILLS, STAGES, PROMPT_TOKENS, STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_FLOOR, STAGE_UPGRADE_GROWTH, STAR_INCOME, TIERS, BILLING_BONUS,
-  TOKEN_BASE_TANK, TOKEN_PACK, TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOLS, type HwKey,
+  AGENTS_BONUS, AGENTS_MAX, BOOST_CLICKS, BOOST_MS, BOOST_SHARES, CLICK_RATE, CPU_BONUS, CPU_FOR_STAGE, EDITION_INCOME, EDITION_WORK,
+  GENRE_CLICKS, GENRE_SHARES, HW_DEFS, HW_KEYS, NEW_APP_WORK, NPU_BONUS, OFFER_EDITION, OFFER_SHARE_WEIGHT, OFFER_SLOTS, OFFER_STARS, OFFER_THRESHOLDS,
+  BOT_CYCLE_MS, PACK_CLICKS, PACK_GROWTH, PACK_SHARES, PRESTIGE_BASE_BONUS, PROMPT_TOKENS, SHARE_RATE, SKILL_BONUS, SKILLS, STACK_BONUS, STAGES,
+  STAGE_UPGRADE_BASE, STAGE_UPGRADE_BONUS, STAGE_UPGRADE_GROWTH, STAR_INCOME, TAP_WORK, TICKS_PER_SEC, TIERS, TOKEN_BASE_TANK, TOKEN_PACK,
+  TOKEN_PER_LIMIT, TOOL_BASE_COST, TOOL_BONUS, TOOLS, TOPS_SKILL_BONUS, UNLOCK_GATES, VRAM_COOLDOWN_CUT, type HwKey,
 } from './config.ts';
 import type { App, Bot, GameState } from './types.ts';
 
@@ -12,12 +13,43 @@ export const appSlots = (s: GameState): number => 1 + s.hw.slots;
 export const ciCount = (s: GameState): number => 1 + s.hw.parallel;
 export const stackCap = (s: GameState): number => 1 + s.hw.nodes;
 export const seatCount = (s: GameState): number => 1 + s.hw.seats;
+/** Total bot slots across all CIs. */
+export const botCapacity = (s: GameState): number => ciCount(s) * stackCap(s);
+/** True when another bot license would have a CI slot to work in. */
+export const hasFreeBotSlot = (s: GameState): boolean => seatCount(s) < botCapacity(s);
+/** Total levels purchased in the CI Pipeline category (stage speed + Dev Tools). */
+export const pipelineLevels = (s: GameState): number =>
+  s.stageLevels.reduce((sum, lv) => sum + lv, 0) + TOOLS.reduce((sum, t) => sum + s.tools[t.key], 0);
+/** Total levels purchased in the Hardware category (all Hardware rows). */
+export const hardwareLevels = (s: GameState): number =>
+  HW_KEYS.reduce((sum, k) => sum + s.hw[k], 0);
+/** Total levels purchased in the AI Bots category (bot skills + promotions + AGENTS.md). */
+export const botLevels = (s: GameState): number =>
+  s.agents + s.bots.reduce((sum, b) => sum + b.tier + b.skillLevel, 0);
+/** Maximum saved free boosts (1 per shipped app). */
+export const savedBoostCap = (s: GameState): number => s.apps.length;
+
+/** Hardware category levels required to buy the next level of a hardware item (0 = unlocked from the start). */
+export function hwGate(key: HwKey, level: number): number {
+  if (key === 'npu') return UNLOCK_GATES.hardware.npu;
+  if (key === 'vram') return UNLOCK_GATES.hardware.vram;
+  if (key === 'tops') return UNLOCK_GATES.hardware.tops;
+  if (key === 'nodes') return level === 0 ? 0 : level === 1 ? UNLOCK_GATES.hardware.nodes2 : UNLOCK_GATES.hardware.nodes3;
+  return 0;
+}
+/** AI Bots category levels required to promote a bot to nextTier. */
+export function tierGate(nextTier: number): number {
+  if (nextTier === 1) return UNLOCK_GATES.bots.pro;
+  if (nextTier === 2) return UNLOCK_GATES.bots.super;
+  if (nextTier === 3) return UNLOCK_GATES.bots.cluster;
+  return 0;
+}
 
 export const tankSize = (s: GameState): number =>
   Math.round((TOKEN_BASE_TANK + s.hw.tokenLimit * TOKEN_PER_LIMIT) * (1 + 0.4 * s.prestige.perms.ceiling));
 /** Tokens the Daily Usage Reset fills to at local midnight: the full tank, plus the Billing Cycle bonus. */
-export const resetTarget = (s: GameState): number => tankSize(s) * (1 + BILLING_BONUS * s.hw.billing);
-export const billingBonusPercent = (s: GameState): number => Math.round(BILLING_BONUS * s.hw.billing * 100);
+/** The Daily Usage Reset fills the tank to exactly its max, whatever the upgrades. */
+export const resetTarget = (s: GameState): number => tankSize(s);
 /** Tokens the tank needs before bots that ran dry take a new prompt. */
 export const promptTokens = (s: GameState): number => Math.min(tankSize(s), Math.max(PROMPT_TOKENS, Math.round(tankSize(s) * 0.025)));
 /** Bots can work: not waiting after running dry, and with Tokens left. */
@@ -26,28 +58,56 @@ export const burnMultiplier = (s: GameState): number => 1 - 0.02 * Math.min(s.hw
 export const offlineCapHours = (s: GameState): number => 12 + 3 * s.prestige.perms.offline;
 export const starMultiplier = (s: GameState): number => 1 + STAR_INCOME * s.prestige.lifetime;
 export const coolingMultiplier = (s: GameState): number => 1 - 0.025 * Math.min(s.hw.stars, HW_DEFS.stars.max);
-export const boostLength = (s: GameState): number => BOOST_MS * (1 + 0.025 * s.hw.stars);
+export const boostLength = (s: GameState): number => BOOST_MS * (1 + 0.025 * s.hw.embeds);
 
-export function stageSpeed(s: GameState, i: number): number {
-  const cpu = 1 + 0.04 * s.hw[CPU_FOR_STAGE[i]!];
-  // Each level knocks STAGE_UPGRADE_BONUS off the cycles this stage needs, down to the floor.
-  const stage = 1 / Math.max(STAGE_UPGRADE_FLOOR, 1 - STAGE_UPGRADE_BONUS * s.stageLevels[i]!);
-  const tool = TOOLS.filter((t) => t.stages.includes(i)).reduce((m, t) => m * (1 + 0.02 * s.tools[t.key]), 1);
-  return cpu * stage * tool * (1 + 0.05 * s.prestige.perms.base);
+
+/** Additive speed bonus for bots only on a CI (fraction). */
+export function botBonus(s: GameState, crew: readonly Bot[]): number {
+  const extra = Math.max(0, crew.length - 1);
+  return (
+    NPU_BONUS * s.hw.npu +
+    extra * (STACK_BONUS + AGENTS_BONUS * Math.min(s.agents, AGENTS_MAX))
+  );
 }
 
-/** Work units per second one bot types, before skills and stacking synergy. */
+/** Prestige pipeline multiplier (+5% per level). */
+export const prestigeMultiplier = (s: GameState): number => 1 + PRESTIGE_BASE_BONUS * s.prestige.perms.base;
+
+/** Work units one tap (or held ENTER repeat) adds on a CI. */
+export function tapWork(s: GameState): number {
+  return TAP_WORK * prestigeMultiplier(s);
+}
+
+/** Share of each cycle a bot spends cooling down: its tier's share, cut 2% per VRAM level. */
+export function botCooldown(s: GameState, bot: Bot): number {
+  const vram = Math.min(s.hw.vram, HW_DEFS.vram.max);
+  return TIERS[bot.tier]!.cooldown * (1 - VRAM_COOLDOWN_CUT * vram);
+}
+
+/**
+ * Bots work in bursts and pause for a cooldown. While bursting, a bot runs 1 / (1 - tier cooldown) times
+ * its old steady rate, so with no VRAM its average over a full cycle equals that steady rate
+ * (a Free bot averages 4 units/s, the same as held ENTER at 4/s), and VRAM raises the average.
+ */
+const burstFactor = (bot: Bot): number => 1 / (1 - TIERS[bot.tier]!.cooldown);
+
+/** Average work units per second one solo bot delivers, cooldowns included. */
 export function botRate(s: GameState, bot: Bot): number {
-  const tier = TIERS[bot.tier]!;
-  const cooldown = tier.cooldown * (1 - 0.02 * s.hw.vram);
-  return tier.speed * (1 + 0.03 * s.hw.npu) * (1 - cooldown);
+  const duty = (1 - botCooldown(s, bot)) * burstFactor(bot);
+  return TIERS[bot.tier]!.tickUnits * TICKS_PER_SEC * duty * (1 + botBonus(s, [bot])) * prestigeMultiplier(s);
 }
-export function skillBonus(bot: Bot, stage: number): number {
-  const skill = SKILLS.find((k) => k.id === bot.skill);
-  return skill && (skill.stages as readonly number[]).includes(stage) ? SKILL_BONUS * bot.skillLevel : 0;
-}
-export const synergy = (s: GameState, stacked: number): number =>
-  stacked < 2 ? 1 : 1 + (stacked - 1) * (0.05 + 0.006 * s.hw.tops + 0.03 * Math.min(s.agents, AGENTS_MAX));
+
+/** Milliseconds a bot spends thinking (cooling down) before each work chunk. */
+export const thinkMs = (s: GameState, bot: Bot): number => BOT_CYCLE_MS * botCooldown(s, bot);
+/** Milliseconds of work in one chunk. */
+export const workMs = (s: GameState, bot: Bot): number => BOT_CYCLE_MS - thinkMs(s, bot);
+/** Tokens a bot pays up front for one work chunk: its burn over a whole cycle, so the average burn is unchanged. */
+export const chunkCost = (s: GameState, bot: Bot): number => botBurn(s, bot) * (BOT_CYCLE_MS / 1000);
+/** True while an assigned, working bot is in its cooldown pause. */
+export const botThinking = (bot: Bot): boolean => bot.phase === 0;
+/** True while a bot waits for enough Tokens to pay its next work chunk. */
+export const botWaiting = (bot: Bot): boolean => bot.phase === 2;
+
 export const botBurn = (s: GameState, bot: Bot): number => TIERS[bot.tier]!.burn * burnMultiplier(s);
 
 /* ---------- crews ---------- */
@@ -55,20 +115,50 @@ export const botBurn = (s: GameState, bot: Bot): number => TIERS[bot.tier]!.burn
 /** Bots working a CI right now. A retraining bot sits out. */
 export const crewOn = (s: GameState, ci: number, now: number): Bot[] => s.bots.filter((b) => b.ci === ci && b.retrainUntil <= now);
 
-/** Each stage's multiplier on a CI: upgrades and hardware, times the crew's matching skills. */
-export function stageGains(s: GameState, crew: readonly Bot[]): number[] {
-  return STAGES.map((_, i) => stageSpeed(s, i) * (1 + crew.reduce((sum, b) => sum + skillBonus(b, i), 0)));
+/** A bot's Agent Skill bonus on a stage (+15% per level), boosted by TOPS (+2% of the bonus per level). */
+export function skillBonus(s: GameState, bot: Bot, stage: number): number {
+  const skill = SKILLS.find((k) => k.id === bot.skill);
+  if (!skill || !(skill.stages as readonly number[]).includes(stage)) return 0;
+  return SKILL_BONUS * bot.skillLevel * (1 + TOPS_SKILL_BONUS * Math.min(s.hw.tops, HW_DEFS.tops.max));
 }
 
-/** Work units per second a crew types into Write Code, before that stage's multiplier. */
-export const crewInput = (s: GameState, crew: readonly Bot[]): number => synergy(s, crew.length) * crew.reduce((sum, b) => sum + botRate(s, b), 0);
+/**
+ * Stage step multipliers on a CI. Each stage's own upgrade level (+0.2%/lv), its CPU upgrade
+ * (+0.3%/lv), its Dev Tool (+0.5%/lv) and the crew's Agent Skills for that stage (+15%/lv) add together,
+ * so upgrades speed up only the stages they target. Taps on the CI use the crew's skills too.
+ * Bot-wide bonuses stay on the input work (crewInput), and Prestige multiplies the input.
+ */
+export function stageGains(s: GameState, crew: readonly Bot[]): number[] {
+  return STAGES.map((_, i) => {
+    const tool = TOOLS.find((x) => (x.stages as readonly number[]).includes(i));
+    return (
+      1 +
+      STAGE_UPGRADE_BONUS * s.stageLevels[i]! +
+      CPU_BONUS * s.hw[CPU_FOR_STAGE[i]!] +
+      (tool ? TOOL_BONUS * s.tools[tool.key] : 0) +
+      crew.reduce((acc, b) => acc + skillBonus(s, b, i), 0)
+    );
+  });
+}
+
+/** Average work units per second a crew adds to Write Code, cooldowns included. */
+export function crewInput(s: GameState, crew: readonly Bot[]): number {
+  if (crew.length === 0) return 0;
+  const base = crew.reduce((acc, b) => acc + TIERS[b.tier]!.tickUnits * (1 - botCooldown(s, b)) * burstFactor(b), 0) * TICKS_PER_SEC;
+  return base * (1 + botBonus(s, crew)) * prestigeMultiplier(s);
+}
+
+/** Work units per second one bot produces while it is in its work burst. */
+export function botBurstRate(s: GameState, bot: Bot, crew: readonly Bot[]): number {
+  return TIERS[bot.tier]!.tickUnits * TICKS_PER_SEC * burstFactor(bot) * (1 + botBonus(s, crew)) * prestigeMultiplier(s);
+}
 
 /* ---------- buckets ---------- */
 
 export function bucketScale(s: GameState, target: string): number {
-  if (target === 'new') return NEW_APP_SCALE[Math.min(s.apps.length, NEW_APP_SCALE.length - 1)]!;
+  if (target === 'new') return NEW_APP_WORK;
   const app = s.apps.find((a) => a.id === target);
-  return app ? (EDITION_SCALE[app.edition] ?? 0) : 0;
+  return app ? (EDITION_WORK[app.edition] ?? 0) : 0;
 }
 export const bucketCaps = (s: GameState, target: string): number[] => stageCaps(bucketScale(s, target));
 /** The bars themselves, so feeding them changes the state. */

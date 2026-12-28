@@ -3,8 +3,8 @@
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
 import { parseBuyMult } from './bulk.ts';
-import { emptyBars, feed, stageCaps, v2StageCaps, unitsToFinish, type Bars } from './cascade.ts';
-import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
+import { emptyBars, stageCaps, v2StageCaps, type Bars } from './cascade.ts';
+import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SHARE_BUG_CAP, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
 import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
@@ -33,7 +33,7 @@ export function encodeSave(state: GameState): string {
   // Chat is only what's on screen, so it isn't saved.
   const saved: Partial<GameState> = { ...state };
   delete saved.chat;
-  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 3 }))) binary += String.fromCharCode(byte);
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 4 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -71,21 +71,21 @@ const emblem = (v: unknown): Emblem => {
 /* Version 1 saves kept one work number per build and sold per-stage automation. */
 const V1_STAGE_WORK = 63;
 const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
+const V1_EDITION_SCALE = [40, 200, 800];
+const V1_NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
 
 /** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
-function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean): Bars {
+function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v1Scale = scale): Bars {
   if (scale <= 0) return emptyBars();
   const caps = stageCaps(scale);
   if (Array.isArray(bars)) {
     if (!v2) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
     // A 0.2.0 save: keep each bar the same fraction of the way through its new cap.
-    const old = v2StageCaps(scale);
+    const old = v2StageCaps(v1Scale);
     return caps.map((cap, i) => (num(bars[i], 0, 0, old[i]!) / old[i]!) * cap);
   }
-  const out = emptyBars();
-  const fraction = Math.min(1, num(oldWork) / (V1_STAGE_WORK * scale));
-  feed(out, caps, caps.map(() => 1), fraction * unitsToFinish(out, caps));
-  return out;
+  const fraction = v1Scale > 0 ? Math.min(1, num(oldWork) / (V1_STAGE_WORK * v1Scale)) : 1;
+  return caps.map((cap) => cap * fraction);
 }
 
 /** Rebuilds a state from untrusted input, clamping every value to what the game allows. */
@@ -108,6 +108,8 @@ export function sanitizeState(raw: unknown): GameState | null {
 
   const hw = obj(r.hw);
   for (const key of HW_KEYS) s.hw[key] = int(hw[key], 0, 0, HW_DEFS[key].max);
+  // Saves from before Embeds was split out of Ratings keep that level on both rows.
+  if (!('embeds' in hw)) s.hw.embeds = s.hw.stars;
 
   const studio = r.studio ? obj(r.studio) : null;
   s.studio = studio ? { name: str(studio.name, 28, 'Studio'), emblem: emblem(studio.emblem), tagline: str(studio.tagline, 80) } : null;
@@ -121,6 +123,8 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.log = list(r.log).slice(-30).map((l) => str(l, 80)).filter(Boolean);
   s.runClicks = num(r.runClicks);
   s.runShares = num(r.runShares);
+  s.tapCount = int(r.tapCount);
+  s.nextTapShare = int(r.nextTapShare, 12, TAP_SHARE_MIN, TAP_SHARE_MAX);
 
   const ids = new Set<string>();
   s.apps = list(r.apps)
@@ -145,17 +149,23 @@ export function sanitizeState(raw: unknown): GameState | null {
           boostUntil: num(a.boostUntil),
           freeBoost: bool(a.freeBoost),
           bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
+          shareBugs: int(a.shareBugs, 0, 0, SHARE_BUG_CAP),
+          nextShareBugAt: num(a.nextShareBugAt),
         },
       ];
     });
-  // 0.3.0 saves carry pipeline: 3. Older saves with bars used the 0.2.0 caps.
-  const v2 = r.pipeline !== 3;
+  // 0.3.3 decoupled saves carry pipeline: 4; 0.3.0–0.3.2 odometer saves carry pipeline: 3; older used 0.2.0 caps.
+  const v2 = r.pipeline !== 3 && r.pipeline !== 4;
+  s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
+  const bugApp = str(r.boostBugAppId, 12);
+  s.boostBugAppId = ids.has(bugApp) && s.savedBoosts < s.apps.length ? bugApp : null;
+  s.nextBoostBugAt = num(r.nextBoostBugAt);
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
-    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2);
+    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0);
   }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2);
+  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2, V1_NEW_APP_SCALE[Math.min(s.apps.length, V1_NEW_APP_SCALE.length - 1)]!);
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -166,6 +176,7 @@ export function sanitizeState(raw: unknown): GameState | null {
     .map((v, i) => {
       const b = obj(v);
       const skill = SKILLS.find((k) => k.id === b.skill)?.id ?? (null as SkillId | null);
+      const lastReply = str(b.lastReply, 120);
       return {
         name: BOT_NAMES[i]!,
         tier: int(b.tier, 0, 0, 3),
@@ -173,6 +184,8 @@ export function sanitizeState(raw: unknown): GameState | null {
         skill,
         skillLevel: skill ? int(b.skillLevel, 1, 1, SKILL_MAX) : 0,
         retrainUntil: num(b.retrainUntil),
+        ...(b.phase === 0 || b.phase === 1 || b.phase === 2 ? { phase: b.phase as 0 | 1 | 2, phaseLeft: Math.max(0, num(b.phaseLeft)) } : {}),
+        ...(lastReply ? { lastReply } : {}),
       };
     });
   // Older saves and backups may carry chat; it is ignored.

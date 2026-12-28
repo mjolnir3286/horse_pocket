@@ -25,6 +25,10 @@ export interface App {
   boostUntil: number;
   freeBoost: boolean;
   bugsFound: number[];
+  /** Waiting random Share bugs on this app (0..10). */
+  shareBugs: number;
+  /** Timestamp for next Share bug spawn (0 while at cap). */
+  nextShareBugAt: number;
 }
 
 export interface Bot {
@@ -34,6 +38,12 @@ export interface Bot {
   skill: SkillId | null;
   skillLevel: number;
   retrainUntil: number;
+  /** Burst cycle: 0 thinking (cooldown), 1 working a paid chunk, 2 waiting for Tokens to pay the next chunk. */
+  phase?: 0 | 1 | 2;
+  /** Milliseconds left in the thinking or working phase. */
+  phaseLeft?: number;
+  /** Last plain AI Chat reply from this bot, so it never repeats its own previous line. */
+  lastReply?: string;
 }
 
 export interface Ci {
@@ -65,6 +75,16 @@ export interface GameState {
   log: string[];
   runClicks: number;
   runShares: number;
+  /** Successful ENTER taps since the last tap-earned Share. */
+  tapCount: number;
+  /** Taps required to earn the next tap Share (random 4..20, re-rolled each time). */
+  nextTapShare: number;
+  /** Saved free boosts earned from special boost bugs (capped at 1 per shipped app). */
+  savedBoosts: number;
+  /** App id holding the waiting special boost bug, or null if none is spawned. */
+  boostBugAppId: string | null;
+  /** Timestamp when the next special boost bug spawns (0 while one is waiting or at cap). */
+  nextBoostBugAt: number;
   apps: App[];
   nextAppId: number;
   /** Pipeline bars of the next new app. */

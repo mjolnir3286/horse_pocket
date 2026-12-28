@@ -1,7 +1,7 @@
 import { Send } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { TIERS } from '../lib/config';
-import { bucketDone, bucketFraction, ciCount, stackCap } from '../lib/economy';
+import { botThinking, botWaiting, bucketDone, bucketFraction, ciCount, stackCap } from '../lib/economy';
 import { chatDropCount } from '../lib/chatTrim';
 import { botStatus, canBuild } from '../lib/engine';
 import type { GameState } from '../lib/types';
@@ -47,7 +47,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
     if (draft.trim()) onSend(draft);
     setDraft('');
   };
-  if (game.bots.length === 0) return <div className="vc-empty">Deploy your first app to hire a bot.</div>;
+  if (game.bots.length === 0) return <div className="vc-empty">Deploy your first app to subscribe to a bot.</div>;
   return (
     <div className="vc-bots">
       <div className="vc-room">
@@ -58,16 +58,23 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
           )}
           {game.bots.map((bot, i) => {
             const status = botStatus(game, i, now);
+            const thinking = status.label === 'Working' && (botThinking(bot) || botWaiting(bot));
             return (
               <button key={bot.name} type="button" data-tut={'bot-' + i} aria-pressed={selected === i} onClick={() => onSelect(i)}>
-                <BotSprite index={i} tier={bot.tier} />
+                <BotSprite index={i} tier={bot.tier} working={status.label === 'Working' && !thinking} />
                 <span>
                   <span className="vc-name-line">
                     <strong>{bot.name}</strong>
                     <SkillBadge skill={bot.skill} />
                   </span>
                   <span className={'vc-pill t' + bot.tier}>{TIERS[bot.tier]!.name}</span>
-                  <small><i className={'dot ' + status.tone} />{status.label}</small>
+                  <small>
+                    <i className={'dot ' + status.tone} />
+                    <span className="vc-status">
+                      <span className={thinking ? 'vc-ghost' : undefined}>{status.label}</span>
+                      <span className={'vc-thinking' + (thinking ? '' : ' vc-ghost')}>{thinking ? 'Thinking…' : ''}</span>
+                    </span>
+                  </small>
                 </span>
               </button>
             );
@@ -88,7 +95,7 @@ export function Bots({ game, now, selected, onSelect, onAssign, onSend, onAutoAs
                   aria-label={`CI ${i + 1}, ${name}, ${crew.length} of ${stackCap(game)} bots. Assign or remove the selected bot`}>
                   <span><strong>CI {i + 1}</strong> · {open ? (done ? 'Ready' : Math.floor(fraction * 100) + '%') : 'Done'} · {name}</span>
                   <span className="vc-prog"><em style={{ width: fraction * 100 + '%' }} /></span>
-                  <span className="vc-crew">{crew.length === 0 ? <small>{selected === null ? 'Select a bot' : 'Tap to assign ' + game.bots[selected]!.name}</small> : crew.map((x) => <BotSprite key={x.n} index={x.n} tier={x.b.tier} size={16} />)}</span>
+                  <span className="vc-crew">{crew.length === 0 ? <small>{selected === null ? 'Select a bot' : 'Tap to assign ' + game.bots[selected]!.name}</small> : crew.map((x) => { const st = botStatus(game, x.n, now); const work = st.label === 'Working' && !botThinking(x.b) && !botWaiting(x.b); return <BotSprite key={x.n} index={x.n} tier={x.b.tier} size={16} working={work} />; })}</span>
                 </button>
               );
             })}

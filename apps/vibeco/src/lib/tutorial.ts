@@ -12,13 +12,13 @@ export const TUTORIAL: readonly { target: string; text: string; next?: string }[
   { target: 'plus', text: 'Tap + to build your first app.' },
   { target: 'enter', text: 'Tap ENTER. Each full bar bumps the next one. Keep going until Deploy is full.' },
   { target: '', text: '' },
-  { target: 'hud', text: 'Clicks buy Pipeline upgrades, Shares buy Hardware, and Tokens fuel your bots.', next: 'Got it' },
-  { target: 'tab-bots', text: 'You hired Byte. Open AI Chat.' },
-  { target: 'bot-0', text: 'Tap Byte to select him.' },
+  { target: 'hud', text: 'Clicks buy CI upgrades, Shares buy Hardware, and Tokens fuel your bots.', next: 'Got it' },
+  { target: 'tab-bots', text: 'You subscribed to Byte. Open AI Chat.' },
+  { target: 'bot-0', text: 'Tap to select Byte.' },
   { target: 'ci-0', text: 'Now tap CI 1 to put Byte to work.' },
   { target: 'tab-upgrades', text: 'Byte is on the job. Open Upgrades.' },
   { target: 'sub-pipeline', text: 'Open CI Pipeline.' },
-  { target: 'buy-code', text: 'Upgrade Write Code to speed up the whole pipeline.' },
+  { target: 'buy-code', text: 'Upgrade Write Code to speed up the whole CI.' },
 ];
 
 /** Moves past every step the player has already done. -1 means finished. */

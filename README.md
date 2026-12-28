@@ -25,7 +25,7 @@ Live site: [https://horsepocket.com/](https://horsepocket.com/)
 | **Founding** | The U.S. founding documents offline: a daily passage, reading progress, highlights, notes, and a timeline | [Open](https://founding.horsepocket.com/) |
 | **Jockey** | Calculators and quick reference charts: math, satellite look angles and link budgets, RF, subnets, and pinouts | [Open](https://jockey.horsepocket.com/) |
 | **Handkerchief** | A cozy room designer: shape a room, decorate it, and draw your own wallpaper, rugs, and furniture | [Open](https://handkerchief.horsepocket.com/) |
-| **VibeCo Dev** | An idle game: build tiny apps, hire AI bots, and grow your studio | [Open](https://vibeco.horsepocket.com/) |
+| **VibeCo Dev** | An idle game: build tiny apps, subscribe to AI bots, and grow your studio | [Open](https://vibeco.horsepocket.com/) |
 
 One free Cloudflare Worker (`apps/couch-relay`) serves Couch, Shed, and Loft, so
 API keys such as the TMDB token never ship in the public site. It runs on

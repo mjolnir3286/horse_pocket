@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-27e] - 2026-12-27
+
+Vibeco 0.3.3. VibeCo 0.3.3: pacing balance, parallel CI stages, Share bugs, Ratings and Embeds, and usage-limit wording
+
 ## [batch-2026-12-27d] - 2026-12-27
 
 Vibeco 0.3.2. VibeCo 0.3.2 includes the Upgrades scroll fix, chat replies, ENTER hold, bot deselect, chat keeping only visible lines, equal genre income with ticker moves and a daily viral hour, smoother stage bars, HUD full numbers, a one-tap-per-stage tutorial first app, and strict ×N buy multipliers (×1/×2/×5/×10/×100/MAX).

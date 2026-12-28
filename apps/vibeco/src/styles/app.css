@@ -33,6 +33,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 /* header + HUD */
 .vc-top { flex: none; background: var(--bg-elevated); padding-top: env(safe-area-inset-top); }
+/* Token Cash-In: keep the header and currency counts sharp, above the dimmed backdrop, and not clickable. */
+.vc-top.vc-top-above { position: relative; z-index: 71; pointer-events: none; }
 .vc-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--border); }
 .vc-studio { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
 .vc-studio h1 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

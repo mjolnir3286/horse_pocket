@@ -13,7 +13,7 @@ const TABS = [
   { key: 'menu', label: 'Menu', icon: Settings },
 ] as const;
 
-export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeline, onHardware, onAcquisition }: {
+export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeline, onHardware, onAcquisition, aboveSheet = false }: {
   game: GameState;
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -22,10 +22,12 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeli
   onPipeline: () => void;
   onHardware: () => void;
   onAcquisition: () => void;
+  /** Keep the header sharp and above the Token Cash-In backdrop. */
+  aboveSheet?: boolean;
 }) {
   const tank = tankSize(game);
   return (
-    <header className="vc-top">
+    <header className={"vc-top" + (aboveSheet ? " vc-top-above" : "")} inert={aboveSheet || undefined}>
       <div className="vc-header">
         <button ref={menuRef} type="button" className="vc-round" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="app-menu" onClick={onOpenMenu}>
           <Menu size={18} aria-hidden="true" />

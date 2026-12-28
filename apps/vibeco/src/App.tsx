@@ -427,7 +427,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 if (typeof got === 'number' && got > 0) collected.current = true;
                 act((s) => advanceTutorial(s, { tab, upgradeTab }, collected.current));
                 save();
-              }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} />
+              }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}

@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Random crawling Token bugs are back. Each one awards 2, 5, 12, or 30 Tokens by the app's edition.
 - The Running, Idle, and Tap to start labels under the Terminal stage bars use the same size and height as the COST label, so stage rows no longer shift.
 - The Star bug is shiny silver with a twinkling sparkle, instead of yellow with a ★ beside it.
+- Portal app tiles show the Token balance above the icon and the app name below it, without the edition or app type.
+- The FREE label on a boost button sits under the Zap icon, inside the button.
+- The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.
 
 ## [2.0.0] - 2026-12-28
 

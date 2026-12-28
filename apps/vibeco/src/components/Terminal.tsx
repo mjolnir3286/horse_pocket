@@ -69,7 +69,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }:
                     {short && inputs.length > 0 ? (
                       <span className="vc-cost-short">COST: {inputs.map((x, n) => <span key={x.index}>{n > 0 && ' + '}<CurrencyAmount index={x.index} amount={x.amount} size={10} /></span>)}</span>
                     ) : (
-                      <span className="vc-muted">{active ? 'Running' : pulsing ? 'Tap to start' : 'Idle'}</span>
+                      <span className="vc-stage-status">{active ? 'Running' : pulsing ? 'Tap to start' : 'Idle'}</span>
                     )}
                     <span className="vc-yield"><CurrencyAmount index={i} amount={stageYield(game, i)} prefix="+" size={10} /><span>{formatRate(cyclesPerSecond(game, i) * stageYield(game, i))}</span></span>
                   </div>

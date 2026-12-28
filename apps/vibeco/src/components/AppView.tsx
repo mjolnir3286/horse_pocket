@@ -116,8 +116,18 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           )}
           {app.starBug && (
             <button type="button" className="vc-bug vc-star-bug" aria-label="Star bug" style={{ left: '20%', top: '60%' }} onClick={onStarBug}>
-              <svg viewBox="0 0 8 8" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true"><path fill="#facc15" d={BUG_PATH} /></svg>
-              <span aria-hidden="true">★</span>
+              <svg viewBox="0 0 8 8" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true">
+                <defs>
+                  <linearGradient id="vc-star-bug-metal" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#f8fafc" />
+                    <stop offset="0.45" stopColor="#94a3b8" />
+                    <stop offset="0.72" stopColor="#e2e8f0" />
+                    <stop offset="1" stopColor="#cbd5e1" />
+                  </linearGradient>
+                </defs>
+                <path fill="url(#vc-star-bug-metal)" stroke="#1e293b" strokeWidth="0.45" d={BUG_PATH} />
+              </svg>
+              <i className="vc-star-sparkle" aria-hidden="true" />
             </button>
           )}
           {toast && <p className="vc-toast-mini" role="status">{toast}</p>}

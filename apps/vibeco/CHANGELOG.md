@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The boost bug has its sparkle again.
 - A buyout offer in the Inbox can be declined. The next offer still arrives on the usual schedule.
 - Random crawling Token bugs are back. Each one awards 2, 5, 12, or 30 Tokens by the app's edition.
+- The Running, Idle, and Tap to start labels under the Terminal stage bars use the same size and height as the COST label, so stage rows no longer shift.
+- The Star bug is shiny silver with a twinkling sparkle, instead of yellow with a ★ beside it.
 
 ## [2.0.0] - 2026-12-28
 

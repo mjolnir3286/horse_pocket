@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-27f] - 2026-12-27
+
+Vibeco 0.3.5. VibeCo Dev 0.3.4–0.3.5: pipeline cycles rework, free second slot, 0.3.2/0.3.3 save fix, Cash-In HUD stays visible
+
 ## [batch-2026-12-27e] - 2026-12-27
 
 Vibeco 0.3.3. VibeCo 0.3.3: pacing balance, parallel CI stages, Share bugs, Ratings and Embeds, and usage-limit wording

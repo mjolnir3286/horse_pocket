@@ -27,6 +27,7 @@ export function newGame(now: number): GameState {
     apps: [],
     nextAppId: 1,
     newBars: emptyBars(),
+    newCycles: 0,
     cis: [{ target: 'new' }],
     bots: [],
     chat: [],

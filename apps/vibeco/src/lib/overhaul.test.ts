@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as a from './actions.ts';
 import { v2StageCaps } from './cascade.ts';
-import { CHECKIN_TOKENS, RETRAIN_TOKENS, STAGE_UPGRADE_BONUS } from './config.ts';
+import { CHECKIN_TOKENS, HW_DEFS, RETRAIN_TOKENS, STAGE_WEIGHT_STEP, STAGES } from './config.ts';
 import { decodeSave, encodeSave } from './data.ts';
-import { bucketCaps, hwCost, promptTokens, stageGains, tankSize } from './economy.ts';
+import { bucketCycles, bucketFraction, hwCost, promptTokens, stageGains, tankSize } from './economy.ts';
 import { catchUp, checkIn, tick } from './engine.ts';
 import { foundStudio, newGame } from './state.ts';
 import type { GameState } from './types.ts';
@@ -25,25 +25,27 @@ function shipped(): GameState {
   return s;
 }
 
-test('0.2% per stage level speeds up only that stage', () => {
-  assert.equal(STAGE_UPGRADE_BONUS, 0.002);
+test('stage upgrades add +0.0025 weight per level to only that stage and cap at 1.00', () => {
+  assert.equal(STAGE_WEIGHT_STEP, 0.0025);
   const s = shipped();
-  assert.deepEqual(stageGains(s, []), [1, 1, 1, 1, 1, 1, 1, 1]);
-  s.stageLevels[2] = 5;
-  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.01) < 1e-9);
-  s.stageLevels[2] = 200;
-  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.4) < 1e-9);
-  assert.equal(stageGains(s, [])[1], 1);
+  assert.deepEqual(stageGains(s, []), STAGES.map((st) => st.weight));
+  s.stageLevels[2] = 4; // Commit: 0.90 + 4 * 0.0025 = 0.91
+  assert.ok(Math.abs(stageGains(s, [])[2]! - 0.91) < 1e-9);
+  s.stageLevels[2] = 40; // hits cap 1.00
+  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.0) < 1e-9);
+  s.stageLevels[2] = 999; // still capped at 1.00
+  assert.ok(Math.abs(stageGains(s, [])[2]! - 1.0) < 1e-9);
+  assert.equal(stageGains(s, [])[1], STAGES[1]!.weight);
 });
 
-test('the console log moves through stages instead of sticking on one', () => {
+test('the console log emits user flavor lines and ready/shipped events', () => {
   const s = newGame(T0);
   foundStudio(s, 'Test Labs', emblem, () => 0);
-  while (a.pressEnter(s, 0, T0));
-  const stages = new Set(s.log.map((l) => l.split(' done')[0]));
-  for (const name of ['Write Code', 'Compile', 'Commit', 'Merge', 'Push', 'Build', 'Debug', 'Deploy']) assert.ok(stages.has(name), name);
+  let t = T0;
+  while (a.pressEnter(s, 0, t)) t += 400;
+  assert.ok(s.log.length >= 2, 'logged user activity lines');
   assert.ok(s.log.some((l) => l.includes('ready to ship')));
-  a.shipApp(s, input, T0, () => 0);
+  a.shipApp(s, input, t, () => 0);
   assert.ok(s.log.some((l) => l.includes('shipped')));
 });
 
@@ -162,8 +164,8 @@ test('hardware multipliers buy several vertical levels and milestones stay singl
   assert.equal(before - s.shares, cost);
   s.shares = 1e15;
   assert.ok(a.buyHardware(s, 'clock', 'max'));
-  assert.equal(s.hw.clock, 100, 'MAX stops at the cap');
-  s.hw.clock = 100;
+  assert.equal(s.hw.clock, HW_DEFS.clock.max, 'MAX stops at the cap');
+  s.hw.clock = HW_DEFS.clock.max;
   s.shares = 1e9;
   assert.ok(a.buyHardware(s, 'parallel', 5));
   assert.equal(s.hw.parallel, 1, 'horizontal milestones buy one');
@@ -191,8 +193,8 @@ test('a 0.2.0 save keeps its bar fractions and loads the new fields', () => {
   }
   const loaded = decodeSave('VC1.' + raw + '.' + (h >>> 0).toString(16).padStart(8, '0'))!;
   assert.ok(loaded);
-  const now = bucketCaps(loaded, 'app1');
-  loaded.apps[0]!.bars.forEach((v, i) => assert.ok(Math.abs(v / now[i]! - 0.5) < 1e-6, 'bar ' + i));
+  assert.ok(Math.abs(bucketFraction(loaded, 'app1') - 0.5) < 1e-3);
+  assert.equal(loaded.apps[0]!.cycles, Math.floor(0.5 * bucketCycles(loaded, 'app1')));
   assert.equal(loaded.qol.autoAssign, false);
   assert.equal(loaded.tokenDay, '2026-01-10');
 });

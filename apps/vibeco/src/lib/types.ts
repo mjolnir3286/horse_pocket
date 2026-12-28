@@ -18,8 +18,10 @@ export interface App {
   emblem: Emblem;
   /** 0 = BitSoft '88 … 3 = '26. */
   edition: number;
-  /** Persistent pipeline bars toward the next edition. */
+  /** Persistent pipeline bars (0..100) for the active cycle toward the next edition. */
   bars: number[];
+  /** Completed pipeline cycles toward the next edition. */
+  cycles: number;
   /** 1 right after shipping or updating, cooling toward 0. */
   hype: number;
   boostUntil: number;
@@ -87,8 +89,10 @@ export interface GameState {
   nextBoostBugAt: number;
   apps: App[];
   nextAppId: number;
-  /** Pipeline bars of the next new app. */
+  /** Pipeline bars (0..100) for the active cycle of the next new app. */
   newBars: number[];
+  /** Completed pipeline cycles of the next new app. */
+  newCycles: number;
   cis: Ci[];
   bots: Bot[];
   chat: ChatMessage[];

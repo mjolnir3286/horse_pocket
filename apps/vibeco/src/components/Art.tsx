@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BOT_COLORS } from '../lib/config';
 import { EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES } from '../lib/config';
 import { isHorsePocket, realApp } from '../lib/eggs';
 import { COIN, hpIcon } from '../lib/icons';
@@ -55,7 +56,7 @@ export function StudioMark({ name, emblem, size = 30 }: { name: string; emblem: 
   );
 }
 
-const BOT_COLORS = ['#fbbf24', '#2dd4bf', '#c084fc', '#f472b6', '#60a5fa', '#4ade80', '#f87171', '#e2e8f0'];
+
 /** An 8x8 pixel bot. The tier adds shades, a wizard hat or a crown. */
 export function BotSprite({ index, tier, size = 26, working = false }: { index: number; tier: number; size?: number; working?: boolean }) {
   const color = BOT_COLORS[index % BOT_COLORS.length]!;

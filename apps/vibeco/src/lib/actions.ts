@@ -1,18 +1,19 @@
 /** Player actions. Each mutates the state and returns false when it isn't allowed. */
 import {
   AGENTS_MAX, AUTO_CASH_COST, BOOST_BUG_INTERVAL_MS, BOT_NAMES, BUGS_PER_APP, EDITIONS, HW_DEFS, LAUNCH_CLICKS, LAUNCH_SHARES, PERMS, QOL, RETRAIN_MS,
-  RETRAIN_TOKENS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, SKILL_MAX, STAGE_UPGRADE_MAX, STAGES, TAP_SHARE_MAX, TAP_SHARE_MIN, TIERS, TOOL_MAX, UNLOCK_GATES, UPDATE_TOKEN_SHARE,
+  RETRAIN_TOKENS, SHARE_BUG_CAP, SHARE_BUG_INTERVAL_MS, SHARE_BUG_REWARD, SKILL_MAX, STAGE_BAR_MAX, stageMaxLevel, TAP_SHARE_MAX, TAP_SHARE_MIN, TIERS, TOOL_MAX, UNLOCK_GATES, UPDATE_TOKEN_SHARE,
   type Genre, type HwKey, type PermKey, type QolKey, type SkillId, type ToolKey,
 } from './config.ts';
 import { quoteBulk, quoteBulkDual, type BuyMult } from './bulk.ts';
 import { emptyBars } from './cascade.ts';
 import {
-  agentsCost, boostCost, boostLength, botLevels, bucketBars, bucketCaps, bucketDone, ciCount, crewInput, crewOn, dayKey, hardwareLevels, hasFreeBotSlot, hwCost, hwGate,
+  agentsCost, boostCost, boostLength, botLevels, bucketBars, bucketCaps, bucketCycles, bucketDone, ciCount, crewInput, crewOn, dayKey, hardwareLevels, hasFreeBotSlot, hwCost, hwGate,
   offerStars, packOffer, pipelineLevels, resetTarget, savedBoostCap, seatCount, skillBonus, skillCost, stackCap, stageCost, stageGains, tankSize, tapWork, tierCost,
   tierGate, toolCost,
 } from './economy.ts';
 import { bestTarget, bugDelay, canBuild, feedBuild, logLine, postChat } from './engine.ts';
 import { newGame } from './state.ts';
+import { logUserTap } from './terminalLog.ts';
 import { grantTutorialSlot } from './tutorial.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
@@ -32,7 +33,7 @@ export function pressEnter(s: GameState, ci: number, now: number = Date.now(), h
   if (!target || !canBuild(s, target) || bucketDone(s, target)) return false;
   // The tutorial's first app takes one ENTER per stage, to show the flow.
   if (s.tutorial >= 0 && s.apps.length === 0 && target === 'new') {
-    const ok = tutorialStageTap(s);
+    const ok = tutorialStageTap(s, now, rng);
     if (ok) awardTapIncome(s, rng);
     return ok;
   }
@@ -40,6 +41,7 @@ export function pressEnter(s: GameState, ci: number, now: number = Date.now(), h
   const units = heldRepeat ? heldRepeatWork(s) : tapWork(s);
   const used = feedBuild(s, target, stageGains(s, crew), units);
   if (used <= 0) return false;
+  logUserTap(s, now, rng);
   awardTapIncome(s, rng);
   return true;
 }
@@ -66,14 +68,16 @@ export function heldRepeatWork(s: GameState): number {
  * One tutorial ENTER finishes the furthest stage that has started and bumps the next one.
  * A save already partway through the first app only moves forward.
  */
-function tutorialStageTap(s: GameState): boolean {
+function tutorialStageTap(s: GameState, now: number, rng: () => number): boolean {
   const bars = s.newBars;
-  const caps = bucketCaps(s, 'new');
-  const stage = caps.findIndex((cap, i) => bars[i]! < cap - 1e-7);
+  const stage = bars.findIndex((v) => v < STAGE_BAR_MAX - 1e-7);
   if (stage < 0) return false;
-  bars[stage] = caps[stage]!;
-  logLine(s, `${STAGES[stage]!.name} done · New App #1`);
-  if (stage === caps.length - 1) logLine(s, 'New App #1 ready to ship');
+  bars[stage] = STAGE_BAR_MAX;
+  logUserTap(s, now, rng);
+  if (stage === bars.length - 1) {
+    s.newCycles = bucketCycles(s, 'new');
+    logLine(s, 'New App #1 ready to ship');
+  }
   return true;
 }
 
@@ -101,6 +105,7 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
     emblem: input.emblem,
     edition: 0,
     bars: emptyBars(),
+    cycles: 0,
     hype: 1,
     boostUntil: 0,
     freeBoost: false,
@@ -111,6 +116,7 @@ export function shipApp(s: GameState, input: NewAppInput, now: number, rng: () =
   s.apps.push(app);
   s.nextAppId += 1;
   s.newBars = emptyBars();
+  s.newCycles = 0;
   s.unlocks.maxApps = Math.max(s.unlocks.maxApps, s.apps.length);
   logLine(s, `${app.name} shipped on BitSoft ${EDITIONS[0]}`);
   // Launch day traffic.
@@ -138,6 +144,7 @@ export function updateApp(s: GameState, id: string): boolean {
   if (!app || app.edition >= 3 || !bucketDone(s, id)) return false;
   app.edition += 1;
   app.bars = emptyBars();
+  app.cycles = 0;
   app.hype = 1;
   app.bugsFound = [];
   s.unlocks.maxEdition = Math.max(s.unlocks.maxEdition, app.edition);
@@ -180,7 +187,7 @@ export function buyHardware(s: GameState, key: HwKey, mult: BuyMult = 1): boolea
 
 /** Buys stage speed levels under `mult` (fixed ×N is atomic; 'max' buys all affordable). */
 export function buyStage(s: GameState, i: number, mult: BuyMult = 1): boolean {
-  const q = quoteBulk(s.stageLevels[i]!, STAGE_UPGRADE_MAX, s.clicks, mult, (lv) => stageCost(i, lv));
+  const q = quoteBulk(s.stageLevels[i]!, stageMaxLevel(i), s.clicks, mult, (lv) => stageCost(i, lv));
   if (!q.can || q.count === 0 || q.cost === null || !pay(s, q.cost)) return false;
   s.stageLevels[i]! += q.count;
   return true;

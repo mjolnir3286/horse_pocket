@@ -9,10 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.3.4] - 2026-12-27
 
+### Changed
+
+- Reworked the CI pipeline into repeating 0–100 parallel cycles: each build completes `N` full cycles (overflow carries straight into the next cycle), all eight stage bars fill simultaneously at their stage weights (starting at `1.0 / 0.7 / 0.9 / 0.6 / 0.9 / 0.45 / 0.35 / 0.55`), and stage upgrades raise each stage's weight by `+0.0025/lv` up to `1.00`.
+- Added a persistent bottom deploy progress bar to the Terminal CRT (continuous fill with a rotating activity cursor, static under reduced motion) and replaced repetitive stage-done spam with rate-limited user shell lines and color-coded bot activity lines.
+- Tuned cycle counts, upgrade costs, max levels, and per-level bonuses across the new cycle pipeline.
+
 ### Fixed
 
 - The tutorial now ends with 2 App Slots, and CI 1 moves on to a new '88 app, so progress no longer stalls on the first app's '98 update right after the tutorial. The App Slots upgrade starts at slot 3 with the same prices as before. Saves that already finished the tutorial with only 1 App Slot get the free second slot when loaded; slots and Shares already bought are kept.
-- Saves from 0.3.2 with a build in progress now keep how far that build was, instead of dropping it to about 0%.
+- Saves from 0.3.3 (`pipeline: 4`), 0.3.2 (`pipeline: 3`), 0.2.0, and v1 with a build in progress now migrate cleanly to `pipeline: 5` without losing progress.
 
 ## [0.3.3] - 2026-12-27
 

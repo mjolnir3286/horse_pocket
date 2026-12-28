@@ -3,9 +3,9 @@
  * blob in a backup file. Loading rebuilds the state from known fields only.
  */
 import { parseBuyMult } from './bulk.ts';
-import { emptyBars, stageCaps, v2StageCaps, type Bars } from './cascade.ts';
-import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SHARE_BUG_CAP, SKILLS, SKILL_MAX, STAGES, STAGE_UPGRADE_MAX, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
-import { bucketScale, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
+import { emptyBars, fullBars, v2StageCaps, type Bars } from './cascade.ts';
+import { BOT_NAMES, BUGS_PER_APP, QOL, GENRE_IDS, HW_DEFS, HW_KEYS, PERMS, SHARE_BUG_CAP, SKILLS, SKILL_MAX, STAGE_BAR_MAX, STAGES, stageMaxLevel, TAP_SHARE_MAX, TAP_SHARE_MIN, TOOL_MAX, AGENTS_MAX, type Genre, type SkillId } from './config.ts';
+import { bucketCycles, ciCount, dayKey, seatCount, appSlots } from './economy.ts';
 import { newGame } from './state.ts';
 import { grantTutorialSlot } from './tutorial.ts';
 import type { App, Emblem, GameState } from './types.ts';
@@ -34,7 +34,7 @@ export function encodeSave(state: GameState): string {
   // Chat is only what's on screen, so it isn't saved.
   const saved: Partial<GameState> = { ...state };
   delete saved.chat;
-  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 4 }))) binary += String.fromCharCode(byte);
+  for (const byte of new TextEncoder().encode(JSON.stringify({ ...saved, pipeline: 5 }))) binary += String.fromCharCode(byte);
   const body = btoa(binary);
   return `${HEADER}.${body}.${checksum(body)}`;
 }
@@ -72,8 +72,6 @@ const emblem = (v: unknown): Emblem => {
 /* Version 1 saves kept one work number per build and sold per-stage automation. */
 const V1_STAGE_WORK = 63;
 const V1_AUTOMATION_COST = [0, 40, 150, 400, 900, 2000, 4500, 10000];
-const V1_EDITION_SCALE = [40, 200, 800];
-const V1_NEW_APP_SCALE = [1, 8, 24, 60, 120, 220, 360, 540, 760, 1000, 1300, 1700];
 
 /** The 0.3.0–0.3.2 odometer pipeline: caps and scale tables, kept only to migrate those saves. */
 const ODOMETER_STAGES = [
@@ -110,23 +108,67 @@ function odometerFraction(bars: unknown, scale: number): number {
   return total > 0 ? Math.max(0, Math.min(1, 1 - left(caps.map((_, i) => at(i))) / total)) : 1;
 }
 
-/** Clamps saved bars, or places a version 1 work number the same fraction of the way through them. */
-function readBars(bars: unknown, oldWork: unknown, scale: number, v2: boolean, v1Scale = scale, odometerScale: number | null = null): Bars {
-  if (scale <= 0) return emptyBars();
-  const caps = stageCaps(scale);
-  if (odometerScale !== null && Array.isArray(bars)) {
-    // A 0.3.0–0.3.2 odometer save: carry the build's completion over as the same fraction of every new bar.
-    const fraction = odometerScale > 0 ? odometerFraction(bars, odometerScale) : 1;
-    return caps.map((cap) => cap * fraction);
+/** The 0.3.3 decoupled parallel pipeline (pipeline: 4), kept only to migrate those saves. */
+const V4_STAGE_WEIGHTS = [1, 1, 1, 1.25, 1.25, 1.5, 1.75, 1.5] as const;
+const V4_NEW_APP_WORK = 200;
+const V4_EDITION_WORK = [290_000, 450_000, 600_000] as const;
+
+function v4Fraction(bars: unknown, work: number): number {
+  if (work <= 0) return 1;
+  const caps = V4_STAGE_WEIGHTS.map((w) => Math.max(1, Math.round(work * w)));
+  const saved = list(bars);
+  let done = 0;
+  let total = 0;
+  for (let i = 0; i < caps.length; i++) {
+    const cap = caps[i]!;
+    total += cap;
+    done += num(saved[i], 0, 0, cap);
+  }
+  return total > 0 ? Math.max(0, Math.min(1, done / total)) : 1;
+}
+
+function fractionToBuild(fraction: number, totalCycles: number): { bars: Bars; cycles: number } {
+  if (totalCycles <= 0) return { bars: emptyBars(), cycles: 0 };
+  const clamped = Math.max(0, Math.min(1, fraction));
+  if (clamped >= 1 - 1e-7) return { bars: fullBars(), cycles: totalCycles };
+  const exact = clamped * totalCycles;
+  const cycles = Math.floor(exact);
+  const rem = exact - cycles;
+  return { bars: STAGES.map(() => rem * STAGE_BAR_MAX), cycles };
+}
+
+/** Reads a v5 build directly, or migrates any earlier save (v1, v2, pipeline 3, pipeline 4) without losing progress. */
+function readBuild(
+  bars: unknown,
+  savedCycles: unknown,
+  oldWork: unknown,
+  totalCycles: number,
+  pipeline: number,
+  v1Scale: number,
+  v4Work: number,
+): { bars: Bars; cycles: number } {
+  if (totalCycles <= 0) return { bars: emptyBars(), cycles: 0 };
+  if (pipeline === 5 && Array.isArray(bars)) {
+    const cycles = int(savedCycles, 0, 0, totalCycles);
+    if (cycles >= totalCycles) return { bars: fullBars(), cycles: totalCycles };
+    return { bars: STAGES.map((_, i) => num(bars[i], 0, 0, STAGE_BAR_MAX)), cycles };
+  }
+  if (pipeline === 4 && Array.isArray(bars)) {
+    return fractionToBuild(v4Fraction(bars, v4Work), totalCycles);
+  }
+  if (pipeline === 3 && Array.isArray(bars)) {
+    const fraction = v1Scale > 0 ? odometerFraction(bars, v1Scale) : 1;
+    return fractionToBuild(fraction, totalCycles);
   }
   if (Array.isArray(bars)) {
-    if (!v2) return caps.map((cap, i) => num(bars[i], 0, 0, cap));
-    // A 0.2.0 save: keep each bar the same fraction of the way through its new cap.
+    // A 0.2.0 save: average each bar's fraction of its old cap.
     const old = v2StageCaps(v1Scale);
-    return caps.map((cap, i) => (num(bars[i], 0, 0, old[i]!) / old[i]!) * cap);
+    let sum = 0;
+    for (let i = 0; i < old.length; i++) sum += num(bars[i], 0, 0, old[i]!) / old[i]!;
+    return fractionToBuild(sum / old.length, totalCycles);
   }
   const fraction = v1Scale > 0 ? Math.min(1, num(oldWork) / (V1_STAGE_WORK * v1Scale)) : 1;
-  return caps.map((cap) => cap * fraction);
+  return fractionToBuild(fraction, totalCycles);
 }
 
 /** Rebuilds a state from untrusted input, clamping every value to what the game allows. */
@@ -189,6 +231,7 @@ export function sanitizeState(raw: unknown): GameState | null {
           emblem: emblem(a.emblem),
           edition: int(a.edition, 0, 0, 3),
           bars: emptyBars(),
+          cycles: 0,
           hype: num(a.hype, 0, 0, 1),
           boostUntil: num(a.boostUntil),
           freeBoost: bool(a.freeBoost),
@@ -198,19 +241,38 @@ export function sanitizeState(raw: unknown): GameState | null {
         },
       ];
     });
-  // 0.3.3 decoupled saves carry pipeline: 4; 0.3.0–0.3.2 odometer saves carry pipeline: 3; older used 0.2.0 caps.
-  const v2 = r.pipeline !== 3 && r.pipeline !== 4;
-  const odometer = r.pipeline === 3;
+  // 0.3.4 cycles saves carry pipeline: 5; 0.3.3 carry 4; 0.3.0–0.3.2 carry 3; older used 0.2.0 caps or v1 work.
+  const pipeline = typeof r.pipeline === 'number' ? r.pipeline : 0;
   s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
   const bugApp = str(r.boostBugAppId, 12);
   s.boostBugAppId = ids.has(bugApp) && s.savedBoosts < s.apps.length ? bugApp : null;
   s.nextBoostBugAt = num(r.nextBoostBugAt);
   for (const app of s.apps) {
     const saved = obj(list(r.apps).find((v) => obj(v).id === app.id));
-    app.bars = readBars(saved.bars, saved.work, bucketScale(s, app.id), v2, V1_EDITION_SCALE[app.edition] ?? 0, odometer ? (ODOMETER_EDITION_SCALE[app.edition] ?? 0) : null);
+    const b = readBuild(
+      saved.bars,
+      saved.cycles,
+      saved.work,
+      bucketCycles(s, app.id),
+      pipeline,
+      ODOMETER_EDITION_SCALE[app.edition] ?? 0,
+      V4_EDITION_WORK[app.edition] ?? 0,
+    );
+    app.bars = b.bars;
+    app.cycles = b.cycles;
   }
   s.nextAppId = Math.max(int(r.nextAppId, 1, 1), ...s.apps.map((a) => Number(a.id.slice(3)) + 1));
-  s.newBars = readBars(r.newBars, r.newWork, bucketScale(s, 'new'), v2, V1_NEW_APP_SCALE[Math.min(s.apps.length, V1_NEW_APP_SCALE.length - 1)]!, odometer ? ODOMETER_NEW_APP_SCALE[Math.min(s.apps.length, ODOMETER_NEW_APP_SCALE.length - 1)]! : null);
+  const nb = readBuild(
+    r.newBars,
+    r.newCycles,
+    r.newWork,
+    bucketCycles(s, 'new'),
+    pipeline,
+    ODOMETER_NEW_APP_SCALE[Math.min(s.apps.length, ODOMETER_NEW_APP_SCALE.length - 1)]!,
+    V4_NEW_APP_WORK,
+  );
+  s.newBars = nb.bars;
+  s.newCycles = nb.cycles;
 
   s.cis = Array.from({ length: ciCount(s) }, (_, i) => {
     const target = str(obj(list(r.cis)[i]).target, 12, 'new');
@@ -237,7 +299,7 @@ export function sanitizeState(raw: unknown): GameState | null {
   s.chat = [];
   s.unread = int(r.unread, 0, 0, 99);
   s.lastAlertAt = num(r.lastAlertAt);
-  s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, STAGE_UPGRADE_MAX));
+  s.stageLevels = STAGES.map((_, i) => int(list(r.stageLevels)[i], 0, 0, stageMaxLevel(i)));
   // Automation is gone: give back the Clicks spent on it, and end the tutorial step that asked for it.
   if (typeof r.automation === 'number') {
     const owned = int(r.automation, 1, 1, STAGES.length);

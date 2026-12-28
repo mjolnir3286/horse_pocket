@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Portal tiles can link to an absolute `https://` address. VibeCo Dev, Jockey, and Handkerchief tiles open their subdomains directly.
+
 ## [0.12.2] - 2026-12-24
 
 ### Changed

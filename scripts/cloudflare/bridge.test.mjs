@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKUP_LAYOUT, bridgeConfig, bridgeFiles, writeBridges } from './bridge.mjs';
+import { BACKUP_LAYOUT, SUBDOMAIN_ONLY, bridgeConfig, bridgeFiles, writeBridges } from './bridge.mjs';
+import { APPS } from './changed-apps.mjs';
 import { backupData, backupFile, hasUserData, movedKey, readSaved } from './bridge/page.mjs';
 import { backupFilename, readBackup } from '../../packages/shared/published/0.29.2/src/core/backup/format.ts';
 import { entriesById, fieldEntries, listEntries } from '../../packages/shared/published/0.29.2/src/core/recordDiff.ts';
 import * as founding from '../../apps/founding/src/lib/data.ts';
-import * as handkerchief from '../../apps/handkerchief/src/lib/data.ts';
-import * as jockey from '../../apps/jockey/src/lib/data.ts';
 import * as turn from '../../apps/turn/src/lib/data.ts';
 import * as turnStores from '../../apps/turn/src/lib/stores.ts';
 
@@ -167,7 +166,7 @@ test('writeBridges replaces only the moved apps, keeping icons and manifest', ()
     writeFileSync(path.join(site, file), text);
   };
   try {
-    for (const app of [...apps, 'portal']) {
+    for (const app of [...apps, ...SUBDOMAIN_ONLY, 'portal']) {
       for (const file of ['index.html', 'sw.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'assets/a.js']) {
         put(app + '/' + file);
       }
@@ -180,6 +179,7 @@ test('writeBridges replaces only the moved apps, keeping icons and manifest', ()
       ]);
       assert.equal(readFileSync(path.join(site, app, 'manifest.webmanifest'), 'utf8'), 'old');
     }
+    for (const app of SUBDOMAIN_ONLY) assert.equal(existsSync(path.join(site, app)), false, app);
     assert.equal(readFileSync(path.join(site, 'portal/index.html'), 'utf8'), 'old');
     assert.ok(existsSync(path.join(site, 'portal/assets/a.js')));
     assert.equal(readFileSync(path.join(site, 'index.html'), 'utf8'), 'old');
@@ -199,7 +199,6 @@ import * as stable from '../../apps/stable/src/lib/data.ts';
 import * as stall from '../../apps/stall/src/lib/data.ts';
 import * as stallStores from '../../apps/stall/src/lib/stores.ts';
 import * as tencryption from '../../apps/tencryption/src/lib/data.ts';
-import * as vibeco from '../../apps/vibeco/src/lib/data.ts';
 import * as wad from '../../apps/wad/src/lib/data.ts';
 import * as wadStores from '../../apps/wad/src/lib/stores.ts';
 import { start } from './bridge/page.mjs';
@@ -208,19 +207,19 @@ import { start } from './bridge/page.mjs';
 // data versions are checked against the values in their code (bleat/src/lib/data.ts, couch/src/services/backup.ts,
 // shed/src/lib/backup.ts).
 const versions = {
-  bleat: 1, couch: 2, founding: founding.DATA_VERSION, handkerchief: handkerchief.DATA_VERSION, jockey: jockey.DATA_VERSION, leaf: leaf.DATA_VERSION,
+  bleat: 1, couch: 2, founding: founding.DATA_VERSION, leaf: leaf.DATA_VERSION,
   loft: loft.DATA_VERSION, pffft: pffft.DATA_VERSION, shed: 1, sift: sift.DATA_VERSION,
   stable: stable.DATA_VERSION, stall: stall.DATA_VERSION, tencryption: tencryption.DATA_VERSION,
-  turn: turn.DATA_VERSION, vibeco: vibeco.DATA_VERSION, wad: wad.DATA_VERSION,
+  turn: turn.DATA_VERSION, wad: wad.DATA_VERSION,
 };
 const sorted = (items) => [...items].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
 const collectionRecords = (items, id = (item) => item.id) => items.map((item) => ({ key: id(item), value: item }));
 const fieldRecords = (fields) => Object.entries(fields).map(([key, value]) => ({ key, value }));
 const splitRecords = (split) => Object.fromEntries([...split].map(([store, map]) => [store, records(map)]));
 
-test('all 16 apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
+test('all 13 bridged apps get a bridge, and BACKUP_LAYOUT has each data version', () => {
   assert.deepEqual([...apps].sort(), Object.keys(versions).sort());
-  assert.equal(apps.length, 16);
+  assert.equal(apps.length, 13);
   for (const [appId, version] of Object.entries(versions)) assert.equal(BACKUP_LAYOUT[appId].version, version, appId);
 });
 
@@ -514,4 +513,38 @@ test('installed apps: the ready message, and Copy link falls back when the clipb
   // A browser with nothing left to move goes straight to the new address.
   assert.equal(browser.main.dataset.state, 'redirect');
   assert.deepEqual(labels(browser.actions), ['Open Shed']);
+});
+
+test('every Cloudflare app is either bridged or subdomain-only', () => {
+  for (const app of APPS) {
+    const bridged = Object.hasOwn(BACKUP_LAYOUT, app);
+    const only = SUBDOMAIN_ONLY.includes(app);
+    assert.equal(Number(bridged) + Number(only), 1, app);
+  }
+  assert.equal(Object.keys(BACKUP_LAYOUT).length + SUBDOMAIN_ONLY.length, APPS.length);
+});
+
+test('subdomain-only portal tiles link to the app subdomain', () => {
+  for (const app of SUBDOMAIN_ONLY) {
+    const portal = JSON.parse(readFileSync(new URL(`../../apps/${app}/portal.json`, import.meta.url), 'utf8'));
+    const subdomain = JSON.parse(readFileSync(new URL(`../../apps/${app}/subdomain.json`, import.meta.url), 'utf8'));
+    assert.equal(portal.path, subdomain.appUrl, app);
+  }
+});
+
+test('writeBridges fails before changing the site when a subdomain-only folder is missing', () => {
+  const site = mkdtempSync(path.join(os.tmpdir(), 'bridge-'));
+  const put = (file, text = 'old') => {
+    mkdirSync(path.dirname(path.join(site, file)), { recursive: true });
+    writeFileSync(path.join(site, file), text);
+  };
+  try {
+    for (const app of [...apps, 'portal']) {
+      for (const file of ['index.html', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png']) put(app + '/' + file);
+    }
+    assert.throws(() => writeBridges(site), /missing/);
+    assert.equal(readFileSync(path.join(site, apps[0], 'index.html'), 'utf8'), 'old');
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
 });

@@ -7,7 +7,10 @@ than fixed rules: follow the intent, and adjust small details when an app needs 
 Each of the 16 apps has its own subdomain, `<app>.horsepocket.com` (a new app's, such as VibeCo Dev's,
 goes live with its first release, once its custom domain is attached). Their GitHub Pages paths,
 `horsepocket.com/<app>/`, serve temporary bridge pages that move saved data to the subdomain
-until the bridges are retired.
+until the bridges are retired. VibeCo, Jockey, and Handkerchief launched on their subdomains,
+so they have no bridge: `writeBridges` removes `www/vibeco/`, `www/jockey/`, and
+`www/handkerchief/` from the assembled GitHub Pages site, and those paths return 404.
+Their Portal tiles link straight to the subdomain.
 
 ## Subdomain builds
 
@@ -85,7 +88,9 @@ decides the bridges can go:
 
 ## New apps
 
-A brand-new app can launch on `<app>.horsepocket.com` from day one, with no bridge:
+A brand-new app can launch on `<app>.horsepocket.com` from day one, with no bridge.
+List it in `SUBDOMAIN_ONLY` in `scripts/cloudflare/bridge.mjs` so the GitHub Pages deploy
+deletes its folder, and set its `portal.json` `path` to its `subdomain.json` `appUrl`:
 
 - Add `subdomain.json` and `hpSubdomain(subdomain)` like the other apps, and add the app to
   `deploy-cloudflare-pages.yml`.

@@ -37,7 +37,7 @@ export function StartScreen({ studioName, menuRef, menuOpen, onOpenMenu, onPlay,
             <p>Tiny apps. Tiny bots. Big ideas.</p>
             <div className="vc-leds" aria-hidden="true">
               {STAGES.map((stage, i) => (
-                <i key={stage.id} style={{ animationDelay: i * 0.3 + 's' }} />
+                <i key={stage.name} style={{ animationDelay: i * 0.3 + 's' }} />
               ))}
             </div>
             <button type="button" className="vc-start-btn primary" onClick={onPlay}>

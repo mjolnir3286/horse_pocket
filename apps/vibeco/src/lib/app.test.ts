@@ -17,7 +17,7 @@ test('the app id, base path, service worker, manifest and tile agree', () => {
   for (const icon of manifest.icons) assert.ok(existsSync(new URL('../../public/' + icon.src.slice(base!.length), import.meta.url)), icon.src);
   const portal = JSON.parse(read('../../portal.json'));
   assert.equal(portal.id, appId);
-  assert.equal(portal.path, appId + '/');
+  assert.equal(portal.path, 'https://vibeco.horsepocket.com/');
 });
 
 test('the CSP is offline: no outside hosts', () => {

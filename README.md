@@ -37,6 +37,9 @@ The portal ([horsepocket.com](https://horsepocket.com/)) is hosted on GitHub Pag
 All 15 apps are hosted on Cloudflare Pages, each on its own subdomain
 (`<app>.horsepocket.com`). The old `horsepocket.com/<app>/` paths on GitHub Pages
 temporarily serve one-time bridge pages that move saved data to the subdomain.
+VibeCo, Jockey, and Handkerchief launched on their subdomains, so GitHub Pages
+does not serve `/vibeco/`, `/jockey/`, or `/handkerchief/`, and their Portal tiles
+link straight to the subdomain.
 
 ## Principles
 
@@ -67,7 +70,7 @@ temporarily serve one-time bridge pages that move saved data to the subdomain.
 - `apps/handkerchief/` — Handkerchief PWA (`handkerchief.horsepocket.com`)
 - `apps/vibeco/` — VibeCo Dev PWA (`vibeco.horsepocket.com`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
-- `.github/workflows/deploy.yml` — builds the portal and every app (reusing unchanged ones) and publishes the GitHub Pages site at `horsepocket.com` (the portal, plus the temporary bridge pages at `/<app>/`)
+- `.github/workflows/deploy.yml` — builds the portal and every app (reusing unchanged ones) and publishes the GitHub Pages site at `horsepocket.com` (the portal, plus the temporary bridge pages at `/<app>/`; VibeCo, Jockey, and Handkerchief are removed from that site)
 - `.github/workflows/deploy-cloudflare-pages.yml` — builds each app for its subdomain and deploys it to Cloudflare Pages at `<app>.horsepocket.com`
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
 - `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- VibeCo Dev 2.0 rewrites the game. Six stages (Code, Commit, Push, Build, Debug, Release) each run on their own timer and turn earlier currencies into the next one, with sliding two-currency inputs from Push down. Stage speed upgrades are paid with the previous stage's currency, and every 25th speed level doubles output and adds a small Token cost.
+- Tokens now come from deployed apps in the Portal, up to a daily cap per app. Tokens pay for bot licenses, bot upgrades, milestone costs and Collect All.
+- Stars come from studio buyout offers in the Inbox, the daily Star bug, daily bot kudos and claimed Easter eggs. The Store spends Stars only, on global perks, unlocked cosmetics and Easter egg claims.
+- The bottom bar is now Store, Upgrades, Portal, AI Chat, Menu. The Terminal is the home view under the other views. The header shows the studio name and an Inbox mail icon; the popularity and Token price tickers are gone.
+- The Terminal starts in retro CRT style with segmented bars and a bundled pixel font. Smooth bars and modern text come with the BitSoft '26 terminal visual.
+- Menu adds Save and Load for three save slots. 2.0 starts with a fresh save.
+- Easter eggs: retired Insider feed, kept the other 13, and added Force Push, Nice Try, CRT Degauss, Refresh Anxiety, Rubber Duck and Phished! (19 total).
+- Achievements now follow 2.0 milestones.
+- Stage timers sit under the stage name on each Terminal button, and spaces between time units are removed (`7m17s`, `2h0m`). Progress bars fill the width beside the button.
+- Terminal stage buttons look like keyboard keys, and a running or producing stage's key looks held down.
+- The Terminal log prints random coding and status lines while a stage is running, instead of produced and started lines.
+- A spyware-ad link can appear in the Terminal log. Tapping it awards 1 Star once a day and opens a retro ad. Pressing the ad's bait button unlocks Phished! and sends two fish flopping off the screen.
+- A pulsing stage button shows the stage's cycle time, and cycles shorter than 0.01s read `<0.01s`. Each stage's output line keeps the per-cycle amount on the left and shows the per-second rate on the right, with rates under 0.01/sec shown as `<0.01/sec`.
+- The Portal tile opens `https://vibeco.horsepocket.com/` directly. GitHub Pages no longer serves `/vibeco/`.
+
 ## [0.3.5] - 2026-12-27
 
 ### Fixed

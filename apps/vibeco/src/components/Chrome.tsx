@@ -1,63 +1,59 @@
-import { ArrowUp, Hexagon, LayoutGrid, Menu, MessageSquare, MousePointer2, Settings, Share2, SquareTerminal, Star } from 'lucide-react';
+import { ArrowUp, Hexagon, LayoutGrid, Mail, Menu, MessageSquare, Settings, ShoppingBag, Star } from 'lucide-react';
 import type { RefObject } from 'react';
-import { formatHud, tankSize } from '../lib/economy';
+import { formatHud } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { StudioMark } from './Art';
 
-export type Tab = 'terminal' | 'upgrades' | 'portal' | 'bots' | 'menu';
+export type Tab = 'terminal' | 'store' | 'upgrades' | 'portal' | 'bots' | 'menu';
 const TABS = [
-  { key: 'terminal', label: 'Terminal', icon: SquareTerminal },
+  { key: 'store', label: 'Store', icon: ShoppingBag },
   { key: 'upgrades', label: 'Upgrades', icon: ArrowUp },
   { key: 'portal', label: 'Portal', icon: LayoutGrid },
   { key: 'bots', label: 'AI Chat', icon: MessageSquare },
   { key: 'menu', label: 'Menu', icon: Settings },
 ] as const;
 
-export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeline, onHardware, onAcquisition, aboveSheet = false }: {
+export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, onCollectAll, onToggleAuto }: {
   game: GameState;
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
   onOpenMenu: () => void;
-  onCashIn: () => void;
-  onPipeline: () => void;
-  onHardware: () => void;
-  onAcquisition: () => void;
-  /** Keep the header sharp and above the Token Cash-In backdrop. */
-  aboveSheet?: boolean;
+  unread: number;
+  onInbox: () => void;
+  onCollectAll: () => void;
+  onToggleAuto: () => void;
 }) {
-  const tank = tankSize(game);
   return (
-    <header className={"vc-top" + (aboveSheet ? " vc-top-above" : "")} inert={aboveSheet || undefined}>
+    <header className="vc-top">
       <div className="vc-header">
         <button ref={menuRef} type="button" className="vc-round" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="app-menu" onClick={onOpenMenu}>
           <Menu size={18} aria-hidden="true" />
         </button>
         <div className="vc-studio">
-          {game.studio && <StudioMark name={game.studio.name} emblem={game.studio.emblem} />}
+          <img className="vc-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="26" height="26" />
+          {game.studio && <StudioMark name={game.studio.name} emblem={game.studio.emblem} size={24} />}
           <h1>{game.studio?.name ?? 'VibeCo Dev'}</h1>
         </div>
+        <button type="button" className="vc-round vc-inbox-btn" aria-label={unread > 0 ? `Inbox, ${unread} unread` : 'Inbox'} onClick={onInbox}>
+          <Mail size={18} aria-hidden="true" />
+          {unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
+        </button>
       </div>
-      <div className="vc-hud" data-tut="hud">
-        <button type="button" aria-label={`Clicks ${formatHud(game.clicks)}. Open CI Pipeline`} onClick={onPipeline}>
-          <MousePointer2 size={13} className="c-clicks" aria-hidden="true" />
-          {formatHud(game.clicks)}
-        </button>
-        <button type="button" data-hud="shares" aria-label={`Shares ${formatHud(game.shares)}. Open Hardware`} onClick={onHardware}>
-          <Share2 size={13} className="c-shares" aria-hidden="true" />
-          {formatHud(game.shares)}
-        </button>
-        <button type="button" className="vc-tank" aria-label={`Tokens ${Math.floor(game.tokens)} of ${tank}. Get more`} onClick={onCashIn}>
-          <span>
-            <Hexagon size={13} className="c-tokens" aria-hidden="true" />
-            {formatHud(game.tokens)}
-            <i>/{formatHud(tank)}</i>
-          </span>
-          <b><em style={{ width: `${Math.min(100, (game.tokens / tank) * 100)}%` }} /></b>
-        </button>
-        {game.prestige.lifetime > 0 && (
-          <button type="button" aria-label={`Studio Rep ${game.prestige.stars}. Open Acquisition`} onClick={onAcquisition}>
-            <Star size={13} className="c-stars" aria-hidden="true" />
-            {formatHud(game.prestige.stars)}
+      <div className="vc-hud vc-resbar" data-tut="hud">
+        <span className="vc-res" aria-label={`Tokens ${formatHud(game.tokens)}`}>
+          <Hexagon size={13} className="c-tokens" aria-hidden="true" />
+          {formatHud(game.tokens)}
+        </span>
+        <span className="vc-res" aria-label={`Stars ${formatHud(game.stars)}`}>
+          <Star size={13} className="c-stars" aria-hidden="true" />
+          {formatHud(game.stars)}
+        </span>
+        {game.collectAll && (
+          <button type="button" className="vc-collect" onClick={onCollectAll}>Collect All</button>
+        )}
+        {game.perks.autoCollect && (
+          <button type="button" role="switch" aria-checked={game.autoCollectOn} className="vc-collect vc-auto" onClick={onToggleAuto}>
+            Auto-Collect <i className={'vc-toggle' + (game.autoCollectOn ? ' on' : '')} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -65,17 +61,13 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, onCashIn, onPipeli
   );
 }
 
-export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: number; bubble: string | null; onTab: (tab: Tab) => void }) {
+export function Toolbar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
         <button key={key} type="button" data-tut={'tab-' + key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
-          <span className="vc-ico">
-            <Icon size={17} aria-hidden="true" />
-            {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
-          </span>
+          <span className="vc-ico"><Icon size={17} aria-hidden="true" /></span>
           {label}
-          {key === 'bots' && bubble && <span className="vc-bubble" role="status">Message from: {bubble}</span>}
         </button>
       ))}
     </nav>

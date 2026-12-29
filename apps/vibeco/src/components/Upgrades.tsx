@@ -55,7 +55,7 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
               <span className="vc-row-name"><strong>{stage.name}</strong> <small>Speed +10%/lv</small></span>
               <span className="vc-lv">Lv.{game.speed[i]}</span>
               <button type="button" className="vc-buy" data-tut={i === 0 ? 'buy-stage-0' : undefined} disabled={!q.can} onClick={() => onBuySpeed(i)} aria-label={`Upgrade ${stage.name} speed`}>
-                {q.cost === null ? 'MAX' : <><CurrencyAmount index={speedPayIndex(i)} amount={q.cost} size={11} />{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}{q.count > 1 && <small>×{q.count}</small>}</>}
+                {q.cost === null ? 'MAX' : <><CurrencyAmount index={speedPayIndex(i)} amount={q.cost} size={11} />{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}</>}
               </button>
             </div>
           );

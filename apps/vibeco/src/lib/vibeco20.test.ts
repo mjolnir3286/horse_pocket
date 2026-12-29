@@ -686,3 +686,27 @@ test('new cosmetic prices and multiplier costs', () => {
   assert.deepEqual(['visual-0', 'visual-1', 'visual-2', 'visual-3'].map(price), [50, 150, 300, 600]);
   assert.deepEqual(['sprite-1', 'sprite-2', 'sprite-3'].map(price), [50, 150, 400]);
 });
+
+test('a future lastSeen resets to now without offline gain and progress resumes', () => {
+  for (const active of [true, false]) {
+    const s = game();
+    const now = new Date(2026, 11, 28, 10).getTime();
+    s.lastSeen = now;
+    actions.tapStage(s, 0);
+    assert.equal(s.stages[0]!.running, true);
+    s.lastSeen = now + 86_400_000;
+    const cur = [...s.cur];
+    const progress = s.stages.map((st) => st.progress);
+
+    assert.equal(advance(s, now, active, rng), null);
+    assert.equal(s.lastSeen, now);
+    assert.deepEqual(s.cur, cur);
+    assert.deepEqual(s.stages.map((st) => st.progress), progress);
+    assert.equal(s.tokens, 0);
+    assert.equal(s.lifetime.playMs, 0);
+
+    advance(s, now + 1000, active, rng);
+    assert.equal(s.lastSeen, now + 1000);
+    assert.ok(s.cur[0]! > cur[0]! || s.stages[0]!.progress > progress[0]!);
+  }
+});

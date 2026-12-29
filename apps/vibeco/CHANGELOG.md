@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Stage speed upgrade buttons show only the total price, without a separate level count, for every buy multiplier.
 - The empty Inbox button now shows a small refresh icon and says "Nothing to see here." instead of "Still checking for buyouts…".
 
+### Fixed
+
+- The Terminal ad link now awards only one Star per day, and tapping it removes the other ad links from the log. Free boost messages inside an app now disappear after 2.5 seconds.
+- If the device clock is moved back after saving, the game now resets its saved time and resumes progress without awarding offline earnings for that gap.
+
 ## [2.0.0] - 2026-12-28
 
 ### Changed

@@ -74,3 +74,21 @@ test('ad cooldown and tapped day survive a buyout and default on an older save',
   assert.equal(loaded.adCooldownUntil, 0);
   assert.equal(loaded.adTappedDay, '');
 });
+
+test('ad links award only one Star per day and award again the next day', () => {
+  const now = new Date(2026, 11, 28, 10).getTime();
+  const s = newGame(now);
+  tapAdLink(s, now);
+  tapAdLink(s, now);
+  tapAdLink(s, new Date(2026, 11, 28, 23, 59).getTime());
+  assert.equal(s.stars, 1);
+  assert.equal(s.lifetime.starsEarned, 1);
+  assert.equal(s.adTappedDay, dayKey(now));
+
+  const next = new Date(2026, 11, 29, 0, 1).getTime();
+  tapAdLink(s, next);
+  tapAdLink(s, next);
+  assert.equal(s.stars, 2);
+  assert.equal(s.lifetime.starsEarned, 2);
+  assert.equal(s.adTappedDay, dayKey(next));
+});

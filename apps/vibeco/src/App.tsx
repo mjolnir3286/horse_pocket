@@ -399,7 +399,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           <main className="vc-main">
             <Terminal game={game} now={now} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
                 run((s) => tapAdLink(s, Date.now()), null);
-                setLog((old) => old.filter((_, i) => i !== index));
+                setLog((old) => old.filter((line, i) => i !== index && line.ad === undefined));
                 setAdOpen(ad);
               }} />
             {tab === 'store' && (

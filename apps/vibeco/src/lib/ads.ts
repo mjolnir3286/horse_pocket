@@ -56,8 +56,9 @@ export function tickAdLink(s: GameState, accMs: number, elapsedMs: number, now: 
 
 /** Tapping the log link awards the daily Star and blocks more links that local day. */
 export function tapAdLink(s: GameState, now: number): void {
-  addStars(s, 1);
-  s.adTappedDay = dayKey(now);
+  const today = dayKey(now);
+  if (s.adTappedDay !== today) addStars(s, 1);
+  s.adTappedDay = today;
 }
 
 /** Bait button finds Phished!. Closing the ad does not call this. */

@@ -177,7 +177,7 @@ export function advance(s: GameState, now: number, active: boolean, rng: () => n
   const elapsed = Math.max(0, now - s.lastSeen);
   const beforeCur = [...s.cur];
   const beforeTokens = s.tokens + pendingTokens(s);
-  s.lastSeen = Math.max(s.lastSeen, now);
+  s.lastSeen = now;
   let sim = elapsed;
   let summary: AwaySummary | null = null;
   if (!active) {

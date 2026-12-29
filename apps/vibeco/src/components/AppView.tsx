@@ -1,5 +1,5 @@
 import { Hexagon, X, Zap } from 'lucide-react';
-import { useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
 import { BUGS_PER_APP, EDITIONS, GENRES, TOKEN_BUG_REWARD } from '../lib/config';
 import { formatHud } from '../lib/economy';
@@ -59,6 +59,13 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
   const panel = useRef<HTMLDivElement>(null);
   const balance = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const showToast = (text: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(text);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2500);
+  };
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const [pops, setPops] = useState<TokenPop[]>([]);
   const nextPop = useRef(1);
   const tokenReward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
@@ -113,7 +120,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           {Array.from({ length: BUGS_PER_APP }, (_, i) =>
             app.bugsFound.includes(i) ? null : (
               <button key={'l-' + i} type="button" className="vc-bug" aria-label="Bug" style={bugSpot(app.id + app.edition, i)} onClick={() => {
-                if (app.bugsFound.length + 1 >= BUGS_PER_APP) setToast('Free boost earned');
+                if (app.bugsFound.length + 1 >= BUGS_PER_APP) showToast('Free boost earned');
                 onBug(i);
               }}>
                 <svg viewBox="0 0 8 8" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
@@ -131,7 +138,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           ))}
           {app.boostBug && (
             <button type="button" className="vc-bug vc-boost-bug" aria-label="Boost bug" style={{ left: '70%', top: '20%' }} onClick={() => {
-              setToast('Saved free boost earned');
+              showToast('Saved free boost earned');
               onBoostBug();
             }}>
               <svg viewBox="0 0 8 8" width="22" height="22" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d={BUG_PATH} /></svg>

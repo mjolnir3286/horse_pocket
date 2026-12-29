@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-28T12:08:17.186Z",
+  "generatedAt": "2026-12-29T12:08:10.804Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-28T12:08:17.186Z",
+    "fetchedAt": "2026-12-29T12:08:10.804Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-28T12:08:17.186Z",
+    "fetchedAt": "2026-12-29T12:08:10.804Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -829,21 +829,23 @@
         "series": null
       },
       {
-        "key": "/works/OL27310398W",
-        "title": "Haunting Adeline",
+        "key": "/works/OL21640039W",
+        "title": "No, original English-language work",
         "authors": [
           {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
+            "key": "OL8276761A",
+            "name": "Morgan Housel"
           }
         ],
-        "year": 2021,
-        "coverId": 12992962,
-        "editionKey": "OL37077814M",
+        "year": 2020,
+        "coverId": 10389354,
+        "editionKey": "OL29412746M",
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
-        "series": "Cat and Mouse Duet"
+        "series": null
       },
       {
         "key": "/works/OL1063267W",
@@ -865,23 +867,21 @@
         "series": null
       },
       {
-        "key": "/works/OL21640039W",
-        "title": "No, original English-language work",
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
         "authors": [
           {
-            "key": "OL8276761A",
-            "name": "Morgan Housel"
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
           }
         ],
-        "year": 2020,
-        "coverId": 10389354,
-        "editionKey": "OL29412746M",
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
-        "series": null
+        "series": "Cat and Mouse Duet"
       },
       {
         "key": "/works/OL5735363W",
@@ -922,40 +922,6 @@
         "series": "Dune"
       },
       {
-        "key": "/works/OL24390422W",
-        "title": "Twisted Love",
-        "authors": [
-          {
-            "key": "OL9180803A",
-            "name": "Ana Huang"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12940491,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Twisted"
-      },
-      {
-        "key": "/works/OL38128674W",
-        "title": "Lights Out",
-        "authors": [
-          {
-            "key": "OL11132702A",
-            "name": "Navessa Allen"
-          }
-        ],
-        "year": 2024,
-        "coverId": 14641117,
-        "editionKey": "OL52222229M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Into Darkness"
-      },
-      {
         "key": "/works/OL796465W",
         "title": "O Alquimista",
         "authors": [
@@ -973,6 +939,23 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL38128674W",
+        "title": "Lights Out",
+        "authors": [
+          {
+            "key": "OL11132702A",
+            "name": "Navessa Allen"
+          }
+        ],
+        "year": 2024,
+        "coverId": 14641117,
+        "editionKey": "OL52222229M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Into Darkness"
       },
       {
         "key": "/works/OL2629977W",
@@ -996,6 +979,23 @@
         ],
         "subjects": [],
         "series": null
+      },
+      {
+        "key": "/works/OL24390422W",
+        "title": "Twisted Love",
+        "authors": [
+          {
+            "key": "OL9180803A",
+            "name": "Ana Huang"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12940491,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Twisted"
       },
       {
         "key": "/works/OL527464W",
@@ -1091,23 +1091,6 @@
         "series": null
       },
       {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
-        "authors": [
-          {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
-          }
-        ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL25436364W",
         "title": "The Mountain Is You",
         "authors": [
@@ -1127,21 +1110,19 @@
         "series": null
       },
       {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
         "authors": [
           {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
           }
         ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1165,17 +1146,36 @@
         "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL22367098W",
-        "title": "The art of persuasion",
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
         "authors": [
           {
-            "key": "OL232355A",
-            "name": "Bob Burg"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 2011,
-        "coverId": 12719675,
-        "editionKey": "OL30451398M",
+        "year": 2025,
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL66554W",
+        "title": "Pride and Prejudice",
+        "authors": [
+          {
+            "key": "OL21594A",
+            "name": "Jane Austen"
+          }
+        ],
+        "year": 1813,
+        "coverId": 14348537,
+        "editionKey": "OL47044678M",
         "isbn": null,
         "formats": [
           "ebook"

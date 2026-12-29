@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The Shop tab shows a badge with the number of unclaimed Easter eggs.
+
 ### Changed
 
 - The top bar shows Tokens and Stars alongside all six stage currencies in a four-column, two-row grid, replacing the Terminal's Pipeline Outputs.

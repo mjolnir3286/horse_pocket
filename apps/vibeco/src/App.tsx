@@ -433,7 +433,7 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
                 }} />
             )}
           </main>
-          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} onTab={goTab} />
+          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} unclaimed={game.eggs.found.filter((egg) => !game.eggs.claimed.includes(egg)).length} onTab={goTab} />
 
           {app && (
             <AppView key={app.id + app.edition} app={app} now={now} onClose={() => setOpenApp(null)}

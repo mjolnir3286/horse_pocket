@@ -53,7 +53,7 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox }:
   );
 }
 
-export function Toolbar({ tab, unread, onTab }: { tab: Tab; unread: number; onTab: (tab: Tab) => void }) {
+export function Toolbar({ tab, unread, unclaimed, onTab }: { tab: Tab; unread: number; unclaimed: number; onTab: (tab: Tab) => void }) {
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
@@ -61,6 +61,7 @@ export function Toolbar({ tab, unread, onTab }: { tab: Tab; unread: number; onTa
           <span className="vc-ico">
             <Icon size={17} aria-hidden="true" />
             {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
+            {key === 'store' && unclaimed > 0 && <span className="vc-badge">{unclaimed > 9 ? '9+' : unclaimed}</span>}
           </span>
           {label}
         </button>

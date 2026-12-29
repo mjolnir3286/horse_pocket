@@ -98,16 +98,16 @@ export function Tutorial({ game, onFinish }: { game: GameState; onFinish: () => 
   const c = sample.cosmetics;
   return (
     <div ref={root} className={'vc-app vc-slideshow crt-' + c.crt + ' look-' + c.visual + (c.visual === '3' ? ' modern' : ' pixel')} onClickCapture={onClickCapture}>
-      <Header game={sample} menuRef={menuRef} menuOpen={false} onOpenMenu={noop} unread={0} onInbox={noop} onCollectAll={noop} onToggleAuto={noop} />
+      <Header game={sample} menuRef={menuRef} menuOpen={false} onOpenMenu={noop} unread={0} onInbox={noop} />
       <main className="vc-main">
         <Terminal game={sample} log={[]} degauss={false} onTap={noop} onLogTap={noop} onAdLink={noop} />
         {slide.view === 'upgrades' && (
           <Upgrades game={sample} tab={slide.upgradeTab} onTab={noop} onCycleMult={noop} onBuySpeed={noop} onLicense={noop} onBotUpgrade={noop}
             onDeploy={noop} onEdition={noop} onCollectAll={noop} onBoost={noop} now={sample.createdAt} />
         )}
-        {slide.view === 'portal' && <Portal game={sample} onOpenApp={noop} onSecret={noop} onJoke={noop} onOpenUpgrades={noop} />}
+        {slide.view === 'portal' && <Portal game={sample} onCollectAll={noop} onToggleAuto={noop} onOpenApp={noop} onSecret={noop} onJoke={noop} onOpenUpgrades={noop} />}
       </main>
-      <Toolbar tab={slide.view} unread={0} bubble={null} onTab={noop} />
+      <Toolbar tab={slide.view} unread={0} unclaimed={0} onTab={noop} />
       <Coach key={step} root={root} target={slide.target} text={slide.text} />
     </div>
   );

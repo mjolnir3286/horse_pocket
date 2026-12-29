@@ -34,8 +34,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-studio { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
 .vc-studio h1 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vc-app button.vc-round { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-strong); }
-.vc-hud { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.vc-hud > * { display: flex; align-items: center; gap: 4px; }
+.vc-hud { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .c-tokens { color: #5eead4; }
 .c-stars { color: #fbbf24; fill: #fbbf24; }
 /* toolbar */
@@ -44,8 +43,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-app .vc-toolbar button[aria-current='page'] { color: var(--accent-bright); box-shadow: inset 0 2px 0 var(--accent-bright); }
 .vc-ico { position: relative; display: flex; }
 .vc-badge { position: absolute; top: -6px; right: -10px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 15px; }
-.vc-bubble { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-60%); white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: #134e4a; border: 1px solid var(--accent); color: #e6fffa; font-size: 11px; pointer-events: none; z-index: 20; }
-.vc-bubble::after { content: ''; position: absolute; top: 100%; left: 60%; border: 5px solid transparent; border-top-color: var(--accent); }
 
 .vc-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 14px; }
 .vc-muted { color: var(--text-muted); font-size: 13px; }
@@ -59,9 +56,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* portal */
 .vc-portal { display: flex; flex-direction: column; }
 .vc-tagline { margin: 10px 0; font-size: 13px; color: var(--text-muted); }
-.vc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; align-content: start; }
+.vc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
 .vc-app .vc-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
-.vc-tile-icon { display: flex; align-items: center; justify-content: center; width: 74px; height: 74px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-strong); }
+.vc-tile-icon { display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-strong); }
 .vc-tile-icon.dashed { border-style: dashed; color: var(--text-muted); }
 .vc-tile strong { font-size: 12.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-tile small { font-size: 9.5px; color: var(--text-soft); }
@@ -251,8 +248,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-logo { flex: none; }
 .vc-inbox-btn { position: relative; margin-left: auto; }
 .vc-inbox-btn .vc-badge { position: absolute; top: -3px; right: -3px; }
-.vc-resbar { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 2px 14px 6px; font-size: 12px; }
-.vc-res { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.vc-hud.vc-resbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); gap: 3px 4px; min-height: 28px; padding: 5px 14px; font-size: 11px; line-height: 1.3; }
+.vc-res { display: inline-flex; align-items: center; gap: 3px; min-width: 0; font-weight: 700; white-space: nowrap; }
+.vc-res > svg { flex: none; }
+.vc-res-stars { grid-area: 2 / 1; }
+.vc-portal-collect { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.vc-app .vc-portal-collect button.vc-collect { margin-left: 0; }
 .vc-app button.vc-collect { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--accent); font-size: 11px; font-weight: 700; }
 .vc-app button.vc-collect + button.vc-collect { margin-left: 0; }
 .vc-stages2 { list-style: none; margin: 0; padding: 0; flex: none; display: flex; flex-direction: column; gap: 3px; }
@@ -274,13 +275,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .pulse .vc-cells b.on, .vc-smooth.pulse em, .pulse .vc-smooth em { animation: vc-pulse 0.6s ease-in-out infinite; }
 .vc-stages2 li.pulsing .vc-cells b { background: var(--p); }
 @keyframes vc-pulse { 50% { filter: brightness(1.6); opacity: 0.7; } }
-.vc-outputs { flex: none; margin-top: 6px; padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--p) 35%, transparent); border-radius: 4px; }
-.vc-outputs h2 { margin: 0 0 2px; font-size: 7px; letter-spacing: 0.06em; }
-.vc-outputs-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 2px 12px; }
-.vc-outputs-grid span { display: flex; justify-content: space-between; gap: 4px; font-size: 7.5px; min-width: 0; }
-.vc-outputs-grid b { font-weight: 700; }
 .vc-crt-screen pre.vc-console { overscroll-behavior: contain; scrollbar-width: none; flex: 1 1 0; min-height: 2.4em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 8px; }
-.vc-app.modern .vc-crt-screen pre.vc-console, .vc-app.modern .vc-stage-btn, .vc-app.modern .vc-stage-time, .vc-app.modern .vc-stage-meta, .vc-app.modern .vc-outputs-grid span, .vc-app.modern .vc-outputs h2 { font-size: 11px; }
+.vc-app.modern .vc-crt-screen pre.vc-console, .vc-app.modern .vc-stage-btn, .vc-app.modern .vc-stage-time, .vc-app.modern .vc-stage-meta { font-size: 11px; }
 .vc-app.modern .vc-app button.vc-stage-btn, .vc-app.modern button.vc-stage-btn { font-size: 11px; }
 .vc-crt.v-1 .vc-crt-screen { background: #c3c7cb; color: #111; text-shadow: none; }
 .vc-crt.v-1 { background: #9aa0a6; }
@@ -333,11 +329,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-cur-5 { color: #818cf8; }
 .vc-cur-amt { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .vc-recipe { overflow-wrap: anywhere; display: inline; }
-.vc-outputs-grid span { align-items: center; }
 .vc-stage-bar > span:not(.vc-stage-time) { min-width: 0; flex: 0 1 auto; }
 .vc-stage-bar .vc-cells > span { min-width: 0; flex: 0 1 auto; }
 
-.vc-outputs-grid > span { justify-content: flex-start; gap: 6px; }
 
 .vc-stage-bar > span { flex: 1 1 auto; width: 100%; min-width: 0; display: flex; }
 .vc-stage-bar .vc-cells { width: 100%; min-width: 0; }

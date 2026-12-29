@@ -220,10 +220,6 @@ html:has(.vc-app.look-crt) .hp-confirm-title, html:has(.vc-app.look-0) .hp-confi
 .vc-app.look-3 .vc-log b, .vc-app.look-3 .vc-log p.alert b { color: var(--th-accent); }
 .vc-app.look-3 .vc-log p.you b { color: #7dd3fc; }
 
-.vc-app[class*='look-'] .vc-bubble { background: var(--th-panel); border-color: var(--th-accent-ui); color: var(--th-text); }
-.vc-app[class*='look-'] .vc-bubble::after { border-top-color: var(--th-accent-ui); }
-.vc-app.look-crt .vc-bubble, .vc-app.look-0 .vc-bubble { border-radius: 0; background: #03100a; }
-
 /* ---------- sheets, menus, toasts ---------- */
 .vc-app[class*='look-'] .sheet-header, html:has(.vc-app[class*='look-']) .sheet-header { align-items: center; }
 

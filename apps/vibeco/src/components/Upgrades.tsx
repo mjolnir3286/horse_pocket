@@ -6,7 +6,7 @@ import {
 } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
-import { CurrencyAmount } from './CurrencyIcon';
+import { CurrencyAmount, CurrencyTotals } from './CurrencyIcon';
 
 export type UpgradeTab = 'stages' | 'bots' | 'apps';
 const SUBTABS: readonly [UpgradeTab, string][] = [['stages', 'Stages'], ['bots', 'AI Bots'], ['apps', 'Apps']];
@@ -39,6 +39,9 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
   const next = nextAppRecipe(game);
   return (
     <div className="vc-overlay-view vc-upgrades">
+      <div className="vc-row vc-upgrade-totals">
+        <CurrencyTotals currencies={game.cur} />
+      </div>
       <div className="vc-subtabs-bar">
         <div className="vc-subtabs" role="tablist" aria-label="Upgrade sections">
           {SUBTABS.map(([key, label]) => (

@@ -1,5 +1,5 @@
 import { ArrowUpFromLine, Bug, CodeXml, GitCommitHorizontal, Hammer, Rocket } from 'lucide-react';
-import { CURRENCY_LABELS } from '../lib/config';
+import { CURRENCIES, CURRENCY_LABELS } from '../lib/config';
 import { formatHud } from '../lib/economy';
 
 const ICONS = [CodeXml, GitCommitHorizontal, ArrowUpFromLine, Hammer, Bug, Rocket] as const;
@@ -16,5 +16,15 @@ export function CurrencyAmount({ index, amount, prefix = '', size }: { index: nu
       {prefix}{formatHud(amount)}
       <CurrencyIcon index={index} size={size} />
     </span>
+  );
+}
+
+export function CurrencyTotals({ currencies }: { currencies: readonly number[] }) {
+  return (
+    <div className="vc-outputs-grid">
+      {CURRENCIES.map((c, i) => (
+        <span key={c}><CurrencyIcon index={i} size={11} /><b>{formatHud(currencies[i]!)}</b></span>
+      ))}
+    </div>
   );
 }

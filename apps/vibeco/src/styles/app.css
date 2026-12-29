@@ -276,7 +276,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 @keyframes vc-pulse { 50% { filter: brightness(1.6); opacity: 0.7; } }
 .vc-outputs { flex: none; margin-top: 6px; padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--p) 35%, transparent); border-radius: 4px; }
 .vc-outputs h2 { margin: 0 0 2px; font-size: 7px; letter-spacing: 0.06em; }
-.vc-outputs-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 2px 12px; }
+.vc-outputs-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, auto); grid-auto-flow: row; gap: 2px 12px; }
 .vc-outputs-grid span { display: flex; justify-content: space-between; gap: 4px; font-size: 7.5px; min-width: 0; }
 .vc-outputs-grid b { font-weight: 700; }
 .vc-crt-screen pre.vc-console { overscroll-behavior: contain; scrollbar-width: none; flex: 1 1 0; min-height: 2.4em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 8px; }
@@ -338,6 +338,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-stage-bar .vc-cells > span { min-width: 0; flex: 0 1 auto; }
 
 .vc-outputs-grid > span { justify-content: flex-start; gap: 6px; }
+@media (max-width: 380px) {
+  .vc-outputs .vc-outputs-grid { column-gap: 6px; }
+}
+.vc-upgrade-totals { flex: none; margin: 8px 14px 0; padding: 6px 8px; }
+.vc-upgrade-totals .vc-outputs-grid { flex: 1; min-width: 0; gap: 4px 8px; }
+.vc-upgrade-totals .vc-outputs-grid span { font-size: 12px; }
 
 .vc-stage-bar > span { flex: 1 1 auto; width: 100%; min-width: 0; display: flex; }
 .vc-stage-bar .vc-cells { width: 100%; min-width: 0; }

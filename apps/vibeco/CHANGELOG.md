@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upgrades shows all six currency totals above its tabs, and both Upgrades and the Terminal's Pipeline Outputs arrange them in three columns and two rows.
+
 ## [2.1.0] - 2026-12-28
 
 ### Changed

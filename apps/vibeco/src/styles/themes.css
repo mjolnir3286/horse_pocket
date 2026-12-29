@@ -328,3 +328,22 @@ html:has(.vc-app[class*='look-']) .hp-confirm-btn { color: var(--th-text); }
 .vc-app[class*='look-'] .vc-start button.vc-round {
   border-radius: 50%; background: #161b22; border: 1px solid #2a3241; color: #e6edf3; box-shadow: none;
 }
+
+/* Currency icons on '26 filled buttons and on the light '98 and '12 buy buttons. */
+.vc-app.look-1 button.vc-buy .vc-cur, .vc-app.look-2 button.vc-buy .vc-cur, .vc-app.look-3 button.vc-buy .vc-cur { color: inherit; }
+
+/* '12 sheet close button */
+.vc-app.look-2 .sheet-header .sheet-close-x, html:has(.vc-app.look-2) .sheet-header .sheet-close-x {
+  background: #fff; color: #111827; border-color: #1f2937;
+}
+.vc-app.look-2 .sheet-header .sheet-close-x:focus-visible, html:has(.vc-app.look-2) .sheet-header .sheet-close-x:focus-visible {
+  border-color: var(--accent);
+}
+
+/* CRT and '88 side menu Export and Import */
+.vc-app.look-crt .drawer-panel .drawer-data-btn, .vc-app.look-0 .drawer-panel .drawer-data-btn,
+html:has(.vc-app.look-crt) .drawer-panel .drawer-data-btn, html:has(.vc-app.look-0) .drawer-panel .drawer-data-btn {
+  border-radius: 0; border: 1px solid var(--th-accent); background: color-mix(in srgb, var(--th-accent) 18%, #03100a); color: var(--th-accent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--th-accent) 70%, #000), 0 4px 0 #000;
+  font-family: inherit;
+}

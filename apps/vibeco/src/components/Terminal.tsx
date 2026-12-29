@@ -1,6 +1,8 @@
+import { Hexagon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { CURRENCIES, STAGES } from '../lib/config';
 import { cyclesPerSecond, formatHud, formatTimer, hasInputs, isPulsing, stageInputs, stageTimer, stageYield } from '../lib/economy';
+import type { AwaySummary } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
 import { CurrencyAmount, CurrencyIcon } from './CurrencyIcon';
@@ -20,7 +22,31 @@ export interface LogLine {
   ad?: number;
 }
 
-export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }: {
+function AwayReport({ summary, onContinue }: { summary: AwaySummary; onContinue?: () => void }) {
+  const hours = summary.ms / 3_600_000;
+  const text = hours >= 1 ? `${Math.floor(hours)}h ${Math.round((hours % 1) * 60)}m` : `${Math.max(1, Math.round(summary.ms / 60_000))}m`;
+  return (
+    <section className="vc-away">
+      <h2>While you were away</h2>
+      <p>Your studio kept running for {text}{summary.capped ? ' (offline cap reached)' : ''}.</p>
+      {(summary.currencies.some((n) => Math.floor(n) !== 0) || Math.floor(summary.tokens) > 0) && (
+        <dl className="vc-stats">
+          {CURRENCIES.map((name, i) => {
+            const n = summary.currencies[i] ?? 0;
+            if (Math.floor(n) === 0) return null;
+            return <div key={name} style={{ display: 'contents' }}><dt><CurrencyIcon index={i} size={14} />{name}</dt><dd>{n > 0 ? '+' : '−'}{formatHud(Math.abs(n))}</dd></div>;
+          })}
+          {Math.floor(summary.tokens) > 0 && (<><dt><Hexagon size={14} aria-hidden="true" />Tokens</dt><dd>+{formatHud(summary.tokens)}</dd></>)}
+        </dl>
+      )}
+      <button type="button" className="vc-stage-btn vc-away-continue" onClick={onContinue}>Continue</button>
+    </section>
+  );
+}
+
+export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink, away, onCloseAway }: {
+  away?: AwaySummary | null;
+  onCloseAway?: () => void;
   game: GameState;
   now: number;
   log: LogLine[];
@@ -35,12 +61,13 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }:
   const key = log.length + (log[log.length - 1]?.text ?? '');
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [key]);
+  }, [key, away]);
   void now;
   return (
     <div className={'vc-terminal' + (smooth ? ' is-smooth' : ' is-pixel') + (degauss ? ' degauss' : '')}>
       <div className={`vc-crt v-${visual}`}>
         <div className="vc-crt-screen">
+          {away ? <AwayReport summary={away} onContinue={onCloseAway} /> : <>
           <ul className="vc-stages2">
             {STAGES.map((stage, i) => {
               const st = game.stages[i]!;
@@ -97,6 +124,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }:
             ))}
             {log.length > 0 && '▌'}
           </pre>
+          </>}
         </div>
         <div className="vc-bezel"><span>{visual === 'crt' ? 'VibeCo CRT' : `BitSoft ${["'88", "'98", "'12", "'26"][Number(visual)]}`}</span><i>PWR</i></div>
       </div>

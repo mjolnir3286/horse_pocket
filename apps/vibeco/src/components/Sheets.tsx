@@ -1,11 +1,10 @@
 import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { ModalSheet } from '@hp/shared';
-import { CURRENCIES, EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
+import { EDITIONS, EMBLEM_COLORS, EMBLEM_FRAMES, EMBLEM_GLYPHS, EMBLEM_SHAPES, GENRES, GENRE_IDS, type Genre } from '../lib/config';
 import { randomAppName, randomStudioName } from '../lib/names';
-import { canPayRecipe, formatHud, nextAppRecipe } from '../lib/economy';
+import { canPayRecipe, nextAppRecipe } from '../lib/economy';
 import type { NewAppInput } from '../lib/actions';
-import type { AwaySummary } from '../lib/engine';
 import type { Emblem, GameState } from '../lib/types';
 import { AppIcon, StudioMark } from './Art';
 
@@ -80,26 +79,6 @@ export function StudioSheet({ onBack, onFound, initial, title = 'Found your stud
         <EmblemPicker value={emblem} onChange={setEmblem} />
         <button type="submit" className="vc-primary" disabled={!name.trim()}>{confirm}</button>
       </form>
-    </ModalSheet>
-  );
-}
-
-export function AwaySheet({ summary, onClose }: { summary: AwaySummary; onClose: () => void }) {
-  const hours = summary.ms / 3_600_000;
-  const text = hours >= 1 ? `${Math.floor(hours)}h ${Math.round((hours % 1) * 60)}m` : `${Math.max(1, Math.round(summary.ms / 60_000))}m`;
-  return (
-    <ModalSheet open onClose={onClose} dismissStyle="x" kicker="VibeCo Dev" title="While you were away">
-      <p>Your studio kept running for {text}{summary.capped ? ' (offline cap reached)' : ''}.</p>
-      {(summary.currencies.some((n) => Math.floor(n) !== 0) || Math.floor(summary.tokens) > 0) && (
-        <dl className="vc-stats">
-          {CURRENCIES.map((name, i) => {
-            const n = summary.currencies[i] ?? 0;
-            if (Math.floor(n) === 0) return null;
-            return <div key={name} style={{ display: 'contents' }}><dt>{name}</dt><dd>{n > 0 ? '+' : '−'}{formatHud(Math.abs(n))}</dd></div>;
-          })}
-          {Math.floor(summary.tokens) > 0 && (<><dt>Tokens</dt><dd>+{formatHud(summary.tokens)}</dd></>)}
-        </dl>
-      )}
     </ModalSheet>
   );
 }

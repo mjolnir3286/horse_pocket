@@ -132,6 +132,14 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .vc-cells.blur b.on, .blink { animation: none; }
 }
 .vc-crt-screen pre { flex: 1; min-height: 3.2em; overflow: hidden; margin: 8px 0 0; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--p) 30%, transparent); font: inherit; white-space: pre-wrap; }
+.vc-away { display: flex; flex-direction: column; gap: 16px; padding: 8px 2px; color: inherit; font: inherit; line-height: 1.7; }
+.vc-away h2 { display: block; text-transform: none; letter-spacing: normal; margin: 0; color: inherit; font: inherit; font-size: 14px; line-height: 1.7; }
+.vc-away p { margin: 0; }
+.vc-away .vc-stats { gap: 10px 12px; font: inherit; }
+.vc-away .vc-stats dt { display: flex; align-items: center; gap: 8px; color: inherit; }
+.vc-away .vc-cur { color: inherit; }
+.vc-app button.vc-stage-btn.vc-away-continue { align-self: stretch; align-items: center; padding: 10px 12px; font-size: 11px; text-align: center; }
+.vc-app.modern button.vc-away-continue { font-size: 13px; }
 .vc-bezel { display: flex; justify-content: space-between; padding: 6px 8px 0; font-size: 10px; color: #9aa3af; }
 .vc-bezel i { font-style: normal; }
 .vc-bezel i::before { content: '● '; color: var(--p); }

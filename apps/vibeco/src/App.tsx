@@ -23,7 +23,7 @@ import { Header, Toolbar, type Tab } from './components/Chrome';
 import { GameMenu } from './components/GameMenu';
 import { Inbox } from './components/Inbox';
 import { Portal, type Joke } from './components/Portal';
-import { AwaySheet, DeploySheet, OptionsSheet, StudioSheet } from './components/Sheets';
+import { DeploySheet, OptionsSheet, StudioSheet } from './components/Sheets';
 import { StartScreen } from './components/StartScreen';
 import { Store } from './components/Store';
 import { Terminal, type LogLine } from './components/Terminal';
@@ -185,7 +185,12 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       });
       awayRef.current = false;
       setNow(at);
-      if (returning && summary) setAway(summary);
+      if (returning && summary) {
+        setAway(summary);
+        setOpenApp(null);
+        setInboxOpen(false);
+        setTab('terminal');
+      }
       if (latest.current.lastChatAt !== beforeAlert) {
         const last = [...latest.current.chat].reverse().find((m) => m.alert);
         if (last && tab !== 'bots') {
@@ -364,6 +369,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   return (
     <div className={'vc-app bg-' + game.cosmetics.bg + ' crt-' + game.cosmetics.crt + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
       {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackToTitle onBack={toTitle} />}
+      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && away && founded && <BackHandler onBack={() => setAway(null)} />}
       {adOpen !== null && <BackHandler onBack={() => setAdOpen(null)} />}
       {playing && overlayOpen && !app && <BackHandler onBack={() => { setInboxOpen(false); setTab('terminal'); }} />}
       {!playing && (
@@ -391,7 +397,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             onCollectAll={() => run((s) => actions.collectAll(s))}
             onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} />
           <main className="vc-main">
-            <Terminal game={game} now={now} log={log} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
+            <Terminal game={game} now={now} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
                 run((s) => tapAdLink(s, Date.now()), null);
                 setLog((old) => old.filter((_, i) => i !== index));
                 setAdOpen(ad);
@@ -478,7 +484,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
               setEditStudio(false);
             }} />
           )}
-          {away && founded && <AwaySheet summary={away} onClose={() => setAway(null)} />}
           {joke && (
             <ModalSheet open onClose={() => setJoke(null)} dismissStyle="x" kicker="VibeCo Dev" title={joke.title}>
               <p>{joke.text}</p>

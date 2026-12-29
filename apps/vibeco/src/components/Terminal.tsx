@@ -44,11 +44,10 @@ function AwayReport({ summary, onContinue }: { summary: AwaySummary; onContinue?
   );
 }
 
-export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink, away, onCloseAway }: {
+export function Terminal({ game, log, degauss, onTap, onLogTap, onAdLink, away, onCloseAway }: {
   away?: AwaySummary | null;
   onCloseAway?: () => void;
   game: GameState;
-  now: number;
   log: LogLine[];
   degauss: boolean;
   onTap: (i: number) => void;
@@ -62,7 +61,6 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink, a
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [key, away]);
-  void now;
   return (
     <div className={'vc-terminal' + (smooth ? ' is-smooth' : ' is-pixel') + (degauss ? ' degauss' : '')}>
       <div className={`vc-crt v-${visual}`}>

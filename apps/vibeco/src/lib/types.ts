@@ -76,7 +76,7 @@ export interface GameState {
   createdAt: number;
   lastSeen: number;
   studio: { name: string; emblem: Emblem; tagline: string } | null;
-  /** 0..4 while the tutorial is unfinished, or -1 when finished or skipped. */
+  /** 0 while the tutorial is unfinished, or -1 when finished or skipped. */
   tutorial: number;
   /** LOC, Commits, Pushes, Builds, Debugs, Releases. */
   cur: number[];

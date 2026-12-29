@@ -1,11 +1,10 @@
-import { BUY_MULTS } from './bulk.ts';
+import { nextBuyMult } from './bulk.ts';
 import { APP_SLOTS, BUGS_PER_APP, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS, TOKEN_BUG_REWARD, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
 import {
-  canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
+  canPayRecipe, dailyBonus, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
 import { bugDelay, collectAllApps, startStage } from './engine.ts';
-import { COSMETICS, cosmeticValue, isOwned, isUnlocked, pickAppColor, refreshCosmeticUnlocks, revealAppColor } from './unlocks.ts';
-export { revealAppColor };
+import { COSMETICS, cosmeticValue, isOwned, isUnlocked, pickAppColor, refreshCosmeticUnlocks } from './unlocks.ts';
 import { newGame } from './state.ts';
 import type { Genre } from './config.ts';
 import type { App, Emblem, GameState } from './types.ts';
@@ -71,8 +70,7 @@ export function buyBotUpgrade(s: GameState, i: number, kind: BotUpgrade): boolea
 }
 
 export function cycleBuyMult(s: GameState): void {
-  const i = BUY_MULTS.indexOf(s.settings.buyMult);
-  s.settings.buyMult = BUY_MULTS[(i + 1) % BUY_MULTS.length]!;
+  s.settings.buyMult = nextBuyMult(s.settings.buyMult);
 }
 
 export interface NewAppInput {
@@ -192,8 +190,7 @@ export const bonusAvailable = (s: GameState, now: number): boolean => s.apps.len
 
 export function claimDailyBonus(s: GameState, now: number): number {
   if (!bonusAvailable(s, now)) return 0;
-  const steps = s.apps.reduce((n, a) => n + a.edition, 0);
-  const amount = 60 + 10 * steps;
+  const amount = dailyBonus(s);
   s.tokens += amount;
   s.inbox.bonusDay = dayKey(now);
   return amount;

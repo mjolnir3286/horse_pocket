@@ -127,33 +127,30 @@ html:has(.vc-app.look-crt) .hp-confirm-title, html:has(.vc-app.look-0) .hp-confi
 
 /* ---------- panels and rows ---------- */
 .vc-app.look-crt .vc-row, .vc-app.look-0 .vc-row,
-.vc-app.look-crt .vc-approw, .vc-app.look-0 .vc-approw,
 .vc-app.look-crt .vc-mail, .vc-app.look-0 .vc-mail,
-.vc-app.look-crt .vc-skill-list li, .vc-app.look-0 .vc-skill-list li,
 .vc-app.look-crt .vc-menu > button.vc-link, .vc-app.look-0 .vc-menu > button.vc-link,
-.vc-app.look-crt .vc-tile-icon, .vc-app.look-0 .vc-tile-icon,
-.vc-app.look-crt .vc-sprites figure, .vc-app.look-0 .vc-sprites figure {
+.vc-app.look-crt .vc-tile-icon, .vc-app.look-0 .vc-tile-icon {
   border-radius: 0; background: transparent; border-color: var(--th-line);
 }
 .vc-app.look-crt .vc-subtabs, .vc-app.look-0 .vc-subtabs { border-radius: 0; background: transparent; }
 .vc-app.look-crt .vc-subtabs button, .vc-app.look-0 .vc-subtabs button { border-radius: 0; }
 
-.vc-app.look-1 .vc-row, .vc-app.look-1 .vc-approw, .vc-app.look-1 .vc-mail, .vc-app.look-1 .vc-skill-list li,
-.vc-app.look-1 .vc-menu > button.vc-link, .vc-app.look-1 .vc-tile-icon, .vc-app.look-1 .vc-sprites figure,
+.vc-app.look-1 .vc-row, .vc-app.look-1 .vc-mail,
+.vc-app.look-1 .vc-menu > button.vc-link, .vc-app.look-1 .vc-tile-icon,
 .vc-app.look-1 .vc-subtabs, .vc-app.look-1 .vc-genres button, .vc-app.look-1 .vc-name button, .vc-app.look-1 .vc-picker button {
   border-radius: 0; background: #d4d7da; border: 2px solid; border-color: #fff #404040 #404040 #fff;
 }
 .vc-app.look-1 .vc-subtabs button { border-radius: 0; }
 .vc-app.look-1 .vc-subtabs button[aria-selected='true'] { background: var(--accent-soft); color: #111; box-shadow: none; border: 2px solid; border-color: #404040 #fff #fff #404040; }
 
-.vc-app.look-2 .vc-row, .vc-app.look-2 .vc-approw, .vc-app.look-2 .vc-mail, .vc-app.look-2 .vc-skill-list li,
-.vc-app.look-2 .vc-menu > button.vc-link, .vc-app.look-2 .vc-tile-icon, .vc-app.look-2 .vc-sprites figure {
+.vc-app.look-2 .vc-row, .vc-app.look-2 .vc-mail,
+.vc-app.look-2 .vc-menu > button.vc-link, .vc-app.look-2 .vc-tile-icon {
   background: linear-gradient(180deg, #ffffff, #e6edf6); border-color: #9fb2c9;
 }
 .vc-app.look-2 .vc-subtabs { background: #e6edf6; }
 
-.vc-app.look-3 .vc-row, .vc-app.look-3 .vc-approw, .vc-app.look-3 .vc-mail, .vc-app.look-3 .vc-skill-list li,
-.vc-app.look-3 .vc-menu > button.vc-link, .vc-app.look-3 .vc-tile-icon, .vc-app.look-3 .vc-sprites figure {
+.vc-app.look-3 .vc-row, .vc-app.look-3 .vc-mail,
+.vc-app.look-3 .vc-menu > button.vc-link, .vc-app.look-3 .vc-tile-icon {
   background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); border-radius: 14px;
 }
 
@@ -178,15 +175,13 @@ html:has(.vc-app.look-crt) .hp-confirm-title, html:has(.vc-app.look-0) .hp-confi
 }
 
 .vc-app.look-1 button.vc-buy, .vc-app.look-1 button.vc-mult, .vc-app.look-1 button.vc-collect, .vc-app.look-1 button.vc-boost,
-.vc-app.look-1 .vc-primary, .vc-app.look-1 .vc-secondary, .vc-app.look-1 .vc-compose button,
-.vc-app.look-1 .vc-skill-list button.vc-buy {
+.vc-app.look-1 .vc-primary, .vc-app.look-1 .vc-secondary, .vc-app.look-1 .vc-compose button {
   border-radius: 0; background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff;
   box-shadow: inset 0 0 0 1px var(--th-deep);
 }
 .vc-app.look-1 .vc-compose input, .vc-app.look-1 .vc-name input { border-radius: 0; background: #fff; color: #111; border: 2px solid; border-color: #404040 #fff #fff #404040; }
 
-.vc-app.look-2 button.vc-buy, .vc-app.look-2 button.vc-collect, .vc-app.look-2 .vc-primary, .vc-app.look-2 .vc-compose button,
-.vc-app.look-2 .vc-skill-list button.vc-buy {
+.vc-app.look-2 button.vc-buy, .vc-app.look-2 button.vc-collect, .vc-app.look-2 .vc-primary, .vc-app.look-2 .vc-compose button {
   border-radius: 9px; border: 1px solid var(--th-deep); color: #1f2937;
   background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--th-accent) 35%, #fff) 50%, color-mix(in srgb, var(--th-accent) 60%, #fff) 51%, color-mix(in srgb, var(--th-accent) 40%, #fff) 100%);
   box-shadow: 0 1px 3px rgba(0,0,0,.18);
@@ -194,16 +189,11 @@ html:has(.vc-app.look-crt) .hp-confirm-title, html:has(.vc-app.look-0) .hp-confi
 .vc-app.look-2 .vc-compose input, .vc-app.look-2 .vc-name input { background: #fff; color: #1f2937; border: 1px solid #9aa9bd; border-radius: 9px; }
 .vc-app.look-2 button.vc-boost, .vc-app.look-2 button.vc-mult, .vc-app.look-2 .vc-secondary { border-radius: 9px; border-color: #9aa9bd; background: linear-gradient(180deg, #fff, #dde5ee); color: #1f2937; }
 
-.vc-app.look-3 button.vc-buy, .vc-app.look-3 button.vc-collect, .vc-app.look-3 .vc-primary, .vc-app.look-3 .vc-compose button,
-.vc-app.look-3 .vc-skill-list button.vc-buy {
+.vc-app.look-3 button.vc-buy, .vc-app.look-3 button.vc-collect, .vc-app.look-3 .vc-primary, .vc-app.look-3 .vc-compose button {
   border-radius: 14px; border: 1px solid var(--th-accent); background: var(--th-accent); color: var(--th-on);
 }
 .vc-app.look-3 .vc-compose input, .vc-app.look-3 .vc-name input { border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #e6edf3; }
 .vc-app.look-3 button.vc-boost, .vc-app.look-3 button.vc-mult, .vc-app.look-3 .vc-secondary { border-radius: 14px; }
-
-/* update button uses accent fill */
-.vc-app[class*='look-'] button.vc-update { background: var(--th-accent-ui); color: var(--th-on); }
-.vc-app.look-1 button.vc-update, .vc-app.look-2 button.vc-update { color: #fff; background: var(--th-bar); }
 
 /* ---------- AI Chat ---------- */
 .vc-app.look-crt .vc-bots { margin: 8px 10px; padding: 8px; border-radius: 22px; background: #23262c; border: 1px solid #3a3f48; }
@@ -307,8 +297,6 @@ html:has(.vc-app[class*='look-']) .hp-confirm-btn { color: var(--th-text); }
 
 /* Status colors stay readable on the light looks. */
 .vc-app.look-1 .vc-boost em, .vc-app.look-2 .vc-boost em { color: #15803d; }
-.vc-app.look-1 .vc-promote .vc-up, .vc-app.look-2 .vc-promote .vc-up { color: #15803d; }
-.vc-app.look-1 .vc-promote .vc-down, .vc-app.look-2 .vc-promote .vc-down { color: #b91c1c; }
 
 /* Help and Achievements are full-screen views. Their surface follows the look via --bg. */
 .vc-app.look-crt .hp-fs-view, .vc-app.look-0 .hp-fs-view { color: var(--th-accent); }

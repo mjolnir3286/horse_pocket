@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ACHIEVEMENTS_STORE, AboutSheet, AchievementToast, AchievementsMenuEntry, AchievementsScreen, ConfirmSheet, HelpSheet, LegalNotice,
   SaveFailureBanner, SideMenu, StartupScreen, Toast, acknowledgeLegalNotice, createAchievements, createResetPlan,
@@ -8,9 +8,10 @@ import {
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import * as actions from './lib/actions';
+import { revealAppColor } from './lib/unlocks';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
-import { STAGES } from './lib/config';
+import { OFFER_EXPIRE_MS, STAGES } from './lib/config';
 import { DATA_STORE, DATA_VERSION, SLOT_COUNT, decodeSave, encodeSave, slotKey, type SlotInfo } from './lib/data';
 import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
@@ -62,10 +63,6 @@ async function load(): Promise<Loaded> {
   return { database, achievements, game, slot, slots };
 }
 
-function BackToTitle({ onBack }: { onBack: () => void }) {
-  useBackToClose(true, onBack);
-  return null;
-}
 function BackHandler({ onBack }: { onBack: () => void }) {
   useBackToClose(true, onBack);
   return null;
@@ -108,7 +105,21 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const adOpenRef = useRef<number | null>(null);
   useEffect(() => { adOpenRef.current = adOpen; }, [adOpen]);
   const [degauss, setDegauss] = useState(false);
-  const [slot, setSlot] = useState(initialSlot);
+  const effectTimers = useRef(new Set<number>());
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      effectTimers.current.delete(id);
+      fn();
+    }, ms);
+    effectTimers.current.add(id);
+  };
+  useEffect(() => {
+    const timers = effectTimers.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
   const slotRef = useRef(initialSlot);
   const [slots, setSlots] = useState<SlotInfo[]>(initialSlots);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -154,6 +165,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, []);
 
   const playing = screen === 'game';
+  useEffect(() => () => window.clearTimeout(bubbleTimer.current), [playing]);
   const awayRef = useRef(false);
   useEffect(() => {
     const onHide = () => {
@@ -210,7 +222,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       document.removeEventListener('visibilitychange', beat);
       save();
     };
-  }, [playing, act, save, pushLog, tab, upgradeTab]);
+  }, [playing, act, save, tab]);
 
 
   useEffect(() => {
@@ -305,7 +317,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     if (logTaps.current.length >= 5) {
       logTaps.current = [];
       setDegauss(true);
-      window.setTimeout(() => setDegauss(false), 900);
+      later(() => setDegauss(false), 900);
       run((s) => actions.findEgg(s, 'crt-degauss'), null);
     }
   };
@@ -325,7 +337,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     if (!g) return;
     g.lastSeen = Date.now();
     slotRef.current = target;
-    setSlot(target);
     commit(g);
     setLog([]);
     setTab('terminal');
@@ -360,15 +371,18 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
 
   const founded = game.studio !== null;
   const today = dayKey(now);
-  expireOffer(game, now);
-  const unread = (game.inbox.offer && game.inbox.readOfferAt !== game.inbox.offer.arrivedAt ? 1 : 0)
+  useLayoutEffect(() => {
+    const offer = latest.current.inbox.offer;
+    if (offer && now - offer.arrivedAt >= OFFER_EXPIRE_MS) act((s) => expireOffer(s, now));
+  }, [game, now, act]);
+  const unread = (game.inbox.offer && now - game.inbox.offer.arrivedAt < OFFER_EXPIRE_MS && game.inbox.readOfferAt !== game.inbox.offer.arrivedAt ? 1 : 0)
     + (actions.bonusAvailable(game, now) && game.inbox.bonusSeenDay !== today ? 1 : 0);
   const app = game.apps.find((a) => a.id === openApp) ?? null;
   const tutStep = game.tutorial;
 
   return (
     <div className={'vc-app crt-' + game.cosmetics.crt + ' look-' + game.cosmetics.visual + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
-      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackToTitle onBack={toTitle} />}
+      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackHandler onBack={toTitle} />}
       {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && away && founded && <BackHandler onBack={() => setAway(null)} />}
       {adOpen !== null && <BackHandler onBack={() => setAdOpen(null)} />}
       {playing && overlayOpen && !app && <BackHandler onBack={() => { setInboxOpen(false); setTab('terminal'); }} />}
@@ -397,7 +411,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             onCollectAll={() => run((s) => actions.collectAll(s))}
             onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} />
           <main className="vc-main">
-            <Terminal game={game} now={now} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
+            <Terminal game={game} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
                 run((s) => tapAdLink(s, Date.now()), null);
                 setLog((old) => old.filter((line, i) => i !== index && line.ad === undefined));
                 setAdOpen(ad);
@@ -419,12 +433,12 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 now={now} />
             )}
             {tab === 'portal' && (
-              <Portal game={game} onOpenApp={(id) => { run((s) => actions.revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
+              <Portal game={game} onOpenApp={(id) => { run((s) => revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}
                 onSend={(text) => {
-                  const egg = run((s) => sendChat(s, text, Date.now()), 'key');
+                  const egg = run((s) => sendChat(s, text), 'key');
                   if (egg) showToast('Secret found.');
                 }}
                 onKudos={(bot) => {
@@ -457,7 +471,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} bubble={tab === 'bots' ? null : bubble} onTab={goTab} />
 
           {app && (
-            <AppView key={app.id + app.edition} game={game} app={app} now={now} onClose={() => setOpenApp(null)}
+            <AppView key={app.id + app.edition} app={app} now={now} onClose={() => setOpenApp(null)}
               onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id), 'bug')}
               onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')}
               onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')}
@@ -548,12 +562,11 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           setAdOpen(null);
           run((s) => pressAdBait(s), null);
           setFish(true);
-          window.setTimeout(() => setFish(false), 1500);
+          later(() => setFish(false), 1500);
         }} />
       )}
       {fish && <FishFlop />}
       <Toast toast={toast} onDismiss={dismissToast} />
-      <span hidden>{slot}</span>
     </div>
   );
 }

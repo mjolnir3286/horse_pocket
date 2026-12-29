@@ -100,7 +100,7 @@ export function Tutorial({ game, onFinish }: { game: GameState; onFinish: () => 
     <div ref={root} className={'vc-app vc-slideshow crt-' + c.crt + ' look-' + c.visual + (c.visual === '3' ? ' modern' : ' pixel')} onClickCapture={onClickCapture}>
       <Header game={sample} menuRef={menuRef} menuOpen={false} onOpenMenu={noop} unread={0} onInbox={noop} onCollectAll={noop} onToggleAuto={noop} />
       <main className="vc-main">
-        <Terminal game={sample} now={sample.createdAt} log={[]} degauss={false} onTap={noop} onLogTap={noop} onAdLink={noop} />
+        <Terminal game={sample} log={[]} degauss={false} onTap={noop} onLogTap={noop} onAdLink={noop} />
         {slide.view === 'upgrades' && (
           <Upgrades game={sample} tab={slide.upgradeTab} onTab={noop} onCycleMult={noop} onBuySpeed={noop} onLicense={noop} onBotUpgrade={noop}
             onDeploy={noop} onEdition={noop} onCollectAll={noop} onBoost={noop} now={sample.createdAt} />

@@ -1,4 +1,4 @@
-import { Send, Star, X } from 'lucide-react';
+import { Send, Star } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ModalSheet, useBackToClose } from '@hp/shared';
 import { BOT_NAMES, STAGES } from '../lib/config';
@@ -88,7 +88,6 @@ export function AiChat({ game, now, onSend, onKudos }: {
           </button>
         </ModalSheet>
       )}
-      <span hidden><X size={1} /></span>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-/** Static game data for VibeCo Dev 2.0. Numbers follow the locked 2.0 spec. */
+/** Static game data for VibeCo Dev 2.0. */
 
 export type Genre = 'tool' | 'personal' | 'educational' | 'creative' | 'security' | 'arcade';
 export interface GenreDef {
@@ -135,7 +135,7 @@ export const PERKS: readonly { key: PerkKey; name: string; detail: string; costs
   { key: 'output', name: 'Stage Output', detail: 'All stage output +50%/lv', costs: [20, 50, 110, 220, 420, 800, 1500, 2800, 5200, 9500] },
   { key: 'offline', name: 'Offline Cap', detail: 'Offline cap +3h/lv', costs: [10, 25, 60, 140] },
   { key: 'autoCollect', name: 'Auto-Collect', detail: 'Unlocks the Auto-Collect toggle', costs: [150] },
-  { key: 'offer', name: 'Offer Star Multiplier', detail: 'Buyout offers +25%/lv', costs: [1, 2, 5, 10, 20, 40, 80, 150, 250, 400] },
+  { key: 'offer', name: 'Offer Star Multiplier', detail: 'Buyout offers ×2 up to ×12', costs: [1, 2, 5, 10, 20, 40, 80, 150, 250, 400] },
 ];
 
 export const BUGS_PER_APP = 3;

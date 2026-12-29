@@ -1,6 +1,6 @@
 import { ChevronLeft, RefreshCw, Star } from 'lucide-react';
 import { OFFER_EXPIRE_MS } from '../lib/config';
-import { dailyBonus, dayKey, formatHud } from '../lib/economy';
+import { dailyBonus, formatHud } from '../lib/economy';
 import { bonusAvailable } from '../lib/actions';
 import type { GameState } from '../lib/types';
 
@@ -16,7 +16,6 @@ export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onDecline, o
   const offer = game.inbox.offer && now - game.inbox.offer.arrivedAt < OFFER_EXPIRE_MS ? game.inbox.offer : null;
   const bonus = bonusAvailable(game, now);
   const empty = !offer && !bonus;
-  void dayKey;
   return (
     <div className="vc-overlay-view vc-inbox" role="dialog" aria-label="Inbox">
       <div className="vc-inbox-head">

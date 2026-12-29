@@ -13,12 +13,8 @@ export function CurrencyIcon({ index, size = 12 }: { index: number; size?: numbe
 export function CurrencyAmount({ index, amount, prefix = '', size }: { index: number; amount: number; prefix?: string; size?: number }) {
   return (
     <span className="vc-cur-amt">
-      {prefix}{formatAmount(amount)}
+      {prefix}{formatHud(amount)}
       <CurrencyIcon index={index} size={size} />
     </span>
   );
-}
-
-function formatAmount(amount: number): string {
-  return formatHud(amount);
 }

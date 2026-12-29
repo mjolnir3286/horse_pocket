@@ -11,7 +11,7 @@ import { EGG_IDS, chatEgg, sendChat } from './eggs.ts';
 import { QUIPS } from './names.ts';
 import { advance, chatter, postChat } from './engine.ts';
 import { newGame } from './state.ts';
-import { COSMETICS, isOwned, isUnlocked } from './unlocks.ts';
+import { COSMETICS, isOwned, isUnlocked, revealAppColor } from './unlocks.ts';
 
 const rng = () => 0.5;
 const newApp = { name: 'Test App', genre: 'tool' as const, emblem: { shape: 0, frame: 0, glyph: 0, color: 2, back: 9 } };
@@ -327,7 +327,7 @@ test('19 Easter eggs, claims award 1 Star once', () => {
   assert.equal(actions.claimEgg(s, 'force-push'), true);
   assert.equal(actions.claimEgg(s, 'force-push'), false);
   assert.equal(s.stars, 1);
-  sendChat(s, 'good bot', Date.now(), rng);
+  sendChat(s, 'good bot', rng);
   assert.ok(s.chat.some((m) => m.text === 'beep ♥'));
 });
 
@@ -471,10 +471,10 @@ test('launch bugs earn a free boost and reset on a new edition', () => {
 test('plain chat replies do not repeat the previous reply', () => {
   const s = game();
   s.bots[0]!.licensed = true;
-  sendChat(s, 'hello there', Date.now(), () => 0);
+  sendChat(s, 'hello there', () => 0);
   const first = s.bots[0]!.lastReply;
   assert.ok(first);
-  sendChat(s, 'hello again', Date.now(), () => 0);
+  sendChat(s, 'hello again', () => 0);
   assert.notEqual(s.bots[0]!.lastReply, first);
   const back = decodeSave(encodeSave(s));
   assert.equal(back!.bots[0]!.lastReply, s.bots[0]!.lastReply);
@@ -615,13 +615,13 @@ test('opening an app reveals its color, and revealed colors leave the deploy poo
   const s = game();
   s.apps = [fakeApp(1, 'ice')] as typeof s.apps;
   assert.equal(isUnlocked(s, 'crt-ice'), false);
-  actions.revealAppColor(s, 'a1');
+  revealAppColor(s, 'a1');
   assert.equal(isUnlocked(s, 'crt-ice'), true);
   assert.equal(s.cosmetics.owned.includes('crt-ice'), false);
-  actions.revealAppColor(s, 'a1');
+  revealAppColor(s, 'a1');
   assert.equal(s.cosmetics.unlocked.filter((id) => id === 'crt-ice').length, 1);
   s.apps = [fakeApp(2, 'green')] as typeof s.apps;
-  actions.revealAppColor(s, 'a2');
+  revealAppColor(s, 'a2');
   assert.equal(s.cosmetics.unlocked.includes('crt-green'), false);
 });
 

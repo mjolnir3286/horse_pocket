@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } 
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
 import { BUGS_PER_APP, EDITIONS, GENRES, TOKEN_BUG_REWARD } from '../lib/config';
 import { formatHud } from '../lib/economy';
-import type { App, GameState } from '../lib/types';
+import type { App } from '../lib/types';
 import { Toy } from './Toys';
 
 /** Deterministic crawl offset & timing per Token bug so they wander independently. */
@@ -46,7 +46,6 @@ function bugSpot(seed: string, i: number): { left: string; top: string } {
 const BUG_PATH = 'M3 1h2v1H3zM2 2h4v4H2zM3 6h2v1H3zM0 2h2v1H0zM6 2h2v1H6zM0 4h2v1H0zM6 4h2v1H6zM1 6h1v1H1zM6 6h1v1H6z';
 
 export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTokenBug, onCollect }: {
-  game: GameState;
   app: App;
   now: number;
   onClose: () => void;
@@ -68,6 +67,14 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const [pops, setPops] = useState<TokenPop[]>([]);
   const nextPop = useRef(1);
+  const popTimers = useRef(new Set<number>());
+  useEffect(() => {
+    const timers = popTimers.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
   const tokenReward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
   const showTokenPop = (control: Element, amount: number, icon = false) => {
     const r = control.getBoundingClientRect();
@@ -78,7 +85,11 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
     const dy = hud ? hud.top + hud.height / 2 - y : -120;
     const id = nextPop.current++;
     setPops((list) => [...list, { id, amount, x, y, dx, dy, icon }]);
-    window.setTimeout(() => setPops((list) => list.filter((p) => p.id !== id)), 700);
+    const timer = window.setTimeout(() => {
+      popTimers.current.delete(timer);
+      setPops((list) => list.filter((p) => p.id !== id));
+    }, 700);
+    popTimers.current.add(timer);
   };
   const tapTokenBug = (e: SyntheticEvent<HTMLButtonElement>) => {
     showTokenPop(e.currentTarget, tokenReward);

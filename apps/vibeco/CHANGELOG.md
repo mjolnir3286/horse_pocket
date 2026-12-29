@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - An app's waiting Tokens and active boost now show in its window title bar instead of a bar at the bottom. Collecting with the app's toy sends a Token icon to the Tokens counter.
 - The While you were away summary now shows inside the Terminal, with a Continue button to return to the normal Terminal.
 - The offline summary and screen-reader labels now spell out LOC as "Lines of code".
+- Internal cleanup removed unused code and styles and consolidated duplicated logic, with no change to the game.
 
 ### Added
 

@@ -1,7 +1,7 @@
 import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS, STAGES, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS } from './config.ts';
 import { QUIPS, quip } from './names.ts';
 import {
-  atTokenCap, cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
+  cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
 } from './economy.ts';
 import { refreshCosmeticUnlocks } from './unlocks.ts';
 import type { GameState } from './types.ts';
@@ -212,8 +212,6 @@ export function advance(s: GameState, now: number, active: boolean, rng: () => n
   }
   return summary;
 }
-
-export const appAtCap = atTokenCap;
 
 export function postChat(s: GameState, from: string, text: string, alert = false): void {
   s.chat.push(alert ? { from, text, alert } : { from, text });

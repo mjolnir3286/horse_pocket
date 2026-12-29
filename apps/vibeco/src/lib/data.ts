@@ -12,10 +12,6 @@ import { BUGS_PER_APP, TOKEN_BUG_CAP, GENRE_IDS, type Genre } from './config.ts'
 export const DATA_STORE = 'fields';
 export const DATA_VERSION = 2;
 export const SLOT_COUNT = 3;
-export interface SaveData {
-  save: string;
-}
-
 const HEADER = 'VC2';
 
 function checksum(text: string): string {
@@ -49,10 +45,6 @@ export function decodeSave(blob: unknown): GameState | null {
   } catch {
     return null;
   }
-}
-
-export function sanitizeData(raw: unknown): GameState | null {
-  return raw && typeof raw === 'object' ? decodeSave((raw as Record<string, unknown>).save) : null;
 }
 
 type Obj = Record<string, unknown>;

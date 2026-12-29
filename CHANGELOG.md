@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-29] - 2026-12-29
+
+Vibeco 2.2.0. All currencies in the top bar, collect controls in the Portal, a Shop badge for unclaimed Easter eggs, no AI Chat popup, and a Token bug fix.
+
 ## [batch-2026-12-28b] - 2026-12-28
 
 Vibeco 2.1.0. VibeCo Dev 2.1.0: game-wide themes, app colors, new Star Shop prices, slideshow tutorial, restored features, and fixes

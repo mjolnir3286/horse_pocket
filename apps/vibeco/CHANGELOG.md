@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.
 - Opening an app from the Portal no longer collects its Tokens. Using the app's own toy collects them. Collect All and Auto-Collect are unchanged.
 - Stage speed upgrade buttons show only the total price, without a separate level count, for every buy multiplier.
+- The empty Inbox button now shows a small refresh icon and says "Nothing to see here." instead of "Still checking for buyouts…".
 
 ## [2.0.0] - 2026-12-28
 

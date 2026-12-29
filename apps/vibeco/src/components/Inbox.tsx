@@ -1,4 +1,4 @@
-import { ChevronLeft, Star } from 'lucide-react';
+import { ChevronLeft, RefreshCw, Star } from 'lucide-react';
 import { OFFER_EXPIRE_MS } from '../lib/config';
 import { dailyBonus, dayKey, formatHud } from '../lib/economy';
 import { bonusAvailable } from '../lib/actions';
@@ -41,7 +41,7 @@ export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onDecline, o
           </div>
         )}
         {empty && (
-          <button type="button" className="vc-empty vc-empty-inbox" onClick={onEmptyTap}>Still checking for buyouts…</button>
+          <button type="button" className="vc-empty vc-empty-inbox" onClick={onEmptyTap}><RefreshCw size={14} aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 6, color: 'inherit' }} /> Nothing to see here.</button>
         )}
       </div>
     </div>

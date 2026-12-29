@@ -12,7 +12,7 @@ import { revealAppColor } from './lib/unlocks';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
 import { OFFER_EXPIRE_MS, STAGES } from './lib/config';
-import { DATA_STORE, DATA_VERSION, SLOT_COUNT, decodeSave, encodeSave, slotKey, type SlotInfo } from './lib/data';
+import { DATA_STORE, DATA_VERSION, decodeSave, encodeSave } from './lib/data';
 import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
 import { advance, expireOffer, postChat, type AwaySummary } from './lib/engine';
@@ -41,26 +41,23 @@ interface Loaded {
   database: AppDatabase;
   achievements: Achievements;
   game: GameState;
-  slot: number;
-  slots: SlotInfo[];
-}
-
-function slotInfo(slot: number, blob: unknown): SlotInfo | null {
-  const g = decodeSave(blob);
-  return g ? { slot, studio: g.studio?.name ?? null, apps: g.apps.length, stars: g.stars, savedAt: g.lastSeen } : null;
+  unreadableSave: boolean;
 }
 
 async function load(): Promise<Loaded> {
   const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE] });
   const achievements = createAchievements({ database, list: ACHIEVEMENTS });
   const fields = await database.loadFields(DATA_STORE);
-  const slot = typeof fields.activeSlot === 'number' && fields.activeSlot >= 0 && fields.activeSlot < SLOT_COUNT ? fields.activeSlot : 0;
-  // The current slot autosaves into `save`; a manual Save copies it into that slot's record.
-  const blob = typeof fields.save === 'string' ? fields.save : fields[slotKey(slot)];
-  const game = decodeSave(blob) ?? newGame(Date.now());
-  const slots = Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i, fields[slotKey(i)])).filter((x): x is SlotInfo => x !== null);
+  const blob = fields.save;
+  const decoded = decodeSave(blob);
+  const game = decoded ?? newGame(Date.now());
+  let unreadableSave = false;
+  if (blob !== undefined && decoded === null) {
+    await database.saveFields(DATA_STORE, { save: encodeSave(game) });
+    unreadableSave = !(typeof blob === 'string' && blob.startsWith('VC1.'));
+  }
   await achievements.load();
-  return { database, achievements, game, slot, slots };
+  return { database, achievements, game, unreadableSave };
 }
 
 function BackHandler({ onBack }: { onBack: () => void }) {
@@ -74,7 +71,7 @@ export default function App() {
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
-function Game({ database, achievements, game: initial, slot: initialSlot, slots: initialSlots }: Loaded) {
+function Game({ database, achievements, game: initial, unreadableSave }: Loaded) {
   const [game, setGame] = useState(initial);
   const latest = useRef(initial);
   const [now, setNow] = useState(() => Date.now());
@@ -120,10 +117,15 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       timers.clear();
     };
   }, []);
-  const slotRef = useRef(initialSlot);
-  const [slots, setSlots] = useState<SlotInfo[]>(initialSlots);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { toast, showToast, dismissToast } = useToast();
+  const unreadableSaveShown = useRef(false);
+  useEffect(() => {
+    if (unreadableSave && !unreadableSaveShown.current) {
+      unreadableSaveShown.current = true;
+      showToast('Save couldn’t be read.');
+    }
+  }, [unreadableSave, showToast]);
   const { installed, install } = useInstallPrompt(SITE.fullName);
   const rubber = useRef(0);
   const emptyTaps = useRef(0);
@@ -137,7 +139,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, []);
 
   const save = useCallback(() => {
-    void database.saveFields(DATA_STORE, { save: encodeSave(latest.current), activeSlot: slotRef.current });
+    void database.saveFields(DATA_STORE, { save: encodeSave(latest.current) });
   }, [database]);
 
   const commit = useCallback((next: GameState) => {
@@ -322,27 +324,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     }
   };
 
-  const refreshSlots = async () => {
-    const fields = await database.loadFields(DATA_STORE);
-    setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i, fields[slotKey(i)])).filter((x): x is SlotInfo => x !== null));
-  };
-
-  const saveSlot = async (target: number) => {
-    await database.saveFields(DATA_STORE, { [slotKey(target)]: encodeSave(latest.current) });
-    await refreshSlots();
-  };
-  const loadSlot = async (target: number) => {
-    const fields = await database.loadFields(DATA_STORE);
-    const g = decodeSave(fields[slotKey(target)]);
-    if (!g) return;
-    g.lastSeen = Date.now();
-    slotRef.current = target;
-    commit(g);
-    setLog([]);
-    setTab('terminal');
-    save();
-  };
-
   const menuProps = useMemo(() => ({
     exportData: () => ({ version: DATA_VERSION, data: { save: encodeSave(latest.current) } }),
     prepareImport: (backup: ValidBackup) => {
@@ -353,7 +334,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       return {
         ok: true as const,
         pending: {
-          summary: 'This replaces the current slot on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
+          summary: 'This replaces the current game on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
           apply: () => {
             next.lastSeen = Date.now();
             commit(next);
@@ -451,8 +432,8 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 }} />
             )}
             {tab === 'menu' && (
-              <GameMenu game={game} slots={slots} onSetting={setting} onEditStudio={() => setEditStudio(true)}
-                onSaveSlot={(n) => void saveSlot(n)} onLoadSlot={(n) => void loadSlot(n)} onReset={() => setResetAsk(true)} onTitle={toTitle} />
+              <GameMenu game={game} onSetting={setting} onEditStudio={() => setEditStudio(true)}
+                onReset={() => setResetAsk(true)} onTitle={toTitle} />
             )}
             {inboxOpen && (
               <Inbox game={game} now={now} onClose={() => setInboxOpen(false)}
@@ -535,7 +516,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           run((s) => actions.acceptBuyout(s, Date.now()), 'ship');
           pushLog('Studio sold. A new run begins.');
         }} />
-      <ConfirmSheet open={resetAsk} title="Reset the current slot?" body="This clears this slot's studio and starts over." confirmLabel="Reset" tone="danger"
+      <ConfirmSheet open={resetAsk} title="Reset this game?" body="This clears your studio and starts over." confirmLabel="Reset" tone="danger"
         onCancel={() => setResetAsk(false)}
         onConfirm={() => {
           setResetAsk(false);

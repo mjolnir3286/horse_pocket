@@ -8,7 +8,7 @@ VibeCo Dev is an idle game. Run a six-stage pipeline, deploy tiny apps, and grow
 - [MessageSquare] **AI Chat**: Chat with your hired bots. Tap a user to see their profile, and send a bot kudos once a day.
 - [Star] **Shop**: Spend Stars on permanent upgrades and on looks you have unlocked.
 - [Mail] **Inbox**: Claim the daily bonus and read studio buyout offers. Accepting an offer starts a new run and keeps your Stars.
-- [Settings] **Menu**: Sound, music, Save and Load for three slots, studio name, title screen, lifetime stats, and reset.
+- [Settings] **Menu**: Sound, music, studio name, title screen, lifetime stats, and reset.
 
 ## Your data
 

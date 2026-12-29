@@ -331,7 +331,7 @@ test('19 Easter eggs, claims award 1 Star once', () => {
   assert.ok(s.chat.some((m) => m.text === 'beep ♥'));
 });
 
-test('save round trip and 3 slots keys', () => {
+test('save round trip', () => {
   const s = game();
   s.tokens = 123;
   s.speed[2] = 7;

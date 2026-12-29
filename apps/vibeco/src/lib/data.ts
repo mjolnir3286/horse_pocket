@@ -11,7 +11,6 @@ import { BUGS_PER_APP, TOKEN_BUG_CAP, GENRE_IDS, type Genre } from './config.ts'
 
 export const DATA_STORE = 'fields';
 export const DATA_VERSION = 2;
-export const SLOT_COUNT = 3;
 const HEADER = 'VC2';
 
 function checksum(text: string): string {
@@ -162,13 +161,3 @@ export function sanitizeState(raw: unknown): GameState {
   refreshCosmeticUnlocks(s);
   return s;
 }
-
-export interface SlotInfo {
-  slot: number;
-  studio: string | null;
-  apps: number;
-  stars: number;
-  savedAt: number;
-}
-
-export const slotKey = (slot: number): string => 'slot' + slot;

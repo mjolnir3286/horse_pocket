@@ -14,7 +14,7 @@ npm run dev
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell: title and game screens, the game clock, saving and the three save slots, Inbox, sheets, side menu, Help, About, Achievements, backup and Reset. |
+| `src/App.tsx` | Shell: title and game screens, the game clock, saving, Inbox, sheets, side menu, Help, About, Achievements, backup and Reset. |
 | `src/components/StartScreen.tsx` | CRT monitor title screen (CSS-only animation, still with reduced motion). |
 | `src/components/` | Terminal, Store, Upgrades, Portal, AI Chat (`Chat.tsx`), Menu, Inbox, the app popup (`AppView.tsx`) and its twelve toys, and the spotlight slideshow tutorial (sample screens that don't change the player's save). |
 | `src/lib/config.ts` | All 2.0 game data and tuning numbers: stages, inputs, speed costs, bots, app and edition recipes, perks. |
@@ -35,6 +35,6 @@ npm run dev
 - A spyware-ad link can appear in that log while the Terminal is showing and a stage is running: each 60 seconds of that time has a 1 in 60 chance. After a link appears, the next cannot show for a random 1–4 hours. Tapping the link awards 1 Star and stops links for the rest of the local day. Pressing the ad's bait button unlocks the Phished! Easter egg; closing the ad does not.
 - Buyout offers start at 10 deployed apps, 1–2 per day during play, one at a time, expiring after 6 hours. Accepting resets run progress and keeps Stars, perks, cosmetics, achievements, eggs and lifetime stats.
 - The pixel font (Press Start 2P, SIL OFL 1.1) is bundled in `src/assets/`, so the offline CSP (`font-src 'self'`) holds.
-- The save is Base64 with a checksum, in the `fields` store of `vibeco_data`. The current slot autosaves to `save`; manual saves go to `slot0`–`slot2`.
+- The save is Base64 with a checksum, in the `fields` store of `vibeco_data`. The game autosaves to `save`.
 - Achievements use the shared engine in their own store and are not in backups.
 - `src/lib/icons.ts` imports the other apps' `favicon.svg` files at build time, so no artwork is copied.

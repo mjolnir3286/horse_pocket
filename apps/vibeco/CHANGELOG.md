@@ -38,9 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Each deployed app now has one of the five regular color themes, shown inside the app. Opening an app from the Portal reveals its color in the Shop.
 - Silver and Gold metallic color themes, awarded for free after 1 and 10 buyouts.
+- If the saved game can't be read, the game starts fresh and shows "Save couldn’t be read." on the title screen.
 
 ### Removed
 
+- Manual save slots are gone from the Menu. The game keeps its single autosave, and Export and Import remain available for backups. "Reset current slot" is now "Reset game".
 - Custom backgrounds are gone from the Shop. Saves that include old background choices still load, and those choices are ignored.
 - The Store is now called Shop. Its toolbar button and Help entry use a star icon, showing that the Shop spends Stars.
 - The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.

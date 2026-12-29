@@ -53,7 +53,7 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox }:
   );
 }
 
-export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: number; bubble: string | null; onTab: (tab: Tab) => void }) {
+export function Toolbar({ tab, unread, onTab }: { tab: Tab; unread: number; onTab: (tab: Tab) => void }) {
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
@@ -63,7 +63,6 @@ export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: numb
             {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
           </span>
           {label}
-          {key === 'bots' && bubble && <span className="vc-bubble" role="status">Message from: {bubble}</span>}
         </button>
       ))}
     </nav>

@@ -82,8 +82,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
   const [inboxOpen, setInboxOpen] = useState(false);
   const [openApp, setOpenApp] = useState<string | null>(null);
   const [away, setAway] = useState<AwaySummary | null>(null);
-  const [bubble, setBubble] = useState<string | null>(null);
-  const bubbleTimer = useRef(0);
   const [joke, setJoke] = useState<Joke | null>(null);
   const [acceptAsk, setAcceptAsk] = useState(false);
   const [resetAsk, setResetAsk] = useState(false);
@@ -167,7 +165,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
   }, []);
 
   const playing = screen === 'game';
-  useEffect(() => () => window.clearTimeout(bubbleTimer.current), [playing]);
   const awayRef = useRef(false);
   useEffect(() => {
     const onHide = () => {
@@ -191,7 +188,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
       const at = Date.now();
       const returning = awayRef.current || at - latest.current.lastSeen > 120_000;
       if (document.hidden && !returning) return;
-      const beforeAlert = latest.current.lastChatAt;
       const summary = act((s) => {
         const result = advance(s, at, !returning);
         if (tab === 'bots') s.unread = 0;
@@ -204,14 +200,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
         setOpenApp(null);
         setInboxOpen(false);
         setTab('terminal');
-      }
-      if (latest.current.lastChatAt !== beforeAlert) {
-        const last = [...latest.current.chat].reverse().find((m) => m.alert);
-        if (last && tab !== 'bots') {
-          setBubble(last.from);
-          window.clearTimeout(bubbleTimer.current);
-          bubbleTimer.current = window.setTimeout(() => setBubble(null), 4500);
-        }
       }
       if (++beats % 8 === 0) save();
     };
@@ -278,7 +266,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
     setOpenApp(null);
     setInboxOpen(false);
     setAway(null);
-    setBubble(null);
     setScreen('title');
     save();
   };
@@ -290,7 +277,6 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
     const landing = tab === next ? 'terminal' : next;
     setTab(landing);
     if (landing === 'bots') {
-      setBubble(null);
       run((s) => {
         s.unread = 0;
       }, null);
@@ -447,7 +433,7 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
                 }} />
             )}
           </main>
-          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} bubble={tab === 'bots' ? null : bubble} onTab={goTab} />
+          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} onTab={goTab} />
 
           {app && (
             <AppView key={app.id + app.edition} app={app} now={now} onClose={() => setOpenApp(null)}

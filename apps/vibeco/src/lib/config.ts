@@ -27,6 +27,7 @@ export const EMBLEM_COLORS = ['#2dd4bf', '#60a5fa', '#c084fc', '#f472b6', '#f871
 
 export const CURRENCIES = ['LOC', 'Commits', 'Pushes', 'Builds', 'Debugs', 'Releases'] as const;
 export type Currency = (typeof CURRENCIES)[number];
+export const CURRENCY_LABELS = ['Lines of code', ...CURRENCIES.slice(1)] as const;
 export type Recipe = Partial<Record<Currency, number>>;
 
 export interface StageDef {

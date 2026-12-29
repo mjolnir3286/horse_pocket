@@ -1,6 +1,6 @@
 import { Hexagon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { CURRENCIES, STAGES } from '../lib/config';
+import { CURRENCIES, CURRENCY_LABELS, STAGES } from '../lib/config';
 import { cyclesPerSecond, formatHud, formatTimer, hasInputs, isPulsing, stageInputs, stageTimer, stageYield } from '../lib/economy';
 import type { AwaySummary } from '../lib/engine';
 import type { GameState } from '../lib/types';
@@ -34,7 +34,7 @@ function AwayReport({ summary, onContinue }: { summary: AwaySummary; onContinue?
           {CURRENCIES.map((name, i) => {
             const n = summary.currencies[i] ?? 0;
             if (Math.floor(n) === 0) return null;
-            return <div key={name} style={{ display: 'contents' }}><dt><CurrencyIcon index={i} size={14} />{name}</dt><dd>{n > 0 ? '+' : '−'}{formatHud(Math.abs(n))}</dd></div>;
+            return <div key={name} style={{ display: 'contents' }}><dt><CurrencyIcon index={i} size={14} />{CURRENCY_LABELS[i]}</dt><dd>{n > 0 ? '+' : '−'}{formatHud(Math.abs(n))}</dd></div>;
           })}
           {Math.floor(summary.tokens) > 0 && (<><dt><Hexagon size={14} aria-hidden="true" />Tokens</dt><dd>+{formatHud(summary.tokens)}</dd></>)}
         </dl>

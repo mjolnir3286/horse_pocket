@@ -39,7 +39,7 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
           {unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
         </button>
       </div>
-      <div className="vc-hud vc-resbar" data-tut="hud">
+      <div className="vc-hud vc-resbar">
         <span className="vc-res" data-hud="tokens" aria-label={`Tokens ${formatHud(game.tokens)}`}>
           <Hexagon size={13} className="c-tokens" aria-hidden="true" />
           {formatHud(game.tokens)}
@@ -65,7 +65,7 @@ export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: numb
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
-        <button key={key} type="button" data-tut={'tab-' + key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
+        <button key={key} type="button" data-tut={key === 'upgrades' || key === 'portal' ? 'tab-' + key : undefined} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
           <span className="vc-ico">
             <Icon size={17} aria-hidden="true" />
             {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}

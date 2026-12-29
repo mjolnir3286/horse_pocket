@@ -51,7 +51,7 @@ export function Terminal({ game, now, log, degauss, onTap, onLogTap, onAdLink }:
               const active = pulsing ? st.on || game.bots[i]!.licensed : st.running;
               return (
                 <li key={stage.name} className={pulsing ? 'pulsing' : ''}>
-                  <button type="button" className={"vc-stage-btn" + (game.bots[i]!.licensed ? ' has-bot' : '') + (active ? ' pressed' : '')} data-tut={'stage-' + i} onClick={() => onTap(i)} aria-label={stage.name}>
+                  <button type="button" className={"vc-stage-btn" + (game.bots[i]!.licensed ? ' has-bot' : '') + (active ? ' pressed' : '')} data-tut={i === 0 ? 'stage-0' : undefined} onClick={() => onTap(i)} aria-label={stage.name}>
                     {game.bots[i]!.licensed && <span className="vc-stage-bot"><BotSprite index={i} tier={game.cosmetics.sprite} size={16} working={active} /></span>}
                     <span>{stage.name}</span>
                     <span className="vc-stage-time">

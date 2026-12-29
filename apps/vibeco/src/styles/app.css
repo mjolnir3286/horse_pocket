@@ -265,8 +265,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-form .vc-link { border: 0; background: none; color: var(--text-muted); text-decoration: underline; }
 
 /* tutorial */
+.vc-app.vc-slideshow { position: absolute; inset: 0; z-index: 85; height: auto; max-width: none; margin: 0; }
 .vc-coach > i { position: fixed; z-index: 60; background: rgba(2, 6, 15, 0.72); }
-.vc-coach > i.clear { background: transparent; }
 .vc-coach > b { position: fixed; z-index: 61; border: 2px solid var(--accent-bright); border-radius: 12px; pointer-events: none; animation: vc-pulse 1.4s ease-in-out infinite; }
 .vc-tip { position: fixed; z-index: 62; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 12px; background: #161b22; border: 1px solid var(--accent); font-size: 13.5px; color: var(--text); }
 .vc-tip.loose { bottom: 68px; }
@@ -280,7 +280,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .vc-beta-head { display: flex; align-items: center; gap: 8px; }
 .vc-beta-head small { color: var(--text-soft); }
 .vc-app .vc-beta-head .vc-round { margin-left: auto; }
-.vc-beta-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .vc-pop { display: flex; flex-direction: column; font-size: 12px; }
 .vc-pop > small { color: var(--text-soft); }
 .vc-pop > span { display: flex; align-items: center; gap: 4px; }

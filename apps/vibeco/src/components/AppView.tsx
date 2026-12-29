@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Hexagon, X, Zap } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { useBackToClose, useBodyScrollLock, useFocusTrap } from '@hp/shared';
 import { BUGS_PER_APP, EDITIONS, GENRES, TOKEN_BUG_REWARD } from '../lib/config';
@@ -33,6 +33,7 @@ interface TokenPop {
   y: number;
   dx: number;
   dy: number;
+  icon: boolean;
 }
 
 /** Stable, scattered positions for an app's bugs; a new edition brings new ones. */
@@ -56,11 +57,12 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
   onCollect: () => number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const balance = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [pops, setPops] = useState<TokenPop[]>([]);
   const nextPop = useRef(1);
   const tokenReward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
-  const showTokenPop = (control: Element, amount: number) => {
+  const showTokenPop = (control: Element, amount: number, icon = false) => {
     const r = control.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
@@ -68,7 +70,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
     const dx = hud ? hud.left + hud.width / 2 - x : 0;
     const dy = hud ? hud.top + hud.height / 2 - y : -120;
     const id = nextPop.current++;
-    setPops((list) => [...list, { id, amount, x, y, dx, dy }]);
+    setPops((list) => [...list, { id, amount, x, y, dx, dy, icon }]);
     window.setTimeout(() => setPops((list) => list.filter((p) => p.id !== id)), 700);
   };
   const tapTokenBug = (e: SyntheticEvent<HTMLButtonElement>) => {
@@ -79,7 +81,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
     const control = (e.target as Element).closest(selector);
     if (!control || !e.currentTarget.contains(control)) return;
     const got = onCollect();
-    if (got > 0) showTokenPop(control, got);
+    if (got > 0) showTokenPop(balance.current!, got, true);
   };
   useBackToClose(true, onClose);
   useBodyScrollLock(true);
@@ -94,7 +96,12 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           <button type="button" className="vc-round" aria-label="Close" onClick={onClose}><X size={16} aria-hidden="true" /></button>
         </div>
         <div className={'vc-frame skin-' + app.edition}>
-          <div className="vc-titlebar"><span>{app.name}</span><i /><i /><i /></div>
+          <div className="vc-titlebar">
+            <span>{app.name}</span>
+            {app.boostUntil > now && <div className="vc-titlebar-boost" role="img" aria-label="Boost: ×2 Tokens"><Zap size={11} aria-hidden="true" />×2</div>}
+            <div ref={balance} className="vc-titlebar-tokens" role="img" aria-label={'Waiting Tokens ' + formatHud(app.pending)}><Hexagon size={12} aria-hidden="true" />{formatHud(app.pending)}</div>
+            <i /><i /><i />
+          </div>
           <div className="vc-toy"
             onClickCapture={(e) => collectFromToy(e, 'button, label:has(input[type="checkbox"])')}
             onChangeCapture={(e) => collectFromToy(e, 'input')}
@@ -150,14 +157,10 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           {toast && <p className="vc-toast-mini" role="status">{toast}</p>}
           <div className="vc-stamp">BitSoft {EDITIONS[app.edition]}</div>
         </div>
-        <div className="vc-beta-foot">
-          <span>Waiting Tokens: {formatHud(app.pending)}</span>
-          {app.boostUntil > now && <span>Boost: ×2 Tokens</span>}
-        </div>
       </div>
       {pops.map((p) => (
         <span key={p.id} className="vc-token-pop" aria-hidden="true" style={{ left: p.x, top: p.y, '--dx': p.dx + 'px', '--dy': p.dy + 'px' } as CSSProperties}>
-          +{formatHud(p.amount)}
+          {p.icon ? <Hexagon size={18} aria-hidden="true" color="#5eead4" /> : '+' + formatHud(p.amount)}
         </span>
       ))}
     </div>

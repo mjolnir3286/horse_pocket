@@ -16,7 +16,6 @@ import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
 import { advance, expireOffer, postChat, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
-import { advanceTutorial } from './lib/tutorial';
 import type { GameState } from './lib/types';
 import { AppView } from './components/AppView';
 import { AiChat } from './components/Chat';
@@ -118,7 +117,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const rubber = useRef(0);
   const emptyTaps = useRef(0);
   const logTaps = useRef<number[]>([]);
-  const collected = useRef(false);
 
   const pushLog = useCallback((line: string, ad?: number) => {
     setLog((old) => [...old, ad === undefined ? { text: line } : { text: line, ad }].slice(-LOG_LIMIT));
@@ -145,11 +143,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, [commit]);
 
   const run = (change: (state: GameState) => unknown, sound: 'buy' | 'ship' | 'key' | 'bug' | null = 'buy') => {
-    const ok = act((s) => {
-      const result = change(s);
-      advanceTutorial(s, { tab, upgradeTab }, collected.current);
-      return result;
-    });
+    const ok = act(change);
     if (ok !== false && sound && latest.current.settings.sfx) playSound(sound);
     save();
     return ok;
@@ -186,7 +180,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       const beforeAlert = latest.current.lastChatAt;
       const summary = act((s) => {
         const result = advance(s, at, !returning);
-        advanceTutorial(s, { tab, upgradeTab }, collected.current);
         if (tab === 'bots') s.unread = 0;
         return result;
       });
@@ -328,7 +321,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     g.lastSeen = Date.now();
     slotRef.current = target;
     setSlot(target);
-    collected.current = false;
     commit(g);
     setLog([]);
     setTab('terminal');
@@ -467,11 +459,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
               onCollect={() => {
                 const current = latest.current.apps.find((a) => a.id === app.id);
                 if (!current || current.pending < 1) return 0;
-                const got = run((s) => actions.collectAppTokens(s, app.id), null);
-                if (typeof got === 'number' && got > 0) collected.current = true;
-                act((s) => advanceTutorial(s, { tab, upgradeTab }, collected.current));
-                save();
-                return got as number;
+                return run((s) => actions.collectAppTokens(s, app.id), null) as number;
               }} />
           )}
 
@@ -507,7 +495,11 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             }} />
           )}
           {founded && tutStep >= 0 && acknowledged && !away && !deployOpen && (
-            <Tutorial key={tutStep} step={tutStep} onNext={() => run((s) => (s.tutorial += 1), null)} onSkip={() => run((s) => (s.tutorial = -1), null)} />
+            <Tutorial game={game} onFinish={() => {
+              setTab('terminal');
+              setUpgradeTab('stages');
+              run((s) => (s.tutorial = -1), null);
+            }} />
           )}
         </>
       )}
@@ -528,7 +520,6 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
         onCancel={() => setResetAsk(false)}
         onConfirm={() => {
           setResetAsk(false);
-          collected.current = false;
           commit(newGame(Date.now()));
           setLog([]);
           setTab('terminal');

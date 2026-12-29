@@ -30,7 +30,7 @@ export function Portal({ game, onOpenApp, onSecret, onJoke, onOpenUpgrades }: {
             const capped = atTokenCap(app);
             const waiting = app.boostBug || app.starBug;
             return (
-              <button key={app.id} type="button" className="vc-tile" data-tut="app-tile" onClick={() => onOpenApp(app.id)}>
+              <button key={app.id} type="button" className="vc-tile" onClick={() => onOpenApp(app.id)}>
                 <small className="vc-rates">{formatHud(app.pending)} / {formatHud(tokenCap(app))} Tokens</small>
                 <span className="vc-tile-icon">
                   <AppIcon app={app} size={54} />
@@ -52,7 +52,7 @@ export function Portal({ game, onOpenApp, onSecret, onJoke, onOpenUpgrades }: {
             );
           })}
           {Array.from({ length: APP_SLOTS - game.apps.length }, (_, i) => (
-            <button key={'slot-' + i} type="button" className="vc-tile vc-slot-empty" aria-label="Open app upgrades" onClick={onOpenUpgrades}>
+            <button key={'slot-' + i} type="button" className="vc-tile vc-slot-empty" data-tut="slot-empty" aria-label="Open app upgrades" onClick={onOpenUpgrades}>
               <small className="vc-rates">{' '}</small>
               <span className="vc-tile-icon dashed"><Lock size={18} aria-hidden="true" /></span>
               <strong>{' '}</strong>

@@ -1,7 +1,9 @@
 /* The four BitSoft editions, applied to a running app's frame. */
 .vc-frame { --p: #4ade80; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; }
 .vc-titlebar { display: flex; align-items: center; gap: 5px; padding: 5px 8px; font-size: 12px; font-weight: 700; }
-.vc-titlebar span { flex: 1; }
+.vc-titlebar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-titlebar-tokens, .vc-titlebar-boost { flex: none; display: flex; align-items: center; gap: 3px; color: inherit; white-space: nowrap; pointer-events: none; }
+.vc-titlebar-boost { gap: 1px; font-size: 10px; }
 .vc-titlebar i { width: 11px; height: 11px; }
 .vc-toy { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; font-size: 13px; }
 .vc-toy h3 { margin: 0; font-size: 15px; }
@@ -78,7 +80,7 @@ label.toy-line { flex-direction: row; align-items: center; gap: 8px; }
   94% { opacity: 0.7; transform: scale(1.1); }
 }
 
-/* Flying +Tokens pop from squashed Token bug to the Tokens HUD count. */
+/* Flying pop from squashed Token bug or collected app Tokens to the Tokens HUD count. */
 .vc-token-pop { position: fixed; z-index: 80; pointer-events: none; transform: translate(-50%, -50%); color: #5eead4; font-weight: 800; font-size: 13px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); animation: vc-fly-tokens 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
 @keyframes vc-fly-tokens {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }

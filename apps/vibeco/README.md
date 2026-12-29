@@ -16,7 +16,7 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | Shell: title and game screens, the game clock, saving and the three save slots, Inbox, sheets, side menu, Help, About, Achievements, backup and Reset. |
 | `src/components/StartScreen.tsx` | CRT monitor title screen (CSS-only animation, still with reduced motion). |
-| `src/components/` | Terminal, Store, Upgrades, Portal, AI Chat (`Chat.tsx`), Menu, Inbox, the app popup (`AppView.tsx`) and its twelve toys, and the spotlight tutorial. |
+| `src/components/` | Terminal, Store, Upgrades, Portal, AI Chat (`Chat.tsx`), Menu, Inbox, the app popup (`AppView.tsx`) and its twelve toys, and the spotlight slideshow tutorial (sample screens that don't change the player's save). |
 | `src/lib/config.ts` | All 2.0 game data and tuning numbers: stages, inputs, speed costs, bots, app and edition recipes, perks. |
 | `src/lib/economy.ts` | Derived timers, yields, input costs, bulk quotes, recipes, Token caps, offer value and `formatHud`. |
 | `src/lib/engine.ts` | `advance`: stage cycles and pulsing, Token accumulation, offline cap, boost and Star bugs, buyout offers. |

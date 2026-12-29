@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
 ### Changed
 
 - Color themes are now revealed by opening apps instead of by edition, app count, and buyout conditions, and color themes, looks, and bot sprites cost fewer Stars.

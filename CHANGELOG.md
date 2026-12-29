@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-28b] - 2026-12-28
+
+Vibeco 2.1.0. VibeCo Dev 2.1.0: game-wide themes, app colors, new Star Shop prices, slideshow tutorial, restored features, and fixes
+
 ## [batch-2026-12-28] - 2026-12-28
 
 Portal 0.12.3, Jockey 0.6.1, Handkerchief 0.2.2, Vibeco 2.0.0. VibeCo Dev 2.0 rewrites the studio around a six-stage production chain. VibeCo Dev, Jockey, and Handkerchief now open directly on their subdomains from the Portal.

@@ -253,7 +253,6 @@ export function equipCosmetic(s: GameState, id: string): boolean {
   if (!c || !isOwned(s, id)) return false;
   const v = cosmeticValue(c);
   if (c.kind === 'crt') s.cosmetics.crt = String(v);
-  else if (c.kind === 'bg') s.cosmetics.bg = String(v);
   else if (c.kind === 'visual') s.cosmetics.visual = String(v);
   else s.cosmetics.sprite = Number(v);
   return true;

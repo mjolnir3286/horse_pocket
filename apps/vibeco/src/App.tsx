@@ -367,7 +367,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const tutStep = game.tutorial;
 
   return (
-    <div className={'vc-app bg-' + game.cosmetics.bg + ' crt-' + game.cosmetics.crt + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
+    <div className={'vc-app crt-' + game.cosmetics.crt + ' look-' + game.cosmetics.visual + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
       {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackToTitle onBack={toTitle} />}
       {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && away && founded && <BackHandler onBack={() => setAway(null)} />}
       {adOpen !== null && <BackHandler onBack={() => setAdOpen(null)} />}

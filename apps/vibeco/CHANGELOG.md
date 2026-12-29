@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The equipped Terminal look and color theme now style the whole game, except the apps themselves and the title screen.
+- The Shop's "Terminal visuals" group is now called "Themes".
 - Tapping Deploy in Upgrades → Apps opens Deploy your app, where you choose the type, name, and emblem before launching.
 - Hired bots again send random chat messages, and the AI Chat tab shows an unread count and a "Message from" bubble.
 - The away summary lists the stage currencies and Tokens earned while you were away.
@@ -28,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - An app's waiting Tokens and active boost now show in its window title bar instead of a bar at the bottom. Collecting with the app's toy sends a Token icon to the Tokens counter.
 - The While you were away summary now shows inside the Terminal, with a Continue button to return to the normal Terminal.
 - The offline summary and screen-reader labels now spell out LOC as "Lines of code".
+
+### Removed
+
+- Custom backgrounds are gone from the Shop. Saves that include old background choices still load, and those choices are ignored.
 - The Store is now called Shop. Its toolbar button and Help entry use a star icon, showing that the Shop spends Stars.
 - The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.
 - Opening an app from the Portal no longer collects its Tokens. Using the app's own toy collects them. Collect All and Auto-Collect are unchanged.

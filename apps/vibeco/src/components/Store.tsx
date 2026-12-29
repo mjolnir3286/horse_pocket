@@ -6,7 +6,7 @@ import { COSMETICS, isEquipped, isOwned, isUnlocked, type CosmeticKind } from '.
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
 
-const GROUPS: readonly [CosmeticKind, string][] = [['crt', 'Color themes'], ['bg', 'Backgrounds'], ['visual', 'Terminal visuals'], ['sprite', 'Bot sprites']];
+const GROUPS: readonly [CosmeticKind, string][] = [['crt', 'Color themes'], ['visual', 'Themes'], ['sprite', 'Bot sprites']];
 
 export function Store({ game, onPerk, onBuy, onEquip, onClaim }: {
   game: GameState;

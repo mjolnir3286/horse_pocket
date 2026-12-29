@@ -1,0 +1,330 @@
+/* Game-wide looks. .vc-app carries look-<visual> (crt, 0, 1, 2, 3) and crt-<color>.
+   Shared sheets that portal to <body> (ConfirmSheet) read the same variables from <html>,
+   which picks up the look through :has() while VibeCo is mounted. */
+
+/* ---------- color theme variables ---------- */
+.vc-app, html:has(.vc-app) {
+  --th-accent: #4ade80;       /* bright shade: phosphor text, accents on dark surfaces */
+  --th-deep: #166534;         /* darker shade: accents and accent text on light surfaces */
+  --th-bar: #15803d;          /* '98 title bar fill, white text */
+  --th-on: #03100a;           /* text on a bright accent fill */
+}
+.vc-app.crt-amber, html:has(.vc-app.crt-amber) { --th-accent: #fbbf24; --th-deep: #92400e; --th-bar: #b45309; --th-on: #1c1403; }
+.vc-app.crt-ice, html:has(.vc-app.crt-ice) { --th-accent: #67e8f9; --th-deep: #0e7490; --th-bar: #0e7490; --th-on: #042f2e; }
+.vc-app.crt-paper, html:has(.vc-app.crt-paper) { --th-accent: #e5e7eb; --th-deep: #4b5563; --th-bar: #4b5563; --th-on: #111827; }
+.vc-app.crt-violet, html:has(.vc-app.crt-violet) { --th-accent: #c084fc; --th-deep: #7e22ce; --th-bar: #7e22ce; --th-on: #1e0b33; }
+
+/* ---------- look variables ---------- */
+.vc-app.look-crt, .vc-app.look-0, html:has(.vc-app.look-crt), html:has(.vc-app.look-0) {
+  --th-surface: #03100a;
+  --th-panel: #03100a;
+  --th-chrome: #23262c;
+  --th-text: var(--th-accent);
+  --th-muted: color-mix(in srgb, var(--th-accent) 72%, #03100a);
+  --th-line: color-mix(in srgb, var(--th-accent) 45%, transparent);
+  --th-accent-ui: var(--th-accent);
+  --th-font: ui-monospace, 'DejaVu Sans Mono', monospace;
+}
+.vc-app.look-1, html:has(.vc-app.look-1) {
+  --th-surface: #b6babe;
+  --th-panel: #c3c7cb;
+  --th-chrome: #c3c7cb;
+  --th-text: #111;
+  --th-muted: #333;
+  --th-line: #808080;
+  --th-accent-ui: var(--th-deep);
+  --th-font: Tahoma, Verdana, sans-serif;
+}
+.vc-app.look-2, html:has(.vc-app.look-2) {
+  --th-surface: #d9e2ee;
+  --th-panel: #f4f7fb;
+  --th-chrome: #d3deeb;
+  --th-text: #1f2937;
+  --th-muted: #475569;
+  --th-line: #9fb2c9;
+  --th-accent-ui: var(--th-deep);
+  --th-font: 'Segoe UI', system-ui, sans-serif;
+}
+.vc-app.look-3, html:has(.vc-app.look-3) {
+  --th-surface: #0b1220;
+  --th-panel: #111a2c;
+  --th-chrome: #0f1726;
+  --th-text: #e6edf3;
+  --th-muted: #94a3b8;
+  --th-line: rgba(255, 255, 255, 0.14);
+  --th-accent-ui: var(--th-accent);
+  --th-font: system-ui, 'Segoe UI', sans-serif;
+}
+
+/* Map shared variables so shared components follow the look. Start screen keeps its own colors. */
+.vc-app[class*='look-'], html:has(.vc-app[class*='look-']) {
+  --text: var(--th-text);
+  --text-muted: var(--th-muted);
+  --text-soft: var(--th-muted);
+  --bg: var(--th-surface);
+  --bg-card: var(--th-panel);
+  --bg-elevated: var(--th-chrome);
+  --border: var(--th-line);
+  --border-strong: var(--th-line);
+  --accent: var(--th-accent-ui);
+  --accent-bright: var(--th-accent-ui);
+  --accent-soft: color-mix(in srgb, var(--th-accent-ui) 20%, transparent);
+  --accent-on: var(--th-on);
+  --toast-bg: var(--th-panel);
+  --toast-border: var(--th-accent-ui);
+}
+.vc-app[class*='look-'] { background: var(--th-surface); color: var(--th-text); font-family: var(--th-font); }
+.vc-app[class*='look-'] .vc-overlay-view { background: var(--th-surface); }
+.vc-app.look-crt, .vc-app.look-0 { text-shadow: 0 0 4px color-mix(in srgb, var(--th-accent) 45%, transparent); }
+.vc-app.look-crt .vc-start, .vc-app.look-0 .vc-start, .vc-app[class*='look-'] .vc-start { text-shadow: none; }
+
+/* ---------- header, resource bar, toolbar ---------- */
+.vc-app[class*='look-'] .vc-top { background: var(--th-chrome); }
+.vc-app[class*='look-'] .vc-studio h1 { color: var(--th-text); }
+.vc-app.look-crt .vc-studio h1, .vc-app.look-0 .vc-studio h1 { color: var(--th-accent); }
+.vc-app[class*='look-'] .c-tokens { color: var(--th-accent-ui); }
+.vc-app[class*='look-'] .vc-toolbar { background: var(--th-chrome); border-top-color: var(--th-line); }
+.vc-app[class*='look-'] .vc-toolbar button { color: var(--th-muted); }
+.vc-app[class*='look-'] .vc-toolbar button[aria-current='page'] { color: var(--th-accent-ui); box-shadow: inset 0 2px 0 var(--th-accent-ui); }
+
+/* phosphor header buttons: square keycaps */
+.vc-app.look-crt button.vc-round, .vc-app.look-0 button.vc-round {
+  border-radius: 0; background: color-mix(in srgb, var(--th-accent) 12%, #03100a); border: 1px solid var(--th-accent); color: var(--th-accent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--th-accent) 60%, #000);
+}
+.vc-app.look-crt .vc-header, .vc-app.look-0 .vc-header { border-bottom: 1px dashed var(--th-line); }
+.vc-app.look-crt .vc-toolbar button, .vc-app.look-0 .vc-toolbar button,
+.vc-app.look-crt .vc-main h2, .vc-app.look-0 .vc-main h2,
+.vc-app.look-crt .vc-users h2, .vc-app.look-0 .vc-users h2,
+.vc-app.look-crt .sheet-kicker, .vc-app.look-0 .sheet-kicker,
+html:has(.vc-app.look-crt) .hp-confirm-title, html:has(.vc-app.look-0) .hp-confirm-title {
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+}
+.vc-app.look-crt .vc-toolbar button, .vc-app.look-0 .vc-toolbar button { font-size: 7px; }
+.vc-app.look-crt .vc-main h2, .vc-app.look-0 .vc-main h2 { font-size: 9px; color: var(--th-accent); }
+
+/* '98 */
+.vc-app.look-1 .vc-header { border-bottom: 2px solid; border-color: #fff #fff #808080 #fff; }
+.vc-app.look-1 button.vc-round { border-radius: 0; background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+.vc-app.look-1 .vc-toolbar { border-top: 2px solid #fff; }
+.vc-app.look-1 .vc-toolbar button[aria-current='page'] {
+  color: #111; box-shadow: none; background: var(--accent-soft);
+  outline: 2px solid; outline-offset: -4px; outline-color: #404040 #fff #fff #404040;
+}
+.vc-app.look-1 .vc-main h2 { color: #111; }
+
+/* '12 */
+.vc-app.look-2 .vc-top { background: linear-gradient(180deg, #e8eef6, #b9c7d9); }
+.vc-app.look-2 .vc-header { border-bottom: 1px solid #8ea2bd; }
+.vc-app.look-2 button.vc-round { background: linear-gradient(180deg, #fff, #dde5ee); color: #1f2937; border: 1px solid #9aa9bd; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.vc-app.look-2 .vc-toolbar { background: linear-gradient(180deg, #e8eef6, #b9c7d9); border-top: 1px solid #8ea2bd; }
+.vc-app.look-2 .vc-toolbar button[aria-current='page'] { color: #1f2937; box-shadow: inset 0 3px 0 var(--th-deep); background: var(--accent-soft); }
+
+/* '26 */
+.vc-app.look-3 .vc-top { background: rgba(255, 255, 255, 0.05); }
+.vc-app.look-3 button.vc-round { background: rgba(255, 255, 255, 0.07); color: #e6edf3; border: 1px solid rgba(255, 255, 255, 0.14); }
+.vc-app.look-3 .vc-toolbar { background: rgba(255, 255, 255, 0.05); }
+
+/* ---------- panels and rows ---------- */
+.vc-app.look-crt .vc-row, .vc-app.look-0 .vc-row,
+.vc-app.look-crt .vc-approw, .vc-app.look-0 .vc-approw,
+.vc-app.look-crt .vc-mail, .vc-app.look-0 .vc-mail,
+.vc-app.look-crt .vc-skill-list li, .vc-app.look-0 .vc-skill-list li,
+.vc-app.look-crt .vc-menu > button.vc-link, .vc-app.look-0 .vc-menu > button.vc-link,
+.vc-app.look-crt .vc-tile-icon, .vc-app.look-0 .vc-tile-icon,
+.vc-app.look-crt .vc-sprites figure, .vc-app.look-0 .vc-sprites figure {
+  border-radius: 0; background: transparent; border-color: var(--th-line);
+}
+.vc-app.look-crt .vc-subtabs, .vc-app.look-0 .vc-subtabs { border-radius: 0; background: transparent; }
+.vc-app.look-crt .vc-subtabs button, .vc-app.look-0 .vc-subtabs button { border-radius: 0; }
+
+.vc-app.look-1 .vc-row, .vc-app.look-1 .vc-approw, .vc-app.look-1 .vc-mail, .vc-app.look-1 .vc-skill-list li,
+.vc-app.look-1 .vc-menu > button.vc-link, .vc-app.look-1 .vc-tile-icon, .vc-app.look-1 .vc-sprites figure,
+.vc-app.look-1 .vc-subtabs, .vc-app.look-1 .vc-genres button, .vc-app.look-1 .vc-name button, .vc-app.look-1 .vc-picker button {
+  border-radius: 0; background: #d4d7da; border: 2px solid; border-color: #fff #404040 #404040 #fff;
+}
+.vc-app.look-1 .vc-subtabs button { border-radius: 0; }
+.vc-app.look-1 .vc-subtabs button[aria-selected='true'] { background: var(--accent-soft); color: #111; box-shadow: none; border: 2px solid; border-color: #404040 #fff #fff #404040; }
+
+.vc-app.look-2 .vc-row, .vc-app.look-2 .vc-approw, .vc-app.look-2 .vc-mail, .vc-app.look-2 .vc-skill-list li,
+.vc-app.look-2 .vc-menu > button.vc-link, .vc-app.look-2 .vc-tile-icon, .vc-app.look-2 .vc-sprites figure {
+  background: linear-gradient(180deg, #ffffff, #e6edf6); border-color: #9fb2c9;
+}
+.vc-app.look-2 .vc-subtabs { background: #e6edf6; }
+
+.vc-app.look-3 .vc-row, .vc-app.look-3 .vc-approw, .vc-app.look-3 .vc-mail, .vc-app.look-3 .vc-skill-list li,
+.vc-app.look-3 .vc-menu > button.vc-link, .vc-app.look-3 .vc-tile-icon, .vc-app.look-3 .vc-sprites figure {
+  background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); border-radius: 14px;
+}
+
+/* ---------- buttons ---------- */
+.vc-app.look-crt button.vc-buy, .vc-app.look-0 button.vc-buy,
+.vc-app.look-crt button.vc-mult, .vc-app.look-0 button.vc-mult,
+.vc-app.look-crt button.vc-collect, .vc-app.look-0 button.vc-collect,
+.vc-app.look-crt button.vc-boost, .vc-app.look-0 button.vc-boost,
+.vc-app.look-crt button.vc-primary, .vc-app.look-0 button.vc-primary,
+.vc-app.look-crt .vc-primary, .vc-app.look-0 .vc-primary,
+.vc-app.look-crt .vc-secondary, .vc-app.look-0 .vc-secondary,
+.vc-app.look-crt .vc-compose button, .vc-app.look-0 .vc-compose button,
+.vc-app.look-crt .vc-name button, .vc-app.look-0 .vc-name button,
+.vc-app.look-crt .vc-picker button, .vc-app.look-0 .vc-picker button,
+.vc-app.look-crt .vc-genres button, .vc-app.look-0 .vc-genres button {
+  border-radius: 0; border: 1px solid var(--th-accent); background: color-mix(in srgb, var(--th-accent) 18%, #03100a); color: var(--th-accent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--th-accent) 70%, #000), 0 4px 0 #000;
+}
+.vc-app.look-crt .vc-compose input, .vc-app.look-0 .vc-compose input,
+.vc-app.look-crt .vc-name input, .vc-app.look-0 .vc-name input {
+  border-radius: 0; border: 1px solid var(--th-accent); background: transparent; color: var(--th-accent);
+}
+
+.vc-app.look-1 button.vc-buy, .vc-app.look-1 button.vc-mult, .vc-app.look-1 button.vc-collect, .vc-app.look-1 button.vc-boost,
+.vc-app.look-1 .vc-primary, .vc-app.look-1 .vc-secondary, .vc-app.look-1 .vc-compose button,
+.vc-app.look-1 .vc-skill-list button.vc-buy {
+  border-radius: 0; background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff;
+  box-shadow: inset 0 0 0 1px var(--th-deep);
+}
+.vc-app.look-1 .vc-compose input, .vc-app.look-1 .vc-name input { border-radius: 0; background: #fff; color: #111; border: 2px solid; border-color: #404040 #fff #fff #404040; }
+
+.vc-app.look-2 button.vc-buy, .vc-app.look-2 button.vc-collect, .vc-app.look-2 .vc-primary, .vc-app.look-2 .vc-compose button,
+.vc-app.look-2 .vc-skill-list button.vc-buy {
+  border-radius: 9px; border: 1px solid var(--th-deep); color: #1f2937;
+  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--th-accent) 35%, #fff) 50%, color-mix(in srgb, var(--th-accent) 60%, #fff) 51%, color-mix(in srgb, var(--th-accent) 40%, #fff) 100%);
+  box-shadow: 0 1px 3px rgba(0,0,0,.18);
+}
+.vc-app.look-2 .vc-compose input, .vc-app.look-2 .vc-name input { background: #fff; color: #1f2937; border: 1px solid #9aa9bd; border-radius: 9px; }
+.vc-app.look-2 button.vc-boost, .vc-app.look-2 button.vc-mult, .vc-app.look-2 .vc-secondary { border-radius: 9px; border-color: #9aa9bd; background: linear-gradient(180deg, #fff, #dde5ee); color: #1f2937; }
+
+.vc-app.look-3 button.vc-buy, .vc-app.look-3 button.vc-collect, .vc-app.look-3 .vc-primary, .vc-app.look-3 .vc-compose button,
+.vc-app.look-3 .vc-skill-list button.vc-buy {
+  border-radius: 14px; border: 1px solid var(--th-accent); background: var(--th-accent); color: var(--th-on);
+}
+.vc-app.look-3 .vc-compose input, .vc-app.look-3 .vc-name input { border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #e6edf3; }
+.vc-app.look-3 button.vc-boost, .vc-app.look-3 button.vc-mult, .vc-app.look-3 .vc-secondary { border-radius: 14px; }
+
+/* update button uses accent fill */
+.vc-app[class*='look-'] button.vc-update { background: var(--th-accent-ui); color: var(--th-on); }
+.vc-app.look-1 button.vc-update, .vc-app.look-2 button.vc-update { color: #fff; background: var(--th-bar); }
+
+/* ---------- AI Chat ---------- */
+.vc-app.look-crt .vc-bots { margin: 8px 10px; padding: 8px; border-radius: 22px; background: #23262c; border: 1px solid #3a3f48; }
+.vc-app.look-crt .vc-room { border-radius: 14px; background: #03100a; overflow: hidden; }
+.vc-app.look-0 .vc-bots { margin: 8px 10px; border: 8px solid #23262c; border-radius: 14px; background: #03100a; overflow: hidden; }
+.vc-app.look-crt .vc-users, .vc-app.look-0 .vc-users { border-right: 1px dashed var(--th-line); }
+.vc-app.look-crt .vc-users h2, .vc-app.look-0 .vc-users h2 { font-size: 8px; }
+.vc-app.look-crt .vc-log b, .vc-app.look-0 .vc-log b, .vc-app.look-crt .vc-log p.alert b, .vc-app.look-0 .vc-log p.alert b { color: var(--th-accent); }
+.vc-app.look-crt .vc-log p.you b, .vc-app.look-0 .vc-log p.you b { color: #fff; }
+.vc-app.look-crt .vc-compose, .vc-app.look-0 .vc-compose { border-top: 1px dashed var(--th-line); }
+
+.vc-app.look-1 .vc-bots { margin: 8px 10px; background: #c3c7cb; border: 2px solid; border-color: #fff #404040 #404040 #fff; padding: 3px; }
+.vc-app.look-1 .vc-users { background: #fff; border: 2px solid; border-color: #404040 #fff #fff #404040; margin-right: 3px; }
+.vc-app.look-1 .vc-side { background: #fff; border: 2px solid; border-color: #404040 #fff #fff #404040; }
+.vc-app.look-1 .vc-log { padding: 6px 6px 0; }
+.vc-app.look-1 .vc-log b, .vc-app.look-1 .vc-log p.alert b { color: var(--th-deep); }
+.vc-app.look-1 .vc-log p.you b { color: #1d4ed8; }
+
+.vc-app.look-2 .vc-bots { margin: 8px 10px; border-radius: 14px; border: 1px solid #9fb2c9; background: linear-gradient(180deg, #f4f7fb, #d9e2ee); overflow: hidden; }
+.vc-app.look-2 .vc-log b, .vc-app.look-2 .vc-log p.alert b { color: var(--th-deep); }
+.vc-app.look-2 .vc-log p.you b { color: #1d4ed8; }
+
+.vc-app.look-3 .vc-bots { margin: 8px 10px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.14); background: #0b1220; overflow: hidden; }
+.vc-app.look-3 .vc-log b, .vc-app.look-3 .vc-log p.alert b { color: var(--th-accent); }
+.vc-app.look-3 .vc-log p.you b { color: #7dd3fc; }
+
+.vc-app[class*='look-'] .vc-bubble { background: var(--th-panel); border-color: var(--th-accent-ui); color: var(--th-text); }
+.vc-app[class*='look-'] .vc-bubble::after { border-top-color: var(--th-accent-ui); }
+.vc-app.look-crt .vc-bubble, .vc-app.look-0 .vc-bubble { border-radius: 0; background: #03100a; }
+
+/* ---------- sheets, menus, toasts ---------- */
+.vc-app[class*='look-'] .sheet-header, html:has(.vc-app[class*='look-']) .sheet-header { align-items: center; }
+
+.vc-app.look-crt .modal-sheet, .vc-app.look-0 .modal-sheet, .vc-app.look-crt .drawer-panel, .vc-app.look-0 .drawer-panel {
+  background: #03100a; color: var(--th-accent); border-color: #3a3f48; font-family: ui-monospace, 'DejaVu Sans Mono', monospace;
+}
+.vc-app.look-crt .modal-sheet, .vc-app.look-0 .modal-sheet { border: 8px solid #23262c; border-bottom: 0; border-radius: 18px 18px 0 0; padding: 0 12px 14px; }
+.vc-app.look-crt .modal-sheet .sheet-header, .vc-app.look-0 .modal-sheet .sheet-header { margin: 0 -12px 10px; padding: 7px 12px; border-bottom: 1px dashed var(--th-accent); }
+.vc-app.look-crt .sheet-kicker, .vc-app.look-0 .sheet-kicker { font-size: 8px; color: var(--th-muted); }
+.vc-app.look-crt .sheet-title, .vc-app.look-0 .sheet-title { color: var(--th-accent); font-family: 'Press Start 2P', ui-monospace, monospace; font-size: 13px; letter-spacing: 0; }
+.vc-app.look-crt .sheet-close-x, .vc-app.look-0 .sheet-close-x { border-radius: 0; border: 1px solid var(--th-accent); background: transparent; color: var(--th-accent); }
+.vc-app.look-crt .drawer-header, .vc-app.look-0 .drawer-header { border-bottom: 1px dashed var(--th-accent); }
+.vc-app.look-crt .drawer-item, .vc-app.look-0 .drawer-item { border-radius: 0; }
+
+.vc-app.look-1 .modal-sheet { background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 4px 4px 0 0; font-family: Tahoma, Verdana, sans-serif; padding: 3px 10px 14px; }
+.vc-app.look-1 .modal-sheet .sheet-header { margin: 0 -7px 8px; padding: 4px 6px; background: linear-gradient(90deg, var(--th-bar), color-mix(in srgb, var(--th-bar) 75%, var(--th-accent))); }
+.vc-app.look-1 .modal-sheet .sheet-header .sheet-kicker, .vc-app.look-1 .modal-sheet .sheet-header .sheet-title { color: #fff; }
+.vc-app.look-1 .legal-sheet .sheet-title { color: #111; }
+.vc-app.look-1 .sheet-close-x { border-radius: 0; background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+.vc-app.look-1 .drawer-panel { background: #c3c7cb; color: #111; border-right: 2px solid #404040; font-family: Tahoma, Verdana, sans-serif; }
+.vc-app.look-1 .drawer-header { background: linear-gradient(90deg, var(--th-bar), color-mix(in srgb, var(--th-bar) 75%, var(--th-accent))); color: #fff; }
+.vc-app.look-1 .drawer-item { border-radius: 0; }
+.vc-app.look-1 .primary-btn, .vc-app.look-1 .secondary-btn { border-radius: 0; background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+
+.vc-app.look-2 .modal-sheet { background: linear-gradient(180deg, #f4f7fb, #d9e2ee); color: #1f2937; border-color: #9fb2c9; border-radius: 16px 16px 0 0; font-family: 'Segoe UI', system-ui, sans-serif; padding: 0 14px 14px; }
+.vc-app.look-2 .modal-sheet .sheet-header { margin: 0 -14px 10px; padding: 7px 14px; color: #1f2937; background: linear-gradient(180deg, color-mix(in srgb, var(--th-accent) 25%, #fff) 0%, var(--th-accent) 50%, color-mix(in srgb, var(--th-accent) 80%, #000) 51%, var(--th-accent) 100%); }
+.vc-app.look-2 .modal-sheet .sheet-kicker { color: #1f2937; }
+.vc-app.look-2 .sheet-title { color: #1f2937; }
+.vc-app.look-2 .drawer-panel { background: linear-gradient(180deg, #f4f7fb, #d9e2ee); color: #1f2937; font-family: 'Segoe UI', system-ui, sans-serif; }
+.vc-app.look-2 .drawer-header { background: linear-gradient(180deg, color-mix(in srgb, var(--th-accent) 25%, #fff), var(--th-accent)); color: #1f2937; }
+
+.vc-app.look-3 .modal-sheet { background: #0b1220; color: #e6edf3; border-color: rgba(255, 255, 255, 0.14); border-radius: 22px 22px 0 0; font-family: system-ui, 'Segoe UI', sans-serif; padding: 0 16px 16px; }
+.vc-app.look-3 .modal-sheet .sheet-header { margin: 0 -16px 10px; padding: 10px 16px; border-bottom: 2px solid var(--th-accent); }
+.vc-app.look-3 .sheet-kicker { color: var(--th-accent); }
+.vc-app.look-3 .drawer-panel { background: #0b1220; color: #e6edf3; }
+.vc-app.look-3 .drawer-header { border-bottom: 2px solid var(--th-accent); }
+
+/* portaled confirm bar */
+html:has(.vc-app[class*='look-']) .hp-confirm-bar { background: var(--th-panel); color: var(--th-text); border-color: var(--th-accent-ui); font-family: var(--th-font); }
+html:has(.vc-app.look-crt) .hp-confirm-bar, html:has(.vc-app.look-0) .hp-confirm-bar { border-radius: 0; background: #03100a; }
+html:has(.vc-app.look-1) .hp-confirm-bar { border-radius: 0; background: #c3c7cb; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+html:has(.vc-app[class*='look-']) .hp-confirm-btn { color: var(--th-text); }
+
+/* toasts, banners, tutorial tip */
+.vc-app[class*='look-'] .toast, .vc-app[class*='look-'] .hp-toast, .vc-app[class*='look-'] .save-failure, .vc-app[class*='look-'] .vc-tip {
+  background: var(--th-panel); color: var(--th-text); border-color: var(--th-accent-ui); font-family: var(--th-font);
+}
+.vc-app.look-crt .toast, .vc-app.look-0 .toast, .vc-app.look-crt .hp-toast, .vc-app.look-0 .hp-toast, .vc-app.look-crt .vc-tip, .vc-app.look-0 .vc-tip { border-radius: 0; background: #03100a; }
+.vc-app.look-1 .toast, .vc-app.look-1 .hp-toast, .vc-app.look-1 .vc-tip { border-radius: 0; background: #c3c7cb; border: 2px solid; border-color: #fff #404040 #404040 #fff; }
+.vc-app[class*='look-'] .vc-tip .vc-link { color: var(--th-muted); }
+.vc-app[class*='look-'] .vc-coach > b { border-color: var(--th-accent-ui); }
+
+/* ---------- AppView outer frame ---------- */
+.vc-app.look-crt .vc-beta, .vc-app.look-0 .vc-beta { background: #23262c; border: 1px solid #3a3f48; border-radius: 22px; color: var(--th-accent); }
+.vc-app.look-0 .vc-beta { border: 8px solid #23262c; border-radius: 14px; background: #03100a; }
+.vc-app.look-1 .vc-beta { background: #c3c7cb; color: #111; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 2px; }
+.vc-app.look-2 .vc-beta { background: linear-gradient(180deg, #e8eef6, #b9c7d9); color: #1f2937; border: 1px solid #8ea2bd; border-radius: 14px; }
+.vc-app.look-3 .vc-beta { background: #0b1220; color: #e6edf3; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px; }
+.vc-app[class*='look-'] .vc-beta-head { color: var(--th-text); }
+
+/* ---------- Terminal accent on edition looks ---------- */
+.vc-crt.v-1 { --p: var(--th-deep, #166534); }
+.vc-crt.v-2 .vc-crt-screen { --p: var(--th-deep, #166534); }
+.vc-crt.v-3 .vc-crt-screen { --p: var(--th-accent, #4ade80); }
+.vc-crt.v-1 .vc-crt-screen { color: #111; }
+.vc-crt.v-2 button.vc-stage-btn { border-color: var(--th-deep, #1d4ed8); box-shadow: 0 3px 0 var(--th-deep, #1d4ed8), 0 4px 0 color-mix(in srgb, var(--th-deep, #1e3a8a) 70%, #000); }
+.vc-crt.v-2 button.vc-stage-btn.pressed { box-shadow: 0 1px 0 var(--th-deep, #1d4ed8); }
+
+/* Apps never follow the game's color theme. */
+.vc-frame.skin-0 { --p: #4ade80; }
+
+/* Status colors stay readable on the light looks. */
+.vc-app.look-1 .vc-boost em, .vc-app.look-2 .vc-boost em { color: #15803d; }
+.vc-app.look-1 .vc-promote .vc-up, .vc-app.look-2 .vc-promote .vc-up { color: #15803d; }
+.vc-app.look-1 .vc-promote .vc-down, .vc-app.look-2 .vc-promote .vc-down { color: #b91c1c; }
+
+/* Help and Achievements are full-screen views. Their surface follows the look via --bg. */
+.vc-app.look-crt .hp-fs-view, .vc-app.look-0 .hp-fs-view { color: var(--th-accent); }
+.vc-app.look-1 .help-section-toggle, .vc-app.look-2 .help-section-toggle,
+.vc-app.look-1 .achievement-row, .vc-app.look-2 .achievement-row { color: var(--th-text); }
+.vc-app.look-1 .help-section, .vc-app.look-1 .achievement-row:not(.is-locked) {
+  border-radius: 0; background: #d4d7da; border: 2px solid; border-color: #fff #404040 #404040 #fff;
+}
+.vc-app.look-2 .help-section, .vc-app.look-2 .achievement-row:not(.is-locked) {
+  background: linear-gradient(180deg, #ffffff, #e6edf6); border-color: #9fb2c9;
+}
+.vc-app.look-crt .help-section, .vc-app.look-0 .help-section,
+.vc-app.look-crt .achievement-row, .vc-app.look-0 .achievement-row { border-radius: 0; background: transparent; border-color: var(--th-line); }
+
+/* Title screen keeps its own CRT look. Only the shared menu opened from it follows the theme. */
+.vc-app[class*='look-']:has(> .vc-start) { background: #0e1116; color: #e6edf3; font-family: inherit; text-shadow: none; }
+.vc-app[class*='look-'] .vc-start button.vc-round {
+  border-radius: 50%; background: #161b22; border: 1px solid #2a3241; color: #e6edf3; box-shadow: none;
+}

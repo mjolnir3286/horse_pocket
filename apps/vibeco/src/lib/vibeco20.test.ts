@@ -350,7 +350,8 @@ test('formatHud', () => {
 
 test('achievements have no You in hints and cosmetics list matches the spec', () => {
   for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.hint, /\bYou\b/);
-  assert.equal(COSMETICS.length, 18);
+  assert.equal(COSMETICS.length, 14);
+  assert.equal(COSMETICS.filter((c) => c.id.startsWith('bg-')).length, 0);
 });
 
 test('chatter posts a random licensed bot quip only under its conditions', () => {
@@ -565,4 +566,27 @@ test('collecting an app moves only that app\'s waiting Tokens to the balance', (
   assert.equal(s.apps[1]!.pending, 13);
   assert.equal(actions.collectAppTokens(s, 'a0'), 0);
   assert.equal(s.tokens, 17);
+});
+
+test('saves that still carry removed background cosmetics load and ignore them', () => {
+  const s = newGame(Date.now());
+  s.cosmetics.owned.push('bg-dusk', 'crt-amber');
+  s.cosmetics.crt = 'amber';
+  const [, body] = encodeSave(s).split('.');
+  const raw = JSON.parse(Buffer.from(body!, 'base64').toString('utf8'));
+  raw.cosmetics.bg = 'dusk';
+  let binary = '';
+  for (const byte of new TextEncoder().encode(JSON.stringify(raw))) binary += String.fromCharCode(byte);
+  const next = btoa(binary);
+  let h = 0x811c9dc5;
+  const salted = 'vibeco:' + next;
+  for (let i = 0; i < salted.length; i++) {
+    h ^= salted.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  const loaded = decodeSave('VC2.' + next + '.' + (h >>> 0).toString(16).padStart(8, '0'));
+  assert.ok(loaded);
+  assert.equal(loaded.cosmetics.crt, 'amber');
+  assert.ok(loaded.cosmetics.owned.includes('bg-dusk'));
+  assert.equal('bg' in loaded.cosmetics, false);
 });

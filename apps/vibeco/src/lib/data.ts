@@ -127,7 +127,6 @@ export function sanitizeState(raw: unknown): GameState {
     owned: strings(c.owned),
     unlocked: strings(c.unlocked),
     crt: str(c.crt, 16, 'green') || 'green',
-    bg: str(c.bg, 16, 'default') || 'default',
     visual: ['crt', '0', '1', '2', '3'].includes(String(c.visual)) ? String(c.visual) : 'crt',
     sprite: int(c.sprite, 0, 0, 3),
   };

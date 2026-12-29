@@ -97,7 +97,7 @@ export function Tutorial({ game, onFinish }: { game: GameState; onFinish: () => 
 
   const c = sample.cosmetics;
   return (
-    <div ref={root} className={'vc-app vc-slideshow bg-' + c.bg + ' crt-' + c.crt + (c.visual === '3' ? ' modern' : ' pixel')} onClickCapture={onClickCapture}>
+    <div ref={root} className={'vc-app vc-slideshow crt-' + c.crt + ' look-' + c.visual + (c.visual === '3' ? ' modern' : ' pixel')} onClickCapture={onClickCapture}>
       <Header game={sample} menuRef={menuRef} menuOpen={false} onOpenMenu={noop} unread={0} onInbox={noop} onCollectAll={noop} onToggleAuto={noop} />
       <main className="vc-main">
         <Terminal game={sample} now={sample.createdAt} log={[]} degauss={false} onTap={noop} onLogTap={noop} onAdLink={noop} />

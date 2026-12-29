@@ -18,7 +18,7 @@ export function newGame(now: number): GameState {
     autoCollectOn: false,
     stars: 0,
     perks: { speed: 0, output: 0, offline: 0, autoCollect: false, offer: 0 },
-    cosmetics: { owned: [], unlocked: [], crt: 'green', bg: 'default', visual: 'crt', sprite: 0 },
+    cosmetics: { owned: [], unlocked: [], crt: 'green', visual: 'crt', sprite: 0 },
     eggs: { found: [], claimed: [] },
     pulsed: [false, false, false, false, false, false],
     starBugCaught: false,

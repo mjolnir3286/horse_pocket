@@ -94,7 +94,6 @@ export interface GameState {
     /** Cosmetic unlocks reached, kept through buyouts. */
     unlocked: string[];
     crt: string;
-    bg: string;
     /** 'crt' or '0'..'3' for the BitSoft skins. */
     visual: string;
     sprite: number;

@@ -95,7 +95,7 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
         {tab === 'apps' && (
           <>
             <div className="vc-row">
-              <span className="vc-row-name"><strong>Collect All</strong> <small>Adds a Collect All button to the resource bar</small></span>
+              <span className="vc-row-name"><strong>Collect All</strong> <small>Adds a Collect All button to the Portal</small></span>
               {game.collectAll ? <span className="vc-lv">Owned</span> : (
                 <button type="button" className="vc-buy" disabled={game.tokens < COLLECT_ALL_COST} onClick={onCollectAll}>
                   <Hexagon size={10} aria-hidden="true" /> {formatHud(COLLECT_ALL_COST)}

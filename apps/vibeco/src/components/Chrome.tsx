@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { formatHud } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { StudioMark } from './Art';
+import { CurrencyTotals } from './CurrencyIcon';
 
 export type Tab = 'terminal' | 'store' | 'upgrades' | 'portal' | 'bots' | 'menu';
 const TABS = [
@@ -13,15 +14,13 @@ const TABS = [
   { key: 'menu', label: 'Menu', icon: Settings },
 ] as const;
 
-export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, onCollectAll, onToggleAuto }: {
+export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox }: {
   game: GameState;
   menuRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
   onOpenMenu: () => void;
   unread: number;
   onInbox: () => void;
-  onCollectAll: () => void;
-  onToggleAuto: () => void;
 }) {
   return (
     <header className="vc-top">
@@ -41,21 +40,14 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
       </div>
       <div className="vc-hud vc-resbar">
         <span className="vc-res" data-hud="tokens" aria-label={`Tokens ${formatHud(game.tokens)}`}>
-          <Hexagon size={13} className="c-tokens" aria-hidden="true" />
+          <Hexagon size={11} className="c-tokens" aria-hidden="true" />
           {formatHud(game.tokens)}
         </span>
-        <span className="vc-res" aria-label={`Stars ${formatHud(game.stars)}`}>
-          <Star size={13} className="c-stars" aria-hidden="true" />
+        <span className="vc-res vc-res-stars" aria-label={`Stars ${formatHud(game.stars)}`}>
+          <Star size={11} className="c-stars" aria-hidden="true" />
           {formatHud(game.stars)}
         </span>
-        {game.collectAll && (
-          <button type="button" className="vc-collect" onClick={onCollectAll}>Collect All</button>
-        )}
-        {game.perks.autoCollect && (
-          <button type="button" role="switch" aria-checked={game.autoCollectOn} className="vc-collect vc-auto" onClick={onToggleAuto}>
-            Auto-Collect <i className={'vc-toggle' + (game.autoCollectOn ? ' on' : '')} aria-hidden="true" />
-          </button>
-        )}
+        <CurrencyTotals currencies={game.cur} />
       </div>
     </header>
   );

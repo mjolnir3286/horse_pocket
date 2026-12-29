@@ -388,9 +388,7 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
                 if (s.inbox.offer) s.inbox.readOfferAt = s.inbox.offer.arrivedAt;
                 s.inbox.bonusSeenDay = dayKey(Date.now());
               }, null);
-            }}
-            onCollectAll={() => run((s) => actions.collectAll(s))}
-            onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} />
+            }} />
           <main className="vc-main">
             <Terminal game={game} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
                 run((s) => tapAdLink(s, Date.now()), null);
@@ -414,7 +412,7 @@ function Game({ database, achievements, game: initial, unreadableSave }: Loaded)
                 now={now} />
             )}
             {tab === 'portal' && (
-              <Portal game={game} onOpenApp={(id) => { run((s) => revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
+              <Portal game={game} onCollectAll={() => run((s) => actions.collectAll(s))} onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} onOpenApp={(id) => { run((s) => revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}

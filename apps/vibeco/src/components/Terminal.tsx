@@ -5,7 +5,7 @@ import { cyclesPerSecond, formatHud, formatTimer, hasInputs, isPulsing, stageInp
 import type { AwaySummary } from '../lib/engine';
 import type { GameState } from '../lib/types';
 import { BotSprite } from './Art';
-import { CurrencyAmount, CurrencyIcon, CurrencyTotals } from './CurrencyIcon';
+import { CurrencyAmount, CurrencyIcon } from './CurrencyIcon';
 
 function formatRate(r: number): string {
   if (r < 0.01) return '<0.01/sec';
@@ -102,10 +102,6 @@ export function Terminal({ game, log, degauss, onTap, onLogTap, onAdLink, away, 
               );
             })}
           </ul>
-          <div className="vc-outputs" aria-label="Pipeline outputs">
-            <h2>PIPELINE OUTPUTS</h2>
-            <CurrencyTotals currencies={game.cur} />
-          </div>
           <pre ref={logRef} className="vc-console" role="log" aria-label="Terminal log" onClick={onLogTap}>
             {log.length === 0 ? '> ready ▌' : log.map((l, i) => (
               <span key={i}>

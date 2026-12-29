@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Upgrades shows all six currency totals above its tabs, and both Upgrades and the Terminal's Pipeline Outputs arrange them in three columns and two rows.
+- The top bar shows Tokens and Stars alongside all six stage currencies in a four-column, two-row grid, replacing the separate currency displays in Terminal and Upgrades.
+- Collect All and Auto-Collect moved from the top bar to the top of the Portal, and the spacing around Portal app icons is slightly tighter.
 
 ### Fixed
 

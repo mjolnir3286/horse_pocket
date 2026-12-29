@@ -21,10 +21,10 @@ export function CurrencyAmount({ index, amount, prefix = '', size }: { index: nu
 
 export function CurrencyTotals({ currencies }: { currencies: readonly number[] }) {
   return (
-    <div className="vc-outputs-grid">
+    <>
       {CURRENCIES.map((c, i) => (
-        <span key={c}><CurrencyIcon index={i} size={11} /><b>{formatHud(currencies[i]!)}</b></span>
+        <span key={c} className="vc-res"><CurrencyIcon index={i} size={11} />{formatHud(currencies[i]!)}</span>
       ))}
-    </div>
+    </>
   );
 }

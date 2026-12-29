@@ -12,18 +12,32 @@ const JOKES = {
 } as const;
 export type Joke = { title: string; text: string };
 
-export function Portal({ game, onOpenApp, onSecret, onJoke, onOpenUpgrades }: {
+export function Portal({ game, onOpenApp, onSecret, onJoke, onOpenUpgrades, onCollectAll, onToggleAuto }: {
   game: GameState;
   onOpenApp: (id: string) => void;
   onSecret: (egg: string) => void;
   onJoke: (joke: Joke) => void;
   onOpenUpgrades: () => void;
+  onCollectAll: () => void;
+  onToggleAuto: () => void;
 }) {
   const [bug, setBug] = useState(0);
   return (
     <div className="vc-overlay-view">
       <div className="vc-scroll vc-portal">
         <p className="vc-tagline">“{game.studio?.tagline}”</p>
+        {(game.collectAll || !!game.perks.autoCollect) && (
+          <div className="vc-portal-collect">
+            {game.collectAll && (
+              <button type="button" className="vc-collect" onClick={onCollectAll}>Collect All</button>
+            )}
+            {game.perks.autoCollect && (
+              <button type="button" role="switch" aria-checked={game.autoCollectOn} className="vc-collect vc-auto" onClick={onToggleAuto}>
+                Auto-Collect <i className={'vc-toggle' + (game.autoCollectOn ? ' on' : '')} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
         {game.apps.length === 0 && <p className="vc-empty">No apps yet. Deploy one in Upgrades → Apps.</p>}
         <div className="vc-grid">
           {game.apps.map((app) => {

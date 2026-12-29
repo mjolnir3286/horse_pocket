@@ -1,7 +1,7 @@
 import {
   APP_SLOTS, BASE_YIELD, BOT_EFF_BASE, BOT_EFF_GROWTH, BOT_EFF_MAX, BOT_OUT_BASE, BOT_OUT_GROWTH, BOT_OUT_MAX, BOT_SPEED_BASE, BOT_SPEED_GROWTH,
   BOT_SPEED_MAX, CURRENCIES, DAILY_BONUS_BASE, DAILY_BONUS_PER_STEP, DAILY_CAP_HOURS, EDITION_BASE_RECIPES, EDITION_MIN, EDITION_MULT, EDITION_SCALE,
-  INPUT_FLOOR, MILESTONE_EVERY, NEW_APP_RECIPES, OFFER_BASE, OFFLINE_BASE_H, OFFLINE_PER_LEVEL_H, PERKS, PULSE_BELOW, SPEED_LEVEL_CAP, SPEED_PER_LEVEL,
+  INPUT_FLOOR, MILESTONE_EVERY, NEW_APP_RECIPES, OFFER_BASE, OFFER_MULTIPLIERS, OFFLINE_BASE_H, OFFLINE_PER_LEVEL_H, PERKS, PULSE_BELOW, SPEED_LEVEL_CAP, SPEED_PER_LEVEL,
   STAGES, TOKEN_RATE, speedPayIndex, type Currency, type PerkKey, type Recipe,
 } from './config.ts';
 import type { BuyMult } from './bulk.ts';
@@ -174,7 +174,7 @@ export const atTokenCap = (app: App): boolean => app.pending >= tokenCap(app) - 
 export const dailyBonus = (s: GameState): number => DAILY_BONUS_BASE + DAILY_BONUS_PER_STEP * editionSteps(s);
 
 export const offerStars = (s: GameState): number =>
-  Math.round(OFFER_BASE * ((s.apps.length + editionSteps(s)) / 10) * (1 + 0.25 * s.perks.offer));
+  Math.round(OFFER_BASE * ((s.apps.length + editionSteps(s)) / 10) * (OFFER_MULTIPLIERS[s.perks.offer] ?? 1));
 
 export const offlineCapMs = (s: GameState): number => (OFFLINE_BASE_H + OFFLINE_PER_LEVEL_H * s.perks.offline) * 3_600_000;
 

@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Color themes are now revealed by opening apps instead of by edition, app count, and buyout conditions, and color themes, looks, and bot sprites cost fewer Stars.
+- Offer Star Multiplier costs less per level and multiplies buyout offers by 2× up to 12×. Its Shop row shows the current multiplier.
+- The equipped Terminal look and color theme now style the whole game, except the apps themselves and the title screen.
+- The Shop's "Terminal visuals" group is now called "Themes".
+- Tapping Deploy in Upgrades → Apps opens Deploy your app, where you choose the type, name, and emblem before launching.
+- Hired bots again send random chat messages, and the AI Chat tab shows an unread count and a "Message from" bubble.
+- The away summary lists the stage currencies and Tokens earned while you were away.
+- Finding a chat Easter egg shows "Secret found."
+- Tapping a boost bug saves a free boost. Upgrades → Apps shows the saved boost count and a boost button on each app.
+- Each app starts with 3 bugs. Squashing all 3 earns a free boost for that app.
+- A bot does not repeat its previous plain chat reply.
+- Menu → Studio has a Title Screen button again.
+- The boost bug has its sparkle again.
+- A buyout offer in the Inbox can be declined. The next offer still arrives on the usual schedule.
+- Random crawling Token bugs are back. Each one awards 2, 5, 12, or 30 Tokens by the app's edition.
+- The Running, Idle, and Tap to start labels under the Terminal stage bars use the same size and height as the COST label, so stage rows no longer shift.
+- The Star bug is shiny silver with a twinkling sparkle, instead of yellow with a ★ beside it.
+- Portal app tiles show the Token balance above the icon and the app name below it, without the edition or app type.
+- The FREE label on a boost button sits under the Zap icon, inside the button.
+- The tutorial is now a six-slide walkthrough of sample screens. Finishing or skipping it starts the real game unchanged.
+- An app's waiting Tokens and active boost now show in its window title bar instead of a bar at the bottom. Collecting with the app's toy sends a Token icon to the Tokens counter.
+- The While you were away summary now shows inside the Terminal, with a Continue button to return to the normal Terminal.
+- The offline summary and screen-reader labels now spell out LOC as "Lines of code".
+- Internal cleanup removed unused code and styles and consolidated duplicated logic, with no change to the game.
+
+### Added
+
+- Each deployed app now has one of the five regular color themes, shown inside the app. Opening an app from the Portal reveals its color in the Shop.
+- Silver and Gold metallic color themes, awarded for free after 1 and 10 buyouts.
+- If the saved game can't be read, the game starts fresh and shows "Save couldn’t be read." on the title screen.
+
+### Removed
+
+- Manual save slots are gone from the Menu. The game keeps its single autosave, and Export and Import remain available for backups. "Reset current slot" is now "Reset game".
+- Custom backgrounds are gone from the Shop. Saves that include old background choices still load, and those choices are ignored.
+- The Store is now called Shop. Its toolbar button and Help entry use a star icon, showing that the Shop spends Stars.
+- The Portal shows faint dashed outlines with a lock for the remaining app slots up to 12. Tapping one opens Upgrades → Apps.
+- Opening an app from the Portal no longer collects its Tokens. Using the app's own toy collects them. Collect All and Auto-Collect are unchanged.
+- Stage speed upgrade buttons show only the total price, without a separate level count, for every buy multiplier.
+- The empty Inbox button now shows a small refresh icon and says "Nothing to see here." instead of "Still checking for buyouts…".
+
+### Fixed
+
+- The Terminal ad link now awards only one Star per day, and tapping it removes the other ad links from the log. Free boost messages inside an app now disappear after 2.5 seconds.
+- If the device clock is moved back after saving, the game now resets its saved time and resumes progress without awarding offline earnings for that gap.
+
 ## [2.0.0] - 2026-12-28
 
 ### Changed

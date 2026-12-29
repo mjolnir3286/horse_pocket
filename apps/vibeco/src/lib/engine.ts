@@ -1,6 +1,7 @@
-import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS } from './config.ts';
+import { BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, OFFER_EXPIRE_MS, OFFER_MIN_APPS, STAR_BUG_WINDOW_MS, STAGES, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS } from './config.ts';
+import { QUIPS, quip } from './names.ts';
 import {
-  atTokenCap, cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
+  cyclesPerSecond, dayKey, hasInputs, isPulsing, offerStars, offlineCapMs, stageInputs, stageTimer, stageYield, tokenCap, tokenRate,
 } from './economy.ts';
 import { refreshCosmeticUnlocks } from './unlocks.ts';
 import type { GameState } from './types.ts';
@@ -8,6 +9,8 @@ import type { GameState } from './types.ts';
 export interface AwaySummary {
   ms: number;
   capped: boolean;
+  currencies: number[];
+  tokens: number;
 }
 
 const EPS = 1e-9;
@@ -85,12 +88,34 @@ export function collectAllApps(s: GameState): number {
   return total;
 }
 
+/** Random delay around `mean` ms (uniform 0.5x..1.5x, average = mean). */
+export const bugDelay = (mean: number, rng: () => number = Math.random): number =>
+  Math.round(mean * (0.5 + rng()));
+
 function spawnBugs(s: GameState, now: number, active: boolean, rng: () => number, elapsed: number): void {
   if (s.apps.length === 0) return;
+  for (const app of s.apps) {
+    if (app.tokenBugs >= TOKEN_BUG_CAP) {
+      app.nextTokenBugAt = 0;
+      continue;
+    }
+    if (app.nextTokenBugAt <= 0) {
+      app.nextTokenBugAt = now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+      continue;
+    }
+    while (app.tokenBugs < TOKEN_BUG_CAP && app.nextTokenBugAt <= now) {
+      app.tokenBugs += 1;
+      app.nextTokenBugAt = app.tokenBugs >= TOKEN_BUG_CAP ? 0 : app.nextTokenBugAt + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+    }
+  }
+  if (s.savedBoosts >= s.apps.length) {
+    if (!s.apps.some((a) => a.boostBug)) s.nextBoostBugAt = 0;
+  } else {
   if (s.nextBoostBugAt === 0) s.nextBoostBugAt = now + BOOST_BUG_MIN_MS + rng() * BOOST_BUG_SPAN_MS;
   if (now >= s.nextBoostBugAt && !s.apps.some((a) => a.boostBug)) {
     s.apps[Math.floor(rng() * s.apps.length)]!.boostBug = true;
     s.nextBoostBugAt = now + BOOST_BUG_MIN_MS + rng() * BOOST_BUG_SPAN_MS;
+  }
   }
   const day = dayKey(now);
   if (active && s.starBugDay !== day) {
@@ -134,9 +159,25 @@ export function expireOffer(s: GameState, now: number): void {
  * Advances the game to `now`. While the player is away, production and Token accumulation stop once the
  * offline cap has elapsed since the session ended.
  */
+const pendingTokens = (s: GameState): number => s.apps.reduce((n, a) => n + a.pending, 0);
+
+export function chatter(s: GameState, now: number, rng: () => number): void {
+  const licensed = s.bots.map((b, i) => (b.licensed ? i : -1)).filter((i) => i >= 0);
+  if (licensed.length === 0 || s.tutorial >= 0 || now - s.lastChatAt < 120_000) return;
+  if (rng() >= 0.004) return;
+  const bot = STAGES[licensed[Math.floor(rng() * licensed.length)]!]!.bot;
+  const text = quip(QUIPS, rng);
+  const previous = [...s.chat].reverse().find((m) => m.alert);
+  if (previous?.text === text && now - s.lastChatAt < 20 * 60_000) return;
+  s.lastChatAt = now;
+  postChat(s, bot, text, true);
+}
+
 export function advance(s: GameState, now: number, active: boolean, rng: () => number = Math.random): AwaySummary | null {
   const elapsed = Math.max(0, now - s.lastSeen);
-  s.lastSeen = Math.max(s.lastSeen, now);
+  const beforeCur = [...s.cur];
+  const beforeTokens = s.tokens + pendingTokens(s);
+  s.lastSeen = now;
   let sim = elapsed;
   let summary: AwaySummary | null = null;
   if (!active) {
@@ -158,15 +199,22 @@ export function advance(s: GameState, now: number, active: boolean, rng: () => n
   if (active) s.lifetime.playMs += elapsed;
   spawnBugs(s, now, active, rng, elapsed);
   spawnOffers(s, now, active, rng);
+  if (active) chatter(s, now, rng);
   refreshCosmeticUnlocks(s);
   for (let i = 0; i < 6; i++) if (isPulsing(s, i)) s.pulsed[i] = true;
-  if (!active && elapsed > 120_000) summary = { ms: sim, capped: elapsed > offlineCapMs(s) };
+  if (!active && elapsed > 120_000) {
+    summary = {
+      ms: sim,
+      capped: elapsed > offlineCapMs(s),
+      currencies: s.cur.map((v, i) => v - beforeCur[i]!),
+      tokens: s.tokens + pendingTokens(s) - beforeTokens,
+    };
+  }
   return summary;
 }
 
-export const appAtCap = atTokenCap;
-
-export function postChat(s: GameState, from: string, text: string): void {
-  s.chat.push({ from, text });
+export function postChat(s: GameState, from: string, text: string, alert = false): void {
+  s.chat.push(alert ? { from, text, alert } : { from, text });
   if (s.chat.length > 60) s.chat.splice(0, s.chat.length - 60);
+  if (from !== 'You') s.unread += 1;
 }

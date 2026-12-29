@@ -1,8 +1,8 @@
-import { Hexagon } from 'lucide-react';
+import { Hexagon, Zap } from 'lucide-react';
 import { COLLECT_ALL_COST, EDITIONS, STAGES, speedPayIndex } from '../lib/config';
 import { formatBuyMult } from '../lib/bulk';
 import {
-  canPayRecipe, curIndex, editionRecipe, formatHud, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
+  botUpgradeLabel, canPayRecipe, curIndex, editionRecipe, formatHud, formatTimer, nextAppRecipe, quoteBotUpgrade, quoteSpeed, recipeList, type BotUpgrade,
 } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { AppIcon, BotSprite } from './Art';
@@ -21,7 +21,7 @@ function RecipeText({ recipe }: { recipe: ReturnType<typeof recipeList> }) {
   );
 }
 
-export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense, onBotUpgrade, onDeploy, onEdition, onCollectAll }: {
+export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense, onBotUpgrade, onDeploy, onEdition, onCollectAll, onBoost, now }: {
   game: GameState;
   tab: UpgradeTab;
   onTab: (tab: UpgradeTab) => void;
@@ -32,6 +32,8 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
   onDeploy: () => void;
   onEdition: (id: string) => void;
   onCollectAll: () => void;
+  onBoost: (id: string) => void;
+  now: number;
 }) {
   const mult = game.settings.buyMult;
   const next = nextAppRecipe(game);
@@ -40,7 +42,7 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
       <div className="vc-subtabs-bar">
         <div className="vc-subtabs" role="tablist" aria-label="Upgrade sections">
           {SUBTABS.map(([key, label]) => (
-            <button key={key} type="button" role="tab" data-tut={'sub-' + key} aria-selected={tab === key} onClick={() => onTab(key)}>{label}</button>
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab(key)}>{label}</button>
           ))}
         </div>
         <button type="button" className="vc-mult" aria-label={`Buy multiplier ${formatBuyMult(mult)}`} onClick={onCycleMult}>{formatBuyMult(mult)}</button>
@@ -52,8 +54,8 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
             <div key={stage.name} className="vc-row">
               <span className="vc-row-name"><strong>{stage.name}</strong> <small>Speed +10%/lv</small></span>
               <span className="vc-lv">Lv.{game.speed[i]}</span>
-              <button type="button" className="vc-buy" data-tut={'buy-stage-' + i} disabled={!q.can} onClick={() => onBuySpeed(i)} aria-label={`Upgrade ${stage.name} speed`}>
-                {q.cost === null ? 'MAX' : <><CurrencyAmount index={speedPayIndex(i)} amount={q.cost} size={11} />{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}{q.count > 1 && <small>×{q.count}</small>}</>}
+              <button type="button" className="vc-buy" data-tut={i === 0 ? 'buy-stage-0' : undefined} disabled={!q.can} onClick={() => onBuySpeed(i)} aria-label={`Upgrade ${stage.name} speed`}>
+                {q.cost === null ? 'MAX' : <><CurrencyAmount index={speedPayIndex(i)} amount={q.cost} size={11} />{q.tokens > 0 && <small className="vc-tok"><Hexagon size={9} aria-hidden="true" />{formatHud(q.tokens)}</small>}</>}
               </button>
             </div>
           );
@@ -75,7 +77,7 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
               </div>
               {bot.licensed && kinds.map((kind) => {
                 const q = quoteBotUpgrade(game, i, kind, mult);
-                const label = kind === 'out' ? 'Output +10%/lv' : kind === 'speed' ? 'Speed +5%/lv' : 'Input cost −3%/lv';
+                const label = botUpgradeLabel(kind);
                 return (
                   <div key={kind} className="vc-row vc-subrow">
                     <span className="vc-row-name"><small>{label}</small></span>
@@ -106,13 +108,20 @@ export function Upgrades({ game, tab, onTab, onCycleMult, onBuySpeed, onLicense,
                 <button type="button" className="vc-buy" data-tut="deploy" disabled={!canPayRecipe(game, next)} onClick={onDeploy}>Deploy</button>
               </div>
             )}
-            <h2>Editions</h2>
+            <h2>Editions{game.apps.length > 0 && <span className="vc-saved-boosts" aria-label={`${game.savedBoosts} of ${game.apps.length} saved free boosts`} title="Saved free boosts"><Zap size={12} aria-hidden="true" /> {game.savedBoosts}/{game.apps.length}</span>}</h2>
             {game.apps.length === 0 && <p className="vc-muted">No apps deployed yet.</p>}
             {game.apps.map((app, k) => {
               const recipe = app.edition < 3 ? editionRecipe(k, app.edition + 1) : null;
+              const boosting = app.boostUntil > now;
+              const hasFree = app.freeBoost || game.savedBoosts > 0;
               return (
                 <div key={app.id} className="vc-row">
                   <span className="vc-row-name vc-botname"><AppIcon app={app} size={24} /><strong>{app.name}</strong> <small>BitSoft {EDITIONS[app.edition]}{recipe && <> → {EDITIONS[app.edition + 1]} · <RecipeText recipe={recipeList(recipe)} /></>}</small></span>
+                  <button type="button" className={'vc-boost' + (boosting ? ' active' : '')} disabled={boosting || !hasFree} onClick={() => onBoost(app.id)}
+                    aria-label={boosting ? `${app.name} boosted` : `Boost ${app.name}${hasFree ? ', free' : ''}`} title={hasFree ? 'Free boost' : undefined}>
+                    <Zap size={15} aria-hidden="true" />
+                    {boosting ? <small>{formatTimer((app.boostUntil - now) / 1000)}</small> : hasFree ? <em>FREE</em> : null}
+                  </button>
                   {recipe ? (
                     <button type="button" className="vc-buy" disabled={!canPayRecipe(game, recipe)} onClick={() => onEdition(app.id)}>Upgrade</button>
                   ) : <span className="vc-lv">Latest</span>}

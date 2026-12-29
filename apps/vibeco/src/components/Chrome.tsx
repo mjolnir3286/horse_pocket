@@ -1,4 +1,4 @@
-import { ArrowUp, Hexagon, LayoutGrid, Mail, Menu, MessageSquare, Settings, ShoppingBag, Star } from 'lucide-react';
+import { ArrowUp, Hexagon, LayoutGrid, Mail, Menu, MessageSquare, Settings, Star } from 'lucide-react';
 import type { RefObject } from 'react';
 import { formatHud } from '../lib/economy';
 import type { GameState } from '../lib/types';
@@ -6,7 +6,7 @@ import { StudioMark } from './Art';
 
 export type Tab = 'terminal' | 'store' | 'upgrades' | 'portal' | 'bots' | 'menu';
 const TABS = [
-  { key: 'store', label: 'Store', icon: ShoppingBag },
+  { key: 'store', label: 'Shop', icon: Star },
   { key: 'upgrades', label: 'Upgrades', icon: ArrowUp },
   { key: 'portal', label: 'Portal', icon: LayoutGrid },
   { key: 'bots', label: 'AI Chat', icon: MessageSquare },
@@ -39,8 +39,8 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
           {unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
         </button>
       </div>
-      <div className="vc-hud vc-resbar" data-tut="hud">
-        <span className="vc-res" aria-label={`Tokens ${formatHud(game.tokens)}`}>
+      <div className="vc-hud vc-resbar">
+        <span className="vc-res" data-hud="tokens" aria-label={`Tokens ${formatHud(game.tokens)}`}>
           <Hexagon size={13} className="c-tokens" aria-hidden="true" />
           {formatHud(game.tokens)}
         </span>
@@ -61,13 +61,17 @@ export function Header({ game, menuRef, menuOpen, onOpenMenu, unread, onInbox, o
   );
 }
 
-export function Toolbar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
+export function Toolbar({ tab, unread, bubble, onTab }: { tab: Tab; unread: number; bubble: string | null; onTab: (tab: Tab) => void }) {
   return (
     <nav className="vc-toolbar" aria-label="Primary navigation">
       {TABS.map(({ key, label, icon: Icon }) => (
-        <button key={key} type="button" data-tut={'tab-' + key} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
-          <span className="vc-ico"><Icon size={17} aria-hidden="true" /></span>
+        <button key={key} type="button" data-tut={key === 'upgrades' || key === 'portal' ? 'tab-' + key : undefined} aria-current={tab === key ? 'page' : undefined} onClick={() => onTab(key)}>
+          <span className="vc-ico">
+            <Icon size={17} aria-hidden="true" />
+            {key === 'bots' && unread > 0 && <span className="vc-badge">{unread > 9 ? '9+' : unread}</span>}
+          </span>
           {label}
+          {key === 'bots' && bubble && <span className="vc-bubble" role="status">Message from: {bubble}</span>}
         </button>
       ))}
     </nav>

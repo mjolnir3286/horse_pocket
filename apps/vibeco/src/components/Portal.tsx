@@ -1,5 +1,6 @@
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
-import { EDITIONS, GENRES } from '../lib/config';
+import { APP_SLOTS } from '../lib/config';
 import { atTokenCap, formatHud, tokenCap } from '../lib/economy';
 import type { GameState } from '../lib/types';
 import { AppIcon } from './Art';
@@ -11,11 +12,12 @@ const JOKES = {
 } as const;
 export type Joke = { title: string; text: string };
 
-export function Portal({ game, onOpenApp, onSecret, onJoke }: {
+export function Portal({ game, onOpenApp, onSecret, onJoke, onOpenUpgrades }: {
   game: GameState;
   onOpenApp: (id: string) => void;
   onSecret: (egg: string) => void;
   onJoke: (joke: Joke) => void;
+  onOpenUpgrades: () => void;
 }) {
   const [bug, setBug] = useState(0);
   return (
@@ -28,7 +30,8 @@ export function Portal({ game, onOpenApp, onSecret, onJoke }: {
             const capped = atTokenCap(app);
             const waiting = app.boostBug || app.starBug;
             return (
-              <button key={app.id} type="button" className="vc-tile" data-tut="app-tile" onClick={() => onOpenApp(app.id)}>
+              <button key={app.id} type="button" className="vc-tile" onClick={() => onOpenApp(app.id)}>
+                <small className="vc-rates">{formatHud(app.pending)} / {formatHud(tokenCap(app))} Tokens</small>
                 <span className="vc-tile-icon">
                   <AppIcon app={app} size={54} />
                   {capped && (
@@ -45,12 +48,16 @@ export function Portal({ game, onOpenApp, onSecret, onJoke }: {
                   )}
                 </span>
                 <strong>{app.name}</strong>
-                <span className={'vc-pill e' + app.edition}>BitSoft {EDITIONS[app.edition]}</span>
-                <small>{GENRES[app.genre].name} · {GENRES[app.genre].styles[app.style]}</small>
-                <small className="vc-rates">{formatHud(app.pending)} / {formatHud(tokenCap(app))} Tokens</small>
               </button>
             );
           })}
+          {Array.from({ length: APP_SLOTS - game.apps.length }, (_, i) => (
+            <button key={'slot-' + i} type="button" className="vc-tile vc-slot-empty" data-tut="slot-empty" aria-label="Open app upgrades" onClick={onOpenUpgrades}>
+              <small className="vc-rates">{' '}</small>
+              <span className="vc-tile-icon dashed"><Lock size={18} aria-hidden="true" /></span>
+              <strong>{' '}</strong>
+            </button>
+          ))}
         </div>
         <footer className="vc-foot">
           <p>Open source · Built with help from AI bots.</p>

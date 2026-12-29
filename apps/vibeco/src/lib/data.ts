@@ -6,15 +6,11 @@ import { parseBuyMult } from './bulk.ts';
 import { EGG_IDS } from './eggs.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
-import { GENRE_IDS, type Genre } from './config.ts';
+import { APP_COLORS, refreshCosmeticUnlocks } from './unlocks.ts';
+import { BUGS_PER_APP, TOKEN_BUG_CAP, GENRE_IDS, type Genre } from './config.ts';
 
 export const DATA_STORE = 'fields';
 export const DATA_VERSION = 2;
-export const SLOT_COUNT = 3;
-export interface SaveData {
-  save: string;
-}
-
 const HEADER = 'VC2';
 
 function checksum(text: string): string {
@@ -50,10 +46,6 @@ export function decodeSave(blob: unknown): GameState | null {
   }
 }
 
-export function sanitizeData(raw: unknown): GameState | null {
-  return raw && typeof raw === 'object' ? decodeSave((raw as Record<string, unknown>).save) : null;
-}
-
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {});
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -80,11 +72,16 @@ function app(v: unknown, fallbackId: string): App {
     style: a.style === 1 ? 1 : 0,
     accent: int(a.accent, 0, 0, 11),
     emblem: emblem(a.emblem),
+    colorTheme: (APP_COLORS as readonly string[]).includes(String(a.colorTheme)) ? String(a.colorTheme) : '',
     edition: int(a.edition, 0, 0, 3),
     pending: num(a.pending),
     boostUntil: num(a.boostUntil),
     boostBug: bool(a.boostBug),
     starBug: bool(a.starBug),
+    bugsFound: [...new Set(list(a.bugsFound).map((b) => int(b, 0, 0, BUGS_PER_APP - 1)))],
+    freeBoost: bool(a.freeBoost),
+    tokenBugs: int(a.tokenBugs, 0, 0, TOKEN_BUG_CAP),
+    nextTokenBugAt: num(a.nextTokenBugAt),
   };
 }
 
@@ -107,10 +104,17 @@ export function sanitizeState(raw: unknown): GameState {
   });
   s.bots = Array.from({ length: 6 }, (_, i) => {
     const b = obj(list(r.bots)[i]);
-    return { licensed: bool(b.licensed), out: int(b.out, 0, 0, 50), eff: int(b.eff, 0, 0, 20), speed: int(b.speed, 0, 0, 50), kudosDay: str(b.kudosDay, 10) };
+    const lastReply = str(b.lastReply, 120);
+    return { licensed: bool(b.licensed), out: int(b.out, 0, 0, 50), eff: int(b.eff, 0, 0, 20), speed: int(b.speed, 0, 0, 50), kudosDay: str(b.kudosDay, 10), ...(lastReply ? { lastReply } : {}) };
   });
   s.tokens = num(r.tokens);
   s.apps = list(r.apps).slice(0, 12).map((a, i) => app(a, 'app' + (i + 1)));
+  // Apps saved before app colors existed get colors from the unassigned pool, in order.
+  for (const a of s.apps) {
+    if (a.colorTheme) continue;
+    const held = new Set(s.apps.map((x) => x.colorTheme));
+    a.colorTheme = APP_COLORS.find((c) => !held.has(c)) ?? APP_COLORS[s.apps.indexOf(a) % APP_COLORS.length]!;
+  }
   s.nextAppId = int(r.nextAppId, s.apps.length + 1, 1);
   s.collectAll = bool(r.collectAll);
   s.autoCollectOn = bool(r.autoCollectOn);
@@ -122,7 +126,6 @@ export function sanitizeState(raw: unknown): GameState {
     owned: strings(c.owned),
     unlocked: strings(c.unlocked),
     crt: str(c.crt, 16, 'green') || 'green',
-    bg: str(c.bg, 16, 'default') || 'default',
     visual: ['crt', '0', '1', '2', '3'].includes(String(c.visual)) ? String(c.visual) : 'crt',
     sprite: int(c.sprite, 0, 0, 3),
   };
@@ -146,21 +149,15 @@ export function sanitizeState(raw: unknown): GameState {
   s.starBugDelayMs = num(r.starBugDelayMs);
   s.starBugPlayMs = num(r.starBugPlayMs);
   s.nextBoostBugAt = num(r.nextBoostBugAt);
+  s.savedBoosts = int(r.savedBoosts, 0, 0, s.apps.length);
+  s.unread = int(r.unread, 0, 0, 99);
+  s.lastChatAt = num(r.lastChatAt);
   s.adCooldownUntil = num(r.adCooldownUntil);
   s.adTappedDay = str(r.adTappedDay, 10);
   const lt = obj(r.lifetime);
   s.lifetime = { deploys: int(lt.deploys), buyouts: int(lt.buyouts), starsEarned: num(lt.starsEarned), playMs: num(lt.playMs) };
   const se = obj(r.settings);
   s.settings = { sfx: bool(se.sfx, true), music: bool(se.music), buyMult: parseBuyMult(se.buyMult) };
+  refreshCosmeticUnlocks(s);
   return s;
 }
-
-export interface SlotInfo {
-  slot: number;
-  studio: string | null;
-  apps: number;
-  stars: number;
-  savedAt: number;
-}
-
-export const slotKey = (slot: number): string => 'slot' + slot;

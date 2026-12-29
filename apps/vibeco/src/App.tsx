@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ACHIEVEMENTS_STORE, AboutSheet, AchievementToast, AchievementsMenuEntry, AchievementsScreen, ConfirmSheet, HelpSheet, LegalNotice,
   SaveFailureBanner, SideMenu, StartupScreen, Toast, acknowledgeLegalNotice, createAchievements, createResetPlan,
@@ -8,15 +8,15 @@ import {
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import * as actions from './lib/actions';
+import { revealAppColor } from './lib/unlocks';
 import { ACHIEVEMENTS, earnedIds } from './lib/achievements';
 import { playSound, setMusic } from './lib/audio';
-import { STAGES } from './lib/config';
-import { DATA_STORE, DATA_VERSION, SLOT_COUNT, decodeSave, encodeSave, slotKey, type SlotInfo } from './lib/data';
+import { OFFER_EXPIRE_MS, STAGES } from './lib/config';
+import { DATA_STORE, DATA_VERSION, decodeSave, encodeSave } from './lib/data';
 import { dayKey, hasInputs } from './lib/economy';
 import { RUBBER_DUCK_JOKES, isHorsePocket, realApp, sendChat } from './lib/eggs';
-import { advance, expireOffer, type AwaySummary } from './lib/engine';
+import { advance, expireOffer, postChat, type AwaySummary } from './lib/engine';
 import { foundStudio, newGame } from './lib/state';
-import { advanceTutorial } from './lib/tutorial';
 import type { GameState } from './lib/types';
 import { AppView } from './components/AppView';
 import { AiChat } from './components/Chat';
@@ -24,7 +24,7 @@ import { Header, Toolbar, type Tab } from './components/Chrome';
 import { GameMenu } from './components/GameMenu';
 import { Inbox } from './components/Inbox';
 import { Portal, type Joke } from './components/Portal';
-import { AwaySheet, OptionsSheet, StudioSheet } from './components/Sheets';
+import { DeploySheet, OptionsSheet, StudioSheet } from './components/Sheets';
 import { StartScreen } from './components/StartScreen';
 import { Store } from './components/Store';
 import { Terminal, type LogLine } from './components/Terminal';
@@ -41,32 +41,25 @@ interface Loaded {
   database: AppDatabase;
   achievements: Achievements;
   game: GameState;
-  slot: number;
-  slots: SlotInfo[];
-}
-
-function slotInfo(slot: number, blob: unknown): SlotInfo | null {
-  const g = decodeSave(blob);
-  return g ? { slot, studio: g.studio?.name ?? null, apps: g.apps.length, stars: g.stars, savedAt: g.lastSeen } : null;
+  unreadableSave: boolean;
 }
 
 async function load(): Promise<Loaded> {
   const database = await openAppDatabase({ appId: APP_ID, stores: [DATA_STORE, ACHIEVEMENTS_STORE] });
   const achievements = createAchievements({ database, list: ACHIEVEMENTS });
   const fields = await database.loadFields(DATA_STORE);
-  const slot = typeof fields.activeSlot === 'number' && fields.activeSlot >= 0 && fields.activeSlot < SLOT_COUNT ? fields.activeSlot : 0;
-  // The current slot autosaves into `save`; a manual Save copies it into that slot's record.
-  const blob = typeof fields.save === 'string' ? fields.save : fields[slotKey(slot)];
-  const game = decodeSave(blob) ?? newGame(Date.now());
-  const slots = Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i, fields[slotKey(i)])).filter((x): x is SlotInfo => x !== null);
+  const blob = fields.save;
+  const decoded = decodeSave(blob);
+  const game = decoded ?? newGame(Date.now());
+  let unreadableSave = false;
+  if (blob !== undefined && decoded === null) {
+    await database.saveFields(DATA_STORE, { save: encodeSave(game) });
+    unreadableSave = !(typeof blob === 'string' && blob.startsWith('VC1.'));
+  }
   await achievements.load();
-  return { database, achievements, game, slot, slots };
+  return { database, achievements, game, unreadableSave };
 }
 
-function BackToTitle({ onBack }: { onBack: () => void }) {
-  useBackToClose(true, onBack);
-  return null;
-}
 function BackHandler({ onBack }: { onBack: () => void }) {
   useBackToClose(true, onBack);
   return null;
@@ -78,7 +71,7 @@ export default function App() {
   return <StartupScreen appName={SITE.name} failure={startup.status === 'failed' ? { unavailable: startup.unavailable } : undefined} />;
 }
 
-function Game({ database, achievements, game: initial, slot: initialSlot, slots: initialSlots }: Loaded) {
+function Game({ database, achievements, game: initial, unreadableSave }: Loaded) {
   const [game, setGame] = useState(initial);
   const latest = useRef(initial);
   const [now, setNow] = useState(() => Date.now());
@@ -89,10 +82,13 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const [inboxOpen, setInboxOpen] = useState(false);
   const [openApp, setOpenApp] = useState<string | null>(null);
   const [away, setAway] = useState<AwaySummary | null>(null);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const bubbleTimer = useRef(0);
   const [joke, setJoke] = useState<Joke | null>(null);
   const [acceptAsk, setAcceptAsk] = useState(false);
   const [resetAsk, setResetAsk] = useState(false);
   const [editStudio, setEditStudio] = useState(false);
+  const [deployOpen, setDeployOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -106,16 +102,34 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const adOpenRef = useRef<number | null>(null);
   useEffect(() => { adOpenRef.current = adOpen; }, [adOpen]);
   const [degauss, setDegauss] = useState(false);
-  const [slot, setSlot] = useState(initialSlot);
-  const slotRef = useRef(initialSlot);
-  const [slots, setSlots] = useState<SlotInfo[]>(initialSlots);
+  const effectTimers = useRef(new Set<number>());
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      effectTimers.current.delete(id);
+      fn();
+    }, ms);
+    effectTimers.current.add(id);
+  };
+  useEffect(() => {
+    const timers = effectTimers.current;
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { toast, showToast, dismissToast } = useToast();
+  const unreadableSaveShown = useRef(false);
+  useEffect(() => {
+    if (unreadableSave && !unreadableSaveShown.current) {
+      unreadableSaveShown.current = true;
+      showToast('Save couldn’t be read.');
+    }
+  }, [unreadableSave, showToast]);
   const { installed, install } = useInstallPrompt(SITE.fullName);
   const rubber = useRef(0);
   const emptyTaps = useRef(0);
   const logTaps = useRef<number[]>([]);
-  const collected = useRef(false);
 
   const pushLog = useCallback((line: string, ad?: number) => {
     setLog((old) => [...old, ad === undefined ? { text: line } : { text: line, ad }].slice(-LOG_LIMIT));
@@ -125,7 +139,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, []);
 
   const save = useCallback(() => {
-    void database.saveFields(DATA_STORE, { save: encodeSave(latest.current), activeSlot: slotRef.current });
+    void database.saveFields(DATA_STORE, { save: encodeSave(latest.current) });
   }, [database]);
 
   const commit = useCallback((next: GameState) => {
@@ -142,11 +156,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, [commit]);
 
   const run = (change: (state: GameState) => unknown, sound: 'buy' | 'ship' | 'key' | 'bug' | null = 'buy') => {
-    const ok = act((s) => {
-      const result = change(s);
-      advanceTutorial(s, { tab, upgradeTab }, collected.current);
-      return result;
-    });
+    const ok = act(change);
     if (ok !== false && sound && latest.current.settings.sfx) playSound(sound);
     save();
     return ok;
@@ -157,6 +167,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   }, []);
 
   const playing = screen === 'game';
+  useEffect(() => () => window.clearTimeout(bubbleTimer.current), [playing]);
   const awayRef = useRef(false);
   useEffect(() => {
     const onHide = () => {
@@ -180,14 +191,28 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       const at = Date.now();
       const returning = awayRef.current || at - latest.current.lastSeen > 120_000;
       if (document.hidden && !returning) return;
+      const beforeAlert = latest.current.lastChatAt;
       const summary = act((s) => {
         const result = advance(s, at, !returning);
-        advanceTutorial(s, { tab, upgradeTab }, collected.current);
+        if (tab === 'bots') s.unread = 0;
         return result;
       });
       awayRef.current = false;
       setNow(at);
-      if (returning && summary) setAway(summary);
+      if (returning && summary) {
+        setAway(summary);
+        setOpenApp(null);
+        setInboxOpen(false);
+        setTab('terminal');
+      }
+      if (latest.current.lastChatAt !== beforeAlert) {
+        const last = [...latest.current.chat].reverse().find((m) => m.alert);
+        if (last && tab !== 'bots') {
+          setBubble(last.from);
+          window.clearTimeout(bubbleTimer.current);
+          bubbleTimer.current = window.setTimeout(() => setBubble(null), 4500);
+        }
+      }
       if (++beats % 8 === 0) save();
     };
     const first = window.setTimeout(beat, 0);
@@ -199,7 +224,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       document.removeEventListener('visibilitychange', beat);
       save();
     };
-  }, [playing, act, save, pushLog, tab, upgradeTab]);
+  }, [playing, act, save, tab]);
 
 
   useEffect(() => {
@@ -253,6 +278,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     setOpenApp(null);
     setInboxOpen(false);
     setAway(null);
+    setBubble(null);
     setScreen('title');
     save();
   };
@@ -261,7 +287,14 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
   const goTab = (next: Tab) => {
     setInboxOpen(false);
     setOpenApp(null);
-    setTab((cur) => (cur === next ? 'terminal' : next));
+    const landing = tab === next ? 'terminal' : next;
+    setTab(landing);
+    if (landing === 'bots') {
+      setBubble(null);
+      run((s) => {
+        s.unread = 0;
+      }, null);
+    }
   };
 
   const overlayOpen = tab !== 'terminal' || inboxOpen;
@@ -286,32 +319,9 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
     if (logTaps.current.length >= 5) {
       logTaps.current = [];
       setDegauss(true);
-      window.setTimeout(() => setDegauss(false), 900);
+      later(() => setDegauss(false), 900);
       run((s) => actions.findEgg(s, 'crt-degauss'), null);
     }
-  };
-
-  const refreshSlots = async () => {
-    const fields = await database.loadFields(DATA_STORE);
-    setSlots(Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i, fields[slotKey(i)])).filter((x): x is SlotInfo => x !== null));
-  };
-
-  const saveSlot = async (target: number) => {
-    await database.saveFields(DATA_STORE, { [slotKey(target)]: encodeSave(latest.current) });
-    await refreshSlots();
-  };
-  const loadSlot = async (target: number) => {
-    const fields = await database.loadFields(DATA_STORE);
-    const g = decodeSave(fields[slotKey(target)]);
-    if (!g) return;
-    g.lastSeen = Date.now();
-    slotRef.current = target;
-    setSlot(target);
-    collected.current = false;
-    commit(g);
-    setLog([]);
-    setTab('terminal');
-    save();
   };
 
   const menuProps = useMemo(() => ({
@@ -324,7 +334,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
       return {
         ok: true as const,
         pending: {
-          summary: 'This replaces the current slot on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
+          summary: 'This replaces the current game on this device with the backup' + (backup.exportedAt ? ' from ' + backup.exportedAt : '') + '.',
           apply: () => {
             next.lastSeen = Date.now();
             commit(next);
@@ -342,15 +352,19 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
 
   const founded = game.studio !== null;
   const today = dayKey(now);
-  expireOffer(game, now);
-  const unread = (game.inbox.offer && game.inbox.readOfferAt !== game.inbox.offer.arrivedAt ? 1 : 0)
+  useLayoutEffect(() => {
+    const offer = latest.current.inbox.offer;
+    if (offer && now - offer.arrivedAt >= OFFER_EXPIRE_MS) act((s) => expireOffer(s, now));
+  }, [game, now, act]);
+  const unread = (game.inbox.offer && now - game.inbox.offer.arrivedAt < OFFER_EXPIRE_MS && game.inbox.readOfferAt !== game.inbox.offer.arrivedAt ? 1 : 0)
     + (actions.bonusAvailable(game, now) && game.inbox.bonusSeenDay !== today ? 1 : 0);
   const app = game.apps.find((a) => a.id === openApp) ?? null;
   const tutStep = game.tutorial;
 
   return (
-    <div className={'vc-app bg-' + game.cosmetics.bg + ' crt-' + game.cosmetics.crt + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
-      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackToTitle onBack={toTitle} />}
+    <div className={'vc-app crt-' + game.cosmetics.crt + ' look-' + game.cosmetics.visual + (game.cosmetics.visual === '3' ? ' modern' : ' pixel')}>
+      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && <BackHandler onBack={toTitle} />}
+      {playing && tab === 'terminal' && !inboxOpen && !app && adOpen === null && away && founded && <BackHandler onBack={() => setAway(null)} />}
       {adOpen !== null && <BackHandler onBack={() => setAdOpen(null)} />}
       {playing && overlayOpen && !app && <BackHandler onBack={() => { setInboxOpen(false); setTab('terminal'); }} />}
       {!playing && (
@@ -378,9 +392,9 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
             onCollectAll={() => run((s) => actions.collectAll(s))}
             onToggleAuto={() => run((s) => actions.toggleAutoCollect(s), null)} />
           <main className="vc-main">
-            <Terminal game={game} now={now} log={log} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
+            <Terminal game={game} log={log} away={founded ? away : null} onCloseAway={() => setAway(null)} degauss={degauss} onTap={tapStage} onLogTap={onLogTap} onAdLink={(index, ad) => {
                 run((s) => tapAdLink(s, Date.now()), null);
-                setLog((old) => old.filter((_, i) => i !== index));
+                setLog((old) => old.filter((line, i) => i !== index && line.ad === undefined));
                 setAdOpen(ad);
               }} />
             {tab === 'store' && (
@@ -393,44 +407,39 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 onBuySpeed={(i) => run((s) => actions.buySpeed(s, i))}
                 onLicense={(i) => run((s) => actions.licenseBot(s, i))}
                 onBotUpgrade={(i, kind) => run((s) => actions.buyBotUpgrade(s, i, kind))}
-                onDeploy={() => {
-                  const made = run((s) => actions.deployApp(s, Date.now()), 'ship') as ReturnType<typeof actions.deployApp>;
-                  if (made && typeof made === 'object') {
-                    pushLog(`${made.name} deployed on BitSoft '88`);
-                    if (realApp(made.name)) run((s) => actions.findEgg(s, 'app-hp'), null);
-                  }
-                }}
+                onDeploy={() => setDeployOpen(true)}
                 onEdition={(id) => run((s) => actions.upgradeEdition(s, id), 'ship')}
-                onCollectAll={() => run((s) => actions.buyCollectAll(s))} />
+                onCollectAll={() => run((s) => actions.buyCollectAll(s))}
+                onBoost={(id) => run((s) => actions.boostApp(s, id, Date.now()))}
+                now={now} />
             )}
             {tab === 'portal' && (
-              <Portal game={game} onOpenApp={(id) => {
-                setOpenApp(id);
-                const got = run((s) => actions.openApp(s, id), null);
-                if (typeof got === 'number' && got > 0) collected.current = true;
-                act((s) => advanceTutorial(s, { tab, upgradeTab }, collected.current));
-                save();
-              }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} />
+              <Portal game={game} onOpenApp={(id) => { run((s) => revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}
-                onSend={(text) => run((s) => sendChat(s, text, Date.now()), 'key')}
+                onSend={(text) => {
+                  const egg = run((s) => sendChat(s, text), 'key');
+                  if (egg) showToast('Secret found.');
+                }}
                 onKudos={(bot) => {
                   run((s) => {
                     if (!actions.kudos(s, bot, Date.now())) return false;
-                    s.chat.push({ from: STAGES[bot]!.bot, text: 'Kudos received. Committing this feeling to memory. ★' });
+                    postChat(s, STAGES[bot]!.bot, 'Kudos received. Committing this feeling to memory. ★');
+                    s.unread = 0;
                     return true;
                   });
                 }} />
             )}
             {tab === 'menu' && (
-              <GameMenu game={game} slots={slots} onSetting={setting} onEditStudio={() => setEditStudio(true)}
-                onSaveSlot={(n) => void saveSlot(n)} onLoadSlot={(n) => void loadSlot(n)} onReset={() => setResetAsk(true)} />
+              <GameMenu game={game} onSetting={setting} onEditStudio={() => setEditStudio(true)}
+                onReset={() => setResetAsk(true)} onTitle={toTitle} />
             )}
             {inboxOpen && (
               <Inbox game={game} now={now} onClose={() => setInboxOpen(false)}
                 onClaimBonus={() => run((s) => actions.claimDailyBonus(s, Date.now()))}
                 onAccept={() => setAcceptAsk(true)}
+                onDecline={() => run((s) => actions.declineOffer(s), null)}
                 onEmptyTap={() => {
                   emptyTaps.current++;
                   if (emptyTaps.current >= 5) {
@@ -440,12 +449,19 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 }} />
             )}
           </main>
-          <Toolbar tab={tab} onTab={goTab} />
+          <Toolbar tab={tab} unread={tab === 'bots' ? 0 : game.unread} bubble={tab === 'bots' ? null : bubble} onTab={goTab} />
 
           {app && (
-            <AppView key={app.id + app.edition} game={game} app={app} now={now} onClose={() => setOpenApp(null)}
-              onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id, Date.now()), 'bug')}
-              onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')} />
+            <AppView key={app.id + app.edition} app={app} now={now} onClose={() => setOpenApp(null)}
+              onBoostBug={() => run((s) => actions.tapBoostBug(s, app.id), 'bug')}
+              onStarBug={() => run((s) => actions.tapStarBug(s, app.id), 'bug')}
+              onBug={(bug) => run((s) => actions.squashBug(s, app.id, bug), 'bug')}
+              onTokenBug={() => run((s) => actions.squashTokenBug(s, app.id, Date.now()), 'bug') as number}
+              onCollect={() => {
+                const current = latest.current.apps.find((a) => a.id === app.id);
+                if (!current || current.pending < 1) return 0;
+                return run((s) => actions.collectAppTokens(s, app.id), null) as number;
+              }} />
           )}
 
           {acknowledged && !founded && (
@@ -463,14 +479,27 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
               setEditStudio(false);
             }} />
           )}
-          {away && founded && <AwaySheet summary={away} onClose={() => setAway(null)} />}
           {joke && (
             <ModalSheet open onClose={() => setJoke(null)} dismissStyle="x" kicker="VibeCo Dev" title={joke.title}>
               <p>{joke.text}</p>
             </ModalSheet>
           )}
-          {founded && tutStep >= 0 && acknowledged && !away && (
-            <Tutorial key={tutStep} step={tutStep} onNext={() => run((s) => (s.tutorial += 1), null)} onSkip={() => run((s) => (s.tutorial = -1), null)} />
+          {deployOpen && (
+            <DeploySheet game={game} onClose={() => setDeployOpen(false)} onDeploy={(input) => {
+              const made = run((s) => actions.deployApp(s, input, Date.now()), 'ship') as ReturnType<typeof actions.deployApp>;
+              setDeployOpen(false);
+              if (made && typeof made === 'object') {
+                pushLog(`${made.name} deployed on BitSoft '88`);
+                if (realApp(made.name)) run((s) => actions.findEgg(s, 'app-hp'), null);
+              }
+            }} />
+          )}
+          {founded && tutStep >= 0 && acknowledged && !away && !deployOpen && (
+            <Tutorial game={game} onFinish={() => {
+              setTab('terminal');
+              setUpgradeTab('stages');
+              run((s) => (s.tutorial = -1), null);
+            }} />
           )}
         </>
       )}
@@ -487,11 +516,10 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           run((s) => actions.acceptBuyout(s, Date.now()), 'ship');
           pushLog('Studio sold. A new run begins.');
         }} />
-      <ConfirmSheet open={resetAsk} title="Reset the current slot?" body="This clears this slot's studio and starts over." confirmLabel="Reset" tone="danger"
+      <ConfirmSheet open={resetAsk} title="Reset this game?" body="This clears your studio and starts over." confirmLabel="Reset" tone="danger"
         onCancel={() => setResetAsk(false)}
         onConfirm={() => {
           setResetAsk(false);
-          collected.current = false;
           commit(newGame(Date.now()));
           setLog([]);
           setTab('terminal');
@@ -515,12 +543,11 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
           setAdOpen(null);
           run((s) => pressAdBait(s), null);
           setFish(true);
-          window.setTimeout(() => setFish(false), 1500);
+          later(() => setFish(false), 1500);
         }} />
       )}
       {fish && <FishFlop />}
       <Toast toast={toast} onDismiss={dismissToast} />
-      <span hidden>{slot}</span>
     </div>
   );
 }

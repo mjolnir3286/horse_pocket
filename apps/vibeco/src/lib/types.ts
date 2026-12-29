@@ -16,6 +16,8 @@ export interface App {
   style: 0 | 1;
   accent: number;
   emblem: Emblem;
+  /** Color theme shown inside this app: green, amber, ice, paper, or violet. */
+  colorTheme: string;
   /** 0 = BitSoft '88 … 3 = '26. */
   edition: number;
   /** Tokens waiting on this app, up to its daily cap. */
@@ -24,6 +26,10 @@ export interface App {
   boostUntil: number;
   boostBug: boolean;
   starBug: boolean;
+  bugsFound: number[];
+  freeBoost: boolean;
+  tokenBugs: number;
+  nextTokenBugAt: number;
 }
 
 export interface Stage {
@@ -45,11 +51,13 @@ export interface Bot {
   speed: number;
   /** Local day of the last kudos. */
   kudosDay: string;
+  lastReply?: string;
 }
 
 export interface ChatMessage {
   from: string;
   text: string;
+  alert?: boolean;
 }
 
 export interface Offer {
@@ -68,7 +76,7 @@ export interface GameState {
   createdAt: number;
   lastSeen: number;
   studio: { name: string; emblem: Emblem; tagline: string } | null;
-  /** Tutorial step 0..4, or -1 when finished or skipped. */
+  /** 0 while the tutorial is unfinished, or -1 when finished or skipped. */
   tutorial: number;
   /** LOC, Commits, Pushes, Builds, Debugs, Releases. */
   cur: number[];
@@ -88,7 +96,6 @@ export interface GameState {
     /** Cosmetic unlocks reached, kept through buyouts. */
     unlocked: string[];
     crt: string;
-    bg: string;
     /** 'crt' or '0'..'3' for the BitSoft skins. */
     visual: string;
     sprite: number;
@@ -113,6 +120,9 @@ export interface GameState {
   /** Active play counted toward today's Star bug delay, in ms. */
   starBugPlayMs: number;
   nextBoostBugAt: number;
+  savedBoosts: number;
+  unread: number;
+  lastChatAt: number;
   /** Time before another spyware-ad link may appear. */
   adCooldownUntil: number;
   /** Local day a spyware-ad link was tapped. */

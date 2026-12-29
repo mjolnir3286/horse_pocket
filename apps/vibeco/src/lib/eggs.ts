@@ -1,5 +1,6 @@
 /** Secrets. Nothing here is listed anywhere until it has been found. */
 import { findEgg } from './actions.ts';
+import { BOT_NAMES } from './config.ts';
 import { postChat } from './engine.ts';
 import { replyQuip } from './names.ts';
 import type { GameState } from './types.ts';
@@ -80,13 +81,12 @@ export const RUBBER_DUCK_JOKES = [
 ];
 
 /** Posts the player's message and the bots' answers. Returns the egg id when a new one was found. */
-export function sendChat(s: GameState, message: string, now: number, rng: () => number = Math.random): string | null {
-  void now;
+export function sendChat(s: GameState, message: string, rng: () => number = Math.random): string | null {
   const text = message.trim().slice(0, 120);
   if (!text) return null;
   postChat(s, 'You', text);
   const hired = s.bots.map((b, i) => (b.licensed ? i : -1)).filter((i) => i >= 0);
-  const names = ['Byte', 'Pip', 'Nova', 'Juno', 'Rex', 'Zed'];
+  const names = BOT_NAMES;
   const pickIdx = hired.length > 0 ? hired[Math.floor(rng() * hired.length)]! : 0;
   const bot = names[pickIdx]!;
   const egg = chatEgg(text);
@@ -103,7 +103,8 @@ export function sendChat(s: GameState, message: string, now: number, rng: () => 
   else if (egg === 'force-push') postChat(s, bot, 'FORCE PUSH?! Everyone stop typing! Who rewrote main?!');
   else if (egg === 'nice-try') postChat(s, bot, 'Nice try. I moved the delete key somewhere safe. Nothing was deleted.');
   else {
-    const reply = replyQuip(undefined, rng);
+    const reply = replyQuip(s.bots[pickIdx]?.lastReply, rng);
+    if (s.bots[pickIdx]) s.bots[pickIdx]!.lastReply = reply;
     postChat(s, bot, reply);
   }
   return egg && findEgg(s, egg) ? egg : null;

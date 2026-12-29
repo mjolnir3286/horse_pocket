@@ -33,7 +33,7 @@ export default defineConfig({
   // The shared snapshot is a symlink with no node_modules of its own.
   resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   // HELP.md lists the icon names it may use. Keep them in sync with HELP_ICONS in src/config/help.tsx.
-  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['SquareTerminal', 'ArrowUp', 'LayoutGrid', 'MessageSquare', 'ShoppingBag', 'Mail', 'Settings', 'FileDown'] }), licenseNotices({ appName: 'VibeCo Dev' }), hpSubdomain(subdomain)],
+  plugins: [react(), securityMeta({ csp: CSP }), helpMd({ icons: ['SquareTerminal', 'ArrowUp', 'LayoutGrid', 'MessageSquare', 'Star', 'Mail', 'Settings', 'FileDown'] }), licenseNotices({ appName: 'VibeCo Dev' }), hpSubdomain(subdomain)],
   build: { outDir: 'dist' },
   // The dev server also reads the other apps' icons (src/lib/icons.ts).
   server: { host: '0.0.0.0', port: 4180, fs: { allow: [appRoot, sharedRoot, appsRoot] } },

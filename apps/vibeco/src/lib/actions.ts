@@ -1,12 +1,12 @@
-import { BUY_MULTS } from './bulk.ts';
-import { APP_SLOTS, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, GENRE_IDS, STAGES, speedPayIndex, type PerkKey } from './config.ts';
+import { nextBuyMult } from './bulk.ts';
+import { APP_SLOTS, BUGS_PER_APP, TOKEN_BUG_CAP, TOKEN_BUG_INTERVAL_MS, TOKEN_BUG_REWARD, BOOST_BUG_MIN_MS, BOOST_BUG_SPAN_MS, BOOST_MS, COLLECT_ALL_COST, STAGES, speedPayIndex, type PerkKey } from './config.ts';
 import {
-  canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
+  canPayRecipe, dailyBonus, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
-import { collectAllApps, startStage } from './engine.ts';
-import { randomAppName } from './names.ts';
-import { COSMETICS, cosmeticValue, isOwned, isUnlocked, refreshCosmeticUnlocks } from './unlocks.ts';
+import { bugDelay, collectAllApps, startStage } from './engine.ts';
+import { COSMETICS, cosmeticValue, isOwned, isUnlocked, pickAppColor, refreshCosmeticUnlocks } from './unlocks.ts';
 import { newGame } from './state.ts';
+import type { Genre } from './config.ts';
 import type { App, Emblem, GameState } from './types.ts';
 
 export function findEgg(s: GameState, id: string): boolean {
@@ -70,33 +70,37 @@ export function buyBotUpgrade(s: GameState, i: number, kind: BotUpgrade): boolea
 }
 
 export function cycleBuyMult(s: GameState): void {
-  const i = BUY_MULTS.indexOf(s.settings.buyMult);
-  s.settings.buyMult = BUY_MULTS[(i + 1) % BUY_MULTS.length]!;
+  s.settings.buyMult = nextBuyMult(s.settings.buyMult);
 }
 
-const randomEmblem = (rng: () => number): Emblem => {
-  const n = (max: number) => Math.floor(rng() * max);
-  return { shape: n(5), frame: n(3), glyph: n(10), color: n(8), back: 8 + n(4) };
-};
+export interface NewAppInput {
+  name: string;
+  genre: Genre;
+  emblem: Emblem;
+}
 
-export function deployApp(s: GameState, now: number, rng: () => number = Math.random): App | null {
+export function deployApp(s: GameState, input: NewAppInput, now: number, rng: () => number = Math.random): App | null {
   const recipe = nextAppRecipe(s);
   if (!recipe || s.apps.length >= APP_SLOTS || !canPayRecipe(s, recipe)) return null;
   payRecipe(s, recipe);
-  const genre = GENRE_IDS[Math.floor(rng() * GENRE_IDS.length)]!;
-  const emblem = randomEmblem(rng);
+  const emblem = input.emblem;
   const app: App = {
     id: 'app' + s.nextAppId++,
-    name: randomAppName(genre, rng),
-    genre,
+    name: input.name.trim().slice(0, 18) || 'Untitled',
+    genre: input.genre,
     style: rng() < 0.5 ? 0 : 1,
     accent: emblem.color,
     emblem,
+    colorTheme: pickAppColor(s, rng),
     edition: 0,
     pending: 0,
     boostUntil: 0,
     boostBug: false,
     starBug: false,
+    bugsFound: [],
+    freeBoost: false,
+    tokenBugs: 0,
+    nextTokenBugAt: now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng),
   };
   s.apps.push(app);
   s.lifetime.deploys++;
@@ -114,6 +118,7 @@ export function upgradeEdition(s: GameState, id: string): boolean {
   if (!canPayRecipe(s, recipe)) return false;
   payRecipe(s, recipe);
   app.edition++;
+  app.bugsFound = [];
   refreshCosmeticUnlocks(s);
   return true;
 }
@@ -125,8 +130,8 @@ export function buyCollectAll(s: GameState): boolean {
   return true;
 }
 
-/** Opening an app in Portal collects its waiting Tokens. */
-export function openApp(s: GameState, id: string): number {
+/** Using an app's toy collects its waiting Tokens. */
+export function collectAppTokens(s: GameState, id: string): number {
   const app = s.apps.find((a) => a.id === id);
   if (!app) return 0;
   const got = app.pending;
@@ -144,11 +149,31 @@ export function toggleAutoCollect(s: GameState): void {
   if (s.perks.autoCollect) s.autoCollectOn = !s.autoCollectOn;
 }
 
-export function tapBoostBug(s: GameState, id: string, now: number): boolean {
+export function tapBoostBug(s: GameState, id: string): boolean {
   const app = s.apps.find((a) => a.id === id);
   if (!app || !app.boostBug) return false;
   app.boostBug = false;
+  s.savedBoosts = Math.min(s.apps.length, s.savedBoosts + 1);
+  return true;
+}
+
+export function boostApp(s: GameState, id: string, now: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.boostUntil > now) return false;
+  if (app.freeBoost) app.freeBoost = false;
+  else if (s.savedBoosts > 0) s.savedBoosts -= 1;
+  else return false;
   app.boostUntil = now + BOOST_MS;
+  return true;
+}
+
+/** Returns true when this squash earned the free boost. */
+export function squashBug(s: GameState, id: string, bug: number): boolean {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || bug < 0 || bug >= BUGS_PER_APP || app.bugsFound.includes(bug)) return false;
+  app.bugsFound.push(bug);
+  if (app.bugsFound.length < BUGS_PER_APP) return false;
+  app.freeBoost = true;
   return true;
 }
 
@@ -165,11 +190,14 @@ export const bonusAvailable = (s: GameState, now: number): boolean => s.apps.len
 
 export function claimDailyBonus(s: GameState, now: number): number {
   if (!bonusAvailable(s, now)) return 0;
-  const steps = s.apps.reduce((n, a) => n + a.edition, 0);
-  const amount = 60 + 10 * steps;
+  const amount = dailyBonus(s);
   s.tokens += amount;
   s.inbox.bonusDay = dayKey(now);
   return amount;
+}
+
+export function declineOffer(s: GameState): void {
+  s.inbox.offer = null;
 }
 
 export function acceptBuyout(s: GameState, now: number): boolean {
@@ -192,6 +220,7 @@ export function acceptBuyout(s: GameState, now: number): boolean {
   s.autoCollectOn = false;
   s.inbox.offer = null;
   s.nextBoostBugAt = 0;
+  s.savedBoosts = 0;
   s.tutorial = -1;
   refreshCosmeticUnlocks(s);
   return true;
@@ -223,7 +252,6 @@ export function equipCosmetic(s: GameState, id: string): boolean {
   if (!c || !isOwned(s, id)) return false;
   const v = cosmeticValue(c);
   if (c.kind === 'crt') s.cosmetics.crt = String(v);
-  else if (c.kind === 'bg') s.cosmetics.bg = String(v);
   else if (c.kind === 'visual') s.cosmetics.visual = String(v);
   else s.cosmetics.sprite = Number(v);
   return true;
@@ -236,4 +264,17 @@ export function kudos(s: GameState, i: number, now: number): boolean {
   bot.kudosDay = dayKey(now);
   addStars(s, 1);
   return true;
+}
+
+/** Squashes one waiting Token bug on an app; returns Tokens awarded (0 if none). */
+export function squashTokenBug(s: GameState, id: string, now: number, rng: () => number = Math.random): number {
+  const app = s.apps.find((a) => a.id === id);
+  if (!app || app.tokenBugs <= 0) return 0;
+  app.tokenBugs -= 1;
+  if (app.tokenBugs < TOKEN_BUG_CAP && app.nextTokenBugAt <= 0) {
+    app.nextTokenBugAt = now + bugDelay(TOKEN_BUG_INTERVAL_MS, rng);
+  }
+  const reward = TOKEN_BUG_REWARD[app.edition] ?? TOKEN_BUG_REWARD[0];
+  s.tokens += reward;
+  return reward;
 }

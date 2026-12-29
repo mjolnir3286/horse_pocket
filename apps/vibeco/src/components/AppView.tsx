@@ -91,9 +91,23 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
     }, 700);
     popTimers.current.add(timer);
   };
-  const tapTokenBug = (e: SyntheticEvent<HTMLButtonElement>) => {
+  const [tokenBugs, setTokenBugs] = useState(() => ({
+    count: app.tokenBugs,
+    slots: Array.from({ length: app.tokenBugs }, (_, i) => i),
+  }));
+  if (app.tokenBugs > tokenBugs.count) {
+    const slots = [...tokenBugs.slots];
+    while (slots.length < app.tokenBugs) {
+      let slot = 0;
+      while (slots.includes(slot)) slot++;
+      slots.push(slot);
+    }
+    setTokenBugs({ count: app.tokenBugs, slots });
+  }
+  const tapTokenBug = (e: SyntheticEvent<HTMLButtonElement>, slot: number) => {
     showTokenPop(e.currentTarget, tokenReward);
     onTokenBug();
+    setTokenBugs((prev) => ({ count: prev.count - 1, slots: prev.slots.filter((s) => s !== slot) }));
   };
   const collectFromToy = (e: SyntheticEvent<HTMLDivElement>, selector: string) => {
     const control = (e.target as Element).closest(selector);
@@ -140,8 +154,8 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
               </button>
             )
           )}
-          {Array.from({ length: app.tokenBugs }, (_, i) => (
-            <button key={'t-' + i} type="button" className="vc-bug vc-token-bug" aria-label="Token bug" style={tokenBugStyle(app.id, i)} onClick={tapTokenBug}>
+          {tokenBugs.slots.map((i) => (
+            <button key={'t-' + i} type="button" className="vc-bug vc-token-bug" aria-label="Token bug" style={tokenBugStyle(app.id, i)} onClick={(e) => tapTokenBug(e, i)}>
               <svg viewBox="0 0 8 8" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
                 <path fill="currentColor" d={BUG_PATH} />
               </svg>

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Upgrades shows all six currency totals above its tabs, and both Upgrades and the Terminal's Pipeline Outputs arrange them in three columns and two rows.
 
+### Fixed
+
+- Tapping a Token bug inside an app now removes that bug and keeps the remaining Token bugs in their positions.
+
 ## [2.1.0] - 2026-12-28
 
 ### Changed

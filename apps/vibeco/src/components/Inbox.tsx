@@ -41,7 +41,7 @@ export function Inbox({ game, now, onClose, onClaimBonus, onAccept, onDecline, o
           </div>
         )}
         {empty && (
-          <button type="button" className="vc-empty vc-empty-inbox" onClick={onEmptyTap}>Still checking for buyouts…</button>
+          <button type="button" className="vc-empty vc-empty-inbox" onClick={onEmptyTap}>Nothing to see here.</button>
         )}
       </div>
     </div>

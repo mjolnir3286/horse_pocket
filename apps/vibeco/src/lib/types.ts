@@ -16,6 +16,8 @@ export interface App {
   style: 0 | 1;
   accent: number;
   emblem: Emblem;
+  /** Color theme shown inside this app: green, amber, ice, paper, or violet. */
+  colorTheme: string;
   /** 0 = BitSoft '88 … 3 = '26. */
   edition: number;
   /** Tokens waiting on this app, up to its daily cap. */

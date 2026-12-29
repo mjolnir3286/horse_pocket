@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Color themes are now revealed by opening apps instead of by edition, app count, and buyout conditions, and color themes, looks, and bot sprites cost fewer Stars.
+- Offer Star Multiplier costs less per level and multiplies buyout offers by 2× up to 12×. Its Shop row shows the current multiplier.
 - The equipped Terminal look and color theme now style the whole game, except the apps themselves and the title screen.
 - The Shop's "Terminal visuals" group is now called "Themes".
 - Tapping Deploy in Upgrades → Apps opens Deploy your app, where you choose the type, name, and emblem before launching.
@@ -30,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - An app's waiting Tokens and active boost now show in its window title bar instead of a bar at the bottom. Collecting with the app's toy sends a Token icon to the Tokens counter.
 - The While you were away summary now shows inside the Terminal, with a Continue button to return to the normal Terminal.
 - The offline summary and screen-reader labels now spell out LOC as "Lines of code".
+
+### Added
+
+- Each deployed app now has one of the five regular color themes, shown inside the app. Opening an app from the Portal reveals its color in the Shop.
+- Silver and Gold metallic color themes, awarded for free after 1 and 10 buyouts.
 
 ### Removed
 

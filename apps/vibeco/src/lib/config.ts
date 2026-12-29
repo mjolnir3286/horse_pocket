@@ -135,10 +135,13 @@ export const PERKS: readonly { key: PerkKey; name: string; detail: string; costs
   { key: 'output', name: 'Stage Output', detail: 'All stage output +50%/lv', costs: [20, 50, 110, 220, 420, 800, 1500, 2800, 5200, 9500] },
   { key: 'offline', name: 'Offline Cap', detail: 'Offline cap +3h/lv', costs: [10, 25, 60, 140] },
   { key: 'autoCollect', name: 'Auto-Collect', detail: 'Unlocks the Auto-Collect toggle', costs: [150] },
-  { key: 'offer', name: 'Offer Star Multiplier', detail: 'Buyout offers +25%/lv', costs: [50, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000, 250000] },
+  { key: 'offer', name: 'Offer Star Multiplier', detail: 'Buyout offers +25%/lv', costs: [1, 2, 5, 10, 20, 40, 80, 150, 250, 400] },
 ];
 
 export const BUGS_PER_APP = 3;
 export const TOKEN_BUG_CAP = 10;
 export const TOKEN_BUG_INTERVAL_MS = 2.4 * 3600_000;
 export const TOKEN_BUG_REWARD = [2, 5, 12, 30] as const;
+
+/** Buyout offer multiplier for Offer Star Multiplier levels 0–10. */
+export const OFFER_MULTIPLIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12] as const;

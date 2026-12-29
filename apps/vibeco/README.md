@@ -21,7 +21,7 @@ npm run dev
 | `src/lib/economy.ts` | Derived timers, yields, input costs, bulk quotes, recipes, Token caps, offer value and `formatHud`. |
 | `src/lib/engine.ts` | `advance`: stage cycles and pulsing, Token accumulation, offline cap, boost and Star bugs, buyout offers. |
 | `src/lib/actions.ts` | What a tap or purchase does, including buyout reset and Easter egg claims. |
-| `src/lib/unlocks.ts` | Store cosmetics, their unlock conditions and prices. |
+| `src/lib/unlocks.ts` | Shop cosmetics, their unlock conditions and prices. Each app carries a colorTheme; opening it from the Portal reveals that color. Silver and Gold are awarded by buyouts. |
 | `src/lib/data.ts` | The 2.0 save blob (`VC2`) and `sanitizeState`. |
 
 ## Rules worth knowing

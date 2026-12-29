@@ -347,3 +347,94 @@ html:has(.vc-app.look-crt) .drawer-panel .drawer-data-btn, html:has(.vc-app.look
   box-shadow: 0 3px 0 color-mix(in srgb, var(--th-accent) 70%, #000), 0 4px 0 #000;
   font-family: inherit;
 }
+
+/* ---------- Silver and Gold color themes ---------- */
+.vc-app.crt-silver, html:has(.vc-app.crt-silver) {
+  --th-accent: #dbe2ea; --th-deep: #4b5563; --th-bar: #4b5563; --th-on: #111827;
+  --metal: linear-gradient(135deg, #f8fafc 0%, #94a3b8 45%, #e2e8f0 72%, #cbd5e1 100%);
+  --metal-v: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #94a3b8 60%, #e2e8f0 100%);
+  --metal-bar: linear-gradient(90deg, #4b5563, #6b7280 40%, #374151 70%, #4b5563);
+  --metal-edge: #6b7280;
+}
+.vc-app.crt-gold, html:has(.vc-app.crt-gold) {
+  --th-accent: #f2cc5b; --th-deep: #7a5410; --th-bar: #7a5410; --th-on: #2a1d02;
+  --metal: linear-gradient(135deg, #fff7cc 0%, #d4a017 45%, #ffe58a 72%, #f5c542 100%);
+  --metal-v: linear-gradient(180deg, #fff7cc 0%, #f5c542 45%, #c9961a 60%, #ffe58a 100%);
+  --metal-bar: linear-gradient(90deg, #7a5410, #a8791a 40%, #6b470b 70%, #7a5410);
+  --metal-edge: #a8791a;
+}
+.crt-silver .vc-crt, .crt-silver .vc-start { --p: #dbe2ea; }
+.crt-gold .vc-crt, .crt-gold .vc-start { --p: #f2cc5b; }
+
+/* Metallic sheen on buttons, title bars, borders, and selected states. */
+.vc-app.crt-silver.look-crt button.vc-buy, .vc-app.crt-gold.look-crt button.vc-buy,
+.vc-app.crt-silver.look-0 button.vc-buy, .vc-app.crt-gold.look-0 button.vc-buy,
+.vc-app.crt-silver.look-crt button.vc-mult, .vc-app.crt-gold.look-crt button.vc-mult,
+.vc-app.crt-silver.look-0 button.vc-mult, .vc-app.crt-gold.look-0 button.vc-mult,
+.vc-app.crt-silver.look-crt button.vc-collect, .vc-app.crt-gold.look-crt button.vc-collect,
+.vc-app.crt-silver.look-0 button.vc-collect, .vc-app.crt-gold.look-0 button.vc-collect,
+.vc-app.crt-silver.look-crt button.vc-boost, .vc-app.crt-gold.look-crt button.vc-boost,
+.vc-app.crt-silver.look-0 button.vc-boost, .vc-app.crt-gold.look-0 button.vc-boost,
+.vc-app.crt-silver.look-crt .vc-primary, .vc-app.crt-gold.look-crt .vc-primary,
+.vc-app.crt-silver.look-0 .vc-primary, .vc-app.crt-gold.look-0 .vc-primary,
+.vc-app.crt-silver.look-crt .vc-secondary, .vc-app.crt-gold.look-crt .vc-secondary,
+.vc-app.crt-silver.look-0 .vc-secondary, .vc-app.crt-gold.look-0 .vc-secondary {
+  border-image: var(--metal) 1;
+}
+.vc-app.crt-silver .vc-toolbar button[aria-current='page'], .vc-app.crt-gold .vc-toolbar button[aria-current='page'] {
+  border-bottom: 2px solid; border-image: var(--metal) 1; box-shadow: none;
+}
+.vc-app.crt-silver.look-1 .modal-sheet .sheet-header, .vc-app.crt-gold.look-1 .modal-sheet .sheet-header,
+.vc-app.crt-silver.look-1 .drawer-header, .vc-app.crt-gold.look-1 .drawer-header,
+html:has(.vc-app.crt-silver.look-1) .drawer-header, html:has(.vc-app.crt-gold.look-1) .drawer-header {
+  background: var(--metal-bar);
+}
+.vc-app.crt-silver.look-2 .modal-sheet .sheet-header, .vc-app.crt-gold.look-2 .modal-sheet .sheet-header,
+.vc-app.crt-silver.look-2 .drawer-header, .vc-app.crt-gold.look-2 .drawer-header,
+html:has(.vc-app.crt-silver.look-2) .drawer-header, html:has(.vc-app.crt-gold.look-2) .drawer-header {
+  background: var(--metal-v);
+}
+.vc-app.crt-silver.look-3 button.vc-buy, .vc-app.crt-gold.look-3 button.vc-buy,
+.vc-app.crt-silver.look-3 button.vc-collect, .vc-app.crt-gold.look-3 button.vc-collect,
+.vc-app.crt-silver.look-3 .vc-primary, .vc-app.crt-gold.look-3 .vc-primary {
+  background: var(--metal-v); border-color: var(--metal-edge);
+}
+.vc-app.crt-silver.look-2 button.vc-buy, .vc-app.crt-gold.look-2 button.vc-buy,
+.vc-app.crt-silver.look-2 button.vc-collect, .vc-app.crt-gold.look-2 button.vc-collect,
+.vc-app.crt-silver.look-2 .vc-primary, .vc-app.crt-gold.look-2 .vc-primary {
+  background: var(--metal-v); border-color: var(--metal-edge);
+}
+.vc-app.crt-silver.look-3 .modal-sheet .sheet-header, .vc-app.crt-gold.look-3 .modal-sheet .sheet-header {
+  border-bottom: 2px solid; border-image: var(--metal) 1;
+}
+
+/* ---------- App color themes, inside the app frame only ---------- */
+.vc-frame.appcolor-green { --ac: #4ade80; --ac-deep: #166534; --ac-bar: #15803d; --ac-on: #03100a; }
+.vc-frame.appcolor-amber { --ac: #fbbf24; --ac-deep: #92400e; --ac-bar: #b45309; --ac-on: #1c1403; }
+.vc-frame.appcolor-ice { --ac: #67e8f9; --ac-deep: #0e7490; --ac-bar: #0e7490; --ac-on: #042f2e; }
+.vc-frame.appcolor-paper { --ac: #e5e7eb; --ac-deep: #4b5563; --ac-bar: #4b5563; --ac-on: #111827; }
+.vc-frame.appcolor-violet { --ac: #c084fc; --ac-deep: #7e22ce; --ac-bar: #7e22ce; --ac-on: #1e0b33; }
+
+.vc-frame.skin-0[class*='appcolor-'] { --p: var(--ac); }
+
+.vc-frame.skin-1[class*='appcolor-'] .vc-titlebar { background: linear-gradient(90deg, var(--ac-bar), color-mix(in srgb, var(--ac-bar) 75%, var(--ac))); }
+.vc-app .vc-frame.skin-1[class*='appcolor-'] .vc-toy button[aria-pressed='true'],
+.vc-app .vc-frame.skin-1[class*='appcolor-'] .vc-toy button:active { background: color-mix(in srgb, var(--ac) 35%, #c3c7cb); }
+
+.vc-frame.skin-2[class*='appcolor-'] .vc-titlebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 25%, #fff) 0%, var(--ac) 50%, color-mix(in srgb, var(--ac) 80%, #000) 51%, var(--ac) 100%);
+  color: #1f2937;
+}
+.vc-app .vc-frame.skin-2[class*='appcolor-'] .vc-toy button[aria-pressed='true'] { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 70%, #fff), var(--ac)); color: var(--ac-on); }
+
+.vc-frame.skin-3[class*='appcolor-'] .vc-titlebar { border-bottom: 2px solid var(--ac); }
+.vc-app .vc-frame.skin-3[class*='appcolor-'] .vc-toy button[aria-pressed='true'] { background: var(--ac); color: var(--ac-on); }
+
+/* '98 keeps its bevels; Silver and Gold add a metallic fill inside them. */
+.vc-app.crt-silver.look-1 button.vc-buy, .vc-app.crt-gold.look-1 button.vc-buy,
+.vc-app.crt-silver.look-1 button.vc-mult, .vc-app.crt-gold.look-1 button.vc-mult,
+.vc-app.crt-silver.look-1 button.vc-collect, .vc-app.crt-gold.look-1 button.vc-collect,
+.vc-app.crt-silver.look-1 .vc-primary, .vc-app.crt-gold.look-1 .vc-primary,
+.vc-app.crt-silver.look-1 .vc-secondary, .vc-app.crt-gold.look-1 .vc-secondary {
+  background: var(--metal-v);
+}

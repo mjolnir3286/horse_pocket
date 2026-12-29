@@ -6,6 +6,7 @@ import { parseBuyMult } from './bulk.ts';
 import { EGG_IDS } from './eggs.ts';
 import { newGame } from './state.ts';
 import type { App, Emblem, GameState } from './types.ts';
+import { APP_COLORS, refreshCosmeticUnlocks } from './unlocks.ts';
 import { BUGS_PER_APP, TOKEN_BUG_CAP, GENRE_IDS, type Genre } from './config.ts';
 
 export const DATA_STORE = 'fields';
@@ -80,6 +81,7 @@ function app(v: unknown, fallbackId: string): App {
     style: a.style === 1 ? 1 : 0,
     accent: int(a.accent, 0, 0, 11),
     emblem: emblem(a.emblem),
+    colorTheme: (APP_COLORS as readonly string[]).includes(String(a.colorTheme)) ? String(a.colorTheme) : '',
     edition: int(a.edition, 0, 0, 3),
     pending: num(a.pending),
     boostUntil: num(a.boostUntil),
@@ -116,6 +118,12 @@ export function sanitizeState(raw: unknown): GameState {
   });
   s.tokens = num(r.tokens);
   s.apps = list(r.apps).slice(0, 12).map((a, i) => app(a, 'app' + (i + 1)));
+  // Apps saved before app colors existed get colors from the unassigned pool, in order.
+  for (const a of s.apps) {
+    if (a.colorTheme) continue;
+    const held = new Set(s.apps.map((x) => x.colorTheme));
+    a.colorTheme = APP_COLORS.find((c) => !held.has(c)) ?? APP_COLORS[s.apps.indexOf(a) % APP_COLORS.length]!;
+  }
   s.nextAppId = int(r.nextAppId, s.apps.length + 1, 1);
   s.collectAll = bool(r.collectAll);
   s.autoCollectOn = bool(r.autoCollectOn);
@@ -159,6 +167,7 @@ export function sanitizeState(raw: unknown): GameState {
   s.lifetime = { deploys: int(lt.deploys), buyouts: int(lt.buyouts), starsEarned: num(lt.starsEarned), playMs: num(lt.playMs) };
   const se = obj(r.settings);
   s.settings = { sfx: bool(se.sfx, true), music: bool(se.music), buyMult: parseBuyMult(se.buyMult) };
+  refreshCosmeticUnlocks(s);
   return s;
 }
 

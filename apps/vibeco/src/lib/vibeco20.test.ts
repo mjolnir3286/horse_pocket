@@ -11,7 +11,7 @@ import { EGG_IDS, chatEgg, sendChat } from './eggs.ts';
 import { QUIPS } from './names.ts';
 import { advance, chatter, postChat } from './engine.ts';
 import { newGame } from './state.ts';
-import { COSMETICS } from './unlocks.ts';
+import { COSMETICS, isOwned, isUnlocked } from './unlocks.ts';
 
 const rng = () => 0.5;
 const newApp = { name: 'Test App', genre: 'tool' as const, emblem: { shape: 0, frame: 0, glyph: 0, color: 2, back: 9 } };
@@ -294,7 +294,7 @@ test('buyout offers replace, expire after 6h, and reset only run progress', () =
   assert.equal(actions.acceptBuyout(s, t), true);
   assert.equal(s.stars, 17);
   assert.equal(s.perks.speed, 2);
-  assert.deepEqual(s.cosmetics.owned, ['crt-amber']);
+  assert.deepEqual(s.cosmetics.owned, ['crt-amber', 'crt-silver']);
   assert.deepEqual(s.eggs.found, ['die']);
   assert.equal(s.tokens, 0);
   assert.equal(s.collectAll, false);
@@ -309,7 +309,9 @@ test('offer value formula', () => {
   s.apps = Array.from({ length: 12 }, (_, i) => ({ id: 'a' + i, name: 'App', genre: 'tool' as const, style: 0 as const, accent: 0, emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, edition: 3, pending: 0, boostUntil: 0, boostBug: false, starBug: false }));
   assert.equal(offerStars(s), 48);
   s.perks.offer = 1;
-  assert.equal(offerStars(s), 60);
+  assert.equal(offerStars(s), 96);
+  s.perks.offer = 10;
+  assert.equal(offerStars(s), 576);
 });
 
 test('19 Easter eggs, claims award 1 Star once', () => {
@@ -350,7 +352,7 @@ test('formatHud', () => {
 
 test('achievements have no You in hints and cosmetics list matches the spec', () => {
   for (const a of ACHIEVEMENTS) assert.doesNotMatch(a.hint, /\bYou\b/);
-  assert.equal(COSMETICS.length, 14);
+  assert.equal(COSMETICS.length, 16);
   assert.equal(COSMETICS.filter((c) => c.id.startsWith('bg-')).length, 0);
 });
 
@@ -589,4 +591,98 @@ test('saves that still carry removed background cosmetics load and ignore them',
   assert.equal(loaded.cosmetics.crt, 'amber');
   assert.ok(loaded.cosmetics.owned.includes('bg-dusk'));
   assert.equal('bg' in loaded.cosmetics, false);
+});
+
+const fakeApp = (i: number, colorTheme?: string) => ({
+  id: 'a' + i, name: 'App', genre: 'tool' as const, style: 0 as const, accent: 0,
+  emblem: { shape: 0, frame: 0, glyph: 0, color: 0, back: 9 }, edition: 0, pending: 0, boostUntil: 0, boostBug: false, starBug: false,
+  ...(colorTheme ? { colorTheme } : {}),
+});
+
+test('deployed apps get unrevealed colors not held by another app, then any color', () => {
+  const s = game();
+  s.cur = [1e9, 1e9, 1e9, 1e9, 1e9, 1e9];
+  const colors: string[] = [];
+  for (let i = 0; i < 5; i++) colors.push(actions.deployApp(s, newApp, 0, () => 0)!.colorTheme);
+  // Green is always revealed, so the first four picks come from amber, ice, paper, violet.
+  assert.deepEqual(colors, ['amber', 'ice', 'paper', 'violet', 'green']);
+  const fifth = actions.deployApp(s, newApp, 0, () => 0.99)!.colorTheme;
+  assert.ok(['green', 'amber', 'ice', 'paper', 'violet'].includes(fifth));
+  assert.equal(['silver', 'gold'].includes(fifth), false);
+});
+
+test('opening an app reveals its color, and revealed colors leave the deploy pool', () => {
+  const s = game();
+  s.apps = [fakeApp(1, 'ice')] as typeof s.apps;
+  assert.equal(isUnlocked(s, 'crt-ice'), false);
+  actions.revealAppColor(s, 'a1');
+  assert.equal(isUnlocked(s, 'crt-ice'), true);
+  assert.equal(s.cosmetics.owned.includes('crt-ice'), false);
+  actions.revealAppColor(s, 'a1');
+  assert.equal(s.cosmetics.unlocked.filter((id) => id === 'crt-ice').length, 1);
+  s.apps = [fakeApp(2, 'green')] as typeof s.apps;
+  actions.revealAppColor(s, 'a2');
+  assert.equal(s.cosmetics.unlocked.includes('crt-green'), false);
+});
+
+test('apps keep their color through edition upgrades and saves', () => {
+  const s = game();
+  s.apps = [fakeApp(1, 'violet')] as typeof s.apps;
+  s.cur = [1e9, 1e9, 1e9, 1e9, 1e9, 1e9];
+  assert.equal(actions.upgradeEdition(s, 'a1'), true);
+  assert.equal(s.apps[0]!.colorTheme, 'violet');
+  const back = decodeSave(encodeSave(s))!;
+  assert.equal(back.apps[0]!.colorTheme, 'violet');
+});
+
+test('older saves get distinct app colors in order, and invalid colors are replaced', () => {
+  const s = game();
+  const raw = JSON.parse(JSON.stringify(s));
+  raw.apps = [fakeApp(1), fakeApp(2), fakeApp(3, 'amber'), fakeApp(4, 'gold'), fakeApp(5), fakeApp(6), fakeApp(7)];
+  const loaded = sanitizeState(raw);
+  assert.deepEqual(loaded.apps.map((a) => a.colorTheme), ['green', 'ice', 'amber', 'paper', 'violet', 'green', 'amber']);
+});
+
+test('Silver and Gold are awarded by buyouts, hidden before, and never auto-equipped', () => {
+  const s = game();
+  assert.equal(isOwned(s, 'crt-silver'), false);
+  assert.equal(isUnlocked(s, 'crt-gold'), false);
+  s.lifetime.buyouts = 1;
+  const raw = JSON.parse(JSON.stringify(s));
+  const loaded = sanitizeState(raw);
+  assert.equal(isOwned(loaded, 'crt-silver'), true);
+  assert.equal(isOwned(loaded, 'crt-gold'), false);
+  assert.equal(loaded.cosmetics.crt, 'green');
+  s.inbox.offer = { stars: 5, arrivedAt: Date.now() };
+  s.lifetime.buyouts = 9;
+  assert.equal(actions.acceptBuyout(s, Date.now()), true);
+  assert.equal(s.lifetime.buyouts, 10);
+  assert.equal(isOwned(s, 'crt-gold'), true);
+  assert.equal(isOwned(s, 'crt-silver'), true);
+  assert.equal(s.cosmetics.crt, 'green');
+  const back = decodeSave(encodeSave(s))!;
+  assert.equal(isOwned(back, 'crt-gold'), true);
+});
+
+test('colors unlocked or owned in older saves stay that way', () => {
+  const s = game();
+  s.cosmetics.unlocked.push('crt-violet');
+  s.cosmetics.owned.push('crt-amber');
+  const back = decodeSave(encodeSave(s))!;
+  assert.equal(isUnlocked(back, 'crt-violet'), true);
+  assert.equal(isOwned(back, 'crt-amber'), true);
+});
+
+test('an offer already in a save keeps its stored Stars', () => {
+  const s = game();
+  s.inbox.offer = { stars: 7, arrivedAt: Date.now() };
+  s.perks.offer = 3;
+  assert.equal(decodeSave(encodeSave(s))!.inbox.offer!.stars, 7);
+});
+
+test('new cosmetic prices and multiplier costs', () => {
+  const price = (id: string) => COSMETICS.find((c) => c.id === id)!.price;
+  assert.deepEqual(['crt-amber', 'crt-ice', 'crt-paper', 'crt-violet'].map(price), [50, 100, 200, 300]);
+  assert.deepEqual(['visual-0', 'visual-1', 'visual-2', 'visual-3'].map(price), [50, 150, 300, 600]);
+  assert.deepEqual(['sprite-1', 'sprite-2', 'sprite-3'].map(price), [50, 150, 400]);
 });

@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react';
-import { PERKS, type PerkKey } from '../lib/config';
+import { OFFER_MULTIPLIERS, PERKS, type PerkKey } from '../lib/config';
 import { formatHud, perkCost, perkLevel } from '../lib/economy';
 import { EGG_NAMES } from '../lib/eggs';
 import { COSMETICS, isEquipped, isOwned, isUnlocked, type CosmeticKind } from '../lib/unlocks';
@@ -24,7 +24,7 @@ export function Store({ game, onPerk, onBuy, onEquip, onClaim }: {
           const cost = perkCost(game, perk.key);
           return (
             <div key={perk.key} className="vc-row">
-              <span className="vc-row-name"><strong>{perk.name}</strong> <small>{perk.detail}</small></span>
+              <span className="vc-row-name"><strong>{perk.name}</strong> <small>{perk.key === 'offer' ? 'Buyout offers ×' + (OFFER_MULTIPLIERS[level] ?? 1) : perk.detail}</small></span>
               {perk.key !== 'autoCollect' && <span className="vc-lv">Lv.{level}/{perk.costs.length}</span>}
               <button type="button" className="vc-buy" disabled={cost === null || game.stars < cost} onClick={() => onPerk(perk.key)} aria-label={'Buy ' + perk.name}>
                 {cost === null ? (perk.key === 'autoCollect' ? 'Owned' : 'MAX') : <><Star size={10} aria-hidden="true" /> {formatHud(cost)}</>}

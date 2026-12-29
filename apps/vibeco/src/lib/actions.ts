@@ -4,7 +4,8 @@ import {
   canPayRecipe, dayKey, editionRecipe, hasInputs, isPulsing, nextAppRecipe, payRecipe, perkCost, quoteBotUpgrade, quoteSpeed, type BotUpgrade,
 } from './economy.ts';
 import { bugDelay, collectAllApps, startStage } from './engine.ts';
-import { COSMETICS, cosmeticValue, isOwned, isUnlocked, refreshCosmeticUnlocks } from './unlocks.ts';
+import { COSMETICS, cosmeticValue, isOwned, isUnlocked, pickAppColor, refreshCosmeticUnlocks, revealAppColor } from './unlocks.ts';
+export { revealAppColor };
 import { newGame } from './state.ts';
 import type { Genre } from './config.ts';
 import type { App, Emblem, GameState } from './types.ts';
@@ -92,6 +93,7 @@ export function deployApp(s: GameState, input: NewAppInput, now: number, rng: ()
     style: rng() < 0.5 ? 0 : 1,
     accent: emblem.color,
     emblem,
+    colorTheme: pickAppColor(s, rng),
     edition: 0,
     pending: 0,
     boostUntil: 0,

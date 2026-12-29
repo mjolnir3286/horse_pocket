@@ -95,7 +95,7 @@ export function AppView({ app, now, onClose, onBoostBug, onStarBug, onBug, onTok
           <small>{GENRES[app.genre].styles[app.style]}</small>
           <button type="button" className="vc-round" aria-label="Close" onClick={onClose}><X size={16} aria-hidden="true" /></button>
         </div>
-        <div className={'vc-frame skin-' + app.edition}>
+        <div className={'vc-frame skin-' + app.edition + ' appcolor-' + app.colorTheme}>
           <div className="vc-titlebar">
             <span>{app.name}</span>
             {app.boostUntil > now && <div className="vc-titlebar-boost" role="img" aria-label="Boost: ×2 Tokens"><Zap size={11} aria-hidden="true" />×2</div>}

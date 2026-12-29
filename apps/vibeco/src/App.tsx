@@ -419,7 +419,7 @@ function Game({ database, achievements, game: initial, slot: initialSlot, slots:
                 now={now} />
             )}
             {tab === 'portal' && (
-              <Portal game={game} onOpenApp={(id) => setOpenApp(id)} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
+              <Portal game={game} onOpenApp={(id) => { run((s) => actions.revealAppColor(s, id), null); setOpenApp(id); }} onSecret={(egg) => run((s) => actions.findEgg(s, egg), null)} onJoke={setJoke} onOpenUpgrades={() => { setUpgradeTab('apps'); goTab('upgrades'); }} />
             )}
             {tab === 'bots' && (
               <AiChat game={game} now={now}

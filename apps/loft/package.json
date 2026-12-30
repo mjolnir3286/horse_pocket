@@ -14,15 +14,15 @@
   },
   "dependencies": {
     "@hp/shared": "file:../../packages/shared/published/0.34.0",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.2",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^5.8.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }

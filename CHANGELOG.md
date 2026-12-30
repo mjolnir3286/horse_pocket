@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-30] - 2026-12-30
+
+Portal 0.12.4, Jockey 0.7.0. Unit converter, graphing, date and time, coordinate converter with a map, percent, voltage drop, and shop charts in Jockey, an updated disclaimer in the Terms of Use, and dependency updates.
+
 ## [batch-2026-12-29] - 2026-12-29
 
 Vibeco 2.2.0. All currencies in the top bar, collect controls in the Portal, a Shop badge for unclaimed Easter eggs, no AI Chat popup, and a Token bug fix.

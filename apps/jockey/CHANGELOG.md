@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - Unit Converter in General & Math: one category picker with Length, Area, Volume, Cooking, Weight, Temperature, Speed, Data size, Time, Pressure, Angle, Torque, Fuel economy, and Energy & Power. Type in any unit and the others update, each with a copy button. Each category keeps its own last inputs.

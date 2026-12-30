@@ -1,4 +1,4 @@
-import { ALUMINUM_PAIRINGS, GASES, RODS, TUNGSTENS, TUNGSTEN_SIZES } from '../../lib/welding';
+import { ALUMINUM_PAIRINGS, GASES, RODS, TUNGSTENS, TUNGSTEN_SIZE_RANGES } from '../../lib/welding';
 
 export function WeldRodsChart() {
   return (
@@ -102,7 +102,26 @@ export function WeldTungstenChart() {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Common sizes: {TUNGSTEN_SIZES.join(', ')}.</p>
+      <div className="table-scroll">
+        <table className="ref-table weld-table">
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>DCEN</th>
+              <th>AC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TUNGSTEN_SIZE_RANGES.map((r) => (
+              <tr key={r.size}>
+                <th scope="row">{r.size}</th>
+                <td>{r.dcen}</td>
+                <td>{r.ac}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

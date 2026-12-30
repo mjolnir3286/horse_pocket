@@ -13,7 +13,7 @@ import {
   gasOptions,
   readMetal,
   readProcess,
-  stepBand,
+  slopeBand,
   weldingSetup,
   type BandPoint,
   type ThicknessUnit,
@@ -47,14 +47,18 @@ function BandGraph(props: { title: string; points: readonly BandPoint[]; unit: T
   const bands: PlotBand[] = [
     {
       color: props.color,
-      lower: (x) => stepBand(props.points, 'lo')(x / k),
-      upper: (x) => stepBand(props.points, 'hi')(x / k),
+      lower: (x) => slopeBand(props.points, 'lo')(x / k),
+      upper: (x) => slopeBand(props.points, 'hi')(x / k),
     },
   ];
   return (
     <div className="card weld-graph">
       <h3 className="card-title">{props.title}</h3>
-      <Plot curves={[]} bands={bands} view={shown} onView={setView} degrees={false} xLabel={props.unit === 'mm' ? 'mm' : 'in'} markerX={marker} />
+      <div className="weld-plot">
+        <span className="weld-axis-y">{props.title === 'Voltage' ? 'Volts' : 'Amps'}</span>
+        <Plot curves={[]} bands={bands} view={shown} onView={setView} degrees={false} markerX={marker} edgeTicks />
+      </div>
+      <p className="weld-axis-x">Thickness ({props.unit === 'mm' ? 'mm' : 'in'})</p>
     </div>
   );
 }
@@ -85,22 +89,22 @@ export function WeldingCalculator({ data, update }: CalculatorProps) {
         {metal === 'magnesium' && (
           <SelectField label="Form" value={mg} options={MAGNESIUM_FORMS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => set({ mg: v })} />
         )}
-        <TextField label="Thickness" unit={unit} numeric value={thickness} onChange={(v) => set({ thickness: v })} />
-      </div>
-      {gases.length > 0 && (
-        <div className="card form-grid weld-gas">
-          <SelectField label="Shielding gas" value={gas} options={gases.map((g) => ({ value: g.id, label: g.label }))} onChange={(v) => set({ gas: v })} />
+        <div className="weld-thick">
+          <TextField label="Thickness" unit={unit} numeric value={thickness} onChange={(v) => set({ thickness: v })} />
+          <Chips
+            label="Thickness unit"
+            items={[
+              { id: 'in', label: 'in' },
+              { id: 'mm', label: 'mm' },
+            ]}
+            active={unit}
+            onPick={(id) => set({ unit: id })}
+          />
         </div>
-      )}
-      <Chips
-        label="Thickness unit"
-        items={[
-          { id: 'in', label: 'in' },
-          { id: 'mm', label: 'mm' },
-        ]}
-        active={unit}
-        onPick={(id) => set({ unit: id })}
-      />
+        {gases.length > 0 && (
+          <div className="weld-gas-field"><SelectField label="Shielding gas" value={gas} options={gases.map((g) => ({ value: g.id, label: g.label }))} onChange={(v) => set({ gas: v })} /></div>
+        )}
+      </div>
       <div className="results" aria-live="polite">
         {result === null && <p className="muted small">Enter a thickness to see the setup.</p>}
         {result && 'error' in result && (
@@ -118,7 +122,6 @@ export function WeldingCalculator({ data, update }: CalculatorProps) {
               {result.polarity && <Row label="Polarity">{result.polarity}</Row>}
               {result.amps && <Row label="Amperage">{result.amps}</Row>}
               {result.volts && <Row label="Voltage">{result.volts}</Row>}
-              {result.gas && <Row label="Gas">{result.gas}</Row>}
               {result.preheat?.map((p) => (
                 <Row key={p} label="Preheat">
                   {p}
@@ -130,7 +133,7 @@ export function WeldingCalculator({ data, update }: CalculatorProps) {
                   {n}
                 </p>
               ))}
-              <p className="muted small">Starting points.</p>
+              <p className="muted small">Starting points. Adjust on scrap.</p>
             </div>
             {result.ampBand && result.ampBand.length > 0 && (
               <BandGraph title="Amperage" points={result.ampBand} unit={unit} markerIn={result.thicknessIn} color={AMP} />

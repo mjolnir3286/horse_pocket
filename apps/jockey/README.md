@@ -105,26 +105,26 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   Every chart value agrees between at least two independent sources (torque values in whole units); otherwise the cell shows a dash.
 - Graphing (`src/lib/graph.ts`, `src/lib/graphSlots.ts`, `src/components/Plot.tsx`) uses the Standard / Scientific parser with an optional `x` value; without it, `x` is still rejected. Curves are sampled once per pixel. A step larger than twice the visible y range that leaves the view or changes sign is treated as an asymptote and breaks the line. Zeros and intersections come from sign changes between samples, refined by bisection, skipping sign changes across asymptotes.
 
-- Welding (`src/lib/welding.ts`): Welding Setup and the Welding charts. Amperage and voltage bands are the overlap of at least two sources at each sourced thickness. A thickness between sourced points uses the nearest sourced point. Outside the first and last sourced thickness, no amperage is shown. Cast iron preheat is 500–1200 °F and not over 1400 °F, with the cold method. Cast aluminum: 356/A356 ER4043, 319/355 ER4145, 5xx castings ER5356, unknown ER4043. Copper uses ERCu; preheat and gas follow thickness. Magnesium is AC TIG with argon: ER AZ61A for wrought and ER AZ92A for cast, with about 400 °F preheat for castings. Sources:
+- Welding (`src/lib/welding.ts`): Welding Setup and the Welding charts. Amperage and voltage points are a representative range supported by at least two primary sources, chosen so the values generally rise with thickness. Between sourced thicknesses the band is interpolated on a straight line. Outside the first and last sourced thickness, no amperage or voltage is shown. Where manufacturers publish amperage by rod diameter, the rod for that thickness comes from a door chart and that diameter's range is used. Cast iron preheat is 500–1200 °F and not over 1400 °F, with the cold method. Cast aluminum: 356/A356 ER4043, 319/355 ER4145, 5xx castings ER5356, unknown ER4043. Copper uses ERCu; preheat and gas follow thickness. Magnesium is AC TIG with argon: ER AZ61A for wrought and ER AZ92A for cast, with about 400 °F preheat for castings. NAVAIR 01-1A-34 prefers AZ92A for AZ31B, but a second primary source that prefers AZ92A over AZ61A for AZ31B was not found, so wrought stays ER AZ61A. Sources:
   - Hobart aluminum filler chart, https://www.hobartbrothers.com/downloads/Aluminum_Filler_Recommendation.pdf
   - Hobart filler metals catalog, https://www.hobartbrothers.com/wp-content/uploads/2026/01/24-07559_-_ITW101_-_Hobart_Filler_Metals_Catalog_2025_-_FINAL_Web_Use_2.pdf
+  - Hobart aluminum welding guide, typical MIG and TIG parameters, https://www.hobartbrothers.com/downloads/Aluminum_Welding_Guide.pdf
+  - Hobart stainless steel technical guide, TIG parameters and AWS C5.5 procedure, https://www.hobartbrothers.com/wp-content/uploads/2021/06/Stainless_Steel_Technical_Guide.pdf
   - Lincoln cast iron guidelines, https://www.lincolnelectric.com/en/welding-and-cutting-resource-center/welding-how-tos/guidelines-for-welding-cast-iron
+  - Lincoln Power MIG 215 MPi operator manual, recommended weld settings door chart
+  - Lincoln Power MIG 216 operator manual, application chart
+  - Lincoln MIG/MAG welding guide, short-circuit and aluminum procedure tables
+  - Lincoln tungsten electrode current ranges
+  - Lincoln Electric 71 (E71T-1) typical operating procedures
+  - Miller Multimatic 220 owner's manual, welding parameter chart
+  - Miller Millermatic 211 owner's manual, welding parameter chart
+  - Miller Guidelines for Gas Tungsten Arc Welding, tungsten amperage ranges
+  - Miller Syncrowave owner's manual, electrode and amperage selection chart
+  - ESAB filler metal databook, electrode and flux-core current ranges by diameter
+  - Washington Alloy 71T-1 datasheet and magnesium filler catalog pages
+  - Diamond Ground tungsten guidebook, AWS tungsten current ranges
+  - NAVAIR 01-1A-34, GTAW variables for mild steel, stainless, aluminum and copper, and magnesium filler tables
+  - TM 9-237 Welding Theory and Application, magnesium weld data
   - TWI copper welding, https://www.twi-global.com/technical-knowledge/job-knowledge/welding-of-copper-and-its-alloys-part-1-111.aspx
   - Crown Alloys AZ92A, https://crownalloys.com/wp-content/uploads/2021/12/MAGNES4.pdf
-  - NAVAIR 01-1A-34 magnesium filler and preheat tables
-  - Bead Board MIG and TIG charts
-  - Welding Advise TIG and flux-core charts
-  - Welding Property gasless flux-core chart, https://weldingproperty.com/gasless-flux-core-welding-settings-chart/
-  - Welding Tribe stick and aluminum filler charts
-  - Garage Welding stick and tungsten charts
-  - CalcTrades stick amperage chart
-  - Welder Facts stick amperage
-  - Material Welding sheet metal MIG chart
-  - WeldIK MIG settings
-  - TGM aluminum filler chart, https://tgmweld.com/en/selection-guide.html
-  - The Fabricator, unknown aluminum alloy
-  - Welding Tips and Tricks aluminum filler
-  - Netray shielding gas chart
-  - WCWelding shielding gas chart, transcribed from NAVEDTRA 14250
   - Stoody copper shielding and preheat
-  - Tip TIG tungsten colors

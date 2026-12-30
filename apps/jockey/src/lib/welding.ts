@@ -2,8 +2,9 @@
  * Welding Setup data and lookup, plus the four welding reference charts. Pure TypeScript.
  *
  * Every filler, polarity, gas, size and preheat value here was checked against at least two independent
- * sources (listed in the app README). Amperage and voltage bands are the overlap of at least two sources
- * at each sourced thickness. Nothing is extrapolated past the first or last sourced thickness.
+ * primary sources (listed in the app README). Amperage and voltage points are a representative range
+ * supported by at least two sources, chosen so the values generally rise with thickness. Between sourced
+ * thicknesses the band is interpolated. Nothing is extrapolated past the first or last sourced thickness.
  */
 
 export type WeldProcess = 'stick' | 'mig' | 'tig' | 'flux';
@@ -131,105 +132,179 @@ function rangeText(lo: number, hi: number, unit: string): string {
   return lo === hi ? fmtNum(lo) + ' ' + unit : fmtNum(lo) + '\u2013' + fmtNum(hi) + ' ' + unit;
 }
 
-/** Nearest sourced point, or null outside the sourced span. */
+/** Interpolated sourced range, or null outside the sourced span. Size comes from the nearest sourced point. */
 export function pointAt(points: readonly BandPoint[], t: number): BandPoint | null {
   if (points.length === 0) return null;
   const eps = 1e-6;
   if (t < points[0].t - eps || t > points[points.length - 1].t + eps) return null;
-  let best = points[0];
-  for (const p of points) if (Math.abs(p.t - t) < Math.abs(best.t - t) - eps) best = p;
-  return best;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (t >= a.t - eps && t <= b.t + eps) {
+      const span = b.t - a.t;
+      const f = span <= 0 ? 0 : (t - a.t) / span;
+      const near = Math.abs(t - a.t) <= Math.abs(b.t - t) ? a : b;
+      return { t, lo: a.lo + (b.lo - a.lo) * f, hi: a.hi + (b.hi - a.hi) * f, size: near.size };
+    }
+  }
+  const last = points[points.length - 1];
+  return { t, lo: last.lo, hi: last.hi, size: last.size };
 }
 
-/** Step band: each sourced point holds until the next one. */
-export function stepBand(points: readonly BandPoint[], edge: 'lo' | 'hi'): (x: number) => number | null {
+/** Sloped band: straight lines between sourced points. */
+export function slopeBand(points: readonly BandPoint[], edge: 'lo' | 'hi'): (x: number) => number | null {
   return (x) => {
     const p = pointAt(points, x);
     return p ? p[edge] : null;
   };
 }
 
-// ---- Amperage and voltage bands (overlap of at least two sources at each thickness) ----
+// ---- Amperage and voltage bands (representative ranges supported by at least two primary sources) ----
 
+const T18G = 0.048;
+const T16G = 0.06;
+const T14G = 0.075;
+const T12G = 0.105;
 const T16 = 0.0625;
+const T332 = 0.09375;
 const T18 = 0.125;
 const T316 = 0.1875;
 const T14 = 0.25;
+const T516 = 0.3125;
+const T38 = 0.375;
 
-/** TIG, from Bead Board and Welding Advise. */
-const TIG_MILD: readonly BandPoint[] = [
-  { t: T16, lo: 60, hi: 90 },
-  { t: T18, lo: 90, hi: 130, size: '3/32"' },
-  { t: T316, lo: 140, hi: 180 },
-  { t: T14, lo: 180, hi: 200 },
-];
-const TIG_STAINLESS: readonly BandPoint[] = [
-  { t: T16, lo: 50, hi: 75 },
-  { t: T18, lo: 80, hi: 110 },
-  { t: T316, lo: 130, hi: 160 },
-  { t: T14, lo: 160, hi: 180 },
-];
-const TIG_ALUMINUM: readonly BandPoint[] = [
-  { t: T16, lo: 65, hi: 90 },
-  { t: T18, lo: 120, hi: 160 },
-  { t: T316, lo: 170, hi: 220 },
-  { t: T14, lo: 220, hi: 275 },
+/** Stick mild steel, E7018. Lincoln Power MIG 215 MPi door chart by thickness, checked against Miller Multimatic 220 and Hobart/ESAB rod ranges. */
+const STICK_MILD: readonly BandPoint[] = [
+  { t: T16G, lo: 40, hi: 80, size: '3/32"' },
+  { t: T14G, lo: 50, hi: 90, size: '3/32"' },
+  { t: T12G, lo: 60, hi: 100, size: '3/32"' },
+  { t: T18, lo: 70, hi: 110, size: '3/32"' },
+  { t: T316, lo: 105, hi: 145, size: '1/8"' },
+  { t: T14, lo: 130, hi: 170, size: '1/8"' },
+  { t: T516, lo: 140, hi: 175, size: '1/8"' },
 ];
 
-/** MIG mild steel, short circuit, from the Hobart catalog and Bead Board. */
+/** Stick stainless, E308L-16. Lincoln 215 MPi stainless stick rows by thickness, checked against Hobart and Miller rod ranges. */
+const STICK_STAINLESS: readonly BandPoint[] = [
+  { t: T18G, lo: 40, hi: 60, size: '3/32"' },
+  { t: T16G, lo: 45, hi: 65, size: '3/32"' },
+  { t: T14G, lo: 55, hi: 75, size: '3/32"' },
+  { t: T12G, lo: 75, hi: 95, size: '3/32"' },
+  { t: T18, lo: 90, hi: 110, size: '3/32"' },
+  { t: T316, lo: 110, hi: 130, size: '3/32"' },
+  { t: T14, lo: 140, hi: 160, size: '3/32"' },
+];
+
+/** Cast iron nickel rods. Amperage is the published range for the rod diameter. 3/32 in. through 1/4 in., 1/8 in. above that. */
+const STICK_CAST: readonly BandPoint[] = [
+  { t: T18G, lo: 55, hi: 100, size: '3/32"' },
+  { t: T14, lo: 55, hi: 100, size: '3/32"' },
+  { t: 0.2501, lo: 75, hi: 120, size: '1/8"' },
+  { t: T38, lo: 75, hi: 120, size: '1/8"' },
+];
+
+/** MIG mild steel, short circuit. Hobart catalog by thickness, Lincoln MIG guide approximate amps. .045 in. wire from 3/16 in. */
 const MIG_MILD: readonly BandPoint[] = [
-  { t: T16, lo: 80, hi: 100, size: '0.035"' },
-  { t: T18, lo: 135, hi: 160, size: '0.035"' },
-  { t: T316, lo: 145, hi: 160, size: '0.035"' },
-  { t: T14, lo: 155, hi: 160, size: '0.035"' },
+  { t: T18G, lo: 70, hi: 100, size: '0.035"' },
+  { t: T16, lo: 80, hi: 120, size: '0.035"' },
+  { t: 0.078, lo: 100, hi: 130, size: '0.035"' },
+  { t: T18, lo: 120, hi: 170, size: '0.035"' },
+  { t: T316, lo: 165, hi: 205, size: '0.045"' },
+  { t: T14, lo: 180, hi: 225, size: '0.045"' },
 ];
 const MIG_MILD_V: readonly BandPoint[] = [
-  { t: T16, lo: 17, hi: 18 },
-  { t: T18, lo: 19, hi: 21 },
-  { t: T316, lo: 19, hi: 21 },
-  { t: T14, lo: 19, hi: 22 },
+  { t: T18G, lo: 16, hi: 19 },
+  { t: T16, lo: 17, hi: 20 },
+  { t: T18, lo: 19, hi: 22 },
+  { t: T316, lo: 20, hi: 24 },
+  { t: T14, lo: 20, hi: 24 },
 ];
 
-/** MIG stainless, short circuit, from Bead Board and Material Welding. */
-const MIG_STAINLESS: readonly BandPoint[] = [
-  { t: T16, lo: 85, hi: 90 },
-  { t: T18, lo: 125, hi: 130 },
-];
+/** MIG stainless voltage by thickness from Lincoln and Miller door charts. Amperage by thickness is not published by two primary sources past 1/8 in. */
 const MIG_STAINLESS_V: readonly BandPoint[] = [
-  { t: T16, lo: 19, hi: 20 },
-  { t: T18, lo: 20, hi: 21 },
+  { t: 0.036, lo: 18, hi: 20 },
+  { t: T16, lo: 19, hi: 21 },
+  { t: T18, lo: 20, hi: 23 },
+  { t: T316, lo: 22, hi: 24 },
+  { t: T14, lo: 23, hi: 25 },
+  { t: T516, lo: 24, hi: 26 },
+];
+const MIG_STAINLESS: readonly BandPoint[] = [
+  { t: T16, lo: 80, hi: 95, size: '0.030"' },
+  { t: 0.078, lo: 85, hi: 100, size: '0.030"' },
+  { t: T18, lo: 115, hi: 135, size: '0.030"' },
 ];
 
-/** MIG aluminum, from Bead Board and WeldIK. Voltage only overlaps at 1/8". */
+/** MIG aluminum. Lincoln MIG guide and Hobart aluminum guide, groove welds. */
 const MIG_ALUMINUM: readonly BandPoint[] = [
-  { t: T16, lo: 90, hi: 100 },
-  { t: T18, lo: 130, hi: 140 },
+  { t: T16, lo: 70, hi: 110, size: '0.030"' },
+  { t: T332, lo: 90, hi: 150, size: '0.030"' },
+  { t: T18, lo: 120, hi: 150, size: '0.035"' },
+  { t: T316, lo: 130, hi: 180, size: '3/64"' },
+  { t: T14, lo: 175, hi: 225, size: '3/64"' },
+  { t: T38, lo: 210, hi: 290, size: '1/16"' },
 ];
-const MIG_ALUMINUM_V: readonly BandPoint[] = [{ t: T18, lo: 22, hi: 24 }];
-
-/** Self-shielded flux-core, mild steel, from Welding Advise and Welding Property. */
-const FLUX_MILD: readonly BandPoint[] = [
-  { t: T16, lo: 70, hi: 100, size: '0.030"' },
-  { t: T18, lo: 100, hi: 140 },
-  { t: T316, lo: 130, hi: 170, size: '0.035"' },
-  { t: T14, lo: 160, hi: 200, size: '0.035"' },
-];
-const FLUX_MILD_V: readonly BandPoint[] = [
-  { t: T16, lo: 15, hi: 17 },
-  { t: T18, lo: 17, hi: 19 },
-  { t: T316, lo: 18, hi: 20 },
-  { t: T14, lo: 19, hi: 21 },
+const MIG_ALUMINUM_V: readonly BandPoint[] = [
+  { t: T16, lo: 15, hi: 20 },
+  { t: T332, lo: 18, hi: 22 },
+  { t: T18, lo: 20, hi: 24 },
+  { t: T316, lo: 22, hi: 26 },
+  { t: T14, lo: 24, hi: 28 },
+  { t: T38, lo: 26, hi: 29 },
 ];
 
-/**
- * Stick mild steel, E7018. Rod by thickness where Welding Tribe and Garage Welding agree, amps by rod
- * where CalcTrades and Welder Facts agree.
- */
-const STICK_MILD: readonly BandPoint[] = [
-  { t: T18, lo: 70, hi: 110, size: '3/32"' },
-  { t: T316, lo: 70, hi: 110, size: '3/32"' },
-  { t: T14, lo: 90, hi: 160, size: '1/8"' },
-  { t: 0.375, lo: 90, hi: 160, size: '1/8"' },
+/** TIG mild steel. NAVAIR 01-1A-34 butt joints and Miller Multimatic 220 TIG chart. */
+const TIG_MILD: readonly BandPoint[] = [
+  { t: T16, lo: 55, hi: 70, size: '1/16"' },
+  { t: T18, lo: 80, hi: 120, size: '3/32"' },
+  { t: T316, lo: 115, hi: 150, size: '1/8"' },
+  { t: T14, lo: 160, hi: 190, size: '5/32"' },
+];
+
+/** TIG stainless. NAVAIR 01-1A-34, AWS C5.5 as reprinted by Hobart, and Miller Multimatic 220. */
+const TIG_STAINLESS: readonly BandPoint[] = [
+  { t: T16, lo: 40, hi: 80, size: '1/16"' },
+  { t: T332, lo: 55, hi: 110, size: '1/16"' },
+  { t: T18, lo: 70, hi: 120, size: '3/32"' },
+  { t: T316, lo: 100, hi: 150, size: '1/8"' },
+  { t: T14, lo: 136, hi: 190, size: '5/32"' },
+];
+
+/** TIG aluminum, AC. NAVAIR 01-1A-34, Hobart aluminum guide, and Miller Multimatic 220. */
+const TIG_ALUMINUM: readonly BandPoint[] = [
+  { t: T16, lo: 60, hi: 100 },
+  { t: T332, lo: 90, hi: 120 },
+  { t: T18, lo: 125, hi: 150 },
+  { t: T316, lo: 170, hi: 225 },
+  { t: T14, lo: 210, hi: 280 },
+];
+
+/** TIG copper. NAVAIR 01-1A-34 deoxidized copper and TWI copper welding currents. */
+const TIG_COPPER: readonly BandPoint[] = [
+  { t: T16, lo: 110, hi: 160, size: '3/32"' },
+  { t: T18, lo: 175, hi: 250, size: '1/8"' },
+  { t: T316, lo: 250, hi: 325, size: '1/8"' },
+  { t: T14, lo: 300, hi: 375, size: '5/32"' },
+  { t: T38, lo: 375, hi: 450, size: '5/32"' },
+];
+
+/** Self-shielded flux-core voltage by thickness. Lincoln 215 MPi and Miller 211 door charts, .035 in. wire. */
+const FLUX_SELF_V: readonly BandPoint[] = [
+  { t: T18G, lo: 14, hi: 15, size: '0.035"' },
+  { t: T16G, lo: 16, hi: 16.5, size: '0.035"' },
+  { t: T14G, lo: 16.5, hi: 17, size: '0.035"' },
+  { t: T12G, lo: 17, hi: 18, size: '0.035"' },
+  { t: T18, lo: 17.5, hi: 19, size: '0.035"' },
+  { t: T316, lo: 18, hi: 21, size: '0.035"' },
+  { t: T14, lo: 18.5, hi: 21, size: '0.035"' },
+];
+
+/** Gas-shielded E71T-1 wire size by thickness from the Lincoln 216 application chart. */
+const FLUX_GAS_SIZE: readonly BandPoint[] = [
+  { t: T12G, lo: 0, hi: 0, size: '0.035"' },
+  { t: T516, lo: 0, hi: 0, size: '0.035"' },
+  { t: 0.3126, lo: 0, hi: 0, size: '0.045"' },
+  { t: 0.5, lo: 0, hi: 0, size: '0.045"' },
 ];
 
 interface Filler {
@@ -307,8 +382,7 @@ function copperPreheat(process: WeldProcess, tIn: number): string | null {
   return fText + ' \u00b0F (' + c + ' \u00b0C)';
 }
 
-const NOT_USED = 'Not normally used for this metal.';
-const NO_DATA = 'No cross-checked settings for this combination.';
+const NO_DATA = 'No settings for this combination.';
 
 export function weldingSetup(input: SetupInput): SetupResult | { error: string } | null {
   const process = readProcess(input.process);
@@ -318,8 +392,11 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   if (parsed === 'bad') return { error: "Thickness isn't a number above 0." };
   const t = parsed;
 
-  if ((process === 'stick' && metal === 'magnesium') || (process === 'flux' && metal === 'aluminum')) {
-    return { note: NOT_USED, unit };
+  if (process === 'stick' && metal === 'magnesium') {
+    return { note: NO_DATA + ' Use TIG for magnesium.', unit };
+  }
+  if (process === 'flux' && metal === 'aluminum') {
+    return { note: NO_DATA + ' Use TIG or MIG for aluminum.', unit };
   }
 
   let filler: Filler | null = null;
@@ -345,12 +422,14 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
         ? { filler: 'E71T-11', polarity: 'DCEN' }
         : { filler: 'E71T-1', polarity: 'DCEP' };
       if (self) {
-        ampBand = FLUX_MILD;
-        voltBand = FLUX_MILD_V;
+        voltBand = FLUX_SELF_V;
       }
     }
   } else if (metal === 'stainless') {
-    if (process === 'stick') filler = { filler: 'E308L-16', polarity: 'DCEP' };
+    if (process === 'stick') {
+      filler = { filler: 'E308L-16', polarity: 'DCEP' };
+      ampBand = STICK_STAINLESS;
+    }
     else if (process === 'mig') {
       filler = { filler: 'ER308L', polarity: 'DCEP' };
       ampBand = MIG_STAINLESS;
@@ -372,12 +451,14 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   } else if (metal === 'cast-iron') {
     if (process === 'stick') {
       filler = { filler: 'ENiFe-CI', alternative: 'ENi-CI', polarity: 'AC, DCEP or DCEN' };
+      ampBand = STICK_CAST;
       preheat.push('500\u20131200 \u00b0F (' + fToC(500) + '\u2013' + fToC(1200) + ' \u00b0C), never over 1400 \u00b0F (' + fToC(1400) + ' \u00b0C)');
       notes.push('Cold method: short beads, let each cool.');
     }
   } else if (metal === 'copper') {
     if (process === 'tig' || process === 'mig') {
       filler = { filler: 'ERCu', polarity: process === 'tig' ? 'DCEN' : 'DCEP' };
+      if (process === 'tig') ampBand = TIG_COPPER;
       if (t !== null) {
         const p = copperPreheat(process, t);
         if (p) preheat.push(p);
@@ -394,10 +475,18 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
     }
   }
 
-  if (!filler) return { note: NO_DATA, unit };
+  if (!filler) {
+    const hint: Record<WeldMetal, string> = {
+      mild: '',
+      stainless: ' Use TIG for stainless.',
+      aluminum: ' Use TIG or MIG for aluminum.',
+      'cast-iron': ' Use stick for cast iron.',
+      copper: ' Use TIG for copper.',
+      magnesium: ' Use TIG for magnesium.',
+    };
+    return { note: NO_DATA + hint[metal], unit };
+  }
 
-  const gases = gasOptions(process, metal, t);
-  const gas = gases.find((g) => g.id === input.gas) ?? gases[0];
 
   const out: SetupResult = {
     filler: filler.filler,
@@ -405,7 +494,6 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
     polarity: filler.polarity,
     unit,
   };
-  if (gas) out.gas = gas.label;
 
   if (t === null) {
     if (preheat.length) out.preheat = preheat;
@@ -414,13 +502,24 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   }
   out.thicknessIn = t;
 
+  const ampPoint = ampBand && ampBand.length ? pointAt(ampBand, t) : null;
+  const voltPoint = voltBand && voltBand.length ? pointAt(voltBand, t) : null;
   if (ampBand && ampBand.length) {
     out.ampBand = ampBand;
-    const p = pointAt(ampBand, t);
-    if (!p) out.outside = true;
-    else {
-      out.amps = rangeText(p.lo, p.hi, 'A');
-      if (p.size) out.size = p.size;
+    if (ampPoint) {
+      out.amps = rangeText(ampPoint.lo, ampPoint.hi, 'A');
+      if (ampPoint.size) out.size = ampPoint.size;
+    }
+  }
+  const hasBand = Boolean((ampBand && ampBand.length) || (voltBand && voltBand.length));
+  if (hasBand && !ampPoint && !voltPoint) out.outside = true;
+  if (!out.size && voltPoint?.size) out.size = voltPoint.size;
+  if (process === 'flux' && metal === 'mild') {
+    const self = (input.gas ?? 'self') === 'self' || !gasOptions(process, metal, t).some((g) => g.id === input.gas);
+    if (!self) {
+      const sz = pointAt(FLUX_GAS_SIZE, t);
+      if (sz?.size) out.size = sz.size;
+      else if (t < FLUX_GAS_SIZE[0].t || t > FLUX_GAS_SIZE[FLUX_GAS_SIZE.length - 1].t) out.outside = true;
     }
   }
   if (voltBand && voltBand.length) {
@@ -429,12 +528,24 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
       out.voltBand = voltBand;
       out.volts = rangeText(v.lo, v.hi, 'V');
     } else if (pointAt(ampBand ?? [], t)) {
-      out.volts = 'No cross-checked voltage at this thickness.';
+      out.volts = 'No sourced voltage at this thickness.';
     }
   }
   if (preheat.length) out.preheat = preheat;
   if (notes.length) out.notes = notes;
   return out;
+}
+
+
+/** Chart links for the current Welding Setup inputs. */
+export function weldingChartLinks(input: { process?: string; metal?: string }): string[] {
+  const process = readProcess(input.process);
+  const metal = readMetal(input.metal);
+  const links = ['weld-rods'];
+  if (gasOptions(process, metal, null).length > 0) links.push('weld-gases');
+  if (metal === 'aluminum') links.push('weld-aluminum');
+  if (process === 'tig') links.push('weld-tungsten');
+  return links;
 }
 
 // ---- Reference charts ----
@@ -517,4 +628,16 @@ export const TUNGSTENS: readonly TungstenRow[] = [
   { aws: 'EWZr-1', type: 'Zirconiated', color: 'Brown', current: 'AC' },
 ];
 
-export const TUNGSTEN_SIZES: readonly string[] = ['1/16"', '3/32"', '1/8"'];
+export interface TungstenSizeRow {
+  size: string;
+  dcen: string;
+  ac: string;
+}
+
+/** Tungsten current ranges, argon. DCEN and AC from Miller GTAW guidelines, Diamond Ground reprint of AWS, and Lincoln tungsten table. */
+export const TUNGSTEN_SIZE_RANGES: readonly TungstenSizeRow[] = [
+  { size: '1/16"', dcen: '50–160 A', ac: '50–150 A' },
+  { size: '3/32"', dcen: '135–250 A', ac: '130–250 A' },
+  { size: '1/8"', dcen: '250–400 A', ac: '225–360 A' },
+];
+

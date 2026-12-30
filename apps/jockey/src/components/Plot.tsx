@@ -34,6 +34,8 @@ export function Plot(props: {
   xLabel?: string;
   /** Optional vertical marker, used by Welding Setup. Omitted by Graphing. */
   markerX?: number;
+  /** Put tick labels on the bottom and left edges, used by Welding Setup. Omitted by Graphing. */
+  edgeTicks?: boolean;
   corner?: Corner;
   onCorner?: (c: Corner) => void;
 }) {
@@ -163,16 +165,16 @@ export function Plot(props: {
           {xt.map((t) => (
             <g key={'x' + t}>
               <line x1={sx(t)} x2={sx(t)} y1={0} y2={h} className={t === 0 ? 'plot-axis' : 'plot-grid'} />
-              <text x={sx(t)} y={Math.min(h - 4, Math.max(12, sy(0) + 14))} className="plot-tick" textAnchor="middle">
+              {!(props.edgeTicks && sx(t) < 36) && <text x={sx(t)} y={props.edgeTicks ? h - 4 : Math.min(h - 4, Math.max(12, sy(0) + 14))} className="plot-tick" textAnchor="middle">
                 {tickLabel(t)}
-              </text>
+              </text>}
             </g>
           ))}
           {yt.map((t) => (
             <g key={'y' + t}>
               <line y1={sy(t)} y2={sy(t)} x1={0} x2={w} className={t === 0 ? 'plot-axis' : 'plot-grid'} />
-              {t !== 0 && (
-                <text x={Math.min(w - 4, Math.max(4, sx(0) + 4))} y={sy(t) - 3} className="plot-tick">
+              {t !== 0 && !(props.edgeTicks && sy(t) > h - 16) && (
+                <text x={props.edgeTicks ? 4 : Math.min(w - 4, Math.max(4, sx(0) + 4))} y={props.edgeTicks ? Math.max(12, sy(t) - 3) : sy(t) - 3} className="plot-tick">
                   {tickLabel(t)}
                 </text>
               )}

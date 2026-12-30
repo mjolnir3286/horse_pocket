@@ -1429,3 +1429,47 @@
 .form-grid.weld-gas {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.weld-thick {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.weld-thick .hp-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.weld-thick .chip-row {
+  margin-bottom: 0;
+}
+
+.weld-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.weld-plot .plot-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.weld-axis-y {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-self: center;
+  font-size: 0.75rem;
+  color: var(--muted, #666);
+}
+
+.weld-axis-x {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted, #666);
+}
+
+.weld-gas-field { grid-column: 1 / -1; }

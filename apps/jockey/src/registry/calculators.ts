@@ -37,7 +37,7 @@ export const CALCULATORS: readonly CalculatorDef[] = [
   { id: 'loan', name: 'Loan Payment', category: 'finance', blurb: 'Monthly payment, interest and early payoff', refs: ['finance'], kind: 'custom', view: 'loan' },
   { id: 'compound', name: 'Compound Interest', category: 'finance', blurb: 'Growth with contributions and compounding', refs: ['finance'], kind: 'custom', view: 'compound' },
   { id: 'azel', name: 'Azimuth & Elevation', category: 'rf', blurb: 'Look angles to a GEO satellite', refs: ['spectrum'], kind: 'custom', view: 'azel' },
-  { id: 'coords', name: 'Coordinate Converter', category: 'rf', blurb: 'Decimal degrees, DMS, DDM and MGRS', refs: [], kind: 'custom', view: 'coords' },
+  { id: 'coords', name: 'Coordinate Converter', category: 'rf', blurb: 'Decimal degrees, DMS, DDM and MGRS, with a map', refs: [], kind: 'custom', view: 'coords' },
   { id: 'link', name: 'Satellite Link Budget', category: 'rf', blurb: 'Losses, C/N0 and margin', refs: ['spectrum', 'db', 'modcod'], kind: 'custom', view: 'link' },
   { id: 'modcod', name: 'MOD/COD & Link Ratios', category: 'rf', blurb: 'Symbol rate, bandwidth, C/N, Eb/N0 and C/kT', refs: ['modcod', 'db'], kind: 'schema', schema: modCodSchema },
   { id: 'rf-power', name: 'RF Power & Wavelength', category: 'rf', blurb: 'dBm, watts, dB and wavelength', refs: ['db', 'vswr'], kind: 'schema', schema: rfPowerSchema },

@@ -10,16 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Unit Converter in General & Math: one category picker with Length, Area, Volume, Cooking, Weight, Temperature, Speed, Data size, Time, Pressure, Angle, Torque, Fuel economy, and Energy & Power. Type in any unit and the others update, each with a copy button. Each category keeps its own last inputs.
-- Graphing calculator in General & Math: plot up to 4 functions of x, each with its own color and show/hide button. Pan by dragging, pinch or wheel to zoom, reset the view, tap or drag on a curve to trace it, and tap a marked zero or intersection to see its coordinates. DEG/RAD switch, which also sets the x-axis unit.
+- Graphing calculator in General & Math: plot up to 8 functions of x, entered in a pull-up drawer under the graph and its legend. Each equation has an optional label, a color, a show/hide button and a delete button. Pan by dragging, pinch or wheel to zoom, reset the view, tap or drag on a curve to trace it, and tap a zero or intersection to drop a numbered marker. The readout inside the graph moves to another corner when held and dragged. DEG/RAD switch, which also sets the x-axis unit.
 - Percent calculator in General & Math: X% of Y, percent change from A to B, and A is what percent of B.
-- Date & Time calculator in General & Math: days between two dates (with weeks and days), add or subtract days from a date (with the weekday), and time zones: a date and time in one zone shown in Zulu (UTC), as a military date-time group, in the device's zone, and in zones added from the time zone list.
+- Date & Time calculator in General & Math: days between two dates (with weeks and days), add or subtract days from a date using a signed number and a ± button (with the weekday), and time zones: a date and time in one zone shown in Zulu (UTC), as a military date-time group, in the device's zone, and in zones added from the time zone list. A DST switch picks which occurrence is meant when a time repeats as the clocks go back.
 - Voltage Drop calculator in General & Math: DC or single-phase AC, or three-phase AC, with voltage, current, one-way length in ft or m, copper or aluminum, and AWG size give the voltage drop in volts and percent, the voltage at the load, and the smallest AWG that keeps the drop at or under 3%. Linked to the AWG Wire Gauge and Electrical Formulas charts.
-- Coordinate Converter in RF & Satcom: enter a position as decimal degrees, degrees-minutes-seconds, degrees-decimal-minutes or MGRS, and see it in all four, each with a copy button.
-- Fractions, Decimals & mm, Drill & Tap Sizes, and Bolt Torque reference charts in Cables & Hardware.
+- Coordinate Converter in RF & Satcom: enter a position as decimal degrees, degrees-minutes-seconds, degrees-decimal-minutes or MGRS, or tap or drag the crosshair on an offline world map (Natural Earth), and see it in all four, each with a copy button. Latitude and longitude boxes insert the symbols as digits are typed.
+- Fractions, Decimals & mm, Drill & Tap Sizes, and Bolt Torque (UNC, UNF and metric) reference charts in Cables & Hardware.
 - Service worker shell cache `jockey-shell-v7` to `jockey-shell-v8`.
 
 ### Changed
 
+- Unit Converter: Reset form clears only the current category.
+- Removed the disclaimer sentences from the Electrical Formulas and AWG Wire Gauge charts.
 - Speed Conversion moved into the Unit Converter as its Speed category, with its Travel and Data transfer modes, all units, and its link to the Speed Reference chart. The separate Speed Conversion entry is gone. A saved last calculator of Speed Conversion opens the Unit Converter on Speed, and its saved values carry over (saved data version 2).
 
 ## [0.6.1] - 2026-12-28

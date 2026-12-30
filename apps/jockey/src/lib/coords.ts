@@ -124,7 +124,7 @@ export function toMgrs(lat: number, lon: number): string | null {
   const rowLetter = ROWS[row];
   const e = Math.floor(u.easting % 100000);
   const n = Math.floor(u.northing % 100000);
-  return `${String(u.zone).padStart(2, '0')}${band} ${colLetter}${rowLetter} ${String(e).padStart(5, '0')} ${String(n).padStart(5, '0')}`;
+  return `${String(u.zone)}${band} ${colLetter}${rowLetter} ${String(e).padStart(5, '0')} ${String(n).padStart(5, '0')}`;
 }
 
 export type MgrsResult = { ok: true; value: LatLon } | { ok: false; error: string };

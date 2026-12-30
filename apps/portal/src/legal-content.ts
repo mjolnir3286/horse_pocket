@@ -3,7 +3,7 @@ import { legalPageUrl } from '@hp/shared';
 export const PORTAL_LEGAL_PAGES = ['terms', 'privacy'] as const;
 export type PortalLegalPage = (typeof PORTAL_LEGAL_PAGES)[number];
 
-const UPDATED = '19 December 2026';
+const UPDATED = '30 December 2026';
 
 export interface LegalDocument {
   id: PortalLegalPage;
@@ -41,7 +41,7 @@ export const LEGAL_DOCUMENTS: Record<PortalLegalPage, LegalDocument> = {
       },
       {
         heading: 'No professional advice',
-        html: `<p>Horse Pocket apps are personal tools for general use and estimates only. Nothing in any app is medical, nutrition, health, tax, investment, financial, legal, or other professional advice. You are responsible for how you use any information, notes, or figures you enter or view.</p>`,
+        html: `<p>Horse Pocket apps are personal tools for general use and estimates only. Nothing in any app is medical, nutrition, health, tax, investment, financial, legal, or other professional advice. You are responsible for how you use any information, notes, or figures you enter or view. Calculators and reference charts are general estimates. They are not a substitute for the codes, standards, manufacturer specifications, or licensing requirements that apply where you work.</p>`,
       },
       {
         heading: 'Third-party content and links',

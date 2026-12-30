@@ -35,7 +35,7 @@ export const UNC_TAPS: readonly TapRow[] = [
   { thread: '3/8"-16', tap: '5/16" (0.3125")', clearance: '13/32" (0.4062")' },
   { thread: '7/16"-14', tap: 'U (0.3680")', clearance: '15/32" (0.4688")' },
   { thread: '1/2"-13', tap: '27/64" (0.4219")', clearance: '9/16" (0.5625")' },
-  { thread: '9/16"-12', tap: '31/64" (0.4844")', clearance: '—' },
+  { thread: '9/16"-12', tap: '31/64" (0.4844")', clearance: '19/32" (0.5938")' },
   { thread: '5/8"-11', tap: '17/32" (0.5312")', clearance: '11/16" (0.6875")' },
   { thread: '3/4"-10', tap: '21/32" (0.6562")', clearance: '13/16" (0.8125")' },
   { thread: '7/8"-9', tap: '49/64" (0.7656")', clearance: '15/16" (0.9375")' },
@@ -54,7 +54,7 @@ export const UNF_TAPS: readonly TapRow[] = [
   { thread: '3/8"-24', tap: 'Q (0.3320")', clearance: '13/32" (0.4062")' },
   { thread: '7/16"-20', tap: '25/64" (0.3906")', clearance: '15/32" (0.4688")' },
   { thread: '1/2"-20', tap: '29/64" (0.4531")', clearance: '9/16" (0.5625")' },
-  { thread: '9/16"-18', tap: '33/64" (0.5156")', clearance: '—' },
+  { thread: '9/16"-18', tap: '33/64" (0.5156")', clearance: '19/32" (0.5938")' },
   { thread: '5/8"-18', tap: '37/64" (0.5781")', clearance: '11/16" (0.6875")' },
   { thread: '3/4"-16', tap: '11/16" (0.6875")', clearance: '13/16" (0.8125")' },
   { thread: '7/8"-14', tap: '13/16" (0.8125")', clearance: '15/16" (0.9375")' },
@@ -89,9 +89,23 @@ export const SAE_TORQUE: readonly TorqueRow[] = [
   { size: '1/2"-13', a: '75', b: '106' },
   { size: '9/16"-12', a: '109', b: '154' },
   { size: '5/8"-11', a: '150', b: '212' },
-  { size: '3/4"-10', a: '266', b: '376' },
+  { size: '3/4"-10', a: '267', b: '376' },
   { size: '7/8"-9', a: '430', b: '606' },
   { size: '1"-8', a: '644', b: '909' },
+];
+
+/** Typical dry torque, ft-lb. UNF fine threads. */
+export const SAE_UNF_TORQUE: readonly TorqueRow[] = [
+  { size: '1/4"-28', a: '10', b: '14' },
+  { size: '5/16"-24', a: '19', b: '27' },
+  { size: '3/8"-24', a: '35', b: '49' },
+  { size: '7/16"-20', a: '55', b: '78' },
+  { size: '1/2"-20', a: '85', b: '120' },
+  { size: '9/16"-18', a: '121', b: '171' },
+  { size: '5/8"-18', a: '170', b: '240' },
+  { size: '3/4"-16', a: '297', b: '420' },
+  { size: '7/8"-14', a: '474', b: '669' },
+  { size: '1"-12', a: '704', b: '995' },
 ];
 
 /** Typical dry torque, N·m. Metric coarse threads. */

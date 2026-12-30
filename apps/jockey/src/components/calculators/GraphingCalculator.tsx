@@ -1,11 +1,11 @@
-import { Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { ColorSelect, useBackToClose } from '@hp/shared';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { DEFAULT_VIEW, checkExpression, type View } from '../../lib/graph';
+import { GRAPH_COLORS, GRAPH_MAX, addSlot, readCorner, readSlots, saveSlots, slotLabel, type GraphSlot } from '../../lib/graphSlots';
 import type { CalculatorProps } from '../types';
 import { Plot } from '../Plot';
 import { setInputs } from './shared';
-
-const CURVE_COLORS = ['#d4a12a', '#3b82f6', '#dc4c4c', '#2f9e5b'];
-const COUNT = 4;
 
 const readView = (saved: Record<string, string>): View => {
   const n = (k: string, d: number) => {
@@ -16,64 +16,36 @@ const readView = (saved: Record<string, string>): View => {
   return v.xMin < v.xMax && v.yMin < v.yMax ? v : DEFAULT_VIEW;
 };
 
-/** Graphing calculator: up to 4 functions of x, pan, zoom, trace, zeros and intersections. */
+/** Graphing calculator: up to 8 functions of x, pan, zoom, trace, zeros and intersections. */
 export function GraphingCalculator({ data, update, award }: CalculatorProps) {
   const saved = data.inputs.graph ?? {};
   const degrees = saved.degrees !== '0';
   const view = readView(saved);
-  const curves = Array.from({ length: COUNT }, (_, i) => ({
-    expr: saved['f' + i] ?? (i === 0 ? '' : ''),
-    color: CURVE_COLORS[i],
-    visible: saved['show' + i] !== '0',
-  }));
+  const curves = readSlots(saved);
+  const [open, setOpen] = useState(false);
+  const pull = useRef<{ y: number; handled: boolean } | null>(null);
+  const suppress = useRef(false);
+  useBackToClose(open, () => setOpen(false));
+
   const set = (patch: Record<string, string>) => setInputs(update, 'graph', patch);
+  const setSlots = (fn: (slots: GraphSlot[]) => GraphSlot[]) =>
+    update((d) => {
+      const current = d.inputs.graph ?? {};
+      return { ...d, inputs: { ...d.inputs, graph: saveSlots(current, fn(readSlots(current))) } };
+    });
+  const change = (i: number, patch: Partial<GraphSlot>) => setSlots((slots) => slots.map((s, k) => (k === i ? { ...s, ...patch } : s)));
 
   return (
     <>
-      <div className="card graph-fns">
-        {curves.map((c, i) => {
-          const error = checkExpression(c.expr, degrees);
-          return (
-            <div key={i} className="graph-fn">
-              <span className="graph-swatch" style={{ background: c.color }} aria-hidden="true" />
-              <label className="graph-label" htmlFor={'graph-f' + i}>
-                y{i + 1} =
-              </label>
-              <input
-                id={'graph-f' + i}
-                className="hp-input mono"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                maxLength={200}
-                placeholder={i === 0 ? '2 sin(x) + 1' : ''}
-                value={c.expr}
-                aria-invalid={error ? true : undefined}
-                onChange={(e) => {
-                  set({ ['f' + i]: e.target.value });
-                  if (e.target.value.trim() && !checkExpression(e.target.value, degrees)) award('first-calc');
-                }}
-              />
-              <button
-                type="button"
-                className="ghost-btn icon-btn"
-                aria-label={(c.visible ? 'Hide' : 'Show') + ' y' + (i + 1)}
-                title={c.visible ? 'Hide' : 'Show'}
-                aria-pressed={c.visible}
-                onClick={() => set({ ['show' + i]: c.visible ? '0' : '1' })}
-              >
-                {c.visible ? <Eye size={17} aria-hidden="true" /> : <EyeOff size={17} aria-hidden="true" />}
-              </button>
-              {error && (
-                <p className="hp-form-error graph-error" role="alert">
-                  {error}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <Plot
+        curves={curves}
+        view={view}
+        degrees={degrees}
+        xLabel={degrees ? 'x (°)' : undefined}
+        corner={readCorner(saved.corner)}
+        onCorner={(corner) => set({ corner })}
+        onView={(v) => set({ xMin: String(v.xMin), xMax: String(v.xMax), yMin: String(v.yMin), yMax: String(v.yMax) })}
+      />
       <div className="graph-tools">
         <button type="button" className="chip" aria-pressed={degrees} onClick={() => set({ degrees: degrees ? '0' : '1' })}>
           {degrees ? 'DEG' : 'RAD'}
@@ -88,13 +60,130 @@ export function GraphingCalculator({ data, update, award }: CalculatorProps) {
           <RotateCcw size={17} aria-hidden="true" />
         </button>
       </div>
-      <Plot
-        curves={curves}
-        view={view}
-        degrees={degrees}
-        xLabel={degrees ? 'x (°)' : undefined}
-        onView={(v) => set({ xMin: String(v.xMin), xMax: String(v.xMax), yMin: String(v.yMin), yMax: String(v.yMax) })}
-      />
+      <section className={'graph-drawer' + (open ? ' is-open' : '')} aria-label="Equations">
+        <div
+          className="graph-drawer-head"
+          onPointerDown={(e) => {
+            pull.current = { y: e.clientY, handled: false };
+          }}
+          onPointerUp={(e) => {
+            const p = pull.current;
+            pull.current = null;
+            if (!p) return;
+            const dy = e.clientY - p.y;
+            if (Math.abs(dy) > 24) {
+              setOpen(dy < 0);
+              suppress.current = true;
+              window.setTimeout(() => {
+                suppress.current = false;
+              }, 300);
+            }
+          }}
+          onPointerCancel={() => {
+            pull.current = null;
+          }}
+        >
+          <button
+            type="button"
+            className="graph-drawer-handle"
+            aria-expanded={open}
+            aria-controls="graph-equations"
+            onClick={() => {
+              if (suppress.current) {
+                suppress.current = false;
+                return;
+              }
+              setOpen(!open);
+            }}
+          >
+            <span className="graph-drawer-grip" aria-hidden="true" />
+            <span>Equations</span>
+            {open ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className="secondary-btn icon-btn"
+            aria-label="Add equation"
+            title="Add equation"
+            disabled={curves.length >= GRAPH_MAX}
+            onClick={() => {
+              setSlots(addSlot);
+              setOpen(true);
+            }}
+          >
+            <Plus size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div id="graph-equations" className="graph-fns" hidden={!open}>
+          {curves.map((c, i) => {
+            const error = checkExpression(c.expr, degrees);
+            const name = slotLabel(c, i);
+            return (
+              <div key={i} className="graph-fn">
+                <div className="graph-fn-top">
+                  <input
+                    className="hp-input graph-custom-label"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={24}
+                    placeholder={'y' + (i + 1)}
+                    aria-label={'Label for y' + (i + 1)}
+                    value={c.label}
+                    onChange={(e) => change(i, { label: e.target.value })}
+                  />
+                  <ColorSelect value={c.color} options={GRAPH_COLORS} label={'Color for ' + name} onChange={(color) => change(i, { color })} />
+                  <button
+                    type="button"
+                    className="ghost-btn icon-btn"
+                    aria-label={(c.visible ? 'Hide ' : 'Show ') + name}
+                    title={c.visible ? 'Hide' : 'Show'}
+                    aria-pressed={c.visible}
+                    onClick={() => change(i, { visible: !c.visible })}
+                  >
+                    {c.visible ? <Eye size={17} aria-hidden="true" /> : <EyeOff size={17} aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-btn icon-btn"
+                    aria-label={'Delete ' + name}
+                    title="Delete"
+                    onClick={() => setSlots((slots) => slots.filter((_, k) => k !== i))}
+                  >
+                    <Trash2 size={17} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="graph-fn-eq">
+                  <label className="graph-label" htmlFor={'graph-f' + i}>
+                    y =
+                  </label>
+                  <input
+                    id={'graph-f' + i}
+                    className="hp-input mono"
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    maxLength={200}
+                    placeholder={i === 0 ? '2 sin(x) + 1' : ''}
+                    value={c.expr}
+                    aria-label={'Equation for ' + name}
+                    aria-invalid={error ? true : undefined}
+                    onChange={(e) => {
+                      change(i, { expr: e.target.value });
+                      if (e.target.value.trim() && !checkExpression(e.target.value, degrees)) award('first-calc');
+                    }}
+                  />
+                </div>
+                {error && (
+                  <p className="hp-form-error graph-error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </>
   );
 }

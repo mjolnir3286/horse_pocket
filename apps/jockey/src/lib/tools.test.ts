@@ -66,7 +66,7 @@ test('MGRS matches reference points from GeographicLib and mgrs.js', () => {
     [72.5, 5, '31XEA6711545822'],
     [80, 25, '35XMJ6123582252'],
     [-79.9, 0, '31CDM4129228062'],
-    [21.3069, -157.8583, '04QFJ1841756542'],
+    [21.3069, -157.8583, '4QFJ1841756542'],
     [-77.8419, 166.6863, '58CEU3964158704'],
   ];
   for (const [lat, lon, mgrs] of refs) assert.equal(toMgrs(lat, lon)!.replace(/ /g, ''), mgrs, lat + ',' + lon);

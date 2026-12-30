@@ -4,8 +4,9 @@ import {
   addDays,
   allTimeZones,
   dateTimeGroup,
-  daysBetween,
   deviceZone,
+  daysApart,
+  flipDays,
   formatDate,
   formatInZone,
   isTimeZone,
@@ -95,8 +96,9 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
   const end = parseDate(saved.end);
   const from = parseDate(saved.from);
   const daysText = saved.days ?? '';
-  const daysNum = num(daysText);
-  const subtract = saved.sign === 'minus';
+  // Keep a Subtract choice saved by this PR's earlier build.
+  const shownDays = saved.sign === 'minus' && daysText && !daysText.startsWith('-') ? '-' + daysText : daysText;
+  const daysNum = num(shownDays);
 
   const local = deviceZone();
   const sourceZone = saved.zone && isTimeZone(saved.zone) ? saved.zone : local;
@@ -109,7 +111,7 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
 
   let body;
   if (mode === 'between') {
-    const days = start && end ? daysBetween(start, end) : null;
+    const days = start && end ? daysApart(start, end) : null;
     const wd = days === null ? null : weeksAndDays(days);
     body = (
       <>
@@ -124,39 +126,34 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
             <div className="card out-card">
               <Out label="Days" value={Math.abs(days).toLocaleString('en-US')} showToast={showToast} primary />
               <Out label="Weeks and days" value={`${plural(wd!.weeks, 'week')}, ${plural(wd!.days, 'day')}`} showToast={showToast} />
-              {days < 0 && <p className="muted small">The end date is before the start date.</p>}
             </div>
           )}
         </div>
       </>
     );
   } else if (mode === 'add') {
-    const whole = daysNum !== null && Number.isInteger(daysNum) && daysNum >= 0;
-    const result = from && whole ? addDays(from, subtract ? -daysNum : daysNum) : null;
+    const whole = daysNum !== null && Number.isInteger(daysNum);
+    const result = from && whole ? addDays(from, daysNum) : null;
     body = (
       <>
         <div className="card form-grid">
           <DateInput label="Date" value={saved.from ?? ''} onChange={(v) => set({ from: v })} />
-          <Chips
-            label="Add or subtract"
-            items={[
-              { id: 'plus', label: 'Add' },
-              { id: 'minus', label: 'Subtract' },
-            ]}
-            active={subtract ? 'minus' : 'plus'}
-            onPick={(id) => set({ sign: id })}
-          />
-          <div className="hp-field">
-            <label className="hp-field-label" htmlFor="dt-days">
-              Days
-            </label>
-            <input id="dt-days" className="hp-input" type="text" inputMode="numeric" autoComplete="off" maxLength={9} value={daysText} onChange={(e) => set({ days: e.target.value })} />
+          <div className="base-row">
+            <div className="hp-field">
+              <label className="hp-field-label" htmlFor="dt-days">
+                Days
+              </label>
+              <input id="dt-days" className="hp-input" type="text" inputMode="numeric" autoComplete="off" maxLength={10} value={shownDays} onChange={(e) => set({ days: e.target.value, sign: '' })} />
+            </div>
+            <button type="button" className="secondary-btn sign-btn" aria-label="Change sign of days" title="Change sign" onClick={() => set({ days: flipDays(shownDays), sign: '' })}>
+              ±
+            </button>
           </div>
         </div>
         <div className="results" aria-live="polite">
           {daysText.trim() && !whole && (
             <p className="hp-form-error" role="alert">
-              Days must be a whole number, 0 or more.
+              Days must be a whole number.
             </p>
           )}
           {!from || !whole ? (
@@ -175,7 +172,8 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
       </>
     );
   } else {
-    const zoned = when ? zonedTimeToUtc(when, sourceZone) : null;
+    const dst = saved.dst !== '0';
+    const zoned = when ? zonedTimeToUtc(when, sourceZone, dst) : null;
     const row = (zone: string, label: string, key?: string) =>
       zoned && (
         <div key={key ?? zone} className="out-row finance-out">
@@ -207,8 +205,14 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
     body = (
       <>
         <div className="card form-grid zone-form">
-          <DateInput label="Date and time" time value={saved.when ?? ''} onChange={(v) => set({ when: v })} />
-          <ZoneSelect label="Time zone" value={sourceZone} zones={zones.includes(sourceZone) ? zones : [sourceZone, ...zones]} onChange={(v) => set({ zone: v })} />
+          <DateInput label="Date and time" time value={saved.when ?? ''} onChange={(v) => set({ when: v, dst: '1' })} />
+          <ZoneSelect label="Time zone" value={sourceZone} zones={zones.includes(sourceZone) ? zones : [sourceZone, ...zones]} onChange={(v) => set({ zone: v, dst: '1' })} />
+          {zoned?.note === 'repeated' && (
+            <label className="dst-switch">
+              <input type="checkbox" role="switch" checked={dst} onChange={(e) => set({ dst: e.target.checked ? '1' : '0' })} />
+              <span>DST</span>
+            </label>
+          )}
         </div>
         <div className="results" aria-live="polite">
           {!zoned ? (
@@ -219,8 +223,6 @@ export function DateTimeCalculator({ data, update, award, showToast }: Calculato
               <Out label="Zulu (UTC)" value={formatInZone(zoned.ms, 'UTC')} showToast={showToast} />
               {row(local, `Local (${local.replace(/_/g, ' ')})`)}
               {extraZones.map((z) => row(z.zone, z.zone.replace(/_/g, ' '), z.key))}
-              {zoned.note === 'skipped' && <p className="muted small">That time was skipped when the clocks changed, so the time just after the change is used.</p>}
-              {zoned.note === 'repeated' && <p className="muted small">That time happened twice when the clocks changed. The first one is used.</p>}
             </div>
           )}
         </div>

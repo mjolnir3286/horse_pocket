@@ -169,6 +169,6 @@ test('reset clears the Ohm\'s Law and Unit Converter forms', () => {
   assert.equal(a.inputs.ohms, undefined);
   assert.deepEqual(a.inputs.converter, data.inputs.converter);
   const b = resetCalculator(data, 'converter');
-  assert.equal(b.inputs.converter, undefined);
+  assert.deepEqual(b.inputs.converter, { category: 'speed', mode: 'data' });
   assert.deepEqual(b.inputs.area, data.inputs.area);
 });

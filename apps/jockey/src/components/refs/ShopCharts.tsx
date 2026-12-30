@@ -1,4 +1,4 @@
-import { FRACTIONS, METRIC_TAPS, METRIC_TORQUE, SAE_TORQUE, UNC_TAPS, UNF_TAPS, type TapRow } from '../../lib/shop';
+import { FRACTIONS, METRIC_TAPS, METRIC_TORQUE, SAE_TORQUE, SAE_UNF_TORQUE, UNC_TAPS, UNF_TAPS, type TapRow } from '../../lib/shop';
 
 export function FractionsChart() {
   return (
@@ -98,9 +98,42 @@ function TorqueTable({ title, a, b, rows }: { title: string; a: string; b: strin
 export function BoltTorqueChart() {
   return (
     <>
-      <TorqueTable title="SAE, dry (ft-lb)" a="Grade 5" b="Grade 8" rows={SAE_TORQUE} />
+      <h3 className="ref-heading">SAE, dry (ft-lb)</h3>
+      <div className="table-scroll">
+        <table className="ref-table torque-sae">
+          <thead>
+            <tr>
+              <th rowSpan={2}>Size</th>
+              <th colSpan={2}>UNC</th>
+              <th colSpan={2}>UNF</th>
+            </tr>
+            <tr>
+              <th>Grade 5</th>
+              <th>Grade 8</th>
+              <th>Grade 5</th>
+              <th>Grade 8</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SAE_TORQUE.map((r, i) => (
+              <tr key={r.size}>
+                <th scope="row">
+                  {r.size.split('-')[0]}
+                  <small>
+                    {r.size.split('-')[1]} / {SAE_UNF_TORQUE[i].size.split('-')[1]} TPI
+                  </small>
+                </th>
+                <td>{r.a}</td>
+                <td>{r.b}</td>
+                <td>{SAE_UNF_TORQUE[i].a}</td>
+                <td>{SAE_UNF_TORQUE[i].b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <TorqueTable title="Metric, dry (N·m)" a="8.8" b="10.9" rows={METRIC_TORQUE} />
-      <p className="muted small">Typical starting values for dry threads. Torque varies with lubrication, plating and the manufacturer's spec, which comes first.</p>
+      <p className="muted small">Torque varies with lubrication and plating.</p>
     </>
   );
 }

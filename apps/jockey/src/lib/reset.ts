@@ -1,4 +1,5 @@
 /** Resetting one calculator's form back to how it starts. Pure TypeScript. */
+import { CONVERTER_CATEGORIES, inputPrefix, isConverterCategory } from './convert.ts';
 import type { AppData } from './data.ts';
 
 /**
@@ -12,6 +13,18 @@ export function resetCalculator(data: AppData, id: string): AppData {
   if (id === 'standard') {
     if (!current.expr) return data;
     return { ...data, inputs: { ...data.inputs, standard: { ...current, expr: '' } } };
+  }
+  if (id === 'converter') {
+    // Clear only the current category, including both of its modes, and stay in that category.
+    const category = isConverterCategory(current.category) ? current.category : 'length';
+    const def = CONVERTER_CATEGORIES.find((c) => c.id === category)!;
+    const next: Record<string, string> = { ...current, category };
+    for (const mode of def.modes ? def.modes.map((m) => m.id) : ['']) {
+      const prefix = inputPrefix(category, mode);
+      delete next[prefix + 'From'];
+      delete next[prefix + 'Value'];
+    }
+    return { ...data, inputs: { ...data.inputs, converter: next } };
   }
   if (Object.keys(current).length === 0) return data;
   const inputs = { ...data.inputs };

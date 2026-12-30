@@ -159,7 +159,7 @@ export function AwgTable() {
         </div>
       )}
       <p className="muted small">
-        Copper at 20 °C. Ampacity is a typical guide: chassis wiring (short, in free air) and power transmission (conservative). It does not replace an electrical code.
+        Copper at 20 °C. Ampacity is a typical guide: chassis wiring (short, in free air) and power transmission (conservative).
       </p>
     </>
   );

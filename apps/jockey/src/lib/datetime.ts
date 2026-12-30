@@ -32,6 +32,8 @@ const fromDayNumber = (n: number): Ymd => {
 /** Days from a to b, negative when b is earlier. Calendar days, so daylight saving never changes the count. */
 export const daysBetween = (a: Ymd, b: Ymd): number => dayNumber(b) - dayNumber(a);
 
+export const daysApart = (a: Ymd, b: Ymd): number => Math.abs(daysBetween(a, b));
+
 /** Whole weeks and leftover days in a day count. */
 export function weeksAndDays(days: number): { weeks: number; days: number } {
   const abs = Math.abs(days);
@@ -39,6 +41,8 @@ export function weeksAndDays(days: number): { weeks: number; days: number } {
 }
 
 export const addDays = (a: Ymd, days: number): Ymd => fromDayNumber(dayNumber(a) + days);
+
+export const flipDays = (text: string): string => (text.startsWith('-') ? text.slice(1) : '-' + text);
 
 export const weekday = (a: Ymd): string => WEEKDAYS[new Date(dayNumber(a) * DAY_MS).getUTCDay()];
 
@@ -103,9 +107,9 @@ export interface ZonedTime {
 
 /**
  * The instant when a zone's clock shows this date and time. For a skipped time, the instant the clocks jumped to.
- * For a repeated time, the first (earlier) occurrence.
+ * For a repeated time, the first (earlier, daylight time) occurrence, or the later one when dst is false.
  */
-export function zonedTimeToUtc(t: ZoneParts, zone: string): ZonedTime {
+export function zonedTimeToUtc(t: ZoneParts, zone: string, dst = true): ZonedTime {
   const wall = Date.UTC(t.y, t.m - 1, t.d, t.hh, t.mi);
   const day = 36 * 3600000;
   const before = zoneOffsetMinutes(wall - day, zone);
@@ -116,7 +120,7 @@ export function zonedTimeToUtc(t: ZoneParts, zone: string): ZonedTime {
     return p.y === t.y && p.m === t.m && p.d === t.d && p.hh === t.hh && p.mi === t.mi;
   });
   if (valid.length === 1) return { ms: valid[0], note: null };
-  if (valid.length > 1) return { ms: Math.min(...valid), note: 'repeated' };
+  if (valid.length > 1) return { ms: dst ? Math.min(...valid) : Math.max(...valid), note: 'repeated' };
   // Skipped: use the offset from before the change, which lands after the gap.
   return { ms: wall - before * 60000, note: 'skipped' };
 }

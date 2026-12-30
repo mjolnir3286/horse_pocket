@@ -146,6 +146,10 @@ columns follow the PowerStream table, and the Brocade console port signals
 follow the RUCKUS ICX hardware guides. Product and standard names belong to
 their owners.
 
+The Coordinate Converter map in Jockey (`apps/jockey/src/lib/worldMapData.ts`)
+is simplified from Natural Earth's 1:110m land and admin 0 boundary lines
+(https://www.naturalearthdata.com/), which are in the public domain.
+
 ### U.S. founding documents — Founding
 
 Founding ships public-domain texts as static JSON in its build

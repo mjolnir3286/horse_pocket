@@ -11,6 +11,7 @@ Jockey is a pocket set of calculators and quick reference charts.
 - **Date & Time**: Days between two dates, add or subtract days, or see a time in Zulu and other time zones. Use ± to make the days negative. When a time happens twice because the clocks go back, the DST switch picks the first (on) or second (off) one.
 - **Percent**: Percent of a number, percent change, or what percent one number is of another.
 - **Voltage Drop**: Enter the system, voltage, current, length and wire to see the drop and a wire size for 3% or less.
+- **Welding Setup**: Pick the process, base metal and thickness to see a starting filler, size, polarity and amperage. The buttons under the name open the welding charts.
 - **Coordinate Converter**: Enter digits and use the N/S and E/W buttons, enter MGRS, paste a position, or tap the map to see the position in decimal degrees, DMS, DDM and MGRS. Drag the crosshair to move it, or drag elsewhere to pan the map.
 
 ## Satellite tools

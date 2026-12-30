@@ -31,6 +31,7 @@ import {
   type ValidBackup,
 } from '@hp/shared';
 import { APP_ID, BASE_PATH, SITE } from './config/site';
+import { weldingChartLinks } from './lib/welding';
 import { HELP } from './config/help';
 import { JOCKEY_ACHIEVEMENTS, type AchievementId } from './lib/achievements';
 import {
@@ -212,7 +213,12 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
   const calcProps = { data, update, award, showToast, openCalculator };
   const CalculatorView = calc.kind === 'custom' ? CALCULATOR_VIEWS[calc.view] : null;
   const converterCategory = data.inputs.converter?.category ?? 'length';
-  const relatedRefs = calc.id === 'converter' && converterCategory !== 'speed' ? [] : calc.refs;
+  const relatedRefs =
+    calc.id === 'welding'
+      ? weldingChartLinks(data.inputs.welding ?? {})
+      : calc.id === 'converter' && converterCategory !== 'speed'
+        ? []
+        : calc.refs;
   const chart = REFERENCES.find((r) => r.id === reference) ?? null;
   const ReferenceView = chart ? REFERENCE_VIEWS[chart.id] : null;
 

@@ -16,6 +16,7 @@ export const CATEGORIES: readonly { id: CategoryId; name: string }[] = [
   { id: 'finance', name: 'Finance' },
   { id: 'rf', name: 'RF & Satcom' },
   { id: 'network', name: 'Networking' },
+  { id: 'welding', name: 'Welding' },
 ];
 
 export const DEFAULT_CALCULATOR = 'standard';
@@ -42,6 +43,7 @@ export const CALCULATORS: readonly CalculatorDef[] = [
   { id: 'modcod', name: 'MOD/COD & Link Ratios', category: 'rf', blurb: 'Symbol rate, bandwidth, C/N, Eb/N0 and C/kT', refs: ['modcod', 'db'], kind: 'schema', schema: modCodSchema },
   { id: 'rf-power', name: 'RF Power & Wavelength', category: 'rf', blurb: 'dBm, watts, dB and wavelength', refs: ['db', 'vswr'], kind: 'schema', schema: rfPowerSchema },
   { id: 'subnet', name: 'IP & Subnet', category: 'network', blurb: 'IPv4 and IPv6 CIDR', refs: ['cidr', 'ip-ports'], kind: 'schema', schema: subnetSchema },
+  { id: 'welding', name: 'Welding Setup', category: 'welding', blurb: 'Filler, size, polarity and amperage by process and metal', refs: ['weld-rods', 'weld-gases', 'weld-aluminum', 'weld-tungsten'], kind: 'custom', view: 'welding' },
 ];
 
 export const calculatorById = (id: string): CalculatorDef => CALCULATORS.find((c) => c.id === id) ?? CALCULATORS[0];

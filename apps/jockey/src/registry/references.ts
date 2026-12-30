@@ -10,6 +10,7 @@ export const REFERENCE_GROUPS: readonly { id: ReferenceGroupId; name: string }[]
   { id: 'hardware', name: 'Cables & Hardware' },
   { id: 'electronics', name: 'Electronics & General' },
   { id: 'finance', name: 'Finance' },
+  { id: 'welding', name: 'Welding' },
 ];
 
 export const REFERENCES: readonly ReferenceDef[] = [
@@ -33,4 +34,8 @@ export const REFERENCES: readonly ReferenceDef[] = [
   { id: 'bases', name: 'Dec, Bin, Hex & Oct', group: 'electronics', blurb: 'Number bases, powers of 2 and word limits', keywords: 'base conversion decimal binary hexadecimal octal hex bin dec oct nibble byte bits powers of 2 bit weight word size twos complement signed unsigned' },
   { id: 'speed', name: 'Speed Reference', group: 'electronics', blurb: 'Travel benchmarks and link rates in bits and bytes', keywords: 'speed conversion mph km/h m/s ft/s knots mach data transfer bps kbps mbps gbps kb/s mb/s gb/s kib mib gib ethernet wifi wi-fi usb throughput bandwidth' },
   { id: 'finance', name: 'Financial Formulas & Reference', group: 'finance', blurb: 'Rule of 72, APR vs APY, markup vs margin and pay periods', keywords: 'finance financial money tip tax split discount sale markup margin loan payment amortization interest compound apr apy rule of 72 doubling salary hourly wage pay period biweekly semi-monthly' },
+  { id: 'weld-rods', name: 'Rods & Wires', group: 'welding', blurb: 'AWS class, typical use, positions and polarity', keywords: 'welding rod wire electrode aws e7018 e6013 e6010 e6011 er70s-6 er308l flux core polarity position' },
+  { id: 'weld-gases', name: 'Shielding Gases', group: 'welding', blurb: 'Gases by metal and process', keywords: 'welding shielding gas argon helium co2 mig tig flux core tri-mix' },
+  { id: 'weld-aluminum', name: 'Aluminum Filler Pairings', group: 'welding', blurb: 'Filler by aluminum alloy', keywords: 'welding aluminum filler 4043 5356 4145 1100 6061 5052 356 casting' },
+  { id: 'weld-tungsten', name: 'TIG Tungsten', group: 'welding', blurb: 'Tungsten types, colors and sizes', keywords: 'welding tig tungsten electrode lanthanated ceriated thoriated zirconiated color size' },
 ];

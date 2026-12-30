@@ -163,7 +163,7 @@ test("Ohm's Law and the Unit Converter (which holds Speed Conversion) are listed
   for (const id of ['electrical', 'speed']) assert.equal(REFERENCES.find((r) => r.id === id)?.group, 'electronics', id);
 });
 
-test('reset clears the Ohm\'s Law and Speed Conversion forms', () => {
+test('reset clears the Ohm\'s Law and Unit Converter forms', () => {
   const data = { ...EMPTY_DATA, inputs: { ohms: { v: '12', i: '2', order: 'v,i' }, converter: { category: 'speed', mode: 'data', dataValue: '5' }, area: { unit: 'ft' } } };
   const a = resetCalculator(data, 'ohms');
   assert.equal(a.inputs.ohms, undefined);

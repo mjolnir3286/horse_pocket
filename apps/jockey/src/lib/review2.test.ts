@@ -133,17 +133,16 @@ test('decimal degrees keeps the typed decimal point and does not pad leading zer
   assert.ok(p.ok && Math.abs(p.value + 77.03) < 1e-9);
 });
 
-test('DMS and DDM longitude use two degree digits when three cannot be a longitude', () => {
-  assert.equal(maskAngle('770308', 'dms', false), "77° 03' 08\"");
-  assert.equal(maskAngle('770308', 'ddm', false), "77° 03.08'");
-  assert.equal(maskAngle('190308', 'dms', false), "19° 03' 08\"");
-  assert.equal(maskAngle('1810308', 'dms', false), "18° 10' 30.8\"");
+test('DMS and DDM always use two digits for latitude degrees and three for longitude degrees', () => {
+  assert.equal(maskAngle('0770210', 'dms', false), "077° 02' 10\"");
+  assert.equal(maskAngle('0770210', 'ddm', false), "077° 02.10'");
+  assert.equal(maskAngle('770308', 'dms', false), "770° 30' 8");
   assert.equal(maskAngle('1200308', 'dms', false), "120° 03' 08\"");
   assert.equal(maskAngle('1800000', 'dms', false), "180° 00' 00\"");
-  assert.equal(maskAngle('0770308', 'dms', false), "077° 03' 08\"");
   assert.equal(maskAngle('0120308', 'dms', false), "012° 03' 08\"");
   assert.equal(maskAngle('053008', 'dms', true), "05° 30' 08\"");
   assert.equal(maskAngle('340308', 'dms', true), "34° 03' 08\"");
+  assert.equal(maskAngle('053012', 'ddm', true), "05° 30.12'");
 });
 
 test('graphing reset clears a saved degrees choice so the default radians setting returns', () => {

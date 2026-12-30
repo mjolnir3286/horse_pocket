@@ -33,6 +33,13 @@ const FORMATS: readonly { id: CoordFormat; label: string }[] = [
   { id: 'mgrs', label: 'MGRS' },
 ];
 
+const EXAMPLES: Record<CoordFormat, string> = {
+  dd: "Example: 34.0522° N, 77.0361° W",
+  dms: "Example: 34° 03' 08\" N, 077° 02' 10\" W",
+  ddm: "Example: 34° 03.1333' N, 077° 02.1667' W",
+  mgrs: "Example: 4Q FJ 12345 67890",
+};
+
 type Saved = Record<string, string>;
 
 /** One saved latitude or longitude field. Values saved before the input masks are read as they were written. */
@@ -233,6 +240,7 @@ export function CoordinateCalculator({ data, update, award, showToast }: Calcula
         }}
       />
       <div className="card form-grid coord-fields">
+        <p className="muted small coord-example">{EXAMPLES[format]}</p>
         {format === 'mgrs' ? (
           <CoordInput
             label="MGRS"

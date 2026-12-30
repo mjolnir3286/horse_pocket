@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2026-12-30b] - 2026-12-30
+
+Jockey 0.8.0. Welding Setup calculator and reference charts for rods and wires, shielding gases, aluminum fillers, and TIG tungsten.
+
 ## [batch-2026-12-30] - 2026-12-30
 
 Portal 0.12.4, Jockey 0.7.0. Unit converter, graphing, date and time, coordinate converter with a map, percent, voltage drop, and shop charts in Jockey, an updated disclaimer in the Terms of Use, and dependency updates.

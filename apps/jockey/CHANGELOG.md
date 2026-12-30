@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
 ### Added
 
 - Welding Setup thick plate: above the thickest sourced point, the last size, amperage and voltage stay shown with "Use multiple passes.", and the graph marker sits at the end of the band. Short-circuit MIG on mild steel and self-shielded flux-core still show the out-of-range message there. Amperage is shown in whole amps.

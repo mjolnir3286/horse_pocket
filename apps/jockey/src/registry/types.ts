@@ -50,7 +50,7 @@ interface CalculatorBase {
   refs: readonly string[];
 }
 
-export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'speed' | 'tip' | 'discount' | 'pay' | 'loan' | 'compound' | 'azel' | 'link';
+export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'converter' | 'graph' | 'datetime' | 'coords' | 'tip' | 'discount' | 'pay' | 'loan' | 'compound' | 'azel' | 'link';
 
 export type CalculatorDef = CalculatorBase & ({ kind: 'schema'; schema: CalculatorSchema } | { kind: 'custom'; view: CustomViewId });
 
@@ -71,7 +71,10 @@ export type ReferenceViewId =
   | 'prefixes'
   | 'bases'
   | 'speed'
-  | 'finance';
+  | 'finance'
+  | 'fractions'
+  | 'drill-tap'
+  | 'bolt-torque';
 
 export interface ReferenceDef {
   id: ReferenceViewId;

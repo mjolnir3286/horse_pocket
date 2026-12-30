@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Terms of Use now say that calculators and reference charts are general estimates, dated 30 December 2026.
+
 ## [0.12.3] - 2026-12-28
 
 ### Changed

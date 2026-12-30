@@ -22,6 +22,7 @@ export const SITE = {
     { text: 'ITU-R P.676: basis for the approximate clear air loss', url: 'https://www.itu.int/rec/R-REC-P.676' },
     { text: 'PowerStream: wire gauge ampacity table', url: 'https://www.powerstream.com/Wire_Size.htm' },
     { text: 'RUCKUS ICX hardware guide: Brocade console port signals', url: 'https://docs.ruckuswireless.com/' },
+    { text: 'Natural Earth: 1:110m land and country borders (public domain)', url: 'https://www.naturalearthdata.com/' },
   ],
   creditsNote: 'Reference values are typical. Check the maker’s documentation before you rely on one.',
 } as const;

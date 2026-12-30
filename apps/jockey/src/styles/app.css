@@ -943,3 +943,469 @@
 .out-card .muted.small {
   margin: 6px 0 0;
 }
+
+/* Unit Converter */
+.unit-group {
+  margin: 4px 0 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.sign-btn {
+  flex-shrink: 0;
+  min-width: 2.6em;
+  margin-bottom: 1px;
+}
+
+/* Date & Time */
+.zone-offset {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.zone-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.zone-add .hp-field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.finance-out .icon-btn {
+  flex-shrink: 0;
+}
+
+/* Coordinate Converter */
+.coord-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.coord-line .out-value {
+  font-family: ui-monospace, monospace;
+}
+
+/* Graphing */
+.graph-fns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.graph-fn {
+  display: grid;
+  grid-template-columns: 12px auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.graph-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.graph-label {
+  font-family: ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.graph-error {
+  grid-column: 3 / -1;
+  margin: 0;
+}
+
+.graph-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  height: min(70vw, 420px);
+  touch-action: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: crosshair;
+}
+
+.plot-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.plot-axis {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.plot-tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.plot-mark {
+  fill: var(--bg-card);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.plot-mark.is-cross {
+  stroke: var(--accent-bright);
+}
+
+.plot-trace {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 3;
+}
+
+.plot-readout {
+  margin: 6px 0 0;
+  min-height: 1.2em;
+}
+
+.zone-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Graph drawer, legend and map */
+.graph-fns[hidden] {
+  display: none;
+}
+
+.graph-fn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.graph-fn:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.graph-fn-top,
+.graph-fn-eq {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.graph-fn-top .graph-custom-label,
+.graph-fn-eq .hp-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.graph-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.graph-error {
+  grid-column: auto;
+}
+
+.graph-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 35;
+  max-width: 960px;
+  margin: 0 auto;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.graph-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 8px;
+  touch-action: none;
+}
+
+.graph-drawer-handle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.graph-drawer-grip {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+
+.graph-drawer .graph-fns {
+  max-height: 42dvh;
+  overflow-y: auto;
+  padding: 4px 12px 12px;
+}
+
+@media (min-width: 768px) {
+  .graph-drawer {
+    bottom: 0;
+  }
+}
+
+.plot-area {
+  position: relative;
+}
+
+.plot-wrap:has(+ .graph-tools) .plot {
+  height: clamp(280px, calc(100dvh - 370px), 640px);
+}
+
+.plot-mark,
+.plot-mark.is-cross {
+  fill: var(--text);
+  stroke: none;
+}
+
+.plot-mark.is-numbered {
+  stroke: var(--bg-card);
+  stroke-width: 2;
+}
+
+.plot-marker-label {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 3px;
+}
+
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.plot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.plot-readout {
+  position: absolute;
+  z-index: 2;
+  max-width: calc(100% - 12px);
+  width: max-content;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.plot-readout[data-corner='top-left'] {
+  top: 6px;
+  left: 6px;
+}
+.plot-readout[data-corner='top-right'] {
+  top: 6px;
+  right: 6px;
+}
+.plot-readout[data-corner='bottom-left'] {
+  bottom: 6px;
+  left: 6px;
+}
+.plot-readout[data-corner='bottom-right'] {
+  bottom: 6px;
+  right: 6px;
+}
+
+.plot-readout.is-dragging {
+  cursor: grabbing;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.world-map-wrap {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.world-map {
+  display: block;
+  width: 100%;
+  height: 250px;
+  touch-action: none;
+  background: var(--bg);
+  cursor: crosshair;
+  user-select: none;
+}
+
+.world-land {
+  fill: var(--border);
+  stroke: var(--text-muted);
+  stroke-width: 0.7;
+  stroke-opacity: 0.6;
+}
+
+.world-borders {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.6;
+  stroke-opacity: 0.65;
+}
+
+.world-grid {
+  stroke: var(--text-muted);
+  stroke-width: 0.6;
+  opacity: 0.3;
+}
+
+.world-grid-label {
+  fill: var(--text-muted);
+  font-size: 9px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2px;
+}
+
+.world-crosshair line,
+.world-crosshair circle {
+  stroke: var(--accent-bright);
+  stroke-width: 1.3;
+  fill: none;
+  pointer-events: none;
+}
+
+.world-map-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 6px 2px 12px;
+  border-top: 1px solid var(--border);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.coord-input-row .coord-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.coord-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.dst-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.dst-switch input {
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-bright);
+}
+
+.torque-sae th small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.torque-sae th,
+.torque-sae td {
+  padding-left: 4px;
+  padding-right: 4px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.form-grid.coord-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.coord-example {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.dst-switch input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border-strong);
+  cursor: pointer;
+}
+
+.dst-switch input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg-card);
+}
+
+.dst-switch input:checked {
+  background: var(--accent-bright);
+}
+
+.dst-switch input:checked::after {
+  left: 16px;
+}

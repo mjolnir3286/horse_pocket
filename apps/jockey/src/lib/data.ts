@@ -2,7 +2,7 @@
  * Jockey's saved data and the sanitizer that rebuilds it from known fields, for storage and imports.
  * Pure TypeScript. Saved sites and satellites are one pool shared by Azimuth & Elevation and Link Budget.
  */
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 export const DB_VERSION = 1;
 export const FIELDS_STORE = 'fields';
 export const SITES_STORE = 'sites';
@@ -128,7 +128,16 @@ export function sanitizeData(value: unknown): AppData | null {
     .map((h) => ({ expr: text(h.expr, TEXT_MAX), result: text(h.result, 40) }))
     .filter((h) => h.expr && h.result)
     .slice(0, HISTORY_MAX);
-  const lastCalc = text(value.lastCalc, 40);
+  let lastCalc = text(value.lastCalc, 40);
+  // Speed Conversion moved into the Unit Converter as its Speed category (DATA_VERSION 2).
+  if (inputs.speed) {
+    if (!inputs.converter) inputs.converter = { ...inputs.speed, category: 'speed' };
+    delete inputs.speed;
+  }
+  if (lastCalc === 'speed') {
+    lastCalc = 'converter';
+    inputs.converter = { ...inputs.converter, category: 'speed' };
+  }
   return {
     lastCalc: /^[a-z0-9-]+$/.test(lastCalc) ? lastCalc : EMPTY_DATA.lastCalc,
     degrees: value.degrees !== false,

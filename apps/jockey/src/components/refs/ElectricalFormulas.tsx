@@ -96,7 +96,7 @@ export function ElectricalFormulas() {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Typical copper sizes for common breakers. Long runs, heat and bundled cables can need larger wire. Not a substitute for the electrical code.</p>
+      <p className="muted small">Typical copper sizes for common breakers. Long runs, heat and bundled cables can need larger wire.</p>
     </>
   );
 }

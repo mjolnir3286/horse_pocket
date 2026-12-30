@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Welding Setup calculator in a new Welding category: pick Stick, MIG, TIG or Flux-core, the base metal (with an aluminum alloy or magnesium form), and the thickness in inches or mm. It shows a generic AWS filler and one alternative, rod or wire size, polarity, and the amperage range, plus voltage for MIG and flux-core where sourced. Shielding gas appears only for processes that use one. Cast iron, copper and magnesium show a preheat line, cast iron also shows the cold method, and magnesium has a short fire-safety note. Amperage is drawn as a shaded band against thickness, with a marker at the entered thickness; MIG and flux-core add a separate voltage graph. Combinations that aren't normally used, and thicknesses outside the sourced range, say so instead of showing invented values.
+- Welding reference group: Rods & Wires, Shielding Gases, Aluminum Filler Pairings, and TIG Tungsten.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

@@ -10,6 +10,7 @@ import { CoordinateCalculator } from './calculators/CoordinateCalculator';
 import { DateTimeCalculator } from './calculators/DateTimeCalculator';
 import { GraphingCalculator } from './calculators/GraphingCalculator';
 import { UnitConverter } from './calculators/UnitConverter';
+import { WeldingCalculator } from './calculators/WeldingCalculator';
 import { StandardCalculator } from './calculators/StandardCalculator';
 import { Cables } from './refs/Cables';
 import { AwgTable, Prefixes, RamPcie, Resistor } from './refs/Electronics';
@@ -23,6 +24,7 @@ import { DbChart, VswrChart, WaveguideCoax } from './refs/RfCharts';
 import { Spectrum } from './refs/Spectrum';
 import { BoltTorqueChart, DrillTapChart, FractionsChart } from './refs/ShopCharts';
 import { SpeedReference } from './refs/SpeedReference';
+import { WeldAluminumChart, WeldGasesChart, WeldRodsChart, WeldTungstenChart } from './refs/WeldingCharts';
 import type { CalculatorProps, ReferenceProps } from './types';
 
 export const CALCULATOR_VIEWS: Record<CustomViewId, ComponentType<CalculatorProps>> = {
@@ -40,6 +42,7 @@ export const CALCULATOR_VIEWS: Record<CustomViewId, ComponentType<CalculatorProp
   compound: CompoundCalculator,
   azel: AzElCalculator,
   link: LinkBudgetCalculator,
+  welding: WeldingCalculator,
 };
 
 export const REFERENCE_VIEWS: Record<ReferenceViewId, ComponentType<ReferenceProps>> = {
@@ -63,4 +66,8 @@ export const REFERENCE_VIEWS: Record<ReferenceViewId, ComponentType<ReferencePro
   fractions: FractionsChart,
   'drill-tap': DrillTapChart,
   'bolt-torque': BoltTorqueChart,
+  'weld-rods': WeldRodsChart,
+  'weld-gases': WeldGasesChart,
+  'weld-aluminum': WeldAluminumChart,
+  'weld-tungsten': WeldTungstenChart,
 };

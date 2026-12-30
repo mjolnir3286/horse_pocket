@@ -60,7 +60,7 @@ test('the registry is consistent', () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.includes(DEFAULT_CALCULATOR));
   assert.equal(EMPTY_DATA.lastCalc, DEFAULT_CALCULATOR);
-  assert.equal(CATEGORIES.length, 4);
+  assert.equal(CATEGORIES.length, 5);
   const refs = new Set<string>(REFERENCES.map((r) => r.id));
   assert.equal(refs.size, REFERENCES.length);
   for (const c of CALCULATORS) {

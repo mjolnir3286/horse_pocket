@@ -32,6 +32,8 @@ export function Plot(props: {
   onView: (v: View) => void;
   degrees: boolean;
   xLabel?: string;
+  /** Optional vertical marker, used by Welding Setup. Omitted by Graphing. */
+  markerX?: number;
   corner?: Corner;
   onCorner?: (c: Corner) => void;
 }) {
@@ -195,6 +197,9 @@ export function Plot(props: {
               <line x1={sx(shownTrace.x)} x2={sx(shownTrace.x)} y1={0} y2={h} className="plot-trace" />
               <circle cx={sx(shownTrace.x)} cy={sy(shownTrace.y)} r={5} fill={props.curves[shownTrace.curve]?.color} />
             </g>
+          )}
+          {props.markerX !== undefined && Number.isFinite(props.markerX) && (
+            <line x1={sx(props.markerX)} x2={sx(props.markerX)} y1={0} y2={h} className="plot-marker-x" />
           )}
           {props.xLabel && (
             <text x={w - 6} y={Math.min(h - 4, Math.max(12, sy(0) - 5))} className="plot-tick" textAnchor="end">

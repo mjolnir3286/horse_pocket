@@ -104,3 +104,27 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
 
   Every chart value agrees between at least two independent sources (torque values in whole units); otherwise the cell shows a dash.
 - Graphing (`src/lib/graph.ts`, `src/lib/graphSlots.ts`, `src/components/Plot.tsx`) uses the Standard / Scientific parser with an optional `x` value; without it, `x` is still rejected. Curves are sampled once per pixel. A step larger than twice the visible y range that leaves the view or changes sign is treated as an asymptote and breaks the line. Zeros and intersections come from sign changes between samples, refined by bisection, skipping sign changes across asymptotes.
+
+- Welding (`src/lib/welding.ts`): Welding Setup and the Welding charts. Amperage and voltage bands are the overlap of at least two sources at each sourced thickness. A thickness between sourced points uses the nearest sourced point. Outside the first and last sourced thickness, no amperage is shown. Cast iron preheat is 500–1200 °F and not over 1400 °F, with the cold method. Cast aluminum: 356/A356 ER4043, 319/355 ER4145, 5xx castings ER5356, unknown ER4043. Copper uses ERCu; preheat and gas follow thickness. Magnesium is AC TIG with argon: ER AZ61A for wrought and ER AZ92A for cast, with about 400 °F preheat for castings. Sources:
+  - Hobart aluminum filler chart, https://www.hobartbrothers.com/downloads/Aluminum_Filler_Recommendation.pdf
+  - Hobart filler metals catalog, https://www.hobartbrothers.com/wp-content/uploads/2026/01/24-07559_-_ITW101_-_Hobart_Filler_Metals_Catalog_2025_-_FINAL_Web_Use_2.pdf
+  - Lincoln cast iron guidelines, https://www.lincolnelectric.com/en/welding-and-cutting-resource-center/welding-how-tos/guidelines-for-welding-cast-iron
+  - TWI copper welding, https://www.twi-global.com/technical-knowledge/job-knowledge/welding-of-copper-and-its-alloys-part-1-111.aspx
+  - Crown Alloys AZ92A, https://crownalloys.com/wp-content/uploads/2021/12/MAGNES4.pdf
+  - NAVAIR 01-1A-34 magnesium filler and preheat tables
+  - Bead Board MIG and TIG charts
+  - Welding Advise TIG and flux-core charts
+  - Welding Property gasless flux-core chart, https://weldingproperty.com/gasless-flux-core-welding-settings-chart/
+  - Welding Tribe stick and aluminum filler charts
+  - Garage Welding stick and tungsten charts
+  - CalcTrades stick amperage chart
+  - Welder Facts stick amperage
+  - Material Welding sheet metal MIG chart
+  - WeldIK MIG settings
+  - TGM aluminum filler chart, https://tgmweld.com/en/selection-guide.html
+  - The Fabricator, unknown aluminum alloy
+  - Welding Tips and Tricks aluminum filler
+  - Netray shielding gas chart
+  - WCWelding shielding gas chart, transcribed from NAVEDTRA 14250
+  - Stoody copper shielding and preheat
+  - Tip TIG tungsten colors

@@ -1409,3 +1409,23 @@
 .dst-switch input:checked::after {
   left: 16px;
 }
+
+.plot-marker-x {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.weld-graph .plot {
+  height: 220px;
+}
+
+.table-scroll .ref-table.weld-table,
+.weld-table th,
+.weld-table td {
+  white-space: normal;
+}
+
+.form-grid.weld-gas {
+  grid-template-columns: minmax(0, 1fr);
+}

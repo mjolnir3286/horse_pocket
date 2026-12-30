@@ -1,6 +1,6 @@
 /** What a calculator or reference module tells the app about itself. Pure TypeScript. */
-export type CategoryId = 'general' | 'finance' | 'rf' | 'network';
-export type ReferenceGroupId = 'rf' | 'network' | 'hardware' | 'electronics' | 'finance';
+export type CategoryId = 'general' | 'finance' | 'rf' | 'network' | 'welding';
+export type ReferenceGroupId = 'rf' | 'network' | 'hardware' | 'electronics' | 'finance' | 'welding';
 
 export type FieldValues = Record<string, string>;
 
@@ -50,7 +50,8 @@ interface CalculatorBase {
   refs: readonly string[];
 }
 
-export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'converter' | 'graph' | 'datetime' | 'coords' | 'tip' | 'discount' | 'pay' | 'loan' | 'compound' | 'azel' | 'link';
+export type CustomViewId = 'standard' | 'bases' | 'ohms' | 'converter' | 'graph' | 'datetime' | 'coords' | 'tip' | 'discount' | 'pay' | 'loan' | 'compound' | 'azel' | 'link'
+  | 'welding';
 
 export type CalculatorDef = CalculatorBase & ({ kind: 'schema'; schema: CalculatorSchema } | { kind: 'custom'; view: CustomViewId });
 
@@ -74,7 +75,11 @@ export type ReferenceViewId =
   | 'finance'
   | 'fractions'
   | 'drill-tap'
-  | 'bolt-torque';
+  | 'bolt-torque'
+  | 'weld-rods'
+  | 'weld-gases'
+  | 'weld-aluminum'
+  | 'weld-tungsten';
 
 export interface ReferenceDef {
   id: ReferenceViewId;

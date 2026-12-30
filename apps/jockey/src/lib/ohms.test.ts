@@ -152,22 +152,23 @@ test('the formula chart lists all 12 formulas', () => {
   assert.equal(OHM_FORMULAS.flatMap((g) => g.formulas).length, 12);
 });
 
-test("Ohm's Law and Speed Conversion are listed in General & Math and link their charts", () => {
+test("Ohm's Law and the Unit Converter (which holds Speed Conversion) are listed in General & Math and link their charts", () => {
   const ohms = CALCULATORS.find((c) => c.id === 'ohms');
-  const speed = CALCULATORS.find((c) => c.id === 'speed');
+  const converter = CALCULATORS.find((c) => c.id === 'converter');
   assert.equal(ohms?.category, 'general');
-  assert.equal(speed?.category, 'general');
+  assert.equal(converter?.category, 'general');
   assert.deepEqual(ohms?.refs, ['electrical']);
-  assert.deepEqual(speed?.refs, ['speed']);
+  assert.deepEqual(converter?.refs, ['speed']);
+  assert.equal(CALCULATORS.find((c) => c.id === 'speed'), undefined);
   for (const id of ['electrical', 'speed']) assert.equal(REFERENCES.find((r) => r.id === id)?.group, 'electronics', id);
 });
 
 test('reset clears the Ohm\'s Law and Speed Conversion forms', () => {
-  const data = { ...EMPTY_DATA, inputs: { ohms: { v: '12', i: '2', order: 'v,i' }, speed: { mode: 'data', dataValue: '5' }, area: { unit: 'ft' } } };
+  const data = { ...EMPTY_DATA, inputs: { ohms: { v: '12', i: '2', order: 'v,i' }, converter: { category: 'speed', mode: 'data', dataValue: '5' }, area: { unit: 'ft' } } };
   const a = resetCalculator(data, 'ohms');
   assert.equal(a.inputs.ohms, undefined);
-  assert.deepEqual(a.inputs.speed, data.inputs.speed);
-  const b = resetCalculator(data, 'speed');
-  assert.equal(b.inputs.speed, undefined);
+  assert.deepEqual(a.inputs.converter, data.inputs.converter);
+  const b = resetCalculator(data, 'converter');
+  assert.equal(b.inputs.converter, undefined);
   assert.deepEqual(b.inputs.area, data.inputs.area);
 });

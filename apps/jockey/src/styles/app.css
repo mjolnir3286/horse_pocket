@@ -943,3 +943,140 @@
 .out-card .muted.small {
   margin: 6px 0 0;
 }
+
+/* Unit Converter */
+.unit-group {
+  margin: 4px 0 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.sign-btn {
+  flex-shrink: 0;
+  min-width: 2.6em;
+  margin-bottom: 1px;
+}
+
+/* Date & Time */
+.zone-offset {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.zone-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.zone-add .hp-field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.finance-out .icon-btn {
+  flex-shrink: 0;
+}
+
+/* Coordinate Converter */
+.coord-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.coord-line .out-value {
+  font-family: ui-monospace, monospace;
+}
+
+/* Graphing */
+.graph-fns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.graph-fn {
+  display: grid;
+  grid-template-columns: 12px auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.graph-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.graph-label {
+  font-family: ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.graph-error {
+  grid-column: 3 / -1;
+  margin: 0;
+}
+
+.graph-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  height: min(70vw, 420px);
+  touch-action: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: crosshair;
+}
+
+.plot-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.plot-axis {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.plot-tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.plot-mark {
+  fill: var(--bg-card);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.plot-mark.is-cross {
+  stroke: var(--accent-bright);
+}
+
+.plot-trace {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 3;
+}
+
+.plot-readout {
+  margin: 6px 0 0;
+  min-height: 1.2em;
+}
+
+.zone-form {
+  grid-template-columns: minmax(0, 1fr);
+}

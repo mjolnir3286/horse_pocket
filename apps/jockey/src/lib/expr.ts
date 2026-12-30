@@ -7,6 +7,8 @@ export interface EvalOptions {
   degrees: boolean;
   /** The last result, for ANS. */
   ans: number;
+  /** The value of x, for graphing. Without it, x is not a valid name, as on the Standard keypad. */
+  x?: number;
 }
 
 export type EvalResult = { ok: true; value: number } | { ok: false; error: string };
@@ -21,7 +23,7 @@ type Token = { t: 'num'; v: number } | { t: 'name'; v: string } | { t: 'op'; v: 
 function tokenize(input: string): Token[] {
   const src = input.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√/g, 'sqrt').replace(/∛/g, 'cbrt');
   const out: Token[] = [];
-  const re = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?)|(ANS|asin|acos|atan|sin|cos|tan|sqrt|cbrt|ln|log|π|pi|e)|([+\-*/^()%!²]))/y;
+  const re = /\s*(?:((?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?)|(ANS|asin|acos|atan|sin|cos|tan|sqrt|cbrt|ln|log|π|pi|e|x)|([+\-*/^()%!²]))/y;
   let at = 0;
   const trimmed = src.trimEnd();
   while (at < trimmed.length) {
@@ -133,6 +135,10 @@ export function evaluate(input: string, options: EvalOptions): EvalResult {
       if (k.v === 'π' || k.v === 'pi') return Math.PI;
       if (k.v === 'e') return Math.E;
       if (k.v === 'ANS') return options.ans;
+      if (k.v === 'x') {
+        if (options.x === undefined) throw new Error(BAD);
+        return options.x;
+      }
       const x = isOp('(') ? group() : unary();
       switch (k.v) {
         case 'sin':

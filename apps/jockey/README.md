@@ -13,6 +13,7 @@ npm ci && npm test && npm run lint && npm run build && npm run dev
 | Path | What is in it |
 | --- | --- |
 | `src/lib/` | Pure math and chart data, with the tests. Nothing here imports React or `@hp/shared`. |
+| `src/components/Plot.tsx` | Reusable function plot (curves, optional shaded bands, pan, zoom, trace, marks), with helpers in `src/lib/graph.ts`. |
 | `src/registry/` | What the app lists: calculators, references, and the schema calculators. |
 | `src/components/calculators/` | Calculators with their own screens. |
 | `src/components/refs/` | Reference charts. |
@@ -62,7 +63,34 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   8, 16, 32 and 64-bit pattern as unsigned and as signed two's complement.
 - Ohm's Law & Power keeps the order values were typed in (`order`); only the last two typed count, and a
   third typed value clears the oldest. Values are converted to V, A, Ω and W before solving.
-- Speed Conversion uses exact factors (1 mph = 0.44704 m/s, 1 knot = 1852 m/h) and Mach 1 = 340.29 m/s,
+- Speed Conversion, now the Speed category of the Unit Converter, uses exact factors (1 mph = 0.44704 m/s, 1 knot = 1852 m/h) and Mach 1 = 340.29 m/s,
   the sea-level standard. Data rates use decimal prefixes for Kbps/KB and binary prefixes for KiB/MiB/GiB.
 - Finance: tip is figured on the pre-tax subtotal. Pay rates use a 5-day week; biweekly is 26 pays a year, semi-monthly 24 and monthly 12, whatever weeks per year is set. Loans use monthly compounding of the APR / 12 and are paid down month by month, so extra payments shorten the term. Compound interest adds contributions at the end of each period and uses the equivalent rate per contribution period, so any compounding frequency works with monthly or yearly contributions. Total contributed includes the starting amount.
 - The Brocade rollover tab lists console port signals only. No wire color order has been confirmed, so none is drawn.
+- Unit Converter (`src/lib/convert.ts`). Factors are exact where the unit is defined exactly:
+  - Length: 1 in = 0.0254 m, 1 ft = 0.3048 m, 1 yd = 0.9144 m, 1 mi = 1609.344 m, 1 nautical mile = 1852 m. Area and volume use the squares and cubes of these.
+  - Area: 1 acre = 43,560 ft², 1 hectare = 10,000 m².
+  - Volume: 1 US gallon = 231 in³ = 3.785411784 L, 1 imperial gallon = 4.54609 L.
+  - Cooking: US customary. 1 gallon = 4 quarts = 8 pints = 16 cups = 128 fl oz = 256 tbsp = 768 tsp, so 1 tsp = 4.92892159375 mL. Volume to volume only.
+  - Weight: 1 lb = 0.45359237 kg, 1 oz = 1/16 lb, 1 short ton = 2000 lb, 1 metric ton = 1000 kg.
+  - Temperature: °F = °C × 9/5 + 32, K = °C + 273.15. Values below absolute zero (−273.15 °C) are rejected.
+  - Data size: 1 byte = 8 bits; KB, MB, GB, TB are powers of 1000; KiB, MiB, GiB, TiB are powers of 1024.
+  - Time: 1 day = 86,400 s, 1 week = 7 days, 1 year = 365 days.
+  - Pressure: 1 bar = 100,000 Pa, 1 atm = 101,325 Pa, 1 psi = 6,894.757293168 Pa, 1 inHg = 3,386.389 Pa, 1 mmHg = 133.322387415 Pa.
+  - Angle: 1 radian = 180/π degrees, 1 gradian = 0.9°, 1 NATO mil = 360/6400°.
+  - Torque: 1 ft·lb = 1.3558179483314004 N·m, 1 in·lb = 1/12 ft·lb, 1 kgf·m = 9.80665 N·m.
+  - Fuel economy: 1 mpg (US) = 1.609344 km / 3.785411784 L, 1 mpg (UK) = 1.609344 km / 4.54609 L, L/100 km = 100 / (km/L). Zero is rejected.
+  - Energy: 1 cal = 4.184 J (thermochemical), 1 kcal = 4184 J, 1 Wh = 3600 J, 1 BTU = 1055.05585262 J (International Table). Power: 1 hp (mechanical) = 745.69987158227022 W, 1 BTU/h = 1 BTU / 3600 s.
+  - Speed keeps the Speed Conversion factors. Saved Speed Conversion inputs (`inputs.speed`) move to `inputs.converter` with `category: 'speed'`, and a saved `lastCalc` of `speed` becomes `converter` on Speed. `DATA_VERSION` is 2. Jockey launched on its own subdomain and has no entry in `scripts/cloudflare/bridge.mjs`.
+- Date & Time (`src/lib/datetime.ts`) counts calendar days in UTC, so daylight saving never changes a count. Time zones use `Intl.DateTimeFormat` with the zone, which handles daylight saving. A wall time skipped by a clock change uses the time just after the jump; a repeated wall time uses the first occurrence. The date-time group is DDHHMMZ MON YY in UTC.
+- Coordinate Converter (`src/lib/coords.ts`) uses the WGS84 ellipsoid and the standard Transverse Mercator series for UTM, with the Norway (zone 32V) and Svalbard (31X, 33X, 35X, 37X) zone exceptions. MGRS output is 10 digits (1 m); input takes 2 to 10 digits and returns the centre of the square. Outside 80°S to 84°N, MGRS is reported as not available (no UPS). Checked against GeographicLib (the Python `mgrs` package 1.7.1) and MGRS for JavaScript 2.2.0, which agreed on every test point, including Norway, Svalbard, the equator, the date line and the southern hemisphere.
+- Voltage Drop (`src/lib/vdrop.ts`): DC or single-phase AC drop = 2 × L × I × R; three-phase AC drop = √3 × L × I × R, with L the one-way length and R the resistance per unit length of one conductor. Copper R comes from Jockey's AWG data (copper at 20 °C). Aluminum R is the copper value times 2.8264 / 1.7241, the ratio of the IEC 60228 resistivities. The suggested size is the thinnest AWG in that data (0000 to 30) whose drop is 3% or less. It does not check ampacity or code rules.
+- Shop charts (`src/lib/shop.ts`): fractions are 1/64" steps with 1 in = 25.4 mm. Drill & Tap lists the usual tap drill for about 75% thread and the normal-fit clearance drill. Bolt Torque lists typical dry values (nut factor about 0.20, 75% of proof load). Values were cross-checked between:
+  - Tap Drill Sizes, https://tapdrillsizes.com/ (cites NBS Handbook H28, ISO 2306, ASME B18.2.8 and ISO 273)
+  - Eastwood Fasteners tap drill chart, https://emfasteners.com/tools/tap-drill-chart/
+  - Ecom Fasteners bolt torque chart, https://www.ecomfasteners.com/pages/bolt-torque-chart
+  - Hillco Fastener Warehouse Grade 5 & 8 torque guide, https://www.hillcofasteners.com/Home/Page/gr5-gr8-torque-guide
+  - MetricFasteners.com bolt torque chart, https://metricfasteners.com/pages/bolt-torque-chart
+  - Cadgate ISO 898-1 metric torque chart, https://cadgate.com/metric-bolt-torque-calculator/
+  Sources differ by a few percent on some torque values (for example Grade 5 3/4"-10 is 260 to 267 ft-lb); the chart uses the value most sources share, or the middle one.
+- Graphing (`src/lib/graph.ts`, `src/components/Plot.tsx`) uses the Standard / Scientific parser with an optional `x` value; without it, `x` is still rejected. Curves are sampled once per pixel. A step larger than twice the visible y range that leaves the view or changes sign is treated as an asymptote and breaks the line. Zeros and intersections come from sign changes between samples, refined by bisection, skipping sign changes across asymptotes.

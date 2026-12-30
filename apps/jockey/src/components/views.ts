@@ -6,7 +6,10 @@ import { CompoundCalculator, DiscountCalculator, LoanCalculator, PayCalculator, 
 import { BaseConversionCalculator } from './calculators/BaseConversionCalculator';
 import { LinkBudgetCalculator } from './calculators/LinkBudgetCalculator';
 import { OhmsLawCalculator } from './calculators/OhmsLawCalculator';
-import { SpeedConversionCalculator } from './calculators/SpeedConversionCalculator';
+import { CoordinateCalculator } from './calculators/CoordinateCalculator';
+import { DateTimeCalculator } from './calculators/DateTimeCalculator';
+import { GraphingCalculator } from './calculators/GraphingCalculator';
+import { UnitConverter } from './calculators/UnitConverter';
 import { StandardCalculator } from './calculators/StandardCalculator';
 import { Cables } from './refs/Cables';
 import { AwgTable, Prefixes, RamPcie, Resistor } from './refs/Electronics';
@@ -18,6 +21,7 @@ import { NumberBases } from './refs/NumberBases';
 import { CidrChart, IpPorts } from './refs/NetworkRefs';
 import { DbChart, VswrChart, WaveguideCoax } from './refs/RfCharts';
 import { Spectrum } from './refs/Spectrum';
+import { BoltTorqueChart, DrillTapChart, FractionsChart } from './refs/ShopCharts';
 import { SpeedReference } from './refs/SpeedReference';
 import type { CalculatorProps, ReferenceProps } from './types';
 
@@ -25,7 +29,10 @@ export const CALCULATOR_VIEWS: Record<CustomViewId, ComponentType<CalculatorProp
   standard: StandardCalculator,
   bases: BaseConversionCalculator,
   ohms: OhmsLawCalculator,
-  speed: SpeedConversionCalculator,
+  converter: UnitConverter,
+  graph: GraphingCalculator,
+  datetime: DateTimeCalculator,
+  coords: CoordinateCalculator,
   tip: TipCalculator,
   discount: DiscountCalculator,
   pay: PayCalculator,
@@ -53,4 +60,7 @@ export const REFERENCE_VIEWS: Record<ReferenceViewId, ComponentType<ReferencePro
   bases: NumberBases,
   speed: SpeedReference,
   finance: FinanceReference,
+  fractions: FractionsChart,
+  'drill-tap': DrillTapChart,
+  'bolt-torque': BoltTorqueChart,
 };

@@ -6,6 +6,13 @@ Jockey is a pocket set of calculators and quick reference charts.
 - [Menu] **Choosing one**: Open the menu, pick a group, then tap a calculator.
 - [BookOpen] **Related charts**: Buttons under a calculator's name open the charts that go with it.
 
+- **Unit Converter**: Pick a category, then type in any unit. The others update. Speed Conversion is now the Speed category.
+- **Graphing**: Type up to 4 functions of x. Drag to pan, pinch to zoom, and tap a curve to trace it. Tap a marked point to see a zero or intersection.
+- **Date & Time**: Days between two dates, add or subtract days, or see a time in Zulu and other time zones.
+- **Percent**: Percent of a number, percent change, or what percent one number is of another.
+- **Voltage Drop**: Enter the system, voltage, current, length and wire to see the drop and a wire size for 3% or less.
+- **Coordinate Converter**: Enter a position in one format to see it in decimal degrees, DMS, DDM and MGRS.
+
 ## Satellite tools
 
 - [Save] **Saved sites and satellites**: Name one, give it a 3 to 5 character code if you like, then tap save. Type the code to fill it in again.

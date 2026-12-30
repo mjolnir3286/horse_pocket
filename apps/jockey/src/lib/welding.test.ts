@@ -56,11 +56,87 @@ test('MIG mild amperage rises with thickness', () => {
   }
 });
 
-test('outside the sourced range does not invent amperage', () => {
-  const r = weldingSetup({ process: 'tig', metal: 'mild', thickness: '1', unit: 'in' });
+test('below the sourced range does not invent amperage', () => {
+  const r = weldingSetup({ process: 'tig', metal: 'mild', thickness: '0.02', unit: 'in' });
   assert.ok(r && !('error' in r));
   assert.equal(r.outside, true);
   assert.equal(r.amps, undefined);
+  assert.equal(r.notes?.includes('Use multiple passes.') ?? false, false);
+});
+
+test('above the sourced range keeps the last point for multiple passes', () => {
+  const cases: [string, string, string, string?][] = [
+    ['stick', 'mild', '5/16'],
+    ['stick', 'stainless', '1/4'],
+    ['stick', 'cast-iron', '3/8'],
+    ['mig', 'stainless', '5/16'],
+    ['mig', 'aluminum', '3/8'],
+    ['tig', 'mild', '1/4'],
+    ['tig', 'stainless', '1/4'],
+    ['tig', 'aluminum', '1/4'],
+    ['tig', 'copper', '3/8'],
+    ['flux', 'mild', '1/2', 'c25'],
+  ];
+  for (const [process, metal, thickness, gas] of cases) {
+    const last = weldingSetup({ process, metal, thickness, unit: 'in', gas });
+    const thick = weldingSetup({ process, metal, thickness: '2', unit: 'in', gas });
+    assert.ok(last && !('error' in last) && thick && !('error' in thick));
+    assert.equal(thick.outside, undefined, process + ' ' + metal);
+    assert.equal(thick.multiPass, true, process + ' ' + metal);
+    assert.equal(thick.size, last.size, process + ' ' + metal);
+    assert.equal(thick.amps, last.amps, process + ' ' + metal);
+    assert.equal(thick.volts, last.volts, process + ' ' + metal);
+    assert.equal(thick.thicknessIn, 2);
+    assert.equal(thick.notes?.filter((n) => n === 'Use multiple passes.').length, 1);
+    assert.equal(last.multiPass, undefined);
+    assert.equal(last.notes?.includes('Use multiple passes.') ?? false, false);
+  }
+  const mild = weldingSetup({ process: 'stick', metal: 'mild', thickness: '1/2', unit: 'in' });
+  assert.ok(mild && !('error' in mild));
+  assert.equal(mild.size, '5/32"');
+  assert.equal(mild.amps, '140\u2013175 A');
+  const copper = weldingSetup({ process: 'tig', metal: 'copper', thickness: '20', unit: 'mm' });
+  assert.ok(copper && !('error' in copper));
+  assert.equal(copper.preheat?.[0], '750\u2013840 \u00b0F (400\u2013450 \u00b0C)');
+});
+
+test('processes with a published thickness limit stay outside the range', () => {
+  for (const [process, thickness] of [['mig', '0.251'], ['mig', '2'], ['flux', '0.251'], ['flux', '2']]) {
+    const r = weldingSetup({ process, metal: 'mild', thickness, unit: 'in', gas: process === 'flux' ? 'self' : 'c25' });
+    assert.ok(r && !('error' in r));
+    assert.equal(r.outside, true);
+    assert.equal(r.amps, undefined);
+    assert.equal(r.volts, undefined);
+    assert.equal(r.size, undefined);
+    assert.equal(r.multiPass, undefined);
+    assert.equal(r.notes?.includes('Use multiple passes.') ?? false, false);
+  }
+});
+
+test('stainless MIG does not carry 1/8 in. amperage to thicker metal', () => {
+  for (const thickness of ['3/16', '1/4', '5/16', '1/2']) {
+    const r = weldingSetup({ process: 'mig', metal: 'stainless', thickness, unit: 'in' });
+    assert.ok(r && !('error' in r));
+    assert.equal(r.amps, undefined);
+    assert.equal(r.size, undefined);
+    assert.ok(r.volts);
+    assert.equal(r.notes?.includes('Use multiple passes.') ?? false, thickness === '1/2');
+  }
+  const thick = weldingSetup({ process: 'mig', metal: 'stainless', thickness: '1/2', unit: 'in' });
+  assert.ok(thick && !('error' in thick));
+  assert.equal(thick.volts, '24\u201326 V');
+});
+
+test('displayed amperage is rounded to whole amps', () => {
+  const r = weldingSetup({ process: 'tig', metal: 'mild', thickness: '0.15', unit: 'in' });
+  assert.ok(r && !('error' in r));
+  assert.match(r.amps ?? '', /^\d+\u2013\d+ A$/);
+  const al = weldingSetup({ process: 'tig', metal: 'aluminum', thickness: '0.15', unit: 'in' });
+  assert.ok(al && !('error' in al));
+  assert.equal(al.amps, '143–180 A');
+  const flux = weldingSetup({ process: 'flux', metal: 'mild', thickness: '1/8', unit: 'in', gas: 'self' });
+  assert.ok(flux && !('error' in flux));
+  assert.equal(flux.volts, '17.5\u201319 V');
 });
 
 test('unsupported combinations name the usual process', () => {

@@ -4,7 +4,9 @@
  * Every filler, polarity, gas, size and preheat value here was checked against at least two independent
  * primary sources (listed in the app README). Amperage and voltage points are a representative range
  * supported by at least two sources, chosen so the values generally rise with thickness. Between sourced
- * thicknesses the band is interpolated. Nothing is extrapolated past the first or last sourced thickness.
+ * thicknesses the band is interpolated. Below the first sourced thickness no values are shown. Above the last
+ * sourced thickness the last point's values are kept for multiple passes, unless the wire or process has a
+ * published maximum thickness.
  */
 
 export type WeldProcess = 'stick' | 'mig' | 'tig' | 'flux';
@@ -92,6 +94,8 @@ export interface SetupResult {
   preheat?: string[];
   notes?: string[];
   outside?: boolean;
+  /** Thicker than the last sourced point; the last point's settings are shown for multiple passes. */
+  multiPass?: boolean;
   ampBand?: readonly BandPoint[];
   voltBand?: readonly BandPoint[];
   thicknessIn?: number;
@@ -129,6 +133,11 @@ export function parseThickness(text: string, unit: ThicknessUnit): number | null
 const fmtNum = (n: number) => String(Number(n.toFixed(n < 10 ? 2 : 1)));
 
 function rangeText(lo: number, hi: number, unit: string): string {
+  if (unit === 'A') {
+    lo = Math.round(lo);
+    hi = Math.round(hi);
+    return lo === hi ? lo + ' ' + unit : lo + '\u2013' + hi + ' ' + unit;
+  }
   return lo === hi ? fmtNum(lo) + ' ' + unit : fmtNum(lo) + '\u2013' + fmtNum(hi) + ' ' + unit;
 }
 
@@ -568,8 +577,27 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   }
   out.thicknessIn = t;
 
-  const ampPoint = ampBand && ampBand.length ? pointAt(ampBand, t) : null;
-  const voltPoint = voltBand && voltBand.length ? pointAt(voltBand, t) : null;
+  // Published thickness limits: short-circuit MIG (Lincoln MIG guide; Hobart short-circuit table is single-pass)
+  // and self-shielded E71T-11 0.035 in. (Lincoln NR-211-MP, ESAB Coreshield 11).
+  const limited =
+    (process === 'mig' && metal === 'mild') ||
+    (process === 'flux' && metal === 'mild' && filler.filler === 'E71T-11');
+  const ends = [ampBand, voltBand].filter((b): b is readonly BandPoint[] => Boolean(b && b.length)).map((b) => b[b.length - 1].t);
+  const lastEnd = ends.length ? Math.max(...ends) : 0;
+  const multiPass = !limited && ends.length > 0 && t > lastEnd + 1e-6;
+  // Above the end, keep the last settings. A band that ended earlier (stainless MIG amperage) is not carried up.
+  const held = (band: readonly BandPoint[] | undefined): BandPoint | null => {
+    if (!band || !band.length) return null;
+    if (!multiPass) return pointAt(band, t);
+    const last = band[band.length - 1];
+    return last.t >= lastEnd - 1e-6 ? { t, lo: last.lo, hi: last.hi, size: last.size } : null;
+  };
+  const ampPoint = held(ampBand);
+  const voltPoint = held(voltBand);
+  if (multiPass) {
+    out.multiPass = true;
+    notes.unshift('Use multiple passes.');
+  }
   if (ampBand && ampBand.length) {
     out.ampBand = process === 'stick' ? fitStickBand(metal, ampBand) : ampBand;
     if (ampPoint) {
@@ -582,7 +610,7 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   if (hasBand && !ampPoint && !voltPoint) out.outside = true;
   if (!out.size && voltPoint?.size) out.size = voltPoint.size;
   if (voltBand && voltBand.length) {
-    const v = pointAt(voltBand, t);
+    const v = voltPoint;
     if (v) {
       out.voltBand = voltBand;
       out.volts = rangeText(v.lo, v.hi, 'V');

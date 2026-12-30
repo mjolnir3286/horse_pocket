@@ -38,9 +38,11 @@ function fitView(points: readonly BandPoint[], unit: ThicknessUnit, marker: numb
   return { xMin: Math.max(0, xMin - padX), xMax: xMax + padX, yMin: Math.max(0, lo - padY), yMax: hi + padY };
 }
 
-function BandGraph(props: { title: string; points: readonly BandPoint[]; unit: ThicknessUnit; markerIn?: number; color: string }) {
+function BandGraph(props: { title: string; points: readonly BandPoint[]; unit: ThicknessUnit; markerIn?: number; color: string; multiPass?: boolean }) {
   const k = props.unit === 'mm' ? MM_PER_IN : 1;
-  const marker = props.markerIn === undefined ? undefined : props.markerIn * k;
+  const end = props.points[props.points.length - 1].t;
+  const at = props.markerIn !== undefined && props.multiPass && props.markerIn > end ? end : props.markerIn;
+  const marker = at === undefined ? undefined : at * k;
   const [view, setView] = useState<View | null>(null);
   const fitted = fitView(props.points, props.unit, marker);
   const shown = view ?? fitted;
@@ -136,10 +138,10 @@ export function WeldingCalculator({ data, update }: CalculatorProps) {
               <p className="muted small">Starting points. Adjust on scrap.</p>
             </div>
             {result.ampBand && result.ampBand.length > 0 && (
-              <BandGraph title="Amperage" points={result.ampBand} unit={unit} markerIn={result.thicknessIn} color={AMP} />
+              <BandGraph title="Amperage" points={result.ampBand} unit={unit} markerIn={result.thicknessIn} color={AMP} multiPass={result.multiPass && Boolean(result.amps)} />
             )}
             {result.voltBand && result.voltBand.length > 0 && (
-              <BandGraph title="Voltage" points={result.voltBand} unit={unit} markerIn={result.thicknessIn} color={VOLT} />
+              <BandGraph title="Voltage" points={result.voltBand} unit={unit} markerIn={result.thicknessIn} color={VOLT} multiPass={result.multiPass} />
             )}
           </>
         )}

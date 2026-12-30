@@ -12,25 +12,46 @@ export function coordPattern(format: AngleFormat, isLat: boolean): string {
 }
 
 const degreeDigits = (isLat: boolean) => (isLat ? 2 : 3);
-const fractionDigits = (f: AngleFormat) => (f === 'dd' ? 6 : f === 'dms' ? 2 : 4);
 
-function maxDigits(f: AngleFormat, isLat: boolean): number {
-  return degreeDigits(isLat) + (f === 'dd' ? 0 : f === 'dms' ? 4 : 2) + fractionDigits(f);
+/**
+ * How many leading digits are the whole degrees of a DMS or DDM longitude.
+ * Two when three digits can't be a valid longitude (starts with 2-9, starts with 19, or over 180);
+ * otherwise three, including leading-zero entry such as 077.
+ */
+function longitudeDegreeDigits(digits: string): number {
+  if (!digits) return 3;
+  if (digits[0] >= '2' && digits[0] <= '9') return 2;
+  if (digits.length >= 2 && digits.startsWith('19')) return 2;
+  if (digits.length >= 3 && Number(digits.slice(0, 3)) > 180) return 2;
+  return 3;
 }
 
-/** Inserts the symbols and decimal point for digits typed in a latitude or longitude box. */
-export function maskAngle(input: string, format: AngleFormat, isLat: boolean): string {
-  const digits = input.replace(/\D/g, '').slice(0, maxDigits(format, isLat));
-  if (!digits) return '';
-  const n = degreeDigits(isLat);
-  const d = digits.slice(0, n);
-  if (format === 'dd') {
-    if (digits.length < n) return d;
-    const rest = digits.slice(n);
-    return d + (rest ? '.' + rest : '') + '°';
+/** Decimal degrees: the user types the decimal point. The degree sign is kept at the end. */
+function maskDecimal(input: string, isLat: boolean): string {
+  const cleaned = input.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  if (!cleaned) return '';
+  const dot = cleaned.indexOf('.');
+  const maxWhole = degreeDigits(isLat);
+  if (dot === -1) {
+    const whole = cleaned.slice(0, maxWhole);
+    return whole ? whole + '°' : '';
   }
-  if (digits.length < n) return d;
-  const rest = digits.slice(n);
+  const whole = cleaned.slice(0, dot).slice(0, maxWhole);
+  const frac = cleaned.slice(dot + 1).replace(/\./g, '').slice(0, fractionDigits('dd'));
+  return whole + '.' + frac + '°';
+}
+const fractionDigits = (f: AngleFormat) => (f === 'dd' ? 6 : f === 'dms' ? 2 : 4);
+
+/** Inserts the symbols for digits typed in a latitude or longitude box. Decimal degrees keep the point the user typed. */
+export function maskAngle(input: string, format: AngleFormat, isLat: boolean): string {
+  if (format === 'dd') return maskDecimal(input, isLat);
+  const digits = input.replace(/\D/g, '');
+  if (!digits) return '';
+  const n = isLat ? 2 : longitudeDegreeDigits(digits);
+  const clipped = digits.slice(0, n + (format === 'dms' ? 4 : 2) + fractionDigits(format));
+  const d = clipped.slice(0, n);
+  if (clipped.length < n) return d;
+  const rest = clipped.slice(n);
   const m = rest.slice(0, 2);
   const out = d + '°';
   if (format === 'ddm') {
@@ -40,10 +61,10 @@ export function maskAngle(input: string, format: AngleFormat, isLat: boolean): s
   }
   if (m.length < 2) return out + (m ? ' ' + m : '');
   const head = out + ' ' + m + "'";
-  const s = rest.slice(2, 4);
-  if (s.length < 2) return head + (s ? ' ' + s : '');
+  const sec = rest.slice(2, 4);
+  if (sec.length < 2) return head + (sec ? ' ' + sec : '');
   const frac = rest.slice(4);
-  return head + ' ' + s + (frac ? '.' + frac : '') + '"';
+  return head + ' ' + sec + (frac ? '.' + frac : '') + '"';
 }
 
 /** Uppercases MGRS and inserts spaces between the zone, the square, and the easting and northing. */
@@ -69,7 +90,7 @@ export function maskedPosition(v: number, format: AngleFormat, isLat: boolean): 
   if (format === 'dd') {
     const a = Math.abs(v).toFixed(6);
     const [d, f] = a.split('.');
-    return d.padStart(degreeDigits(isLat), '0') + '.' + f + '°';
+    return d + '.' + f + '°';
   }
   const text = format === 'dms' ? formatDms(v, isLat) : formatDdm(v, isLat);
   const parts = text.replace(/[′]/g, "'").replace(/[″]/g, '"').replace(/\s+[NSEW]$/, '');

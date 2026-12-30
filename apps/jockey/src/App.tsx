@@ -211,6 +211,8 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
 
   const calcProps = { data, update, award, showToast, openCalculator };
   const CalculatorView = calc.kind === 'custom' ? CALCULATOR_VIEWS[calc.view] : null;
+  const converterCategory = data.inputs.converter?.category ?? 'length';
+  const relatedRefs = calc.id === 'converter' && converterCategory !== 'speed' ? [] : calc.refs;
   const chart = REFERENCES.find((r) => r.id === reference) ?? null;
   const ReferenceView = chart ? REFERENCE_VIEWS[chart.id] : null;
 
@@ -246,9 +248,9 @@ function MainApp({ database, initialData }: { database: AppDatabase; initialData
                   <RotateCcw size={17} aria-hidden="true" />
                 </button>
               </div>
-              {calc.refs.length > 0 && (
+              {relatedRefs.length > 0 && (
                 <div className="chip-row is-wrap" role="group" aria-label="Related references">
-                  {calc.refs.map((id) => {
+                  {relatedRefs.map((id) => {
                     const r = REFERENCES.find((x) => x.id === id);
                     return r ? (
                       <button key={id} type="button" className="chip ref-link" onClick={() => setReference(r.id)}>

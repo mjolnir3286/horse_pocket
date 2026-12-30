@@ -83,6 +83,7 @@ function CoordInput(props: {
   label: string;
   value: string;
   placeholder: string;
+  decimal?: boolean;
   onChange: (value: string, cursor: number) => void;
   onPaste: (text: string) => boolean;
   hemi?: string;
@@ -100,7 +101,7 @@ function CoordInput(props: {
           id={id}
           className="hp-input mono coord-input"
           type="text"
-          inputMode={mgrs ? 'text' : 'numeric'}
+          inputMode={mgrs ? 'text' : props.decimal ? 'decimal' : 'numeric'}
           autoComplete="off"
           autoCapitalize={mgrs ? 'characters' : 'off'}
           autoCorrect="off"
@@ -254,6 +255,7 @@ export function CoordinateCalculator({ data, update, award, showToast }: Calcula
                 label={isLat ? 'Latitude' : 'Longitude'}
                 value={a.text}
                 placeholder={coordPattern(format, isLat)}
+                decimal={format === 'dd'}
                 hemi={a.hemi}
                 onHemi={() => {
                   const next = isLat ? (a.hemi === 'N' ? 'S' : 'N') : a.hemi === 'E' ? 'W' : 'E';
@@ -261,7 +263,7 @@ export function CoordinateCalculator({ data, update, award, showToast }: Calcula
                 }}
                 onPaste={(text) => paste(text, isLat)}
                 onChange={(v, cursor) => {
-                  const next = editedText(a.text, v, cursor, /\d/);
+                  const next = editedText(a.text, v, cursor, format === 'dd' ? /[\d.]/ : /\d/);
                   set({ [key]: maskAngle(next, format, isLat), [key + 'H']: a.hemi });
                 }}
               />

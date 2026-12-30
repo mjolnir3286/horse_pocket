@@ -13,8 +13,8 @@ test('coordinate masks insert symbols, decimal points and MGRS spaces', () => {
   assert.equal(maskAngle('340308', 'dms', true), "34° 03' 08\"");
   assert.equal(maskAngle('3403085', 'dms', true), "34° 03' 08.5\"");
   assert.equal(maskAngle('3403', 'dms', true), "34° 03'");
-  assert.equal(maskAngle('388977', 'dd', true), '38.8977°');
-  assert.equal(maskAngle('0770365', 'dd', false), '077.0365°');
+  assert.equal(maskAngle('38.8977', 'dd', true), '38.8977°');
+  assert.equal(maskAngle('77.0365', 'dd', false), '77.0365°');
   assert.equal(maskAngle('385386', 'ddm', true), "38° 53.86'");
   assert.equal(maskAngle('', 'dd', true), '');
   assert.equal(maskMgrs('4qfj1234567890'), '4Q FJ 12345 67890');
@@ -119,4 +119,35 @@ test('world map grid spacing follows zoom down to one degree', () => {
   assert.equal(mapGridStep(v(30), 360), 5);
   assert.equal(mapGridStep(v(5), 360), 1);
   assert.equal(mapGridStep(v(1), 360), 1);
+});
+
+test('decimal degrees keeps the typed decimal point and does not pad leading zeros', () => {
+  assert.equal(maskAngle('77.03', 'dd', false), '77.03°');
+  assert.equal(maskAngle('7.5', 'dd', true), '7.5°');
+  assert.equal(maskAngle('77', 'dd', false), '77°');
+  assert.equal(maskAngle('77.', 'dd', false), '77.°');
+  assert.equal(maskAngle('7703', 'dd', false), '770°');
+  assert.equal(maskedPosition(-77.0365, 'dd', false), '77.036500°');
+  assert.equal(maskedPosition(5.5, 'dd', true), '5.500000°');
+  const p = parseAngle(maskAngle('77.03', 'dd', false) + ' W', false);
+  assert.ok(p.ok && Math.abs(p.value + 77.03) < 1e-9);
+});
+
+test('DMS and DDM longitude use two degree digits when three cannot be a longitude', () => {
+  assert.equal(maskAngle('770308', 'dms', false), "77° 03' 08\"");
+  assert.equal(maskAngle('770308', 'ddm', false), "77° 03.08'");
+  assert.equal(maskAngle('190308', 'dms', false), "19° 03' 08\"");
+  assert.equal(maskAngle('1810308', 'dms', false), "18° 10' 30.8\"");
+  assert.equal(maskAngle('1200308', 'dms', false), "120° 03' 08\"");
+  assert.equal(maskAngle('1800000', 'dms', false), "180° 00' 00\"");
+  assert.equal(maskAngle('0770308', 'dms', false), "077° 03' 08\"");
+  assert.equal(maskAngle('0120308', 'dms', false), "012° 03' 08\"");
+  assert.equal(maskAngle('053008', 'dms', true), "05° 30' 08\"");
+  assert.equal(maskAngle('340308', 'dms', true), "34° 03' 08\"");
+});
+
+test('graphing reset clears a saved degrees choice so the default radians setting returns', () => {
+  const data = sanitizeData({ ...EMPTY_DATA, inputs: { graph: { degrees: '1', eq0: 'sin(x)' } } });
+  const next = resetCalculator(data, 'graph');
+  assert.equal(next.inputs.graph, undefined);
 });

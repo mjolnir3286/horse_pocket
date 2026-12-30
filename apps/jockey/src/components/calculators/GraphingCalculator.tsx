@@ -19,7 +19,7 @@ const readView = (saved: Record<string, string>): View => {
 /** Graphing calculator: up to 8 functions of x, pan, zoom, trace, zeros and intersections. */
 export function GraphingCalculator({ data, update, award }: CalculatorProps) {
   const saved = data.inputs.graph ?? {};
-  const degrees = saved.degrees !== '0';
+  const degrees = saved.degrees === '1';
   const view = readView(saved);
   const curves = readSlots(saved);
   const [open, setOpen] = useState(false);

@@ -39,7 +39,9 @@ test('mild steel processes return sourced fillers', () => {
   const gasFlux = weldingSetup({ process: 'flux', metal: 'mild', thickness: '1/4', unit: 'in', gas: 'c25' });
   assert.ok(gasFlux && !('error' in gasFlux));
   assert.equal(gasFlux.filler, 'E71T-1');
-  assert.equal(gasFlux.size, '0.035"');
+  assert.equal(gasFlux.size, '0.045"');
+  assert.equal(gasFlux.amps, '150\u2013285 A');
+  assert.equal(gasFlux.volts, '22\u201333 V');
 });
 
 test('MIG mild amperage rises with thickness', () => {
@@ -130,4 +132,71 @@ test('chart links depend on process and metal', () => {
   assert.deepEqual(weldingChartLinks({ process: 'tig', metal: 'aluminum' }), ['weld-rods', 'weld-gases', 'weld-aluminum', 'weld-tungsten']);
   assert.deepEqual(weldingChartLinks({ process: 'tig', metal: 'mild' }), ['weld-rods', 'weld-gases', 'weld-tungsten']);
   assert.equal(TUNGSTEN_SIZE_RANGES.length, 3);
+});
+
+test('stick amperage stays within the rod diameter limits', () => {
+  const limits: Record<string, Record<string, [number, number]>> = {
+    mild: { '3/32"': [70, 110], '1/8"': [90, 165], '5/32"': [125, 220] },
+    stainless: { '3/32"': [40, 90], '1/8"': [70, 120], '5/32"': [100, 160] },
+    'cast-iron': { '3/32"': [60, 100], '1/8"': [80, 150], '5/32"': [100, 200] },
+  };
+  for (const metal of ['mild', 'stainless', 'cast-iron'] as const) {
+    for (let t = 0.03; t <= 0.4; t += 0.005) {
+      const r = weldingSetup({ process: 'stick', metal, thickness: String(t), unit: 'in' });
+      assert.ok(r && !('error' in r));
+      if (!r.amps || !r.size) continue;
+      const m = r.amps.match(/([\d.]+)(?:\u2013([\d.]+))?/);
+      assert.ok(m, r.amps);
+      const lo = Number(m[1]);
+      const hi = m[2] ? Number(m[2]) : lo;
+      const lim = limits[metal][r.size];
+      assert.ok(lim, metal + ' ' + r.size);
+      assert.ok(lo >= lim[0] - 0.6, metal + ' ' + t + ' ' + r.amps + ' ' + r.size);
+      assert.ok(hi <= lim[1] + 0.6, metal + ' ' + t + ' ' + r.amps + ' ' + r.size);
+    }
+  }
+  const thin = weldingSetup({ process: 'stick', metal: 'mild', thickness: '16ga'.replace('16ga', '0.06'), unit: 'in' });
+  assert.ok(thin && !('error' in thin));
+  assert.equal(thin.amps, undefined);
+  assert.equal(thin.outside, true);
+});
+
+test('MIG offers only the gas the settings are for', () => {
+  assert.deepEqual(gasOptions('mig', 'mild', 0.125).map((g) => g.id), ['c25']);
+  assert.deepEqual(gasOptions('mig', 'stainless', 0.125).map((g) => g.id), ['tri']);
+  assert.deepEqual(gasOptions('flux', 'mild', 0.125).map((g) => g.id), ['self', 'c25']);
+});
+
+test('copper preheat is not room temperature and continues on thick copper', () => {
+  const thin = weldingSetup({ process: 'tig', metal: 'copper', thickness: '1', unit: 'mm' });
+  assert.ok(thin && !('error' in thin));
+  assert.equal(thin.preheat?.[0], 'None');
+  const migThin = weldingSetup({ process: 'mig', metal: 'copper', thickness: '3', unit: 'mm' });
+  assert.ok(migThin && !('error' in migThin));
+  assert.match(migThin.preheat?.[0] ?? '', /Up to 210/);
+  assert.match(migThin.notes?.join(' ') ?? '', /No amperage data for this combination/);
+  const gap = weldingSetup({ process: 'mig', metal: 'copper', thickness: '14', unit: 'mm' });
+  assert.ok(gap && !('error' in gap));
+  assert.match(gap.preheat?.[0] ?? '', /660/);
+  const thick = weldingSetup({ process: 'tig', metal: 'copper', thickness: '20', unit: 'mm' });
+  assert.ok(thick && !('error' in thick));
+  assert.match(thick.preheat?.[0] ?? '', /750/);
+  const mid = weldingSetup({ process: 'tig', metal: 'copper', thickness: '3', unit: 'mm' });
+  assert.ok(mid && !('error' in mid));
+  assert.equal(mid.preheat?.[0], 'About 120 °F (50 °C)');
+});
+
+test('magnesium TIG notes missing amperage', () => {
+  const r = weldingSetup({ process: 'tig', metal: 'magnesium', thickness: '1/8', unit: 'in' });
+  assert.ok(r && !('error' in r));
+  assert.match(r.notes?.join(' ') ?? '', /No amperage data for this combination/);
+});
+
+test('aluminum MIG keeps ER1100 and ER4145', () => {
+  const a = weldingSetup({ process: 'mig', metal: 'aluminum', alloy: '1100', thickness: '1/8', unit: 'in' });
+  const b = weldingSetup({ process: 'mig', metal: 'aluminum', alloy: '319', thickness: '1/8', unit: 'in' });
+  assert.ok(a && !('error' in a));
+  assert.equal(a.filler, 'ER1100');
+  assert.ok(b && !('error' in b));
+  assert.equal(b.filler, 'ER4145');
 });

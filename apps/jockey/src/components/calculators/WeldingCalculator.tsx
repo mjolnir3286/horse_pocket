@@ -90,7 +90,7 @@ export function WeldingCalculator({ data, update }: CalculatorProps) {
           <SelectField label="Form" value={mg} options={MAGNESIUM_FORMS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => set({ mg: v })} />
         )}
         <div className="weld-thick">
-          <TextField label="Thickness" unit={unit} numeric value={thickness} onChange={(v) => set({ thickness: v })} />
+          <TextField label="Thickness" unit={unit} numeric={unit === 'mm'} value={thickness} onChange={(v) => set({ thickness: v })} />
           <Chips
             label="Thickness unit"
             items={[

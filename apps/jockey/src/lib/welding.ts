@@ -173,34 +173,31 @@ const T14 = 0.25;
 const T516 = 0.3125;
 const T38 = 0.375;
 
-/** Stick mild steel, E7018. Lincoln Power MIG 215 MPi door chart by thickness, checked against Miller Multimatic 220 and Hobart/ESAB rod ranges. */
+/** Stick mild steel, E7018. Starts at 1/8 in.: 16–12 gauge door-chart amps fall below the 3/32 in. rod minimum (about 70 A), and 7018 is not normally used that thin. Rod steps up so the range stays inside that diameter. */
 const STICK_MILD: readonly BandPoint[] = [
-  { t: T16G, lo: 40, hi: 80, size: '3/32"' },
-  { t: T14G, lo: 50, hi: 90, size: '3/32"' },
-  { t: T12G, lo: 60, hi: 100, size: '3/32"' },
   { t: T18, lo: 70, hi: 110, size: '3/32"' },
   { t: T316, lo: 105, hi: 145, size: '1/8"' },
-  { t: T14, lo: 130, hi: 170, size: '1/8"' },
-  { t: T516, lo: 140, hi: 175, size: '1/8"' },
+  { t: T14, lo: 130, hi: 170, size: '5/32"' },
+  { t: T516, lo: 140, hi: 175, size: '5/32"' },
 ];
 
-/** Stick stainless, E308L-16. Lincoln 215 MPi stainless stick rows by thickness, checked against Hobart and Miller rod ranges. */
+/** Stick stainless, E308L-16. Lincoln 215 MPi amps by thickness. Diameter steps up where those amps pass the 3/32 in. rod top (about 80–90 A): 3/32 in. to about 80 A, 1/8 in. to about 120 A, 5/32 in. to about 160 A. */
 const STICK_STAINLESS: readonly BandPoint[] = [
   { t: T18G, lo: 40, hi: 60, size: '3/32"' },
   { t: T16G, lo: 45, hi: 65, size: '3/32"' },
   { t: T14G, lo: 55, hi: 75, size: '3/32"' },
-  { t: T12G, lo: 75, hi: 95, size: '3/32"' },
-  { t: T18, lo: 90, hi: 110, size: '3/32"' },
-  { t: T316, lo: 110, hi: 130, size: '3/32"' },
-  { t: T14, lo: 140, hi: 160, size: '3/32"' },
+  { t: T12G, lo: 75, hi: 95, size: '1/8"' },
+  { t: T18, lo: 90, hi: 110, size: '1/8"' },
+  { t: T316, lo: 110, hi: 130, size: '5/32"' },
+  { t: T14, lo: 140, hi: 160, size: '5/32"' },
 ];
 
-/** Cast iron nickel rods. Amperage is the published range for the rod diameter. 3/32 in. through 1/4 in., 1/8 in. above that. */
+/** Cast iron ENiFe-CI. Amperage is the published range for the rod diameter: ESAB 3/32 in. 60–100 A, 1/8 in. 80–150 A. 3/32 in. through 1/4 in., 1/8 in. above that. */
 const STICK_CAST: readonly BandPoint[] = [
-  { t: T18G, lo: 55, hi: 100, size: '3/32"' },
-  { t: T14, lo: 55, hi: 100, size: '3/32"' },
-  { t: 0.2501, lo: 75, hi: 120, size: '1/8"' },
-  { t: T38, lo: 75, hi: 120, size: '1/8"' },
+  { t: T18G, lo: 60, hi: 100, size: '3/32"' },
+  { t: T14, lo: 60, hi: 100, size: '3/32"' },
+  { t: 0.2501, lo: 80, hi: 150, size: '1/8"' },
+  { t: T38, lo: 80, hi: 150, size: '1/8"' },
 ];
 
 /** MIG mild steel, short circuit. Hobart catalog by thickness, Lincoln MIG guide approximate amps. .045 in. wire from 3/16 in. */
@@ -299,12 +296,14 @@ const FLUX_SELF_V: readonly BandPoint[] = [
   { t: T14, lo: 18.5, hi: 21, size: '0.035"' },
 ];
 
-/** Gas-shielded E71T-1 wire size by thickness from the Lincoln 216 application chart. */
-const FLUX_GAS_SIZE: readonly BandPoint[] = [
-  { t: T12G, lo: 0, hi: 0, size: '0.035"' },
-  { t: T516, lo: 0, hi: 0, size: '0.035"' },
-  { t: 0.3126, lo: 0, hi: 0, size: '0.045"' },
-  { t: 0.5, lo: 0, hi: 0, size: '0.045"' },
+/** Gas-shielded E71T-1, 0.045 in. Operating range agreed by Lincoln 71 and Washington Alloy 71T-1, checked against ESAB Dual Shield 710X. 0.035 in. is dropped: only Washington Alloy publishes that diameter. */
+const FLUX_GAS: readonly BandPoint[] = [
+  { t: T12G, lo: 150, hi: 285, size: '0.045"' },
+  { t: 0.5, lo: 150, hi: 285, size: '0.045"' },
+];
+const FLUX_GAS_V: readonly BandPoint[] = [
+  { t: T12G, lo: 22, hi: 33, size: '0.045"' },
+  { t: 0.5, lo: 22, hi: 33, size: '0.045"' },
 ];
 
 interface Filler {
@@ -332,10 +331,10 @@ function aluminumAlloy(id: string | undefined): string {
 /** Gases offered for a process and metal, recommended first. Empty when the process uses no gas. */
 export function gasOptions(process: WeldProcess, metal: WeldMetal, thicknessIn: number | null): GasOption[] {
   if (process === 'stick') return [];
-  if (process === 'flux') return metal === 'mild' ? [G.self, G.c25, G.co2] : [];
+  if (process === 'flux') return metal === 'mild' ? [G.self, G.c25] : [];
   if (process === 'mig') {
-    if (metal === 'mild') return [G.c25, G.co2];
-    if (metal === 'stainless') return [G.tri, G.arO2];
+    if (metal === 'mild') return [G.c25];
+    if (metal === 'stainless') return [G.tri];
     if (metal === 'aluminum') return [G.ar];
     if (metal === 'copper') {
       const thin = thicknessIn !== null && thicknessIn <= 5 / MM_PER_IN;
@@ -352,34 +351,98 @@ export function gasOptions(process: WeldProcess, metal: WeldMetal, thicknessIn: 
   return [];
 }
 
+function round5(n: number): number {
+  return Math.round(n / 5) * 5;
+}
 function cToF(c: number): number {
-  return Math.round((c * 9) / 5 + 32);
+  return round5((c * 9) / 5 + 32);
 }
 function fToC(f: number): number {
-  return Math.round(((f - 32) * 5) / 9);
+  return round5(((f - 32) * 5) / 9);
 }
 
-/** Copper preheat from the TWI table, by process and thickness. */
+function preheatRange(loC: number, hiC: number, about: boolean): string {
+  const loF = cToF(loC);
+  const hiF = cToF(hiC);
+  const f = loC === hiC ? String(loF) : loF + '–' + hiF;
+  const c = loC === hiC ? String(loC) : loC + '–' + hiC;
+  return (about ? 'About ' : '') + f + ' °F (' + c + ' °C)';
+}
+
+/** Copper preheat from the TWI table, by process and thickness. Room-temperature rows are not shown as preheat. Gaps above the last listed TIG row, and MIG from 12.5 to 16 mm, keep the next thicker published preheat so thicker copper does not lose it. */
 function copperPreheat(process: WeldProcess, tIn: number): string | null {
   const mm = tIn * MM_PER_IN;
-  let c: string | null = null;
   if (process === 'tig') {
-    if (mm <= 2) c = 'about 10';
-    else if (mm <= 5) c = 'about 50';
-    else if (mm <= 10) c = '100\u2013200';
-    else if (mm <= 12.5) c = 'about 350';
-    else if (mm <= 15) c = '400\u2013450';
-  } else if (process === 'mig') {
-    if (mm < 5) c = '10\u2013100';
-    else if (mm <= 7) c = 'about 100';
-    else if (mm <= 12.5) c = '200\u2013300';
-    else if (mm > 16) c = '350\u2013450';
+    if (mm <= 2) return 'None';
+    if (mm <= 5) return preheatRange(50, 50, true);
+    if (mm <= 10) return preheatRange(100, 200, false);
+    if (mm <= 12.5) return preheatRange(350, 350, true);
+    return preheatRange(400, 450, false);
   }
-  if (c === null) return null;
-  const nums = c.match(/\d+/g)!.map(Number);
-  const f = nums.map(cToF);
-  const fText = f.length === 1 ? String(f[0]) : f[0] + '\u2013' + f[1];
-  return fText + ' \u00b0F (' + c + ' \u00b0C)';
+  if (process === 'mig') {
+    if (mm < 5) return 'Up to 210 °F (100 °C)';
+    if (mm <= 7) return preheatRange(100, 100, true);
+    if (mm <= 12.5) return preheatRange(200, 300, false);
+    return preheatRange(350, 450, false);
+  }
+  return null;
+}
+
+/** Rod diameter limits, amps. A displayed stick range must sit inside the limits of the rod shown. */
+const STICK_LIMITS: Record<string, Record<string, readonly [number, number]>> = {
+  mild: { '3/32"': [70, 110], '1/8"': [90, 165], '5/32"': [125, 220] },
+  stainless: { '3/32"': [40, 90], '1/8"': [70, 120], '5/32"': [100, 160] },
+  'cast-iron': { '3/32"': [60, 100], '1/8"': [80, 150], '5/32"': [100, 200] },
+};
+
+const STICK_ORDER = ['3/32"', '1/8"', '5/32"'];
+
+/** If interpolation between two rod sizes pushes the range past the smaller rod, show the larger rod. */
+function stickSizeFor(metal: string, size: string | undefined, lo: number, hi: number): string | undefined {
+  const limits = STICK_LIMITS[metal];
+  if (!limits || !size) return size;
+  const fits = (candidate: string) => {
+    const lim = limits[candidate];
+    return Boolean(lim && lo >= lim[0] - 0.05 && hi <= lim[1] + 0.05);
+  };
+  if (fits(size)) return size;
+  for (const candidate of STICK_ORDER) {
+    if (fits(candidate)) return candidate;
+  }
+  return size;
+}
+
+function fitStickRange(metal: string, size: string | undefined, lo: number, hi: number): { lo: number; hi: number; size?: string } {
+  const limits = STICK_LIMITS[metal];
+  const picked = stickSizeFor(metal, size, lo, hi);
+  if (!limits || !picked || !limits[picked]) return { lo, hi, size: picked };
+  const lim = limits[picked];
+  if (lo >= lim[0] - 0.05 && hi <= lim[1] + 0.05) return { lo, hi, size: picked };
+  const idx = STICK_ORDER.indexOf(picked);
+  for (let i = idx; i >= 0; i--) {
+    const candidate = STICK_ORDER[i];
+    const c = limits[candidate];
+    if (!c) continue;
+    const cappedHi = Math.min(hi, c[1]);
+    if (lo >= c[0] - 0.05 && cappedHi >= lo) return { lo, hi: cappedHi, size: candidate };
+  }
+  return { lo, hi, size: picked };
+}
+
+
+function fitStickBand(metal: string, points: readonly BandPoint[]): BandPoint[] {
+  const out: BandPoint[] = [];
+  const start = points[0].t;
+  const end = points[points.length - 1].t;
+  const steps = 24;
+  for (let i = 0; i <= steps; i++) {
+    const t = start + ((end - start) * i) / steps;
+    const p = pointAt(points, t);
+    if (!p) continue;
+    const fitted = fitStickRange(metal, p.size, p.lo, p.hi);
+    out.push({ t, lo: fitted.lo, hi: fitted.hi, size: fitted.size });
+  }
+  return out;
 }
 
 const NO_DATA = 'No settings for this combination.';
@@ -423,6 +486,9 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
         : { filler: 'E71T-1', polarity: 'DCEP' };
       if (self) {
         voltBand = FLUX_SELF_V;
+      } else {
+        ampBand = FLUX_GAS;
+        voltBand = FLUX_GAS_V;
       }
     }
   } else if (metal === 'stainless') {
@@ -505,31 +571,25 @@ export function weldingSetup(input: SetupInput): SetupResult | { error: string }
   const ampPoint = ampBand && ampBand.length ? pointAt(ampBand, t) : null;
   const voltPoint = voltBand && voltBand.length ? pointAt(voltBand, t) : null;
   if (ampBand && ampBand.length) {
-    out.ampBand = ampBand;
+    out.ampBand = process === 'stick' ? fitStickBand(metal, ampBand) : ampBand;
     if (ampPoint) {
-      out.amps = rangeText(ampPoint.lo, ampPoint.hi, 'A');
-      if (ampPoint.size) out.size = ampPoint.size;
+      const fitted = process === 'stick' ? fitStickRange(metal, ampPoint.size, ampPoint.lo, ampPoint.hi) : ampPoint;
+      out.amps = rangeText(fitted.lo, fitted.hi, 'A');
+      if (fitted.size) out.size = fitted.size;
     }
   }
   const hasBand = Boolean((ampBand && ampBand.length) || (voltBand && voltBand.length));
   if (hasBand && !ampPoint && !voltPoint) out.outside = true;
   if (!out.size && voltPoint?.size) out.size = voltPoint.size;
-  if (process === 'flux' && metal === 'mild') {
-    const self = (input.gas ?? 'self') === 'self' || !gasOptions(process, metal, t).some((g) => g.id === input.gas);
-    if (!self) {
-      const sz = pointAt(FLUX_GAS_SIZE, t);
-      if (sz?.size) out.size = sz.size;
-      else if (t < FLUX_GAS_SIZE[0].t || t > FLUX_GAS_SIZE[FLUX_GAS_SIZE.length - 1].t) out.outside = true;
-    }
-  }
   if (voltBand && voltBand.length) {
     const v = pointAt(voltBand, t);
     if (v) {
       out.voltBand = voltBand;
       out.volts = rangeText(v.lo, v.hi, 'V');
-    } else if (pointAt(ampBand ?? [], t)) {
-      out.volts = 'No sourced voltage at this thickness.';
     }
+  }
+  if (!out.amps && !out.volts && !out.outside) {
+    notes.push('No amperage data for this combination.');
   }
   if (preheat.length) out.preheat = preheat;
   if (notes.length) out.notes = notes;

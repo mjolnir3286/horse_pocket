@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-29T12:08:10.804Z",
+  "generatedAt": "2026-12-30T12:08:08.344Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-29T12:08:10.804Z",
+    "fetchedAt": "2026-12-30T12:08:08.344Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,7 +742,7 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-29T12:08:10.804Z",
+    "fetchedAt": "2026-12-30T12:08:08.344Z",
     "books": [
       {
         "key": "/works/OL17930368W",
@@ -941,23 +941,6 @@
         "series": null
       },
       {
-        "key": "/works/OL38128674W",
-        "title": "Lights Out",
-        "authors": [
-          {
-            "key": "OL11132702A",
-            "name": "Navessa Allen"
-          }
-        ],
-        "year": 2024,
-        "coverId": 14641117,
-        "editionKey": "OL52222229M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Into Darkness"
-      },
-      {
         "key": "/works/OL2629977W",
         "title": "The 7 Habits of Highly Effective People",
         "authors": [
@@ -1017,6 +1000,23 @@
         "series": null
       },
       {
+        "key": "/works/OL38128674W",
+        "title": "Lights Out",
+        "authors": [
+          {
+            "key": "OL11132702A",
+            "name": "Navessa Allen"
+          }
+        ],
+        "year": 2024,
+        "coverId": 14641117,
+        "editionKey": "OL52222229M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Into Darkness"
+      },
+      {
         "key": "/works/OL19761410W",
         "title": "The Laws of Human Nature",
         "authors": [
@@ -1028,6 +1028,25 @@
         "year": 2018,
         "coverId": 10170095,
         "editionKey": "OL28238975M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL17590212W",
+        "title": "The Subtle Art of Not Giving a F*ck",
+        "authors": [
+          {
+            "key": "OL2964000A",
+            "name": "Mark Manson"
+          }
+        ],
+        "year": 2016,
+        "coverId": 8231990,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
@@ -1072,21 +1091,38 @@
         "series": null
       },
       {
-        "key": "/works/OL17590212W",
-        "title": "The Subtle Art of Not Giving a F*ck",
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
         "authors": [
           {
-            "key": "OL2964000A",
-            "name": "Mark Manson"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 2016,
-        "coverId": 8231990,
+        "year": 2005,
+        "coverId": 7239831,
         "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
+        "subjects": [],
+        "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
+        "authors": [
+          {
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
+          }
+        ],
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
+        "isbn": null,
+        "formats": [],
         "subjects": [],
         "series": null
       },
@@ -1110,59 +1146,23 @@
         "series": null
       },
       {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
+        "key": "/works/OL82536W",
+        "title": "Harry Potter and the Prisoner of Azkaban",
         "authors": [
           {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
           }
         ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
-        "authors": [
-          {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
-          }
-        ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
+        "year": 1999,
+        "coverId": 10580435,
+        "editionKey": "OL26234270M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
-      },
-      {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
-        "authors": [
-          {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
-          }
-        ],
-        "year": 2025,
-        "coverId": 14847911,
-        "editionKey": "OL57471385M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
+        "series": "Harry Potter"
       },
       {
         "key": "/works/OL66554W",
@@ -1184,17 +1184,17 @@
         "series": null
       },
       {
-        "key": "/works/OL25740044W",
-        "title": "Esquire's The New Rules for Men",
+        "key": "/works/OL498556W",
+        "title": "Die Verwandlung",
         "authors": [
           {
-            "key": "OL3085520A",
-            "name": "Esquire"
+            "key": "OL33146A",
+            "name": "Franz Kafka"
           }
         ],
-        "year": 2016,
-        "coverId": 15123375,
-        "editionKey": "OL34627046M",
+        "year": 1915,
+        "coverId": 12820198,
+        "editionKey": "OL26965562M",
         "isbn": null,
         "formats": [
           "ebook"

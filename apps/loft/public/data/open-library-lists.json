@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-30T12:08:08.344Z",
+  "generatedAt": "2026-12-31T12:07:41.173Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-30T12:08:08.344Z",
+    "fetchedAt": "2026-12-31T12:07:41.173Z",
     "books": [
       {
         "key": "/works/OL44927728W",
@@ -742,27 +742,8 @@
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-30T12:08:08.344Z",
+    "fetchedAt": "2026-12-31T12:07:41.173Z",
     "books": [
-      {
-        "key": "/works/OL17930368W",
-        "title": "Atomic Habits",
-        "authors": [
-          {
-            "key": "OL7422948A",
-            "name": "James Clear"
-          }
-        ],
-        "year": 2016,
-        "coverId": 12539702,
-        "editionKey": "OL36647151M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
       {
         "key": "/works/OL82563W",
         "title": "Harry Potter and the Philosopher's Stone",
@@ -781,6 +762,25 @@
         ],
         "subjects": [],
         "series": "Harry Potter"
+      },
+      {
+        "key": "/works/OL17930368W",
+        "title": "Atomic Habits",
+        "authors": [
+          {
+            "key": "OL7422948A",
+            "name": "James Clear"
+          }
+        ],
+        "year": 2016,
+        "coverId": 12539702,
+        "editionKey": "OL36647151M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
       },
       {
         "key": "/works/OL1968368W",
@@ -867,23 +867,6 @@
         "series": null
       },
       {
-        "key": "/works/OL27310398W",
-        "title": "Haunting Adeline",
-        "authors": [
-          {
-            "key": "OL10218224A",
-            "name": "H. D. Carlton"
-          }
-        ],
-        "year": 2021,
-        "coverId": 12992962,
-        "editionKey": "OL37077814M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": "Cat and Mouse Duet"
-      },
-      {
         "key": "/works/OL5735363W",
         "title": "The Hunger Games",
         "authors": [
@@ -903,6 +886,23 @@
         "series": "The Hunger Games"
       },
       {
+        "key": "/works/OL27310398W",
+        "title": "Haunting Adeline",
+        "authors": [
+          {
+            "key": "OL10218224A",
+            "name": "H. D. Carlton"
+          }
+        ],
+        "year": 2021,
+        "coverId": 12992962,
+        "editionKey": "OL37077814M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": "Cat and Mouse Duet"
+      },
+      {
         "key": "/works/OL893414W",
         "title": "Dune",
         "authors": [
@@ -920,25 +920,6 @@
         ],
         "subjects": [],
         "series": "Dune"
-      },
-      {
-        "key": "/works/OL796465W",
-        "title": "O Alquimista",
-        "authors": [
-          {
-            "key": "OL66700A",
-            "name": "Paulo Coelho"
-          }
-        ],
-        "year": 1988,
-        "coverId": 7414780,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
       },
       {
         "key": "/works/OL2629977W",
@@ -964,6 +945,44 @@
         "series": null
       },
       {
+        "key": "/works/OL796465W",
+        "title": "O Alquimista",
+        "authors": [
+          {
+            "key": "OL66700A",
+            "name": "Paulo Coelho"
+          }
+        ],
+        "year": 1988,
+        "coverId": 7414780,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL527464W",
+        "title": "Think and Grow Rich",
+        "authors": [
+          {
+            "key": "OL37117A",
+            "name": "Napoleon Hill"
+          }
+        ],
+        "year": 1937,
+        "coverId": 14542536,
+        "editionKey": "OL49833602M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
         "key": "/works/OL24390422W",
         "title": "Twisted Love",
         "authors": [
@@ -981,17 +1000,17 @@
         "series": "Twisted"
       },
       {
-        "key": "/works/OL527464W",
-        "title": "Think and Grow Rich",
+        "key": "/works/OL19761410W",
+        "title": "The Laws of Human Nature",
         "authors": [
           {
-            "key": "OL37117A",
-            "name": "Napoleon Hill"
+            "key": "OL236414A",
+            "name": "Robert Greene"
           }
         ],
-        "year": 1937,
-        "coverId": 14542536,
-        "editionKey": "OL49833602M",
+        "year": 2018,
+        "coverId": 10170095,
+        "editionKey": "OL28238975M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1017,25 +1036,6 @@
         "series": "Into Darkness"
       },
       {
-        "key": "/works/OL19761410W",
-        "title": "The Laws of Human Nature",
-        "authors": [
-          {
-            "key": "OL236414A",
-            "name": "Robert Greene"
-          }
-        ],
-        "year": 2018,
-        "coverId": 10170095,
-        "editionKey": "OL28238975M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
         "key": "/works/OL17590212W",
         "title": "The Subtle Art of Not Giving a F*ck",
         "authors": [
@@ -1047,42 +1047,6 @@
         "year": 2016,
         "coverId": 8231990,
         "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL21216897W",
-        "title": "Talking With Psychopaths and Savages",
-        "authors": [
-          {
-            "key": "OL2829522A",
-            "name": "Christopher Berry-Dee"
-          }
-        ],
-        "year": 2019,
-        "coverId": 15250270,
-        "editionKey": "OL48014810M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL15992072W",
-        "title": "Thinking, Fast and Slow",
-        "authors": [
-          {
-            "key": "OL2066695A",
-            "name": "Daniel Kahneman"
-          }
-        ],
-        "year": 2011,
-        "coverId": 13290711,
-        "editionKey": "OL38090969M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1108,6 +1072,61 @@
         ],
         "subjects": [],
         "series": "Percy Jackson & the Olympians"
+      },
+      {
+        "key": "/works/OL15992072W",
+        "title": "Thinking, Fast and Slow",
+        "authors": [
+          {
+            "key": "OL2066695A",
+            "name": "Daniel Kahneman"
+          }
+        ],
+        "year": 2011,
+        "coverId": 13290711,
+        "editionKey": "OL38090969M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21216897W",
+        "title": "Talking With Psychopaths and Savages",
+        "authors": [
+          {
+            "key": "OL2829522A",
+            "name": "Christopher Berry-Dee"
+          }
+        ],
+        "year": 2019,
+        "coverId": 15250270,
+        "editionKey": "OL48014810M",
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL82536W",
+        "title": "Harry Potter and the Prisoner of Azkaban",
+        "authors": [
+          {
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
+          }
+        ],
+        "year": 1999,
+        "coverId": 10580435,
+        "editionKey": "OL26234270M",
+        "isbn": null,
+        "formats": [
+          "ebook"
+        ],
+        "subjects": [],
+        "series": "Harry Potter"
       },
       {
         "key": "/works/OL19096402W",
@@ -1146,36 +1165,17 @@
         "series": null
       },
       {
-        "key": "/works/OL82536W",
-        "title": "Harry Potter and the Prisoner of Azkaban",
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
         "authors": [
           {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 1999,
-        "coverId": 10580435,
-        "editionKey": "OL26234270M",
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [],
-        "series": "Harry Potter"
-      },
-      {
-        "key": "/works/OL66554W",
-        "title": "Pride and Prejudice",
-        "authors": [
-          {
-            "key": "OL21594A",
-            "name": "Jane Austen"
-          }
-        ],
-        "year": 1813,
-        "coverId": 14348537,
-        "editionKey": "OL47044678M",
+        "year": 2025,
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1184,17 +1184,17 @@
         "series": null
       },
       {
-        "key": "/works/OL498556W",
-        "title": "Die Verwandlung",
+        "key": "/works/OL20646061W",
+        "title": "A Good Girl's Guide to Murder",
         "authors": [
           {
-            "key": "OL33146A",
-            "name": "Franz Kafka"
+            "key": "OL7722491A",
+            "name": "Holly Jackson"
           }
         ],
-        "year": 1915,
-        "coverId": 12820198,
-        "editionKey": "OL26965562M",
+        "year": 2019,
+        "coverId": 13156188,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"

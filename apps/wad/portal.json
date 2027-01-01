@@ -1,7 +1,7 @@
 {
   "id": "wad",
   "name": "Wad",
-  "path": "wad/",
+  "path": "https://wad.horsepocket.com/",
   "blurb": "Budgeting made simple",
   "category": "Budget & Planning",
   "description": "Estimate take-home pay, taxes, expenses, and savings goals with local backup export and import.",

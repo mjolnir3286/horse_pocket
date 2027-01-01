@@ -49,7 +49,7 @@ touches the relay. It commits with the GitHub noreply identity by default.
 
 ## After publishing
 
-- The "Deploy to GitHub Pages" run on `main` succeeded.
+- The "Deploy to Cloudflare Pages" run on `main` succeeded.
 - The Tag workflow ran and the `batch-YYYY-MM-DD` and app version tags exist.
 - CodeQL shows 0 open alerts.
 - The live site serves the new files, such as each changed app's `sw.js`

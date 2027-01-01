@@ -1,8 +1,8 @@
 # Horse Pocket agent guide
 
 Horse Pocket is Kale G.'s personal set of small, free, local-only web apps,
-The portal is served on GitHub Pages, and each app on Cloudflare Pages at
-`<app>.horsepocket.com`. There are no user accounts. This file is the short
+The portal is served on Cloudflare Pages at `horsepocket.com`, and each app on
+Cloudflare Pages at `<app>.horsepocket.com`. There are no user accounts. This file is the short
 team guide: who does what, how we branch, and how we ship.
 
 See also:
@@ -13,10 +13,9 @@ See also:
   patterns, how builds deploy.
 - [docs/ux-patterns.md](docs/ux-patterns.md): shared UX pattern guidelines across apps. The [README](README.md) has the live site and
   local build commands.
-- [`.github/workflows/`](.github/workflows/): `deploy.yml` publishes the portal
-  site on GitHub Pages on a push to `main`; `deploy-cloudflare-pages.yml`
-  deploys the apps to Cloudflare Pages; `collect.yml` runs Couch's daily
-  Upcoming collector.
+- [`.github/workflows/`](.github/workflows/): `deploy-cloudflare-pages.yml`
+  deploys the portal and the apps to Cloudflare Pages on a push to `main`;
+  `collect.yml` runs Couch's daily Upcoming collector.
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
 - Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
   [docs/auditor.md](docs/auditor.md).

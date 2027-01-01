@@ -17,9 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    outputs:
-      committed: ${{ steps.commit.outputs.committed }}
-      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +51,6 @@ jobs:
             git add apps/loft/public/data/open-library-lists.json
           fi
           if git diff --cached --quiet; then
-            echo "committed=false" >> "$GITHUB_OUTPUT"
             echo "No collector changes"
           else
             names="$(git diff --cached --name-only)"
@@ -67,17 +63,4 @@ jobs:
             fi
             git commit -m "$msg"
             git push
-            echo "committed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
-
-  deploy:
-    needs: collect
-    if: needs.collect.outputs.committed == 'true'
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ref: ${{ needs.collect.outputs.sha }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write

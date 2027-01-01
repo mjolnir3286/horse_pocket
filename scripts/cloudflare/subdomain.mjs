@@ -1,23 +1,14 @@
-// Vite plugin for the Cloudflare Pages subdomain pilot (#228). It does nothing unless HP_SUBDOMAIN=1,
-// so the normal GitHub Pages build of an app is unchanged. With it, the app is built for the root of
-// its own subdomain, and dist/ gains the Cloudflare _headers file and the /migrate receiver.
+// Vite plugin for the Cloudflare Pages subdomain builds (#228). It does nothing unless HP_SUBDOMAIN=1.
+// With it, the app is built for the root of its own subdomain, and dist/ gains the Cloudflare _headers file.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const PORTAL_URL = 'https://horsepocket.com/';
-const RECEIVER = new URL('./migrate-receiver/', import.meta.url);
-const MIGRATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors https://horsepocket.com";
 
 export const HEADERS = [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: same-origin',
-  '',
-  '/migrate',
-  '  Content-Security-Policy: ' + MIGRATE_CSP,
-  '',
-  '/migrate/*',
-  '  Content-Security-Policy: ' + MIGRATE_CSP,
   '',
 ].join('\n');
 
@@ -46,35 +37,6 @@ export function rewriteManifest(text, appId) {
   return JSON.stringify(manifest, null, 2) + '\n';
 }
 
-/**
- * sw.js with /migrate left to the network, so it is never served or cached as the app shell. The line
- * goes after the worker's same-origin check: "sameOrigin(url)" in most apps, "url.origin" in Couch.
- */
-export function rewriteServiceWorker(code) {
-  const lines = ['  if (!sameOrigin(url)) return;\n', '  if (url.origin !== self.location.origin) return;\n'];
-  const bypass = "  if (url.pathname === '/migrate' || url.pathname.startsWith('/migrate/')) return;\n";
-  const found = lines.filter((line) => code.includes(line));
-  if (found.length !== 1) throw new Error('sw.js: expected exactly one same-origin check');
-  return replaceOnce(code, found[0], found[0] + bypass, 'sw.js');
-}
-
-const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
-
-/** The three files under dist/migrate/. */
-export function receiverFiles(config) {
-  const read = (name) => readFileSync(new URL(name, RECEIVER), 'utf8');
-  const script = replaceOnce(
-    read('receiver.mjs'),
-    'const CONFIG = null; /* HP_MIGRATE_CONFIG */',
-    'const CONFIG = ' + JSON.stringify(config) + ';',
-    'receiver.mjs'
-  );
-  const html = read('index.html')
-    .replaceAll('{{appName}}', () => escapeHtml(config.appName))
-    .replaceAll('{{appUrl}}', () => escapeHtml(config.appUrl));
-  return { 'migrate/index.html': html, 'migrate/migrate.js': script, 'migrate/migrate.css': read('migrate.css') };
-}
-
 /** config is the app's subdomain.json. */
 export function hpSubdomain(config, env = process.env) {
   if (env.HP_SUBDOMAIN !== '1') return [];
@@ -95,18 +57,13 @@ export function hpSubdomain(config, env = process.env) {
       return { code: rewriteSite(code, config.appId), map: null };
     },
     generateBundle() {
-      const files = { _headers: HEADERS, ...receiverFiles(config) };
-      for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
+      this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS });
     },
     // The public/ files are already in dist/ here. The checked-in copies are not touched.
     writeBundle() {
       if (!siteRewritten) throw new Error('hp-subdomain: src/config/site.ts was not rewritten');
-      const edit = (name, change) => {
-        const file = path.join(outDir, name);
-        writeFileSync(file, change(readFileSync(file, 'utf8')));
-      };
-      edit('manifest.webmanifest', (text) => rewriteManifest(text, config.appId));
-      edit('sw.js', rewriteServiceWorker);
+      const file = path.join(outDir, 'manifest.webmanifest');
+      writeFileSync(file, rewriteManifest(readFileSync(file, 'utf8'), config.appId));
     },
   };
 }

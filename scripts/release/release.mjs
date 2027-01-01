@@ -32,7 +32,7 @@ import { loadManifest } from '../ci/apps.mjs';
 const GIT_NAME = process.env.HP_GIT_NAME || 'mjolnir3286';
 const GIT_EMAIL = process.env.HP_GIT_EMAIL || '200695202+mjolnir3286@users.noreply.github.com';
 const TRAILER = 'Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>';
-const DEPLOY = 'Deploy to GitHub Pages';
+const DEPLOY = 'Deploy to Cloudflare Pages';
 const CHECKS = 'PR checks';
 
 // ---- Pure helpers (tested) ----

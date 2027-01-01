@@ -79,14 +79,7 @@ const touches = (file, input) => file === input || file.startsWith(`${input.repl
 
 export function affectedApps(manifest, changedFiles, readText) {
   return manifest.apps.filter((app) =>
-    inputPaths(manifest, app, readText).some((input) =>
-      // An app's portal.json is only an input to the portal, which builds its tiles from it.
-      changedFiles.some(
-        (f) =>
-          touches(f, input) &&
-          !(app.name !== 'portal' && input === app.path && f === `${app.path}/portal.json`),
-      ),
-    ),
+    inputPaths(manifest, app, readText).some((input) => changedFiles.some((f) => touches(f, input))),
   );
 }
 

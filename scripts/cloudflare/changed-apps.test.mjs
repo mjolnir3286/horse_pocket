@@ -143,3 +143,20 @@ test("an app's portal.json deploys only the portal, while its favicon.svg deploy
   assert.deepEqual(changedApps(['apps/turn/public/favicon.svg'], readText), ['turn']);
   assert.equal(portalChanged(['apps/turn/public/favicon.svg'], readText), true);
 });
+
+test('test-only files do not deploy an app or the portal', () => {
+  for (const f of [
+    'apps/tencryption/src/lib/app.test.ts',
+    'apps/couch/src/lib/cache.spec.ts',
+    'apps/portal/test/customize.test.ts',
+    'apps/shed/test-browser/entry.ts',
+    'apps/loft/src/lib/fixtures/search-dune.json',
+    'apps/turn/src/lib/testRandom.ts',
+  ]) {
+    assert.deepEqual(changedApps([f], readText), [], f);
+  }
+  assert.equal(portalChanged(['apps/portal/test/customize.test.ts'], readText), false);
+  assert.deepEqual(changedApps(['apps/tencryption/src/lib/app.test.ts', 'apps/tencryption/src/lib/app.ts'], readText), ['tencryption']);
+  assert.deepEqual(changedApps(['apps/shed/src/lib/foodSearchMock.ts'], readText), ['shed']);
+  assert.equal(portalChanged(['apps/portal/src/main.ts'], readText), true);
+});

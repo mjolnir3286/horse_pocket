@@ -304,3 +304,17 @@ test("an app's favicon.svg, or portal.json together with shipped files, still ch
     '- portal: 1 file(s), 0.1.0, will bump (patch)\n    ! no changelog entry under [Unreleased]\n  - shed: 1 file(s), 0.1.0, will bump (patch)' + warnings,
   );
 });
+
+test('test-only files are not a release change', () => {
+  const onlyTests = tileScratch().change([
+    'apps/shed/src/lib/app.test.ts',
+    'apps/shed/test-browser/entry.ts',
+    'apps/portal/test/customize.test.ts',
+  ]);
+  assert.equal(onlyTests, '(no app changed)');
+  const withSource = tileScratch().change(['apps/shed/src/lib/app.test.ts', 'apps/shed/src/a.ts']);
+  assert.equal(
+    withSource,
+    '- shed: 1 file(s), 0.1.0, will bump (patch)\n    ! no changelog entry under [Unreleased]\n    ! shipped files changed but the service worker cache is still shell-v1',
+  );
+});

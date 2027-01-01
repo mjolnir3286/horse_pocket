@@ -41,6 +41,8 @@ retired (Kale, 2027-01-01).
   the published shared snapshots, `scripts/cloudflare/`, or the build workflows. It tests the
   Cloudflare scripts, then `scripts/cloudflare/changed-apps.mjs` works out which apps changed and
   whether the portal changed. An app's `portal.json` counts only as a portal change.
+  Test-only files (`*.test.*`, `*.spec.*`, and the test-only folders and helpers listed in
+  docs/auditor.md) don't deploy an app or the portal.
   It builds only those apps with `HP_SUBDOMAIN=1`, builds the portal
   when it changed, and deploys each to its Pages project, creating the project if it doesn't exist
   yet. When neither an app nor the portal changed, the build and deploy jobs are skipped, so no

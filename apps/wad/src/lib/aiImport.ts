@@ -65,9 +65,6 @@ export const STATEMENT_PROMPT = [
   `  "format": "${IMPORT_FORMAT}",`,
   `  "version": ${IMPORT_VERSION},`,
   '  "source": "statement",',
-  '  "income": [',
-  '    { "name": "Primary Paycheck", "category": "Payroll", "amount": 1850.00, "timeframe": "biweekly" }',
-  '  ],',
   '  "expenses": [',
   '    { "name": "Electric Utility", "type": "Bill", "amount": 120.40, "timeframe": "monthly", "recurring": true },',
   '    { "name": "Streaming Service", "type": "Subscription", "amount": 15.99, "timeframe": "monthly", "recurring": true },',
@@ -78,11 +75,10 @@ export const STATEMENT_PROMPT = [
   PII_RULES,
   '',
   'Rules:',
-  '- "income": recurring deposits, such as paychecks or benefits. "category" must be one of: ' + CATEGORY_LIST + '. "amount" is the deposit amount for its timeframe.',
   '- "expenses": recurring bills, subscriptions and regular spending. "type" is one of: ' + TYPE_LIST + ', or a short custom type. "amount" is the amount for its timeframe; if timeframe is missing it counts as monthly.',
   '- Put likely recurring items first (regular bills, subscriptions, the same payee more than once). Set "recurring" to false for one-time purchases.',
   '- Set "flagged" to true, with a short "note", for credit card payments and transfers to or from my own accounts.',
-  '- Leave out one-off transfers between my own accounts that are not spending, and leave out the "taxes" list.',
+  '- Leave out deposits, one-off transfers between my own accounts that are not spending, and leave out the "income" list and the "taxes" list.',
   COMMON_RULES,
 ].join('\n');
 

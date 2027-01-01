@@ -39,10 +39,10 @@ test('both prompts carry the versioned schema, an example, and the PII rules', (
     assert.match(prompt, /account, card or routing numbers/);
     assert.match(prompt, /Social Security numbers/);
     assert.match(prompt, /addresses, phone numbers/);
-    assert.match(prompt, /Payroll, Freelance/);
     assert.match(prompt, /JSON only/);
   }
   assert.match(STATEMENT_PROMPT, /"flagged": true/);
+  assert.match(PAYSTUB_PROMPT, /Payroll, Freelance/);
   assert.match(PAYSTUB_PROMPT, /gross pay/);
   assert.match(PAYSTUB_PROMPT, /monthly amount/);
   assert.equal(aiPrompt('paystub'), PAYSTUB_PROMPT);
@@ -50,13 +50,26 @@ test('both prompts carry the versioned schema, an example, and the PII rules', (
 });
 
 test('the prompt examples parse as valid imports', () => {
-  for (const prompt of [STATEMENT_PROMPT, PAYSTUB_PROMPT]) {
-    const start = prompt.indexOf('{');
-    const end = prompt.lastIndexOf('}');
-    const parsed = ok(prompt.slice(start, end + 1));
-    assert.ok(parsed.income.length >= 1);
-    assert.equal(parsed.skipped, 0);
-  }
+  const statementStart = STATEMENT_PROMPT.indexOf('{');
+  const statementEnd = STATEMENT_PROMPT.lastIndexOf('}');
+  const statement = ok(STATEMENT_PROMPT.slice(statementStart, statementEnd + 1));
+  assert.equal(statement.income.length, 0);
+  assert.ok(statement.expenses.length >= 1);
+  assert.equal(statement.skipped, 0);
+
+  const paystubStart = PAYSTUB_PROMPT.indexOf('{');
+  const paystubEnd = PAYSTUB_PROMPT.lastIndexOf('}');
+  const paystub = ok(PAYSTUB_PROMPT.slice(paystubStart, paystubEnd + 1));
+  assert.ok(paystub.income.length >= 1);
+  assert.equal(paystub.skipped, 0);
+});
+
+test('the statement prompt example has no income list', () => {
+  const start = STATEMENT_PROMPT.indexOf('{');
+  const end = STATEMENT_PROMPT.lastIndexOf('}');
+  const example = JSON.parse(STATEMENT_PROMPT.slice(start, end + 1)) as Record<string, unknown>;
+  assert.equal('income' in example, false);
+  assert.ok(Array.isArray(example.expenses));
 });
 
 test('stripCodeFences removes json and plain fences and whitespace', () => {

@@ -7,7 +7,7 @@ const CHOOSER: Record<AddTab, { kicker: string; add: string; importHint: string 
   income: {
     kicker: 'Income',
     add: 'Add income',
-    importHint: 'Account statement or pay stub',
+    importHint: 'Pay stub',
   },
   taxes: {
     kicker: 'Taxes',

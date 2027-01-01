@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.5] - 2027-01-01
+
 ### Changed
 
 - Every app tile links straight to the app's subdomain, `https://<app>.horsepocket.com/` (#228).

@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2027-01-01] - 2027-01-01
+
+Portal 0.12.5. The portal moves to Cloudflare Pages, and the old paths redirect to each app's own subdomain. The relay gains daily list routes, and the bridge pages and GitHub Pages deploy are retired.
+
 ### Added
 
 - **Relay daily lists and CI deploy (#228):** The relay serves Couch's upcoming TV releases and Loft's book lists from Workers KV at `/data/couch/upcoming-releases.json` and `/data/loft/open-library-lists.json`, and deploys from `main` through `deploy-relay.yml` after approval.

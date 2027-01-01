@@ -244,8 +244,14 @@ test('portal tile inputs are each published app portal.json and favicon.svg', ()
   assert.ok(!inputPaths(manifest, couch, read).some((p) => p.endsWith('/portal.json')));
 });
 
-test("changing another app's portal.json or favicon.svg affects the portal and that app", () => {
-  for (const f of ['apps/couch/portal.json', 'apps/bleat/public/favicon.svg', 'apps/turn/portal.json', 'apps/wad/public/favicon.svg']) {
+test("changing an app's portal.json affects only the portal", () => {
+  assert.deepEqual(names(['apps/couch/portal.json', 'apps/turn/portal.json']), ['portal']);
+  assert.deepEqual(names(['apps/couch/portal.json', 'apps/couch/src/App.tsx']).sort(), ['couch', 'portal']);
+  assert.deepEqual(names(['apps/couch/src/portal.json']), ['couch']);
+});
+
+test("changing an app's favicon.svg affects the portal and that app", () => {
+  for (const f of ['apps/bleat/public/favicon.svg', 'apps/wad/public/favicon.svg']) {
     const got = names([f]).sort();
     assert.ok(got.includes('portal'), f);
     assert.deepEqual(got, ['portal', f.split('/')[1]].sort(), f);

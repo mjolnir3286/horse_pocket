@@ -70,7 +70,8 @@ export function changedApps(changedFiles, readText) {
   );
   return APPS.filter(
     (app) =>
-      files.some((f) => touches(f, `apps/${app}`)) ||
+      // portal.json only builds the app's Portal tile; portalChanged() picks it up.
+      files.some((f) => touches(f, `apps/${app}`) && f !== `apps/${app}/portal.json`) ||
       (snapshots.size > 0 && snapshots.has(pinnedSnapshot(app, readText))),
   );
 }

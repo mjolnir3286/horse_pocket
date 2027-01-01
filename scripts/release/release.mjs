@@ -222,7 +222,11 @@ function gather(head) {
   const apps = manifest.apps
     .filter((app) => app.site !== null)
     .map((app) => {
-      const changed = files.filter((f) => f.startsWith(`${app.path}/`) && !/\/(CHANGELOG|README)\.md$/.test(f));
+      const changed = files.filter((f) => {
+        // Only the portal reads apps/<app>/portal.json, to build that app's tile.
+        if (/^apps\/(?!portal\/)[^/]+\/portal\.json$/.test(f)) return app.name === 'portal';
+        return f.startsWith(`${app.path}/`) && !/\/(CHANGELOG|README)\.md$/.test(f);
+      });
       // Dependency updates alone rebuild the app but don't get a version of their own.
       const depsOnly = changed.length > 0 && changed.every((f) => /\/package(-lock)?\.json$/.test(f));
       const shippedRe = new RegExp(`^${app.path}/(src/|public/|index\\.html$|vite\\.config\\.ts$)`);

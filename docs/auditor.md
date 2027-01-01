@@ -246,6 +246,9 @@ checkout of the repo; it never force-pushes and never touches the relay.
    exact commit (only docs, changelogs, version-only bumps and collector data may
    follow it; anything else needs a hand rebuild: `npm ci`, tests and
    `npm run build` in each app the deploy builds). It exits 1 on blockers.
+   `apps/<app>/portal.json` counts only as a change to the portal, which builds
+   its tiles from it: it bumps the portal and gets no changelog or service worker
+   warning for that app.
    Also confirm nothing on `next` is half-done. Multi-PR features stay on
    their `feature/<name>` branch, and ready fixes never publish alone.
 2. **Relay.** If the plan lists relay changes, the relay needs a deploy

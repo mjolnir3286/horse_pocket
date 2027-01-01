@@ -16,6 +16,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 ### Changed
 
 - Hosting moves fully to Cloudflare Pages (#228). The portal is deployed to the `hp-portal` Pages project for `horsepocket.com`, every Portal tile links straight to its app's subdomain, and the old `horsepocket.com/<app>/` paths redirect (301) to `https://<app>.horsepocket.com/`. The temporary migration bridge pages, the `/migrate/` receiver on each subdomain, and the GitHub Pages deploy (`deploy.yml`) are removed. `tag-release.yml` now runs after "Deploy to Cloudflare Pages". The domain cutover itself happens separately, after approval.
+- **Portal tile changes:** Changing an app's `portal.json` now counts only as a change to the portal for releases, deploys and PR checks. The app itself gets no version bump or service worker cache warning.
 
 ## [batch-2026-12-30b] - 2026-12-30
 

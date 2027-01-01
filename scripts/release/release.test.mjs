@@ -261,3 +261,46 @@ test('tag --auto tags the release commit even after later commits, and tags only
   assert.match(s.g('ls-remote', '--tags', 'origin', 'batch-2026-01-02'), /batch-2026-01-02/);
   assert.match(s.release('tag', '--auto', '--sha', later).stdout, /already tagged/);
 });
+
+// A scratch repo whose main has Shed's service worker, with next continuing from there.
+function tileScratch() {
+  const s = scratch();
+  s.g('merge', '--no-edit', 'origin/main');
+  s.put('apps/shed/public/sw.js', 'const SHELL_CACHE = "shed-shell-v1";\n');
+  s.put('apps/shed/CHANGELOG.md', '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- First.\n');
+  s.g('add', '-A');
+  s.g('commit', '-m', 'add service worker');
+  s.g('push', 'origin', 'HEAD:main', 'HEAD:next');
+  const change = (files) => {
+    for (const f of files) s.put(f, 'changed\n');
+    s.g('add', '-A');
+    s.g('commit', '-m', 'change files');
+    s.g('push', 'origin', 'HEAD:next');
+    const r = s.release('plan', '--head', 'HEAD');
+    const section = r.stdout.split('Apps:\n')[1];
+    assert.ok(section !== undefined, r.stdout + r.stderr);
+    return section.split(/\n(?=Also changed|Relay)/)[0].trim();
+  };
+  return { s, change };
+}
+
+test("an app's portal.json change is a portal release change and not a change to the app", () => {
+  const { s, change } = tileScratch();
+  const reported = change(['apps/shed/portal.json']);
+  assert.equal(reported, '- portal: 1 file(s), 0.1.0, will bump (patch)\n    ! no changelog entry under [Unreleased]');
+  const r = s.release('prepare', '--summary', 'Portal tile update.', '--date', '2026-01-02');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(JSON.parse(s.read('apps/portal/package.json')).version, '0.1.1');
+  assert.equal(JSON.parse(s.read('apps/shed/package.json')).version, '0.1.0');
+});
+
+test("an app's favicon.svg, or portal.json together with shipped files, still changes the app", () => {
+  const warnings = '\n    ! no changelog entry under [Unreleased]\n    ! shipped files changed but the service worker cache is still shell-v1';
+  const favicon = tileScratch().change(['apps/shed/public/favicon.svg']);
+  assert.equal(favicon, '- shed: 1 file(s), 0.1.0, will bump (patch)' + warnings);
+  const both = tileScratch().change(['apps/shed/portal.json', 'apps/shed/src/a.ts']);
+  assert.equal(
+    both,
+    '- portal: 1 file(s), 0.1.0, will bump (patch)\n    ! no changelog entry under [Unreleased]\n  - shed: 1 file(s), 0.1.0, will bump (patch)' + warnings,
+  );
+});

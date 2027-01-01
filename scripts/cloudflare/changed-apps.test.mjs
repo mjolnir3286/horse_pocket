@@ -133,3 +133,13 @@ test('app source changes and Cloudflare tests alone do not deploy the portal', (
     assert.equal(portalChanged([f], readRepo), false, f);
   }
 });
+
+test("an app's portal.json deploys only the portal, while its favicon.svg deploys both", () => {
+  const tiles = APPS.map((app) => 'apps/' + app + '/portal.json');
+  assert.deepEqual(changedApps(tiles, readText), []);
+  assert.equal(portalChanged(tiles, readText), true);
+  assert.deepEqual(changedApps(['apps/couch/portal.json', 'apps/couch/src/App.tsx'], readText), ['couch']);
+  assert.deepEqual(changedApps(['apps/couch/src/portal.json'], readText), ['couch']);
+  assert.deepEqual(changedApps(['apps/turn/public/favicon.svg'], readText), ['turn']);
+  assert.equal(portalChanged(['apps/turn/public/favicon.svg'], readText), true);
+});

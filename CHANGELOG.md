@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Added
+
+- **Relay daily lists and CI deploy (#228):** The relay serves Couch's upcoming TV releases and Loft's book lists from Workers KV at `/data/couch/upcoming-releases.json` and `/data/loft/open-library-lists.json`, and deploys from `main` through `deploy-relay.yml` after approval.
+
 ### Changed
 
 - Hosting moves fully to Cloudflare Pages (#228). The portal is deployed to the `hp-portal` Pages project for `horsepocket.com`, every Portal tile links straight to its app's subdomain, and the old `horsepocket.com/<app>/` paths redirect (301) to `https://<app>.horsepocket.com/`. The temporary migration bridge pages, the `/migrate/` receiver on each subdomain, and the GitHub Pages deploy (`deploy.yml`) are removed. `tag-release.yml` now runs after "Deploy to Cloudflare Pages". The domain cutover itself happens separately, after approval.

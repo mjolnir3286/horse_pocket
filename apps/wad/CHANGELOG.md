@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Account statement import asks the AI for expenses only. Deposits and the income list are left out, because a statement deposit is take-home pay and Wad treats income as gross. Income and taxes come from a pay stub. The Income tab's Import hint is now "Pay stub". Service worker shell cache `wad-shell-v40` to `wad-shell-v41`.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

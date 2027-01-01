@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.6] - 2027-01-01
+
 ### Changed
 
 - Added ESLint for TypeScript (`npm run lint`).

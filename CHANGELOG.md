@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2027-01-01c] - 2027-01-01
+
+Portal 0.12.6, Couch 0.12.10, Shed 0.18.4, Loft 0.11.6. Every app now has lint, and CI runs fewer duplicate builds: the relay deploys with the apps under one approval, and only apps that changed deploy.
+
 ### Changed
 
 - The relay deploys first in the same **Deploy to Cloudflare Pages** run as the apps and the portal, under one approval; `deploy-relay.yml` and the release script's relay blocker are removed, and relay-only batches can be prepared.

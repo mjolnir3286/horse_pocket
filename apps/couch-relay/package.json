@@ -4,8 +4,14 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "description": "Cloudflare Worker relay for Couch (and later other apps). Tests use Node's built-in runner; there are no dependencies.",
+  "description": "Cloudflare Worker relay for Couch (and later other apps). Tests use Node's built-in runner; the Worker has no runtime dependencies.",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   }
 }

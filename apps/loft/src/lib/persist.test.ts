@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { migrateFromLocalStorage } from '../../../../packages/shared/src/core/migrate.ts';
 import { LEGACY_FOLLOWS_KEY, LEGACY_LIBRARY_KEY, LEGACY_VIEW_KEY } from './books.ts';
-import { LEGACY_KEY_LIST, copyLegacyData, loadLoftData, saveFollows, saveLibrary, saveView, type LoftDatabase } from './persist.ts';
+import { LEGACY_KEY_LIST, copyLegacyData, loadLoftData, saveFollows, saveLibrary, type LoftDatabase } from './persist.ts';
 import { sanitizeView } from './views.ts';
 
 /** An in-memory stand-in for AppDatabase. Collections come back in id order, like IndexedDB. */

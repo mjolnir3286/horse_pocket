@@ -13,7 +13,6 @@ import {
   indexJournalByDate,
   lastTakenLabel,
   MOODS,
-  type JournalEntry,
 } from './journal.ts';
 import { emptyNutrients } from './nutrition.ts';
 import { ADD_BUTTON_KEY, LEGACY_KEYS, type LogEntry } from './storage.ts';
@@ -23,12 +22,6 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-
-const med = (id: string, title: string, at: string): JournalEntry => {
-  const e = cleanJournalEntry({ id, kind: 'medication', title, dose: '200 mg', at });
-  assert.ok(e);
-  return e;
-};
 
 const food = (id: string, date: string, calories: number): LogEntry => ({
   id,

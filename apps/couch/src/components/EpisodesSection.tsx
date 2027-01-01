@@ -60,6 +60,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     if (!active) return;
     let cancelled = false;
     if (initialTvmazeId != null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setTvmazeId(initialTvmazeId);
       return;
     }
@@ -81,6 +82,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   useEffect(() => {
     if (!active) return;
     if (tvmazeId == null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setEpisodes(tvmazeId === null ? null : undefined);
       return;
     }
@@ -109,6 +111,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
     if (!seasons.length || season != null) return;
     const firstOpen = seasons.find(([, eps]) => eps.some((e) => hasAired(e) && !isEpisodeWatched(entry, e)));
     const latestAired = [...seasons].reverse().find(([, eps]) => eps.some((e) => hasAired(e)));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setSeason((firstOpen ?? latestAired ?? seasons[0])[0]);
   }, [seasons]);
 
@@ -116,6 +119,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   useEffect(() => {
     if (!open) return;
     if (tmdbId == null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setTmdbSeasons(null);
       return;
     }
@@ -150,6 +154,7 @@ export const EpisodesSection: React.FC<EpisodesSectionProps> = ({
   useEffect(() => {
     if (!open) return;
     if (season == null || tmdbId == null || countsAgree === false) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setSeasonOptions(null);
       return;
     }

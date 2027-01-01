@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- Added ESLint to Couch, Loft, Shed, the portal, and the Couch relay, so every app has a working `npm run lint`. Lint errors were fixed without changing behavior.
+
 ## [batch-2027-01-01b] - 2027-01-01
 
 Couch 0.12.9, Loft 0.11.5. Couch and Loft now load their daily lists from the relay instead of bundled files, and a daily workflow refreshes those lists without commits or deploys.

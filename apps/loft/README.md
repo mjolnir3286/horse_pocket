@@ -19,6 +19,7 @@ and Watched), follow authors, and see recent and newly listed books. Built from 
 ```sh
 npm install
 npm test
+npm run lint
 npm run build
 npm run refresh-daily-lists
 ```

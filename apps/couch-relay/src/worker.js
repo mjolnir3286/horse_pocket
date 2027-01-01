@@ -229,6 +229,7 @@ const USDA_NUTRIENTS = {
 
 function cleanText(value, max = 200) {
   if (typeof value !== 'string') return null;
+  // eslint-disable-next-line no-control-regex -- intentionally matches control characters
   const t = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   return t ? t.slice(0, max) : null;
 }
@@ -331,6 +332,7 @@ function trimFoods(list) {
 /** Search text: 1 to 100 characters after trimming, no control characters. Lowercased so case shares a cache entry. */
 function cleanSearchText(value) {
   if (typeof value !== 'string') return null;
+  // eslint-disable-next-line no-control-regex -- intentionally matches control characters
   if (/[\u0000-\u001f\u007f]/.test(value)) return null;
   const t = value.replace(/\s+/g, ' ').trim().toLowerCase();
   return t.length >= 1 && t.length <= 100 ? t : null;
@@ -610,6 +612,7 @@ const TVMAZE_BASE = 'https://api.tvmaze.com';
 const RELAY_USER_AGENT = 'HorsePocket/1.0 (+https://github.com/mjolnir3286/horse_pocket)';
 
 const LIMIT_100 = (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 100;
+// eslint-disable-next-line no-control-regex -- intentionally matches control characters
 const SHORT_TEXT = (v) => v.trim().length > 0 && v.length <= 1000 && !/[\u0000-\u001f\u007f]/.test(v);
 // The fields list is one of the fixed lists Loft sends; anything else is refused.
 const OL_SEARCH_FIELDS_OK = (v) => v.length <= 400 && /^[a-z_,]+$/.test(v);
@@ -844,7 +847,7 @@ export default {
     // so equivalent requests share one entry.
     const cacheKey = new Request(`https://couch-relay.cache/tmdb${tmdbPath}?${qs}`, { method: 'GET' });
     const cache = caches.default;
-    let cached = null;
+    let cached;
     try {
       cached = await cache.match(cacheKey);
     } catch {

@@ -49,6 +49,7 @@ export function SavedFoodsView({ open, onClose, appId, appName, foods, onOpenFoo
   useEffect(() => {
     if (!open) {
       exit();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setQuery('');
     }
   }, [open, exit]);

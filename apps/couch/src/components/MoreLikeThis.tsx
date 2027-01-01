@@ -25,6 +25,7 @@ export const MoreLikeThis: React.FC<MoreLikeThisProps> = ({ mediaType, id, title
   const [titles, setTitles] = useState<TmdbTitle[] | null | undefined>(undefined);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setOpen(false);
     setTitles(undefined);
   }, [mediaType, id]);

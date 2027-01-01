@@ -75,10 +75,12 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
   const camera = useCameraAccess();
   const readToken = useRef(0);
   const scannedRef = useRef<string | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   scannedRef.current = scanned;
   const shelfName = useId();
   const ids = { isbn: useId(), title: useId(), author: useId(), year: useId(), isbnHelp: useId() };
   const fields = useRef({ title, author, year });
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   fields.current = { title, author, year };
 
   const check = checkIsbn(isbnText);
@@ -131,6 +133,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
     };
     const known = isbnLookup.peek(askIsbn);
     if (known) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setLookup({ isbn: askIsbn, state: 'done', result: known });
       fillFrom(known);
       return;
@@ -156,7 +159,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
   const onReadlistAlready = scanMatch ? findInLibrary?.(scanMatch.key) : undefined;
 
   /** Starts the lookup for an ISBN taken from a barcode. */
-  const useScanned = (isbn: string) => {
+  const applyScanned = (isbn: string) => {
     setScanned(isbn);
     scannedRef.current = isbn;
     setIsbnText(isbn);
@@ -173,7 +176,7 @@ export function AddBookSheet({ onClose, onAdd, findInLibrary, onSearchTitle, res
     try {
       const outcome = await readIsbnBarcode(photo);
       if (mine !== readToken.current) return;
-      if (outcome.kind === 'isbn') useScanned(outcome.isbn);
+      if (outcome.kind === 'isbn') applyScanned(outcome.isbn);
       else setScanNote(readFailureText(outcome));
     } catch (e) {
       if (mine !== readToken.current) return;

@@ -247,8 +247,8 @@ test('a food saved with an 11-digit code matches a 12-digit scan, and the other 
 
 test('scan found, then pick an unrelated food: no barcode is attached', () => {
   // Look up 012345678905, which USDA finds. The code is not remembered.
-  let remembered = scannedAfterLookup('012345678905', 'start');
-  remembered = scannedAfterLookup('012345678905', 'usda');
+  scannedAfterLookup('012345678905', 'start');
+  let remembered = scannedAfterLookup('012345678905', 'usda');
   assert.equal(remembered, null);
   // Name search "broccoli", pick it: the USDA entry has no barcode, so the field stays empty.
   assert.equal(startingBarcode(remembered, ''), '');
@@ -256,7 +256,7 @@ test('scan found, then pick an unrelated food: no barcode is attached', () => {
   remembered = scannedAfterLookup('012345678905', 'saved');
   assert.equal(startingBarcode(remembered, ''), '');
   // A new lookup also forgets an earlier miss until it misses again.
-  remembered = scannedAfterLookup('070847896180', 'miss');
+  scannedAfterLookup('070847896180', 'miss');
   assert.equal(scannedAfterLookup('012345678905', 'start'), null);
   // A failed lookup does not remember a code either.
   assert.equal(scannedAfterLookup('012345678905', 'error'), null);

@@ -67,6 +67,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (weekStart < bounds.minWeekStart) setWeekStart(bounds.minWeekStart);
     else if (weekStart > bounds.maxWeekStart) setWeekStart(bounds.maxWeekStart);
     if (selectedDate < bounds.minDay) setSelectedDate(bounds.minDay);
@@ -141,6 +142,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
               type="button"
               className="secondary-btn icon-btn"
               aria-label={`Plan food for ${meal.label}`}
+              // eslint-disable-next-line react-hooks/refs -- the click handler stores the button only when clicked
               onClick={(e) => openPicker(meal.key, e.currentTarget)}
             >
               <Plus size={16} aria-hidden="true" />

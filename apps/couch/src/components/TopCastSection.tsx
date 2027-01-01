@@ -29,6 +29,7 @@ export const TopCastSection: React.FC<{ item: DetailItem; tvmazeId: number | nul
   const { mediaType, id } = item;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setOpen(false);
     setCast(undefined);
   }, [mediaType, id, tmdbless, tvmazeId]);

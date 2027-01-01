@@ -221,6 +221,8 @@ Cloudflare Observability allows 0.5 GB/day of log data on the free plan and stop
 ```bash
 cd apps/couch-relay
 npm test   # Node's built-in test runner, no dependencies
+npm ci     # installs the ESLint dev dependencies
+npm run lint
 ```
 
 ## Secrets

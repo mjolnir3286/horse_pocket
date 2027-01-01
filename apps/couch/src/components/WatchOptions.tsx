@@ -11,7 +11,7 @@ const GROUPS: Array<{ key: keyof Omit<WatchOptions, 'link'>; label: string }> = 
   { key: 'buy', label: 'Buy' },
 ];
 
-export function hasAnyOption(o: WatchOptions): boolean {
+function hasAnyOption(o: WatchOptions): boolean {
   return GROUPS.some((g) => o[g.key].length > 0);
 }
 

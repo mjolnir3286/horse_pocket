@@ -5,6 +5,7 @@ Where to watch and new-episode alerts, as a PWA served at `couch.horsepocket.com
 ```sh
 npm ci
 npm test
+npm run lint
 npm run build
 npm run dev        # port 4173
 npm run refresh-daily-lists    # refreshes the Upcoming list in the system temp directory (TVmaze only)

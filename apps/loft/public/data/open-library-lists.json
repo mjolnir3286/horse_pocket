@@ -1,12 +1,125 @@
 {
-  "generatedAt": "2026-12-31T12:07:41.173Z",
+  "generatedAt": "2027-01-01T12:07:37.909Z",
   "attribution": {
     "openLibrary": "Book data from Open Library (https://openlibrary.org), a project of the Internet Archive. The catalog is dedicated to the public domain.",
     "license": "https://openlibrary.org/developers/licensing"
   },
   "upcoming": {
-    "fetchedAt": "2026-12-31T12:07:41.173Z",
+    "fetchedAt": "2027-01-01T12:07:37.909Z",
     "books": [
+      {
+        "key": "/works/OL17046879W",
+        "title": "राष्ट्रिय शिक्षा पद्धति २०२८-३२ सम्मको योजना",
+        "authors": [],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL17046880W",
+        "title": "राष्ट्रिय शिक्षा पद्धति २०२८-३२ सम्मको योजना",
+        "authors": [],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL41941594W",
+        "title": "Anima - Tome 1",
+        "authors": [
+          {
+            "key": "OL3803376A",
+            "name": "Mary Sara"
+          }
+        ],
+        "year": 2028,
+        "coverId": 14836699,
+        "editionKey": "OL56959800M",
+        "isbn": "9782959361302",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL21336067W",
+        "title": "Routledge Handbook of Marx's Capital",
+        "authors": [
+          {
+            "key": "OL3396482A",
+            "name": "Marcello Musto"
+          },
+          {
+            "key": "OL8158797A",
+            "name": "Babak Amini"
+          }
+        ],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781351589512",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL46138142W",
+        "title": "Calamity on Planet Shivers!",
+        "authors": [
+          {
+            "key": "OL3692493A",
+            "name": "Alex T. Smith"
+          }
+        ],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9781035019830",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45968514W",
+        "title": "Rootwoven",
+        "authors": [
+          {
+            "key": "OL9753545A",
+            "name": "Cari Thomas"
+          }
+        ],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": "9780008407148",
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
+      {
+        "key": "/works/OL45968504W",
+        "title": "Ghostbloods 1",
+        "authors": [
+          {
+            "key": "OL1394865A",
+            "name": "Brandon Sanderson"
+          }
+        ],
+        "year": 2028,
+        "coverId": null,
+        "editionKey": null,
+        "isbn": null,
+        "formats": [],
+        "subjects": [],
+        "series": null
+      },
       {
         "key": "/works/OL44927728W",
         "title": "why does youtube keep pausing",
@@ -449,300 +562,11 @@
         "formats": [],
         "subjects": [],
         "series": null
-      },
-      {
-        "key": "/works/OL46092980W",
-        "title": "The Amazonian Odyssey",
-        "authors": [
-          {
-            "key": "OL6723120A",
-            "name": "José Rente Nascimento"
-          }
-        ],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9783032102683",
-        "formats": [
-          "print"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46093458W",
-        "title": "Severed Wake",
-        "authors": [
-          {
-            "key": "OL7582544A",
-            "name": "J.N. Chaney"
-          },
-          {
-            "key": "OL7773308A",
-            "name": "Aaron Bunce"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15264847,
-        "editionKey": "OL62674747M",
-        "isbn": null,
-        "formats": [],
-        "subjects": [
-          "Science Fiction",
-          "Space Opera",
-          "Space Exploration",
-          "Backyard Starship Universe"
-        ],
-        "series": null
-      },
-      {
-        "key": "/works/OL46093519W",
-        "title": "Pro Claim",
-        "authors": [
-          {
-            "key": "OL16569276A",
-            "name": "Jean Thesquare"
-          }
-        ],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": null,
-        "formats": [
-          "ebook"
-        ],
-        "subjects": [
-          "Fiction",
-          "Suspense"
-        ],
-        "series": null
-      },
-      {
-        "key": "/works/OL46056381W",
-        "title": "The Guerrilla Republic",
-        "authors": [
-          {
-            "key": "OL7764715A",
-            "name": "Richard Swan"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15261765,
-        "editionKey": "OL62633151M",
-        "isbn": "9781250386250",
-        "formats": [
-          "print"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46093945W",
-        "title": "When Death Comes",
-        "authors": [
-          {
-            "key": "OL579369A",
-            "name": "Evan Thompson"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15265541,
-        "editionKey": "OL62675360M",
-        "isbn": "9780231202541",
-        "formats": [
-          "print"
-        ],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46110951W",
-        "title": "The Silent Neighbour",
-        "authors": [
-          {
-            "key": "OL2919942A",
-            "name": "Jane Casey"
-          }
-        ],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9780008833190",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46110962W",
-        "title": "Murder in the Crocodile's Lair: A Bangalore Detectives Club Mystery",
-        "authors": [
-          {
-            "key": "OL6877532A",
-            "name": "Harini Nagendra"
-          }
-        ],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9798897102778",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46110260W",
-        "title": "Fatal Twist",
-        "authors": [],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9781035438112",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46110274W",
-        "title": "Cemetery of Stars",
-        "authors": [],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9798233112621",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46111051W",
-        "title": "חוכמת יסוד",
-        "authors": [
-          {
-            "key": "OL16646269A",
-            "name": "יפעת וינשטיין"
-          },
-          {
-            "key": "OL16646270A",
-            "name": "אלדד בן-חורין"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15266786,
-        "editionKey": "OL62695408M",
-        "isbn": "9789655964523",
-        "formats": [
-          "print"
-        ],
-        "subjects": [
-          "NLP",
-          "Neuro-linguistic programming",
-          "תכנות נוירו-לשוני",
-          "התפתחות אישית",
-          "אימון אישי"
-        ],
-        "series": null
-      },
-      {
-        "key": "/works/OL46122737W",
-        "title": "L'héritage de rubis",
-        "authors": [
-          {
-            "key": "OL16617334A",
-            "name": "Camille Battez"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15268418,
-        "editionKey": "OL62696597M",
-        "isbn": "9798183857818",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46116148W",
-        "title": "Terminus Aeterna",
-        "authors": [
-          {
-            "key": "OL16646393A",
-            "name": "Jonathon T. Cross"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15267392,
-        "editionKey": "OL62695876M",
-        "isbn": "9798988352075",
-        "formats": [],
-        "subjects": [
-          "Science fiction",
-          "Dystopian",
-          "Cyberpunk",
-          "Technothriller",
-          "Existentialism"
-        ],
-        "series": null
-      },
-      {
-        "key": "/works/OL46132142W",
-        "title": "THIRDS l'intégrale collector 4",
-        "authors": [
-          {
-            "key": "OL7704082A",
-            "name": "Charlie Cochet"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15269379,
-        "editionKey": "OL62697639M",
-        "isbn": "9791038147867",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46132144W",
-        "title": "Dette de sang, l'intégrale collector 5",
-        "authors": [
-          {
-            "key": "OL7986956A",
-            "name": "Hailey Turner"
-          }
-        ],
-        "year": 2027,
-        "coverId": 15269380,
-        "editionKey": "OL62697640M",
-        "isbn": "9791038151543",
-        "formats": [],
-        "subjects": [],
-        "series": null
-      },
-      {
-        "key": "/works/OL46165599W",
-        "title": "On Gramsci and Bourdieu",
-        "authors": [
-          {
-            "key": "OL16647242A",
-            "name": "Matteo Puoti; Antoine Roger"
-          }
-        ],
-        "year": 2027,
-        "coverId": null,
-        "editionKey": null,
-        "isbn": "9781041299523",
-        "formats": [],
-        "subjects": [
-          "Bourdieu",
-          "Gramsci",
-          "Hegemony",
-          "Fields",
-          "Social Research"
-        ],
-        "series": null
       }
     ]
   },
   "popular": {
-    "fetchedAt": "2026-12-31T12:07:41.173Z",
+    "fetchedAt": "2027-01-01T12:07:37.909Z",
     "books": [
       {
         "key": "/works/OL82563W",
@@ -1055,23 +879,23 @@
         "series": null
       },
       {
-        "key": "/works/OL492658W",
-        "title": "The Lightning Thief",
+        "key": "/works/OL82536W",
+        "title": "Harry Potter and the Prisoner of Azkaban",
         "authors": [
           {
-            "key": "OL30765A",
-            "name": "Rick Riordan"
+            "key": "OL23919A",
+            "name": "J. K. Rowling"
           }
         ],
-        "year": 2005,
-        "coverId": 7239831,
-        "editionKey": null,
+        "year": 1999,
+        "coverId": 10580435,
+        "editionKey": "OL26234270M",
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Percy Jackson & the Olympians"
+        "series": "Harry Potter"
       },
       {
         "key": "/works/OL15992072W",
@@ -1110,38 +934,40 @@
         "series": null
       },
       {
-        "key": "/works/OL82536W",
-        "title": "Harry Potter and the Prisoner of Azkaban",
+        "key": "/works/OL492658W",
+        "title": "The Lightning Thief",
         "authors": [
           {
-            "key": "OL23919A",
-            "name": "J. K. Rowling"
+            "key": "OL30765A",
+            "name": "Rick Riordan"
           }
         ],
-        "year": 1999,
-        "coverId": 10580435,
-        "editionKey": "OL26234270M",
+        "year": 2005,
+        "coverId": 7239831,
+        "editionKey": null,
         "isbn": null,
         "formats": [
           "ebook"
         ],
         "subjects": [],
-        "series": "Harry Potter"
+        "series": "Percy Jackson & the Olympians"
       },
       {
-        "key": "/works/OL19096402W",
-        "title": "The Silent Patient",
+        "key": "/works/OL43426400W",
+        "title": "Sunrise on the Reaping",
         "authors": [
           {
-            "key": "OL7471384A",
-            "name": "Alex Michaelides"
+            "key": "OL1394359A",
+            "name": "Suzanne Collins"
           }
         ],
-        "year": 2018,
-        "coverId": 9407338,
-        "editionKey": "OL28025498M",
+        "year": 2025,
+        "coverId": 14847911,
+        "editionKey": "OL57471385M",
         "isbn": null,
-        "formats": [],
+        "formats": [
+          "ebook"
+        ],
         "subjects": [],
         "series": null
       },
@@ -1165,36 +991,34 @@
         "series": null
       },
       {
-        "key": "/works/OL43426400W",
-        "title": "Sunrise on the Reaping",
+        "key": "/works/OL19096402W",
+        "title": "The Silent Patient",
         "authors": [
           {
-            "key": "OL1394359A",
-            "name": "Suzanne Collins"
+            "key": "OL7471384A",
+            "name": "Alex Michaelides"
           }
         ],
-        "year": 2025,
-        "coverId": 14847911,
-        "editionKey": "OL57471385M",
+        "year": 2018,
+        "coverId": 9407338,
+        "editionKey": "OL28025498M",
         "isbn": null,
-        "formats": [
-          "ebook"
-        ],
+        "formats": [],
         "subjects": [],
         "series": null
       },
       {
-        "key": "/works/OL20646061W",
-        "title": "A Good Girl's Guide to Murder",
+        "key": "/works/OL498556W",
+        "title": "Die Verwandlung",
         "authors": [
           {
-            "key": "OL7722491A",
-            "name": "Holly Jackson"
+            "key": "OL33146A",
+            "name": "Franz Kafka"
           }
         ],
-        "year": 2019,
-        "coverId": 13156188,
-        "editionKey": null,
+        "year": 1915,
+        "coverId": 12820198,
+        "editionKey": "OL26965562M",
         "isbn": null,
         "formats": [
           "ebook"
@@ -1207,9 +1031,9 @@
   "fetches": [
     {
       "name": "upcoming",
-      "url": "https://openlibrary.org/search.json?q=first_publish_year%3A%5B2025+TO+2027%5D&sort=new&limit=40&fields=key%2Ctitle%2Cauthor_name%2Cauthor_key%2Cfirst_publish_year%2Ccover_i%2Ccover_edition_key%2Cisbn%2Cebook_access%2Cformat%2Csubject%2Cseries_name%2Clast_modified_i",
+      "url": "https://openlibrary.org/search.json?q=first_publish_year%3A%5B2026+TO+2028%5D&sort=new&limit=40&fields=key%2Ctitle%2Cauthor_name%2Cauthor_key%2Cfirst_publish_year%2Ccover_i%2Ccover_edition_key%2Cisbn%2Cebook_access%2Cformat%2Csubject%2Cseries_name%2Clast_modified_i",
       "status": "ok",
-      "bookCount": 38
+      "bookCount": 30
     },
     {
       "name": "weekly",

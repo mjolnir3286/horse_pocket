@@ -188,7 +188,7 @@ export function capName(name: string, max: number = NAME_MAX): string {
   let cut = name.slice(0, max + 1);
   const space = cut.search(/\s\S*$/u);
   cut = space > 0 ? cut.slice(0, space) : cut.slice(0, max);
-  return cut.replace(/[\s,;:\-\u2013\u2014(\[]+$/u, '');
+  return cut.replace(/[\s,;:\-\u2013\u2014([]+$/u, '');
 }
 
 /**

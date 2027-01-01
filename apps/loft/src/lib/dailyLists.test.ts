@@ -49,8 +49,14 @@ test('daily lists are unavailable when the relay returns an error or cannot be r
   }
 });
 
+interface SwEvent {
+  request: Request;
+  respondWith: (p: Promise<Response>) => void;
+  waitUntil: (p: Promise<unknown>) => void;
+}
+
 function serviceWorker() {
-  const handlers = new Map<string, (event: any) => void>();
+  const handlers = new Map<string, (event: SwEvent) => void>();
   const stores = new Map<string, Map<string, Response>>();
   const key = (req: string | Request) => typeof req === 'string' ? req : req.url;
   const open = async (name: string) => {
@@ -69,7 +75,7 @@ function serviceWorker() {
     self: {
       location: { origin: 'https://loft.horsepocket.com' },
       registration: { scope: 'https://loft.horsepocket.com/' },
-      addEventListener: (name: string, fn: (event: any) => void) => handlers.set(name, fn),
+      addEventListener: (name: string, fn: (event: SwEvent) => void) => handlers.set(name, fn),
     },
     caches: {
       open,

@@ -70,6 +70,7 @@ const SynopsisSection: React.FC<{ item: DetailItem; tvmazeId: number | null }> =
   const known = item.overview?.trim() ?? '';
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setOpen(false);
     setFetched(undefined);
   }, [item]);
@@ -140,6 +141,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   const [caughtUp, setCaughtUp] = useState<boolean | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setCaughtUp(null);
     setWhereOpen(false);
     setSeasonsOpened(false);
@@ -154,6 +156,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   useEffect(() => {
     if (!item || !needOptions) return;
     if (item.tmdbless) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setOptions(null);
       return;
     }

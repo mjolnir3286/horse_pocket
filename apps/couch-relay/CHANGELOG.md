@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Added ESLint (`npm run lint`, after `npm ci`) as a development dependency. Removed an unused initial value from the cache lookup; behavior is unchanged.
 - The relay deploys through `.github/workflows/deploy-relay.yml` when a change reaches `main`, after its tests pass and Kale approves the `cloudflare-pages` environment.
 - The Origin allowlist also accepts `https://couch.horsepocket.com`, `https://shed.horsepocket.com`, and `https://loft.horsepocket.com` for the subdomain move (#228). Additive: existing origins are unchanged. Needs a deploy, with Kale's approval, before Couch, Shed, or Loft run on their subdomains.
 

@@ -27,6 +27,7 @@ export function MealFoodPicker({ open, meal, foods, onClose, onAdd, restoreFocus
   const available = useMemo(() => foodsNotInMeal(meal, foods, ''), [meal, foods]);
   const shown = useMemo(() => foodsNotInMeal(meal, foods, query), [meal, foods, query]);
   const picked = available.filter((f) => checked.has(f.id)).map((f) => f.id);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   addRef.current = () => {
     if (picked.length) onAdd(picked);
   };

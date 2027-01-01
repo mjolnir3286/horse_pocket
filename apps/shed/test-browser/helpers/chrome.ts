@@ -32,6 +32,13 @@ export interface Browser {
   stop(): Promise<void>;
 }
 
+interface CdpResponse {
+  result?: {
+    exceptionDetails?: unknown;
+    result?: { value?: unknown };
+  };
+}
+
 /** Builds a fixture folder with Vite, serves it, and starts Chrome. */
 export async function startBrowser(fixture: string): Promise<Browser> {
   const dir = mkdtempSync(join(tmpdir(), 'hp-browser-'));
@@ -94,7 +101,7 @@ export async function startBrowser(fixture: string): Promise<Browser> {
       sockets.push(ws);
       await new Promise((r) => (ws.onopen = r));
       let id = 0;
-      const pending = new Map<number, (v: any) => void>();
+      const pending = new Map<number, (v: CdpResponse) => void>();
       ws.onmessage = (m) => {
         const d = JSON.parse(String(m.data));
         if (d.id && pending.has(d.id)) {
@@ -103,7 +110,7 @@ export async function startBrowser(fixture: string): Promise<Browser> {
         }
       };
       const send = (method: string, params: object = {}) =>
-        new Promise<any>((r) => {
+        new Promise<CdpResponse>((r) => {
           const i = ++id;
           pending.set(i, r);
           ws.send(JSON.stringify({ id: i, method, params }));

@@ -9,7 +9,7 @@ import {
 } from '@hp/shared';
 import type { FollowedTitle } from '../services/follows';
 import { posterUrl } from '../services/tmdb';
-import { episodeLine } from './WatchlistView';
+import { episodeLine } from '../lib/watchlistText';
 
 interface ListDetailContentProps {
   list: NamedList;

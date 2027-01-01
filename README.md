@@ -78,19 +78,19 @@ Each app has its own `package.json` and lockfile. There is no root workspace.
 
 ```bash
 # Portal
-cd apps/portal && npm ci && npm run build && npm run dev
+cd apps/portal && npm ci && npm run lint && npm run build && npm run dev
 
 # Couch
-cd apps/couch && npm ci && npm test && npm run build && npm run dev
+cd apps/couch && npm ci && npm test && npm run lint && npm run build && npm run dev
 
 # Shed
-cd apps/shed && npm ci && npm test && npm run build && npm run dev
+cd apps/shed && npm ci && npm test && npm run lint && npm run build && npm run dev
 
 # Wad
 cd apps/wad && npm ci && npm test && npm run build && npm run dev
 
 # Loft
-cd apps/loft && npm ci && npm test && npm run build && npm run dev
+cd apps/loft && npm ci && npm test && npm run lint && npm run build && npm run dev
 
 # Turn
 cd apps/turn && npm ci && npm test && npm run lint && npm run build && npm run dev

@@ -100,6 +100,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function cleanText(v: unknown, max: number): string {
   if (typeof v !== 'string') return '';
   return v
+    // eslint-disable-next-line no-control-regex -- intentionally matches control characters
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -109,6 +110,7 @@ export function cleanText(v: unknown, max: number): string {
 /** Like cleanText but keeps line breaks (for notes). */
 function cleanNotes(v: unknown): string {
   if (typeof v !== 'string') return '';
+  // eslint-disable-next-line no-control-regex -- intentionally matches control characters
   return v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, LIMITS.notes);
 }
 

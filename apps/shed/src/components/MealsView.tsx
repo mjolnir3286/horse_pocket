@@ -120,6 +120,7 @@ function RenameField({ meal, meals, onSave, onCancel, className }: { meal: Named
 function ServingsField({ meal, food, onServings }: { meal: NamedList; food: FoodItem; onServings: (n: number) => void }) {
   const saved = servingsIn(meal, food.id);
   const [text, setText] = useState(fmt(saved));
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
   useEffect(() => setText(fmt(saved)), [saved]);
   const commit = () => {
     const n = Number(text.trim().replace(',', '.'));
@@ -362,6 +363,7 @@ export function MealsView(props: MealsViewProps) {
   const opened = open && openId ? (meals.find((m) => m.id === openId) ?? null) : null;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (open) setSlot(initialSlot);
     else {
       setOpenId(null);

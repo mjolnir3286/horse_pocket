@@ -7,6 +7,7 @@ Scan nutrition labels and log calories against a daily target, served at `shed.h
 ```sh
 npm ci
 npm test        # src/lib/*.test.ts
+npm run lint
 npm run build   # copies the on-device reader files into public/ocr/ first
 npm run dev     # uses the sample food search, not the live relay
 ```

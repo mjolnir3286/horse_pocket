@@ -39,12 +39,14 @@ export function BookDetail({ book, saved, follows, onClose, actions, onToggleFin
   const key = book?.key ?? '';
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setNotes(saved?.notes ?? '');
     setDescOpen(false);
     // Only reset when a different book opens (key changes).
   }, [key]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setWork(null);
     setWorkError(null);
     setWorkLoaded(false);

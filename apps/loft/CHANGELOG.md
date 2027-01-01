@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Added ESLint (`npm run lint`) and addressed lint errors without changing behavior.
+
 ## [0.11.5] - 2027-01-01
 
 ### Changed

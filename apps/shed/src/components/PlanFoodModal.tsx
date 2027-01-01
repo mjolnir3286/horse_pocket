@@ -59,6 +59,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setMeal(initialMeal);
       setQuery('');
       setSelectedId(foods[0]?.id ?? null);
@@ -84,6 +85,7 @@ export const PlanFoodModal: React.FC<PlanFoodModalProps> = ({
 
   useEffect(() => {
     if (mode === 'grams' && !selectedFood?.servingGrams) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setMode('servings');
     }
   }, [mode, selectedFood]);

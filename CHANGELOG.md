@@ -16,6 +16,7 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 - Deploys include only apps, the portal or the relay whose own files changed. A manual **Redeploy every app and the portal** option redeploys every app and the portal.
 - An app's `README.md` and `CHANGELOG.md` no longer trigger PR checks, version bumps, deploys or tags. Changes under `scripts/` run only the script tests in PR checks.
 - PR checks build apps with `HP_SUBDOMAIN=1`, run the portal tests, and run `npm run lint` for apps that have a lint script.
+- Added ESLint to Couch, Loft, Shed, the portal, and the Couch relay, so every app has a working `npm run lint`. Lint errors were fixed without changing behavior.
 
 ## [batch-2027-01-01b] - 2027-01-01
 

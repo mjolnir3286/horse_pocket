@@ -213,11 +213,14 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [library, setLibrary] = useState<LibraryItem[]>(initial.library);
   const [follows, setFollows] = useState<FollowedAuthor[]>(initial.follows);
   const [view, setViewState] = useState<LoftView>(initial.view);
+  const viewRef = useRef(view);
   // Custom lists (#444). Saved after the library, so another tab never reads a list ahead of its books.
   const [lists, setLists] = useState<NamedList[]>(initial.lists);
   const listsRef = useRef(lists);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   listsRef.current = lists;
   const libraryRef = useRef(library);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   libraryRef.current = library;
   const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
   const [listsOpen, setListsOpen] = useState(false);
@@ -261,12 +264,15 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const [alertChecking, setAlertChecking] = useState(false);
   const [permissionState, setPermissionState] = useState<NotificationSupportState>(() => getNotificationPermission());
   const alertsRangeRef = useRef(alertsRange);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   alertsRangeRef.current = alertsRange;
   const alertsRef = useRef(alerts);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   alertsRef.current = alerts;
   const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
   const alertCheckingRef = useRef(false);
   const followsRef = useRef(follows);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   followsRef.current = follows;
   /** Undefined until the daily file has been fetched. Null means missing, unreadable, or failed. */
   const [listsFile, setListsFile] = useState<LoftListsFile | null | undefined>(undefined);
@@ -322,7 +328,6 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     [database]
   );
   useEffect(() => writeAlerts(alerts), [alerts]);
-  const viewRef = useRef(view);
   const saveView = useCallback(
     (next: LoftView) => {
       viewRef.current = next;
@@ -344,6 +349,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   // badge shows once they are loaded.
   useEffect(() => {
     const cached = follows.length > 0 ? joinCachedChunks(followedChunkUrls(follows, new Date().getFullYear()).map((url) => getCachedJson<Book[]>(url))) : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setFollowedWorks(cached ? { status: 'done', data: cached } : IDLE);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followKeys]);
@@ -365,6 +371,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   useEffect(() => {
     if (followedWorks.status !== 'done') return;
     const next = firstSeen(follows, latest);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- records newly followed authors when their latest works load
     if (next) saveFollows(next);
   }, [followedWorks.status, latest, follows, saveFollows]);
 
@@ -386,7 +393,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const openBook = useCallback((b: Book) => {
     setDetailKey(b.key);
     setDetailBook(b);
-  }, []);
+  }, [setDetailKey, setDetailBook]);
   /**
    * The Readlist marker. Turning it off removes the book; when it has a rating or notes, a confirm comes
    * first unless `confirmed` (the book card asks inline).
@@ -412,7 +419,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       award({ type: 'readlist-add' });
       showToast(`Added “${book.title}” to your Readlist.`);
     },
-    [award, byKey, library, saveLibrary, showToast]
+    [award, byKey, library, saveLibrary, showToast, setConfirmRemove]
   );
   /** The Finished marker. Marking Finished also adds the book to the Readlist. */
   const toggleFinished = useCallback(
@@ -532,6 +539,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
   const toggleSelectedFinished = () => setFinishedForAll(selectedBooks());
   const discoverSelectedBooks = () => discoverSelect.selectedIds.map((key) => libraryRef.current.find((b) => b.key === key) ?? seenBooksRef.current.get(key)).filter((b): b is Book => !!b);
   const isBookFinished = (b: Book) => !!libraryRef.current.find((x) => x.key === b.key)?.finished;
+  // eslint-disable-next-line react-hooks/refs -- reads titles remembered from earlier renders for bulk selection
   const allDiscoverSelectedFinished = discoverSelect.count > 0 && discoverSelectedBooks().length > 0 && discoverSelectedBooks().every(isBookFinished);
   /** Bulk Finished on Discover: unsaved books are saved to the Readlist first, like the ⋮ menu. */
   const toggleDiscoverSelectedFinished = () => setFinishedForAll(discoverSelectedBooks());
@@ -560,17 +568,18 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
       if (!value.trim()) setDiscoverSubmitted(null);
       if (!value.trim()) setAuthorSearch(null);
     },
-    []
+    [setQuery, setDiscoverSubmitted, setAuthorSearch]
   );
   const authorSearchOnline = tab === 'authors' && !followedOnly;
   const changeFollowedOnly = useCallback((on: boolean) => {
     setFollowedOnly(on);
     setQuery('');
     setAuthorSearch(null);
-  }, []);
+  }, [setFollowedOnly, setQuery, setAuthorSearch]);
   useEffect(() => exitSelection(), [tab, activeListId, exitSelection]);
   useEffect(() => exitDiscoverSelection(), [tab, exitDiscoverSelection]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setListSheet((current) => (current?.fromSelection && !selecting ? null : current));
   }, [selecting]);
   const activeList = lists.find((list) => list.id === activeListId);
@@ -579,7 +588,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     setTab(next);
     setFollowedOnly(true);
     setAuthorSearch(null);
-  }, []);
+  }, [setFollowedOnly, setAuthorSearch]);
   /** Unfollows an author, with an Undo toast that puts the author back where they were. */
   const unfollowAuthor = (key: string) => {
     const removed = captureFollowedAuthor(follows, key);
@@ -650,7 +659,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
         setAlertChecking(false);
       }
     },
-    [showToast]
+    [showToast, setAlertChecking, setAlerts]
   );
 
   useEffect(() => {

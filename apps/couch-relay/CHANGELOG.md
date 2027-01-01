@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The relay deploys through `.github/workflows/deploy-relay.yml` when a change reaches `main`, after its tests pass and Kale approves the `cloudflare-pages` environment.
 - The Origin allowlist also accepts `https://couch.horsepocket.com`, `https://shed.horsepocket.com`, and `https://loft.horsepocket.com` for the subdomain move (#228). Additive: existing origins are unchanged. Needs a deploy, with Kale's approval, before Couch, Shed, or Loft run on their subdomains.
 
 ### Added
 
+- `GET /data/couch/upcoming-releases.json` and `GET /data/loft/open-library-lists.json`: public daily lists served unchanged from the `HP_DATA` KV namespace (#228). Cached 1 hour at the edge; a missing or empty value returns an uncached 503. Needs the KV namespace ID in `wrangler.toml` and a deploy.
 - `GET /tmdb/upcoming-movies` for Couch's Upcoming tab (#173). Additive: existing routes are unchanged. Takes no parameters and asks TMDB `/discover/movie` for US theatrical releases (`region=US`, `with_release_type=3`, `sort_by=popularity.desc`) from today to 6 months out. Cached 6 hours; errors are never cached. Same Origin allowlist, CORS, and rate limit as the other routes. Needs a deploy, with Kale's approval, before Couch can show movies.
 - Open Library routes for Loft and TVmaze routes for Couch (#259). Keyless: no new secret. Additive: `/tmdb/...` and `/usda/...` are unchanged. Needs a deploy before the Loft and Couch changes that use them are published.
   - `GET /openlibrary/search.json` (`q`, `title`, `author`, `subject` or `isbn`, plus `sort=new`, `limit` 1-100, `fields`), `/openlibrary/search/authors.json` (`q`, `limit`, `fields`), `/openlibrary/trending/weekly.json` (`limit`), and `/openlibrary/works/OL<digits>W.json`. Search and author search cached 1 hour, trending 4 hours, works 24 hours.

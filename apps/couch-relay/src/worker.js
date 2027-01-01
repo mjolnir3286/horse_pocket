@@ -758,6 +758,48 @@ async function handleTvmaze(url, ctx, origin) {
   return relayJson(TVMAZE_BASE, 'tvmaze', `${path}${qs ? `?${qs}` : ''}`, ttl, ctx, origin, RELAY_USER_AGENT);
 }
 
+// Public daily lists stored in KV. The stored JSON is passed through unchanged, never parsed.
+const DAILY_LISTS = new Map([
+  ['/data/couch/upcoming-releases.json', 'couch-upcoming-releases.json'],
+  ['/data/loft/open-library-lists.json', 'loft-open-library-lists.json'],
+]);
+const DAILY_LISTS_TTL = 1 * HOUR;
+
+async function handleDailyLists(url, env, ctx, origin) {
+  const key = DAILY_LISTS.get(url.pathname);
+  if (!key) return jsonError(404, 'Not found', origin);
+  const cacheKey = new Request(`https://couch-relay.cache/data/${key}`, { method: 'GET' });
+  const cache = caches.default;
+  const cached = await cacheMatch(cache, cacheKey);
+  let body;
+  let cacheState = 'MISS';
+  if (cached) {
+    body = cached.body;
+    cacheState = 'HIT';
+  } else {
+    try {
+      body = await env.HP_DATA.get(key, 'text');
+    } catch {
+      return jsonError(503, 'Data unavailable', origin);
+    }
+    if (!body) return jsonError(503, 'Data unavailable', origin);
+    const toCache = new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${DAILY_LISTS_TTL}` },
+    });
+    ctx.waitUntil(cache.put(cacheKey, toCache).catch(() => undefined));
+  }
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': `public, max-age=${DAILY_LISTS_TTL}`,
+      'X-Relay-Cache': cacheState,
+      ...corsHeaders(origin),
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
@@ -784,6 +826,7 @@ export default {
     if (url.pathname.startsWith('/usda/')) return handleUsda(url, env, ctx, origin);
     if (url.pathname.startsWith('/openlibrary/')) return handleOpenLibrary(url, ctx, origin);
     if (url.pathname.startsWith('/tvmaze/')) return handleTvmaze(url, ctx, origin);
+    if (url.pathname.startsWith('/data/')) return handleDailyLists(url, env, ctx, origin);
     if (!url.pathname.startsWith('/tmdb/')) return jsonError(404, 'Not found', origin);
     if (url.pathname === '/tmdb/upcoming-movies') return handleUpcomingMovies(env, ctx, origin);
     const tmdbPath = url.pathname.slice('/tmdb'.length);

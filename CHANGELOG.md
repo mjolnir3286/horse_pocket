@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- **Relay daily lists and CI deploy (#228):** The relay serves Couch's upcoming TV releases and Loft's book lists from Workers KV at `/data/couch/upcoming-releases.json` and `/data/loft/open-library-lists.json`, and deploys from `main` through `deploy-relay.yml` after approval.
+
 ## [batch-2026-12-30b] - 2026-12-30
 
 Jockey 0.8.0. Welding Setup calculator and reference charts for rods and wires, shielding gases, aluminum fillers, and TIG tungsten.

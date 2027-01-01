@@ -22,6 +22,8 @@ later deploys.
 | Shed | `https://horsepocket.com`, `https://www.horsepocket.com`, `https://mjolnir3286.github.io`, `https://shed.horsepocket.com` | `/usda/search`, `/usda/upc/<digits>` | `USDA_API_KEY` |
 | Loft | same, plus `https://loft.horsepocket.com` | `/openlibrary/...` (#259) | none |
 | Couch | same | `/tvmaze/...` (#259) | none |
+| Couch | same | `/data/couch/upcoming-releases.json` | none |
+| Loft | same, plus `https://loft.horsepocket.com` | `/data/loft/open-library-lists.json` | none |
 
 The origin allowlist is one list shared by all routes today, so both rows are the same. CORS and the rate
 limit are shared too. If an app ever needs its own origins, split them per route (see "Changing the relay").
@@ -102,6 +104,62 @@ code USDA lacks therefore makes no USDA call for 6 hours per Cloudflare location
 USDA allows 1,000 requests per hour per key. Caching and the shared per-client rate limit keep normal use
 far below that. A barcode miss can use up to 4 of them.
 
+## Daily lists
+
+The relay serves Couch's upcoming TV releases (TVmaze) and Loft's book lists (Open Library) from the Workers
+KV namespace bound as `HP_DATA`. These are public lists, not user data. The relay only reads KV.
+
+| Route | KV key | Content |
+| --- | --- | --- |
+| `GET /data/couch/upcoming-releases.json` | `couch-upcoming-releases.json` | Couch's `upcoming-releases.json` |
+| `GET /data/loft/open-library-lists.json` | `loft-open-library-lists.json` | Loft's `open-library-lists.json` |
+
+Both routes pass the stored JSON through unchanged and use the same Origin check, CORS, methods and rate limit
+as the other routes. Successful responses are cached at the edge and in the browser for 1 hour
+(`Cache-Control: public, max-age=3600`). If a key is missing or empty, or KV can't be read, the answer is
+`503 {"error":"Data unavailable"}`, which is not cached.
+
+### Create the KV namespace
+
+Create one namespace, with Kale's approval, before the first deploy that includes these routes:
+
+- In the Cloudflare dashboard, open **Workers KV**, select **Create instance**, name it `couch-relay-HP_DATA`,
+  and copy its ID.
+- Or, in `apps/couch-relay`, run `npx wrangler kv namespace create HP_DATA`.
+
+In `apps/couch-relay/wrangler.toml`, replace `REPLACE_WITH_HP_DATA_KV_NAMESPACE_ID` under `[[kv_namespaces]]`
+(`binding = "HP_DATA"`) with that ID, and commit the change through a pull request. No preview namespace is
+needed; `wrangler dev` uses local storage.
+
+### Fill KV the first time
+
+Upload the current files with a Cloudflare API token that has **Workers KV Storage Edit**, from the repository
+root:
+
+```bash
+for app in couch loft; do
+  if [ "$app" = couch ]; then
+    key=couch-upcoming-releases.json
+    file=apps/couch/public/data/upcoming-releases.json
+  else
+    key=loft-open-library-lists.json
+    file=apps/loft/public/data/open-library-lists.json
+  fi
+  curl --fail-with-body -X PUT \
+    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/$key" \
+    -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN" \
+    -H 'Content-Type: application/octet-stream' \
+    --data-binary "@$file"
+done
+```
+
+Check both routes with an allowed `Origin` header (a request without one gets 403), for example:
+
+```bash
+curl -i -H 'Origin: https://couch.horsepocket.com' https://relay.horsepocket.com/data/couch/upcoming-releases.json
+curl -i -H 'Origin: https://loft.horsepocket.com' https://relay.horsepocket.com/data/loft/open-library-lists.json
+```
+
 ## Edge cache
 
 Every allowed route is stored in the Workers Cache API (`caches.default`). It is free, and it is per data
@@ -116,6 +174,7 @@ file.
 | `/search/{multi\|movie\|tv}` | 1 hour | Search results change more often than a title page. |
 | Title details, recommendations, external ids, `/configuration` | 24 hours | Change slowly. |
 | Watch providers and season providers | 24 hours | A title usually stays on a service for months, and TMDB's JustWatch data is refreshed about once a day. |
+| `/data/couch/upcoming-releases.json`, `/data/loft/open-library-lists.json` | 1 hour | Public lists refreshed once a day; served from KV. |
 
 - **Key:** the normalized TMDB path plus the sanitized query. Never the token or the Origin. Query order does
   not matter.
@@ -204,10 +263,11 @@ routes use it. Tests use a made-up value and never call USDA.
 
 ## Deploy
 
-```bash
-cd apps/couch-relay
-npx wrangler deploy
-```
+`.github/workflows/deploy-relay.yml` runs when a push to `main` changes `apps/couch-relay/` or the workflow
+itself. It runs the relay's tests, then runs `wrangler deploy` from `apps/couch-relay` in the `cloudflare-pages`
+environment. That environment waits for Kale's approval, and its `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` secrets are given only to the deploy step. The token needs permission to deploy Workers
+as well as Pages. Set `HP_DATA`'s namespace ID in `wrangler.toml` before deploying.
 
 Free plan only: 100,000 requests/day. When the limit is reached, requests fail until the next day; nothing
 is billed unless the account is upgraded on purpose.
@@ -219,6 +279,6 @@ Several apps may use this relay, so a change must not break any live one.
 - **Additive by default.** Existing apps keep working. If a breaking change is needed, flag it to Kale.
 - **Keep each app's allowed origins and paths separate.** Add a new app's entries without widening another's.
 - **Say in the PR** whether a deploy is needed, and which apps use the changed behavior.
-- **Deploy order.** At publish time the auditor opens a "Deploy relay" issue for Grok Bot. Grok Bot deploys after Kale approves, before the batch publishes.
+- **Deploy order.** The relay deploys after the batch reaches `main`, when Kale approves the Deploy relay workflow. A relay change that an app depends on must be live before the batch that publishes that app change.
 - **Free plan only.** The 100,000 requests/day cap is shared by every app.
 - **Every route shares the rate limit** (see "Rate limit"). A new route needs no extra wiring, but check that its normal use stays under the limits, or give it a `weight`.

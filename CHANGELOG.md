@@ -9,6 +9,14 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+### Changed
+
+- The relay deploys first in the same **Deploy to Cloudflare Pages** run as the apps and the portal, under one approval; `deploy-relay.yml` and the release script's relay blocker are removed, and relay-only batches can be prepared.
+- PR checks and shared checks run only on pull requests into `next`. The release script confirms each change since `main` against the green pull request run that tested it.
+- Deploys include only apps, the portal or the relay whose own files changed. A manual **Redeploy every app and the portal** option redeploys every app and the portal.
+- An app's `README.md` and `CHANGELOG.md` no longer trigger PR checks, version bumps, deploys or tags. Changes under `scripts/` run only the script tests in PR checks.
+- PR checks build apps with `HP_SUBDOMAIN=1`, run the portal tests, and run `npm run lint` for apps that have a lint script.
+
 ## [batch-2027-01-01b] - 2027-01-01
 
 Couch 0.12.9, Loft 0.11.5. Couch and Loft now load their daily lists from the relay instead of bundled files, and a daily workflow refreshes those lists without commits or deploys.

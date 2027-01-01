@@ -1,13 +1,13 @@
 // Release helper for the auditor (#205). Plain Node, no dependencies.
 //
-//   node scripts/release/release.mjs plan [--head <ref>] [--relay-ok]
+//   node scripts/release/release.mjs plan [--head <ref>]
 //       Read-only summary of the batch: PRs, changed apps, relay and CSP changes,
 //       service worker bumps, changelog entries, and CI state. Exits 1 on a blocker.
-//   node scripts/release/release.mjs prepare --summary "<text>" [--bump app=minor] [--date YYYY-MM-DD] [--relay-ok]
+//   node scripts/release/release.mjs prepare --summary "<text>" [--bump app=minor] [--date YYYY-MM-DD]
 //       On a clean local `next` (refuses if a batch is already prepared): merge origin/main in if it
 //       is ahead, bump each changed app's
 //       version, fold the changelogs under the new versions and `[batch-...]`, and commit.
-//   node scripts/release/release.mjs publish --approval "<Kale's words>" [--relay-ok] [--dry-run]
+//   node scripts/release/release.mjs publish --approval "<Kale's words>" [--dry-run]
 //       Push `next`, then fast-forward `main`. Refuses unless the commit is covered by green CI.
 //   node scripts/release/release.mjs tag --approval "<Kale's words>" [--dry-run]
 //       After the Deploy run succeeds: tag the batch and each app version, push the tags, then
@@ -28,6 +28,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { loadManifest } from '../ci/apps.mjs';
+import { isUnshipped } from '../cloudflare/changed-apps.mjs';
 
 const GIT_NAME = process.env.HP_GIT_NAME || 'mjolnir3286';
 const GIT_EMAIL = process.env.HP_GIT_EMAIL || '200695202+mjolnir3286@users.noreply.github.com';
@@ -78,7 +79,7 @@ export function nextBatchName(date, existingTags) {
   throw new Error(`No free batch name left for ${date}`);
 }
 
-/** Files a hand rebuild would not need to cover: docs, changelogs, version bumps, and the old daily list data. */
+/** Files main may change without a new CI run: docs, changelogs, version bumps, and the old daily list data. */
 const CI_SAFE = [
   /^[^/]+\.md$/,
   /^docs\//,
@@ -150,7 +151,7 @@ export function parseArgs(argv) {
       const [app, kind] = (argv[++i] ?? '').split('=');
       if (!app || !kind) throw new Error('--bump needs app=patch|minor|major');
       out.bump[app] = kind;
-    } else if (['--relay-ok', '--dry-run', '--auto'].includes(a)) out[a.slice(2)] = true;
+    } else if (['--dry-run', '--auto'].includes(a)) out[a.slice(2)] = true;
     else {
       const value = argv[++i];
       if (value === undefined) throw new Error(`${a} needs a value`);
@@ -202,28 +203,91 @@ function runConclusions(sha, name) {
   }
 }
 
-/** Files changed from one commit to another that a hand rebuild would have to cover. */
+/** Files changed on main that are not docs, data or version bumps. */
 function unsafeChanges(from, to) {
   return lines(git('diff', '--no-renames', '--name-only', from, to)).filter(
     (f) => !(isCiSafe(f) || (PACKAGE_FILE.test(f) && isVersionOnlyChange(show(from, f), show(to, f)))),
   );
 }
 
-/**
- * The newest commit on HEAD's first-parent chain with a green "PR checks" run, and the files
- * changed since it. Those files must all be CI-safe, so no hand rebuild is needed.
- */
+function githubPages(endpoint) {
+  return JSON.parse(
+    execFileSync('gh', ['api', '--paginate', '--slurp', endpoint], {
+      cwd: root(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
+}
+
+/** Every change on the first-parent chain since main must match a green pull_request run of PR checks. */
 function ciCoverage(head) {
-  for (const sha of lines(git('rev-list', '--first-parent', '-n', '12', head))) {
-    const conclusions = runConclusions(sha, CHECKS);
-    if (conclusions === null) return { ok: false, why: 'could not read CI state from GitHub (is `gh` signed in?)' };
-    if (!conclusions.includes('success')) continue;
-    const unsafe = unsafeChanges(sha, head);
-    return unsafe.length
-      ? { ok: false, sha, why: `files changed since the last green CI run (${sha.slice(0, 7)}) need a hand rebuild: ${unsafe.slice(0, 8).join(', ')}` }
-      : { ok: true, sha };
+  let commits;
+  try {
+    commits = lines(git('rev-list', '--first-parent', '--reverse', 'origin/main..' + head));
+  } catch {
+    return { ok: false, why: 'could not read the commits since main' };
   }
-  return { ok: false, why: 'no green "PR checks" run in the last 12 first-parent commits' };
+  const covered = [];
+  try {
+    for (const sha of commits) {
+      const parents = git('rev-list', '--parents', '-n', '1', sha).split(' ').slice(1);
+      const short = sha.slice(0, 7);
+      const tree = git('rev-parse', sha + '^{tree}');
+      if (parents.length) {
+        const changed = lines(git('diff', '--no-renames', '--name-only', parents[0], sha));
+        if (!changed.length) continue;
+        const subject = git('log', '-1', '--format=%s', sha);
+        if (
+          parents.length === 1 &&
+          subject.startsWith('docs(repo): record the') &&
+          changed.every(
+            (f) =>
+              f === 'CHANGELOG.md' ||
+              /^apps\/[^/]+\/CHANGELOG\.md$/.test(f) ||
+              (PACKAGE_FILE.test(f) && isVersionOnlyChange(show(parents[0], f), show(sha, f))),
+          )
+        ) continue;
+        // prepare and merge-back merge the already published main into next.
+        if (parents.length === 2 && isAncestor(parents[1], 'origin/main')) {
+          const merged = gitOk('merge-tree', '--write-tree', parents[0], parents[1]);
+          if (merged && lines(merged)[0] === tree) continue;
+        }
+      }
+
+      const prs = githubPages('repos/{owner}/{repo}/commits/' + sha + '/pulls').flat();
+      const found = prs.find((p) => p.merged_at && p.merge_commit_sha === sha && p.base?.ref === 'next');
+      const pr = found ? { number: found.number, head: found.head.sha } : null;
+      if (!pr) return { ok: false, why: 'commit ' + short + ' is not a merged pull request into next, and it is not a release commit' };
+
+      const runs = githubPages(
+        'repos/{owner}/{repo}/actions/workflows/pr-checks.yml/runs?event=pull_request&head_sha=' + pr.head + '&per_page=100',
+      ).flatMap((page) => page.workflow_runs);
+      let match = null;
+      for (const r of runs) {
+        if (r.event !== 'pull_request' || r.head_sha !== pr.head || r.conclusion !== 'success') continue;
+        const tested = (r.referenced_workflows ?? []).find((w) => w.ref === 'refs/pull/' + pr.number + '/merge')?.sha;
+        if (!tested) continue;
+        const testedTree = gitOk('rev-parse', '--verify', '--quiet', tested + '^{tree}') ||
+          run('gh', ['api', 'repos/{owner}/{repo}/git/commits/' + tested, '--jq', '.tree.sha']);
+        if (testedTree === tree) {
+          match = r;
+          break;
+        }
+      }
+      if (!match) {
+        return {
+          ok: false,
+          why: 'PR #' + pr.number + ' (' + short + ') has no green pull_request "PR checks" run that tested the files that were merged',
+        };
+      }
+      covered.push('#' + pr.number);
+    }
+  } catch {
+    return { ok: false, why: 'could not read CI state from GitHub (is `gh` signed in?)' };
+  }
+  return { ok: true, covered };
 }
 
 // ---- Plan ----
@@ -236,8 +300,8 @@ function gather(head) {
     .filter((app) => app.site !== null)
     .map((app) => {
       const changed = files.filter((f) => {
-        // Test-only files are not shipped, so they are not a release change.
-        if (isTestOnly(f)) return false;
+        // Test-only files, README.md and CHANGELOG.md are not shipped, so they are not a release change.
+        if (isUnshipped(f)) return false;
         // Only the portal reads apps/<app>/portal.json, to build that app's tile.
         if (/^apps\/(?!portal\/)[^/]+\/portal\.json$/.test(f)) return app.name === 'portal';
         return f.startsWith(`${app.path}/`) && !/\/(CHANGELOG|README)\.md$/.test(f);
@@ -272,14 +336,14 @@ function gather(head) {
     head,
     prs: lines(git('log', '--no-merges', '--format=%s', `${base}..${head}`)),
     apps,
-    relay: files.filter((f) => f.startsWith('apps/couch-relay/') && !/\.md$/.test(f)),
+    relay: files.filter((f) => f.startsWith('apps/couch-relay/') && !isUnshipped(f)),
     mainUnsafe: unsafeChanges(mergeBase, base),
     other: files.filter((f) => /^(\.github\/|packages\/shared\/)/.test(f)),
     mainAhead: !isAncestor(base, head),
   };
 }
 
-function report(data, args) {
+function report(data) {
   const out = [];
   const blockers = [];
   out.push(`Batch since main: ${data.prs.length} commit(s)`);
@@ -304,7 +368,7 @@ function report(data, args) {
   if (data.other.length) out.push(`Also changed (not in any app): ${data.other.slice(0, 8).join(', ')}${data.other.length > 8 ? ', ...' : ''}`);
   if (data.relay.length) {
     out.push(`Relay changed: ${data.relay.join(', ')}`);
-    if (!args['relay-ok']) blockers.push('the relay changed: confirm its deploy is done (Grok Bot), then pass --relay-ok');
+    out.push('  The relay deploys first in the same Deploy to Cloudflare Pages run.');
   } else out.push('Relay: unchanged');
   return { text: out.join('\n'), blockers };
 }
@@ -312,11 +376,11 @@ function report(data, args) {
 function plan(args) {
   fetchAll();
   const head = args.head ?? 'origin/next';
-  const { text, blockers } = report(gather(head), args);
+  const { text, blockers } = report(gather(head));
   const coverage = ciCoverage(head);
   console.log(`Checked ${git('rev-parse', '--short', head)} (${head})`);
   console.log(text);
-  console.log(`CI: ${coverage.ok ? `green on ${coverage.sha.slice(0, 7)}; later changes need no rebuild` : `NOT OK, ${coverage.why}`}`);
+  console.log(`CI: ${coverage.ok ? (coverage.covered.length ? `green pull_request checks for ${coverage.covered.join(', ')}` : 'no changes since main need CI') : `NOT OK, ${coverage.why}`}`);
   if (!coverage.ok) blockers.push(coverage.why);
   if (blockers.length) {
     console.log('\nBlockers:');
@@ -352,10 +416,10 @@ function prepare(args) {
     }
   }
   const data = gather('HEAD');
-  const { blockers } = report(data, args);
+  const { blockers } = report(data);
   if (blockers.length) throw new Error(`Not preparing: ${blockers.join('; ')}`);
   const changed = data.apps.filter((a) => a.changed.length && !(a.depsOnly && a.versionHead === a.versionMain));
-  if (!changed.length) throw new Error('No app changed, so there is no version to record.');
+  if (!changed.length && !data.relay.length) throw new Error('No app or relay changed, so there is nothing to record.');
   // The date is Kale's (Eastern) day, not UTC's.
   const date = args.date ?? new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
@@ -379,7 +443,7 @@ function prepare(args) {
     }
     versions.push({ name: app.name, version });
   }
-  const label = versions.map((v) => `${v.name[0].toUpperCase()}${v.name.slice(1)} ${v.version}`).join(', ');
+  const label = (versions.length || !data.relay.length ? versions.map((v) => `${v.name[0].toUpperCase()}${v.name.slice(1)} ${v.version}`).join(', ') : 'Relay');
   const batch = nextBatchName(date, lines(git('tag', '-l', `batch-${date}*`)));
   writeFile('CHANGELOG.md', foldRootChangelog(readFile('CHANGELOG.md'), batch, date, `${label}. ${args.summary}`));
   git('add', ...touched);
@@ -400,7 +464,6 @@ async function publish(args) {
   for (const ref of ['origin/next', 'origin/main']) {
     if (!isAncestor(ref, 'HEAD')) throw new Error(`${ref} has commits that are not in local next. Run prepare again.`);
   }
-  if (gather('HEAD').relay.length && !args['relay-ok']) throw new Error('The relay changed: confirm its deploy is done, then pass --relay-ok.');
   const coverage = ciCoverage('HEAD');
   if (!coverage.ok) throw new Error(`Not publishing: ${coverage.why}`);
   const sha = git('rev-parse', 'HEAD');

@@ -5,12 +5,14 @@ name: Build one app
 # built by scripts/ci/apps.mjs from .github/ci-apps.json. Later native Android builds can
 # call it the same way, with their own commands and output folder.
 #
-# Inputs (all strings; an empty command skips that step):
+# Inputs (strings unless noted; an empty command skips that step):
 #   app-path       Folder of the app, e.g. apps/couch. Every command runs there. Required.
 #   node-version   Node version for setup-node. Default 22. Ignored when install-command is empty
 #                  and nothing needs Node (it is still set up, which is cheap).
 #   install-command  Default `npm ci`. Empty for an app with no dependencies (the Couch relay).
-#   test-command     Default `npm test`. Empty to skip tests (the portal has none yet).
+#   test-command     Default `npm test`. Empty to skip tests.
+#   lint             Boolean. When true, runs `npm run lint` if the app's package.json has a lint script.
+#                    pr-checks.yml turns it on. Default false.
 #   build-command    Default `npm run build`. Empty for an app that only has tests.
 #   output-dir       Build output folder, relative to app-path. Default dist.
 #   artifact-name    When set, uploads app-path/output-dir under this name (the Cloudflare deploy
@@ -52,6 +54,11 @@ on:
         required: false
         type: string
         default: 'npm test'
+      lint:
+        description: 'Run npm run lint when the app has a lint script.'
+        required: false
+        type: boolean
+        default: false
       build-command:
         description: 'Command that builds the app. Empty skips it.'
         required: false
@@ -124,6 +131,16 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true' && inputs.install-command != ''
         working-directory: ${{ inputs.app-path }}
         run: ${{ inputs.install-command }}
+      - name: Lint
+        if: steps.cache.outputs.cache-hit != 'true' && inputs.lint
+        working-directory: ${{ inputs.app-path }}
+        run: |
+          has_lint=$(node -p "require('./package.json').scripts?.lint ? 'true' : 'false'")
+          if [ "$has_lint" = 'true' ]; then
+            npm run lint
+          else
+            echo "No lint script; skipping lint."
+          fi
       - name: Test
         if: steps.cache.outputs.cache-hit != 'true' && inputs.test-command != ''
         working-directory: ${{ inputs.app-path }}

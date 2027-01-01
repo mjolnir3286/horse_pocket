@@ -31,14 +31,16 @@ touches the relay. It commits with the GitHub noreply identity by default.
 1. `node scripts/release/release.mjs plan`. Read-only summary: commits
    since `main`, changed apps and their next versions, relay and CSP
    changes, missed service worker bumps, changelog gaps, and CI coverage.
-   Exits 1 on a blocker. Confirm nothing on `next` is half-done.
-2. If the plan lists relay changes, the relay is deployed first through Grok
-   Bot after Kale approves. Then re-run `plan --relay-ok`.
+   Every non-release change since `main` must match a green pull_request
+   "PR checks" run; release commits need no run. Exits 1 on a blocker. Confirm nothing on `next` is half-done.
+2. If the plan lists relay changes, nothing extra is needed. After publishing,
+   the same Deploy to Cloudflare Pages run deploys the relay first, then the
+   apps and the portal, with one approval from Kale.
 3. Show Kale the plan in plain words, with risks and what was and wasn't
    verified, and ask once.
 4. `node scripts/release/release.mjs prepare --summary "<plain sentence>"`
-   (optional `--bump app=minor`, `--date YYYY-MM-DD`). Review `git show`
-   before pushing.
+   (optional `--bump app=minor`, `--date YYYY-MM-DD`). A relay-only batch can
+   also be prepared. Review `git show` before pushing.
 5. `node scripts/release/release.mjs publish --approval "<Kale's words>"`.
    It pushes `next`, fast-forwards `main`, and prints the Deploy run. That
    run can wait for Kale's approval on the GitHub website.
@@ -57,8 +59,9 @@ touches the relay. It commits with the GitHub noreply identity by default.
 - Close out issues the batch finishes and tell Kale it is live, noting what
   you couldn't check. Kale tests the live apps on his phone himself.
 
-A batch that only touches `docs/**`, markdown, or `apps/couch-relay/`
-doesn't trigger Pages, so there is no Deploy run to approve.
+A batch that only touches documents, test files, workflows or scripts
+doesn't start a deploy, so there is no Deploy run to approve. A relay-only
+batch starts the Deploy run and needs approval.
 
 If something breaks, prefer fixing forward on a branch into `next` and
 publishing another approved batch. To undo a batch instead, follow

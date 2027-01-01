@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APPS, changedApps, pinnedSnapshot, portalChanged, validateApps } from './changed-apps.mjs';
+import { APPS, changedApps, pinnedSnapshot, portalChanged, relayChanged, validateApps } from './changed-apps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const script = path.join(root, 'scripts/cloudflare/changed-apps.mjs');
@@ -47,26 +47,21 @@ test('snapshot versions match whole folder names only', () => {
   assert.deepEqual(changedApps(['packages/shared/published/0.30.0-beta/x.js'], readText), []);
 });
 
-test('workflow and subdomain script changes deploy every app', () => {
+test('workflow and subdomain script changes deploy nothing on their own', () => {
   for (const f of [
     '.github/workflows/deploy-cloudflare-pages.yml',
     '.github/workflows/app-build.yml',
+    '.github/workflows/pr-checks.yml',
     'scripts/cloudflare/subdomain.mjs',
+    'scripts/cloudflare/ensure-project.mjs',
+    'scripts/cloudflare/subdomain.test.mjs',
+    'scripts/cloudflare/changed-apps.test.mjs',
   ]) {
-    assert.deepEqual(changedApps([f, 'apps/couch/src/App.tsx'], readText), APPS, f);
+    assert.deepEqual(changedApps([f], readText), [], f);
+    assert.equal(portalChanged([f], readRepo), false, f);
+    assert.equal(relayChanged([f]), false, f);
+    assert.deepEqual(changedApps([f, 'apps/couch/src/App.tsx'], readText), ['couch'], f);
   }
-});
-
-test('changes to tests under scripts/cloudflare deploy nothing on their own', () => {
-  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs'], readText), []);
-  assert.deepEqual(
-    changedApps(['scripts/cloudflare/changed-apps.test.mjs'], readText),
-    [],
-  );
-  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'apps/loft/src/App.tsx'], readText), ['loft']);
-  // Other files under scripts/cloudflare still deploy every app.
-  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'scripts/cloudflare/subdomain.mjs'], readText), APPS);
-  assert.deepEqual(changedApps(['scripts/cloudflare/ensure-project.mjs'], readText), APPS);
 });
 
 test('validateApps keeps known names in order and rejects anything else', () => {
@@ -93,7 +88,7 @@ function run(args, env = {}) {
 test('plan without a usable base deploys every app and the portal', () => {
   for (const base of ['', '0000000000000000000000000000000000000000', 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef']) {
     const { outputs } = run(['plan', '--base', base, '--head', 'HEAD']);
-    assert.equal(outputs, `apps=${JSON.stringify(APPS)}\nhas-apps=true\nportal=true\ndeploy=true\n`, base);
+    assert.equal(outputs, `apps=${JSON.stringify(APPS)}\nhas-apps=true\nportal=true\ndeploy=true\nrelay=false\n`, base);
   }
 });
 
@@ -101,7 +96,7 @@ test('plan diffs a real base commit', () => {
   const { outputs } = run(['plan', '--base', 'HEAD', '--head', 'HEAD']);
   assert.match(outputs, /^portal=false$/m);
   assert.match(outputs, /^deploy=false$/m);
-  assert.equal(outputs, 'apps=[]\nhas-apps=false\nportal=false\ndeploy=false\n');
+  assert.equal(outputs, 'apps=[]\nhas-apps=false\nportal=false\ndeploy=false\nrelay=false\n');
 });
 
 test('names prints the validated apps and fails on an unknown one', () => {
@@ -111,15 +106,12 @@ test('names prints the validated apps and fails on an unknown one', () => {
 
 // ---- Portal (#228) ----
 
-test('portal files, tile files, and the deploy files deploy the portal', () => {
+test('portal files and tile files deploy the portal', () => {
   for (const f of [
     'apps/portal/src/main.ts',
     'apps/portal/public/_redirects',
     'apps/couch/portal.json',
     'apps/turn/public/favicon.svg',
-    '.github/workflows/deploy-cloudflare-pages.yml',
-    '.github/workflows/app-build.yml',
-    'scripts/cloudflare/changed-apps.mjs',
   ]) {
     assert.equal(portalChanged([f], readRepo), true, f);
   }
@@ -159,4 +151,53 @@ test('test-only files do not deploy an app or the portal', () => {
   assert.deepEqual(changedApps(['apps/tencryption/src/lib/app.test.ts', 'apps/tencryption/src/lib/app.ts'], readText), ['tencryption']);
   assert.deepEqual(changedApps(['apps/shed/src/lib/foodSearchMock.ts'], readText), ['shed']);
   assert.equal(portalChanged(['apps/portal/src/main.ts'], readText), true);
+});
+
+test("an app's README and CHANGELOG do not deploy the app, portal or relay", () => {
+  for (const app of ['couch', 'portal', 'couch-relay']) {
+    const docs = ['apps/' + app + '/README.md', 'apps/' + app + '/CHANGELOG.md'];
+    assert.deepEqual(changedApps(docs, readText), []);
+    assert.equal(portalChanged(docs, readRepo), false);
+    assert.equal(relayChanged(docs), false);
+  }
+  assert.deepEqual(changedApps(['apps/couch/README.md', 'apps/couch/src/App.tsx'], readText), ['couch']);
+  assert.deepEqual(changedApps(['apps/couch/public/README.md'], readText), ['couch']);
+});
+
+test('relay code deploys the relay, but relay tests do not', () => {
+  assert.equal(relayChanged(['apps/couch-relay/src/worker.js']), true);
+  assert.equal(relayChanged(['apps/couch-relay/wrangler.toml']), true);
+  assert.equal(relayChanged(['apps/couch-relay/test/worker.test.js', 'apps/couch-relay/test/helper.js']), false);
+  assert.equal(relayChanged(['apps/couch/src/App.tsx']), false);
+});
+
+test('manual plan deploys every app and the portal, without the relay', () => {
+  const all = Object.fromEntries(run(['plan', '--all']).outputs.trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  assert.deepEqual(JSON.parse(all.apps), APPS);
+  assert.equal(all['has-apps'], 'true');
+  assert.equal(all.portal, 'true');
+  assert.equal(all.deploy, 'true');
+  assert.equal(all.relay, 'false');
+  const none = Object.fromEntries(run(['plan', '--none']).outputs.trim().split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  assert.deepEqual(JSON.parse(none.apps), []);
+  assert.equal(none.deploy, 'false');
+});
+
+test('plan selects a relay-only change for the deploy job', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'cf-relay-'));
+  const g = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  g('init', '-q');
+  g('commit', '--allow-empty', '-qm', 'init');
+  const base = g('rev-parse', 'HEAD');
+  mkdirSync(path.join(dir, 'apps/couch-relay/src'), { recursive: true });
+  writeFileSync(path.join(dir, 'apps/couch-relay/src/worker.js'), '// relay\n');
+  g('add', '-A');
+  g('commit', '-qm', 'relay');
+  const out = path.join(dir, 'out');
+  execFileSync(process.execPath, [script, 'plan', '--base', base, '--head', 'HEAD'], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: '' },
+  });
+  assert.equal(readFileSync(out, 'utf8'), 'apps=[]\nhas-apps=false\nportal=false\ndeploy=true\nrelay=true\n');
 });

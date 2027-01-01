@@ -50,7 +50,7 @@ This repo uses a trunk-style flow with a staging branch:
 | Branch | Role |
 | --- | --- |
 | `main` | Live site. Published once per approved release batch, by fast-forward from `next`. Never force-push. |
-| `next` | Staging. Finished, standalone work lands here, and CI runs on every push (#34, #71). |
+| `next` | Staging. Finished, standalone work lands here through pull requests. CI runs on each pull request, not again when it merges into `next` (#34, #71). |
 | Short-lived feature branches | Your work. Branch off the latest `origin/next`. |
 | `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
 
@@ -113,7 +113,8 @@ should follow this format.
 - Use the pull request template checklist.
 - Title and body: bot accounts start with `<Bot name>:` (for example
   `Grok Bot:`). Human contributors do not need that prefix.
-- Tests and builds must pass locally. CI must be green.
+- Tests and builds must pass locally. CI must be green, and the branch must be
+  up to date with `next` before merging.
 - At least one review is required: the auditor reviews every PR with
   comments, and the repository owner approves what is merged and published.
 - Squash merge, using a Conventional Commits subject.
@@ -154,6 +155,8 @@ public API may change). Wad was normalized to `0.1.0` when it was rebuilt
   add a new tag.
 - Move items out of `Unreleased` in the changelog when the version or batch
   is tagged.
+- Changes limited to test files or to an app's `README.md` and `CHANGELOG.md` don't bump that app's
+  version, create a tag, or redeploy it.
 - `scripts/release/release.mjs` does the version bumps, changelog folding,
   push and tagging for a batch (see "Release batches" in
   [docs/auditor.md](docs/auditor.md)). Don't bump versions or fold the
@@ -211,12 +214,14 @@ A deleted snapshot stays in git history and under its `shared-v<version>` tag.
 - Add tests for logic you change or add (parsers, storage, sorting, and other
   non-visual rules).
 - Run `npm test` in each app you touch. Every app, including the portal, has tests.
-- Run `npm run build` in every app you touch.
+- Run `HP_SUBDOMAIN=1 npm run build` in every app you touch (`npm run build` for the portal),
+  and `npm run lint` if the app has a lint script.
 - Treat manual light/dark and width checks as required.
-- CI builds and tests only the apps whose folder or pinned `@hp/shared` snapshot changed
-  (see "CI and deploy per app" in [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md)). The required check
-  "Build and test apps" still reports on every pull request into `next`. The deploy builds any
-  app it has no tested output for, and runs its tests first. A failing test should block the change.
+- PR checks lint, build and test only the apps whose folder or pinned `@hp/shared` snapshot changed
+  (see "CI and deploy per app" in [docs/BOT_GUIDE.md](docs/BOT_GUIDE.md)). A change only to an app's
+  `README.md` or `CHANGELOG.md` checks no app, and a change under `scripts/` runs the script tests.
+  The required check "Build and test apps" still reports on every pull request into `next`.
+  The deploy builds and tests the apps it deploys. A failing test should block the change.
 - Run `node --test scripts/ci/*.test.mjs` after changing `scripts/ci/` or `.github/ci-apps.json`.
 
 ## Security

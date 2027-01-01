@@ -14,7 +14,7 @@ See also:
 - [docs/ux-patterns.md](docs/ux-patterns.md): shared UX pattern guidelines across apps. The [README](README.md) has the live site and
   local build commands.
 - [`.github/workflows/`](.github/workflows/): `deploy-cloudflare-pages.yml`
-  deploys the portal and the apps to Cloudflare Pages on a push to `main`;
+  deploys the relay, the portal and the apps to Cloudflare on a push to `main`;
   `refresh-daily-lists.yml` refreshes the
   Couch and Loft daily lists in Cloudflare KV.
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.

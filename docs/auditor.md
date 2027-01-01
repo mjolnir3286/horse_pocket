@@ -36,7 +36,7 @@ batches (`release-batch`) live under
   approves it in the session, in his own words. New commits after that need a
   new approval. When squash merging, drop the `<Bot name>:` prefix so the
   commit subject is a Conventional Commit.
-- **No relay or Cloudflare.** Grok Bot deploys the relay and holds that setup.
+- **No relay or Cloudflare.** The relay deploys through the publish workflow; Grok Bot holds that setup.
   The auditor holds no Cloudflare or other secrets.
 - **Repo settings are Kale's.** Rulesets, required checks, secret scanning,
   push protection, Dependabot, and email privacy. Recommend changes, and
@@ -52,8 +52,8 @@ Run this when Kale opens a session:
 2. Update local `next` to `origin/next` (`git merge --ff-only origin/next`).
 3. Read what changed since last time: merged and open PRs, new issues, and new
    comments on issues you touched.
-4. Check CI on `next` and `main` (the "PR checks" workflow runs on every push
-   to `next`), and whether `main` is ahead of `next` (for example, from earlier daily list
+4. Check the "PR checks" runs on recent pull requests into `next` and the
+   deploy runs on `main`, and whether `main` is ahead of `next` (for example, from earlier daily list
    commits).
 5. Give Kale a few lines: what changed, what needs him, what looks wrong. List
    PRs that are reviewed and waiting for his approval.
@@ -242,22 +242,25 @@ checkout of the repo; it never force-pushes and never touches the relay.
 1. **Plan.** `node scripts/release/release.mjs plan`. It fetches, lists the
    commits since `main`, the apps that changed and the version each will get,
    relay changes, CSP hosts added, a service worker cache that wasn't bumped,
-   changelog gaps, and whether the green "PR checks" run still covers the
-   exact commit (only docs, changelogs, version-only bumps and the old daily list files may
-   follow it; anything else needs a hand rebuild: `npm ci`, tests and
-   `npm run build` in each app the deploy builds). It exits 1 on blockers.
+   changelog gaps, and whether every change on `next` since `main` is covered
+   by a green pull_request "PR checks" run. It compares each merged PR's files
+   with the files that PR's run tested. Release commits from `prepare`, which
+   change only versions and changelogs, and merges of `main` into `next` need
+   no run. If it can't confirm coverage, it exits 1 with a blocker; fix the
+   problem and get the change through a PR with green checks.
    `apps/<app>/portal.json` counts only as a change to the portal, which builds
    its tiles from it: it bumps the portal and gets no changelog or service worker
    warning for that app. Test-only files don't count as a change to any app:
    `*.test.*` and `*.spec.*`, `apps/portal/test/`, `apps/*/test-browser/`,
-   Loft's `src/lib/fixtures/`, and Turn's `src/lib/testRandom.ts`.
+   Loft's `src/lib/fixtures/`, and Turn's `src/lib/testRandom.ts`. An app's
+   `README.md` and `CHANGELOG.md` don't count either: no version bump, tag,
+   deploy or PR check for that app.
    Also confirm nothing on `next` is half-done. Multi-PR features stay on
    their `feature/<name>` branch, and ready fixes never publish alone.
-2. **Relay.** If the plan lists relay changes, the relay needs a deploy
-   first. Open an issue titled "Deploy relay for batch YYYY-MM-DD", labeled
-   `grok-bot`, linking the PRs. Kale approves it with Grok Bot, who deploys
-   and comments. A relay change is additive by default; if one can't be,
-   say so in step 3. Re-run `plan --relay-ok` once it is deployed.
+2. **Relay.** If the plan lists relay changes, no separate deploy is needed.
+   The same "Deploy to Cloudflare Pages" run deploys the relay first, then the
+   apps and the portal, under one approval. A relay change is additive by
+   default; if one can't be, say so in step 3.
 3. **Tell Kale and ask once.** Reply with the plan in plain words: what is in
    it, the risks (relay, CSP, storage shape, workflow), and what was and
    wasn't verified. Kale's own words in this session approve it ("Publish"
@@ -266,14 +269,15 @@ checkout of the repo; it never force-pushes and never touches the relay.
 4. **Prepare.** `node scripts/release/release.mjs prepare --summary "<plain
    sentence>"`. It fast-forwards `next`, merges `main` in if it is ahead,
    bumps each changed app's version (minor with `### Added`, else patch;
-   `--bump app=minor` overrides), folds the changelogs, and commits. Review
+   `--bump app=minor` overrides), folds the changelogs, and commits. A batch
+   with only relay changes can also be prepared. Review
    `git show` before pushing.
 5. **Publish.** `node scripts/release/release.mjs publish --approval "<Kale's
    words>"`. It pushes `next`, then fast-forwards `main`, and prints the
    Deploy run. My push shows `action_required`; Kale approves it on the
    GitHub website (his mobile app's approval doesn't work). A batch that only
-   touches `docs/**`, markdown or `apps/couch-relay/` does not trigger Pages
-   (`paths-ignore`), so there is nothing to approve.
+   touches documents, test files, workflows or scripts does not start a deploy,
+   so there is nothing to approve. A relay-only batch does start one.
 6. **Tag.** Automatic. When the Deploy run on `main` succeeds,
    `.github/workflows/tag-release.yml` runs `release.mjs tag --auto`, which
    tags the release commit (not a later commit on `main`) with the batch and
@@ -299,7 +303,8 @@ between `publish` and the next `prepare`. `prepare` refuses to run twice (a batc
 not yet on `main`, or HEAD already a release commit), and it blocks when
 `main` carries anything beyond data, docs and version bumps. A change to
 `package.json` or a lockfile counts as safe only if nothing but `version`
-changed; any other change needs a green CI run on that commit.
+changed; any other change to an unpublished commit
+needs a green pull_request "PR checks" run for that commit.
 
 If something fails in CI or on the live site, fix forward on a branch into
 `next`, then publish another approved fast-forward.

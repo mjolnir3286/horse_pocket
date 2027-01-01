@@ -56,7 +56,7 @@ the PR.
     AGENTS.md, the layout and deploy lists in docs/BOT_GUIDE.md, README.md,
     CONTRIBUTING.md's scope list if needed, and `NOTICE` for new
     dependencies or data sources.
-12. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build` in
+12. Run `npm ci`, `npm test`, `npm run lint`, and `HP_SUBDOMAIN=1 npm run build` in
     the new app. Check 360px and 1280px in light and dark, and check the diff
     for accidental truncation.
 13. Start `CHANGELOG.md` fresh, fill in the PR template, state AI

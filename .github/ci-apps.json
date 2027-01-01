@@ -3,47 +3,42 @@
   "defaults": {
     "install": "npm ci",
     "test": "npm test",
-    "build": "npm run build",
+    "build": "HP_SUBDOMAIN=1 npm run build",
     "output": "dist"
   },
   "globalInputs": [
     ".github/ci-apps.json",
     ".github/workflows/app-build.yml",
     ".github/workflows/deploy-cloudflare-pages.yml",
-    ".github/workflows/pr-checks.yml",
-    "scripts/ci"
+    ".github/workflows/pr-checks.yml"
   ],
   "apps": [
     {
       "name": "portal",
       "path": "apps/portal",
-      "test": null,
-      "site": ""
+      "test": "npm test",
+      "site": "",
+      "build": "npm run build"
     },
     {
       "name": "couch",
       "path": "apps/couch",
       "site": "couch",
       "extraInputs": [
-        "packages/shared/src",
-        "scripts/cloudflare"
+        "packages/shared/src"
       ]
     },
     {
       "name": "wad",
       "path": "apps/wad",
-      "site": "wad",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "wad"
     },
     {
       "name": "shed",
       "path": "apps/shed",
       "site": "shed",
       "extraInputs": [
-        "packages/shared/src",
-        "scripts/cloudflare"
+        "packages/shared/src"
       ]
     },
     {
@@ -51,25 +46,18 @@
       "path": "apps/loft",
       "site": "loft",
       "extraInputs": [
-        "packages/shared/src",
-        "scripts/cloudflare"
+        "packages/shared/src"
       ]
     },
     {
       "name": "turn",
       "path": "apps/turn",
-      "site": "turn",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "turn"
     },
     {
       "name": "stall",
       "path": "apps/stall",
-      "site": "stall",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "stall"
     },
     {
       "name": "bleat",
@@ -80,82 +68,52 @@
         "keyFiles": [
           "models.lock.json"
         ]
-      },
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      }
     },
     {
       "name": "leaf",
       "path": "apps/leaf",
-      "site": "leaf",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "leaf"
     },
     {
       "name": "pffft",
       "path": "apps/pffft",
-      "site": "pffft",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "pffft"
     },
     {
       "name": "tencryption",
       "path": "apps/tencryption",
-      "site": "tencryption",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "tencryption"
     },
     {
       "name": "sift",
       "path": "apps/sift",
-      "site": "sift",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "sift"
     },
     {
       "name": "stable",
       "path": "apps/stable",
-      "site": "stable",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "stable"
     },
     {
       "name": "founding",
       "path": "apps/founding",
-      "site": "founding",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "founding"
     },
     {
       "name": "jockey",
       "path": "apps/jockey",
-      "site": "jockey",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "jockey"
     },
     {
       "name": "handkerchief",
       "path": "apps/handkerchief",
-      "site": "handkerchief",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "handkerchief"
     },
     {
       "name": "vibeco",
       "path": "apps/vibeco",
-      "site": "vibeco",
-      "extraInputs": [
-        "scripts/cloudflare"
-      ]
+      "site": "vibeco"
     },
     {
       "name": "couch-relay",

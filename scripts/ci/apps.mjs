@@ -78,8 +78,11 @@ export function inputPaths(manifest, app, readText) {
 const touches = (file, input) => file === input || file.startsWith(`${input.replace(/\/$/, '')}/`);
 
 export function affectedApps(manifest, changedFiles, readText) {
+  // Root scripts are covered by the script tests, which always run in PR checks.
+  // An app's README.md and CHANGELOG.md select no app.
+  const files = changedFiles.filter((f) => !f.startsWith('scripts/') && !/^apps\/[^/]+\/(README|CHANGELOG)\.md$/.test(f));
   return manifest.apps.filter((app) =>
-    inputPaths(manifest, app, readText).some((input) => changedFiles.some((f) => touches(f, input))),
+    inputPaths(manifest, app, readText).some((input) => files.some((f) => touches(f, input))),
   );
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -105,11 +105,10 @@ test('setPackageVersion keeps npm formatting, and round-trips every real package
 });
 
 test('parseArgs reads flags, values and repeated --bump', () => {
-  const a = parseArgs(['prepare', '--summary', 'Hi.', '--bump', 'shed=minor', '--bump', 'wad=patch', '--relay-ok']);
+  const a = parseArgs(['prepare', '--summary', 'Hi.', '--bump', 'shed=minor', '--bump', 'wad=patch']);
   assert.deepEqual(a._, ['prepare']);
   assert.equal(a.summary, 'Hi.');
   assert.deepEqual(a.bump, { shed: 'minor', wad: 'patch' });
-  assert.equal(a['relay-ok'], true);
   assert.throws(() => parseArgs(['--bump', 'nope']));
 });
 
@@ -317,4 +316,181 @@ test('test-only files are not a release change', () => {
     withSource,
     '- shed: 1 file(s), 0.1.0, will bump (patch)\n    ! no changelog entry under [Unreleased]\n    ! shipped files changed but the service worker cache is still shell-v1',
   );
+});
+
+
+test("README and CHANGELOG changes don't bump an app or create a new app tag", () => {
+  const { s, change } = tileScratch();
+  assert.equal(change(['apps/shed/README.md', 'apps/shed/CHANGELOG.md', 'apps/portal/README.md']), '(no app changed)');
+  const prepare = s.release('prepare', '--summary', 'Docs only.', '--date', '2026-01-02');
+  assert.notEqual(prepare.status, 0);
+  s.put('apps/shed/CHANGELOG.md', '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- First.\n');
+  s.g('add', '-A');
+  s.g('tag', 'shed-v0.1.0');
+  s.g('tag', 'portal-v0.1.0');
+
+  s.put('apps/portal/src.ts', 'portal change\n');
+  s.g('add', '-A');
+  s.g('commit', '-m', 'portal change');
+  s.g('push', 'origin', 'HEAD:next');
+  const r = s.release('prepare', '--summary', 'Portal change.', '--date', '2026-01-02');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(JSON.parse(s.read('apps/shed/package.json')).version, '0.1.0');
+  const tags = s.release('tag', '--auto', '--sha', s.g('rev-parse', 'HEAD'), '--dry-run');
+  assert.equal(tags.status, 0, tags.stdout + tags.stderr);
+  assert.match(tags.stdout, /portal-v0\.1\.1/);
+  assert.doesNotMatch(tags.stdout, /shed-v/);
+});
+
+// CI fixture: a scratch repo and a local stand-in for the GitHub CLI.
+function ciScratch(files = { 'apps/shed/src/a.ts': 'export const a = 3;\n' }) {
+  const s = scratch();
+  s.g('merge', '--no-edit', 'origin/main');
+  s.g('push', 'origin', 'HEAD:main', 'HEAD:next');
+  const base = s.g('rev-parse', 'HEAD');
+  s.g('checkout', '-b', 'feature');
+  for (const [file, text] of Object.entries(files)) s.put(file, text);
+  s.g('add', '-A');
+  s.g('commit', '-m', 'change');
+  const head = s.g('rev-parse', 'HEAD');
+  s.g('checkout', 'next');
+  s.g('merge', '--no-ff', '--no-edit', 'feature');
+  const merged = s.g('rev-parse', 'HEAD');
+  s.g('push', 'origin', 'HEAD:next');
+
+  const tree = s.g('rev-parse', merged + '^{tree}');
+  const tested = s.g('commit-tree', tree, '-p', base, '-p', head, '-m', 'tested merge');
+  const data = {
+    prs: { [merged]: [{ number: 7, merged_at: '2026-01-01T00:00:00Z', merge_commit_sha: merged, base: { ref: 'next' }, head: { sha: head } }] },
+    runs: { [head]: [{ id: 1, event: 'pull_request', head_sha: head, conclusion: 'success', referenced_workflows: [{ ref: 'refs/pull/7/merge', sha: tested }] }] },
+  };
+  const dir = path.dirname(s.work);
+  const bin = path.join(dir, 'bin');
+  mkdirSync(bin);
+  const state = path.join(dir, 'github.json');
+  writeFileSync(path.join(bin, 'gh'), [
+    '#!/usr/bin/env node',
+    "const fs = require('fs');",
+    "const { spawnSync } = require('child_process');",
+    'const data = JSON.parse(fs.readFileSync(process.env.HP_FAKE_GH, "utf8"));',
+    'const args = process.argv.slice(2);',
+    'if (data.fail) process.exit(1);',
+    'const url = new URL(args.find(a => a.startsWith("repos/")), "https://example.com");',
+    "const p = url.pathname;",
+    'let out;',
+    'const parts = p.split("/");',
+    'if (parts.includes("commits") && parts.at(-1) === "pulls") out = data.prs[parts.at(-2)] || [];',
+    'else if (p.endsWith("/actions/workflows/pr-checks.yml/runs")) out = { workflow_runs: data.runs[url.searchParams.get("head_sha")] || [] };',
+    'else if (parts.includes("git") && parts.at(-2) === "commits") out = { tree: { sha: (data.trees || {})[parts.at(-1)] } };',
+    'else process.exit(2);',
+    'if (args.includes("--slurp")) process.stdout.write(JSON.stringify([out]));',
+    'else if (p.endsWith("/actions/runs")) process.stdout.write("");',
+    'else if (args.includes("--jq")) process.stdout.write((out.tree && out.tree.sha || "") + String.fromCharCode(10));',
+    'else process.exit(3);',
+  ].join('\n') + '\n');
+  chmodSync(path.join(bin, 'gh'), 0o755);
+  const release = (...args) => {
+    writeFileSync(state, JSON.stringify(data));
+    return spawnSync('node', [path.join(here, 'release.mjs'), ...args], {
+      cwd: s.work,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, HP_FAKE_GH: state },
+    });
+  };
+  return { s, data, head, merged, base, tested, release, plan: () => release('plan', '--head', 'HEAD') };
+}
+
+test('CI coverage uses the pull request run and allows a later release commit', () => {
+  const f = ciScratch();
+  const first = f.plan();
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.match(first.stdout, /CI: green pull_request checks for #7/);
+  const prepared = f.s.release('prepare', '--summary', 'A change.', '--date', '2026-01-02');
+  assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+  const publish = f.release('publish', '--approval', 'Publish', '--dry-run');
+  assert.equal(publish.status, 0, publish.stdout + publish.stderr);
+  assert.match(publish.stdout, /Dry run/);
+});
+
+test('CI coverage blocks failed, missing, push-only, and mismatched runs', () => {
+  const f = ciScratch();
+  const good = structuredClone(f.data.runs[f.head][0]);
+  const cases = [
+    [],
+    [{ ...good, conclusion: 'failure' }],
+    [{ ...good, conclusion: null }],
+    [{ ...good, event: 'push' }],
+    [{ ...good, referenced_workflows: [] }],
+    [{ ...good, referenced_workflows: [{ ref: 'refs/pull/8/merge', sha: f.tested }] }],
+    [{ ...good, referenced_workflows: [{ ref: 'refs/pull/7/merge', sha: f.base }] }],
+  ];
+  for (const runs of cases) {
+    f.data.runs[f.head] = runs;
+    const r = f.plan();
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /CI: NOT OK, PR #7 .* has no green pull_request/);
+    const publish = f.release('publish', '--approval', 'Publish', '--dry-run');
+    assert.notEqual(publish.status, 0);
+    assert.match(publish.stderr, /Not publishing/);
+  }
+  f.data.runs[f.head] = [good];
+  f.data.fail = true;
+  assert.match(f.plan().stdout, /CI: NOT OK, could not read CI state from GitHub/);
+});
+
+test('CI coverage reads a tested merge commit from GitHub when it is not local', () => {
+  const f = ciScratch();
+  const missing = 'a'.repeat(40);
+  f.data.runs[f.head][0].referenced_workflows[0].sha = missing;
+  f.data.trees = { [missing]: f.s.g('rev-parse', f.merged + '^{tree}') };
+  const r = f.plan();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('CI coverage blocks direct commits, including a release-named commit that changes code', () => {
+  const f = ciScratch();
+  f.s.put('apps/shed/src/a.ts', 'export const a = 4;\n');
+  f.s.g('add', '-A');
+  f.s.g('commit', '-m', 'docs(repo): record the 2026-01-02 batch, Shed 0.2.0');
+  const r = f.plan();
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /is not a merged pull request into next, and it is not a release commit/);
+});
+
+test('CI coverage allows merging main into next during prepare', () => {
+  const f = ciScratch();
+  f.s.g('checkout', 'main');
+  f.s.g('merge', '--ff-only', 'origin/main');
+  f.s.g('checkout', 'next');
+  f.s.onMain(() => f.s.put('docs/note.md', 'note\n'), 'docs: note');
+  const prepared = f.s.release('prepare', '--summary', 'A change.', '--date', '2026-01-02');
+  assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+  const r = f.plan();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('a relay-only batch can be prepared and published without a relay flag', () => {
+  const f = ciScratch({ 'apps/couch-relay/src/worker.js': '// relay\n' });
+  const plan = f.plan();
+  assert.equal(plan.status, 0, plan.stdout + plan.stderr);
+  assert.match(plan.stdout, /Relay changed: apps\/couch-relay\/src\/worker\.js/);
+  assert.match(plan.stdout, /The relay deploys first in the same Deploy to Cloudflare Pages run/);
+  assert.match(plan.stdout, /No blockers/);
+  const prepared = f.s.release('prepare', '--summary', 'Relay change.', '--date', '2026-01-02');
+  assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
+  assert.match(f.s.read('CHANGELOG.md'), /## \[batch-2026-01-02\] - 2026-01-02\n\nRelay\. Relay change\./);
+  const publish = f.release('publish', '--approval', 'Publish', '--dry-run');
+  assert.equal(publish.status, 0, publish.stdout + publish.stderr);
+});
+
+test('relay README, CHANGELOG and test changes do not deploy the relay', () => {
+  const f = ciScratch({
+    'apps/couch-relay/README.md': 'readme\n',
+    'apps/couch-relay/CHANGELOG.md': 'changelog\n',
+    'apps/couch-relay/test/worker.test.js': '// test\n',
+  });
+  const plan = f.plan();
+  assert.equal(plan.status, 0, plan.stdout + plan.stderr);
+  assert.match(plan.stdout, /Relay: unchanged/);
+  assert.notEqual(f.s.release('prepare', '--summary', 'Nothing to deploy.').status, 0);
 });

@@ -51,7 +51,7 @@ Treat these as a checklist to adapt, not a rigid script.
   technical changes are in the changelogs, READMEs, or `docs/`.
 - **Process.** The PR template is filled in honestly, AI assistance is stated,
   labels are set, the PR targets `next` and isn't stacked on another PR's
-  branch, and CI is green.
+  branch, the branch is up to date with `next`, and CI is green.
 
 For a full audit pass, also cover the extra items in "Audit passes" in
 docs/auditor.md, and record the result in one issue labeled `audit`.

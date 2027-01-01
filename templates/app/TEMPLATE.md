@@ -48,7 +48,7 @@ It uses `@hp/shared` through a pinned snapshot
    - icon paths in `public/manifest.webmanifest`
 3. Replace the placeholder icons in `public/icons/` and `public/favicon.svg` with the app's icon.
 4. Set `SHELL_CACHE` in `public/sw.js` to `<app>-shell-v1`, and start `CHANGELOG.md` fresh.
-5. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`.
+5. Run `npm ci`, `npm test`, `npm run lint`, and `HP_SUBDOMAIN=1 npm run build`.
 6. Replace the placeholder data model, tabs, `HELP.md`, and legal details.
 
 ## Portal tile

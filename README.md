@@ -68,8 +68,8 @@ every Portal tile links straight to its app's subdomain. The old
 - `apps/handkerchief/` — Handkerchief PWA (`handkerchief.horsepocket.com`)
 - `apps/vibeco/` — VibeCo Dev PWA (`vibeco.horsepocket.com`)
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
-- `.github/workflows/deploy-cloudflare-pages.yml` — builds the portal and each changed app and deploys them to Cloudflare Pages: the portal at `horsepocket.com`, each app at `<app>.horsepocket.com`
-- `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
+- `.github/workflows/deploy-cloudflare-pages.yml` — builds and deploys the portal and each changed app to Cloudflare Pages, after deploying the relay if it changed: the portal at `horsepocket.com`, each app at `<app>.horsepocket.com`
+- `.github/workflows/pr-checks.yml`, `app-build.yml` — on pull requests into `next`, lint, build and test only the apps that changed
 - `.github/workflows/refresh-daily-lists.yml` — refreshes the Couch and Loft daily lists in Cloudflare KV daily at 12:00 UTC (7:00 AM America/New_York)
 
 Each app has its own `package.json` and lockfile. There is no root workspace.

@@ -34,7 +34,7 @@ test('the app id, base path, service worker, and manifest agree', () => {
   }
   const portal = JSON.parse(read('../../portal.json'));
   assert.equal(portal.id, appId);
-  assert.equal(portal.path, appId + '/');
+  assert.equal(portal.path, 'https://' + appId + '.horsepocket.com/');
 });
 
 test('the CSP is offline: no outside hosts, and connect-src is self only', () => {

@@ -221,7 +221,7 @@ the auditor's own workflow changes. Keep:
 
 - least-privilege `permissions`, and actions pinned to SHAs
 - `concurrency` groups on deploys
-- `paths-ignore` on `deploy.yml` for docs, markdown, and the relay
+- the `paths` filter on `deploy-cloudflare-pages.yml`, so publishes that change nothing deployed don't ask for an approval
 - the collector on its daily schedule
 
 A workflow change that is only on `next` does not run on a schedule until it
@@ -245,7 +245,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    changelog gaps, and whether the green "PR checks" run still covers the
    exact commit (only docs, changelogs, version-only bumps and collector data may
    follow it; anything else needs a hand rebuild: `npm ci`, tests and
-   `npm run build` in each app `deploy.yml` builds). It exits 1 on blockers.
+   `npm run build` in each app the deploy builds). It exits 1 on blockers.
    Also confirm nothing on `next` is half-done. Multi-PR features stay on
    their `feature/<name>` branch, and ready fixes never publish alone.
 2. **Relay.** If the plan lists relay changes, the relay needs a deploy

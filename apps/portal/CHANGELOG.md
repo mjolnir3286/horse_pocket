@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every app tile links straight to the app's subdomain, `https://<app>.horsepocket.com/` (#228).
+- The portal build includes `_redirects`, which sends the old `/<app>/` paths to each app's subdomain with a 301 (#228).
+
 ## [0.12.4] - 2026-12-30
 
 ### Changed

@@ -10,10 +10,11 @@ the session.
 
 ## What the setup allows
 
-- `main` is the live site. A push to `main` runs "Deploy to GitHub Pages"
-  (`.github/workflows/deploy.yml`), which builds the site from `main` and
-  publishes it. A push that only touches `docs/**`, markdown or
-  `apps/couch-relay/` does not deploy.
+- `main` is the live site. A push to `main` runs "Deploy to Cloudflare Pages"
+  (`.github/workflows/deploy-cloudflare-pages.yml`), which builds the portal
+  and the apps that changed from `main` and deploys them to Cloudflare Pages,
+  after Kale approves the `cloudflare-pages` environment. A push that touches
+  none of their files does not deploy.
 - The "Protect main" and "Protect next" rulesets block deletion and
   non-fast-forward pushes. So **never rewind, reset or force-push `main` or
   `next`**. A rollback is always a new commit on top.
@@ -109,11 +110,10 @@ the session.
 ## Gaps
 
 - **No one-step rollback.** Nothing redeploys an old batch on its own.
-  `deploy.yml` builds the commit it runs on; its `ref` input exists only
-  for the collector's call. Re-running an old Deploy run could put an old
-  build back for a while, but `main` would still hold the bad batch, and the
-  next collector commit or publish would deploy it again. Use the revert
-  above.
+  `deploy-cloudflare-pages.yml` builds the commit it runs on. Re-running an
+  old Deploy run could put an old build back for a while, but `main` would
+  still hold the bad batch, and the next publish would deploy it again. Use
+  the revert above.
 - **Relay (Cloudflare).** The relay deploys separately through Grok Bot, and
   the repo documents no relay rollback. If the bad batch changed
   `apps/couch-relay/`, ask Grok Bot. Relay changes are additive by default,

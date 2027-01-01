@@ -1,6 +1,6 @@
 name: Tag published batch
 
-# After a "Deploy to GitHub Pages" run on main succeeds, tag the release batch and each
+# After a "Deploy to Cloudflare Pages" run on main succeeds, tag the release batch and each
 # published app version (for example batch-2026-12-16c and couch-v0.8.3). Kale's approval
 # of that Deploy run on the GitHub website is the approval, so nothing else is needed.
 # Tagging only labels a commit that is already live. It publishes nothing.
@@ -12,7 +12,7 @@ name: Tag published batch
 # never pasted into the script. Runs only for pushes to this repository's main.
 on:
   workflow_run:
-    workflows: ['Deploy to GitHub Pages']
+    workflows: ['Deploy to Cloudflare Pages']
     types: [completed]
     branches: [main]
 

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APPS, changedApps, pinnedSnapshot, validateApps } from './changed-apps.mjs';
+import { APPS, changedApps, pinnedSnapshot, portalChanged, validateApps } from './changed-apps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const script = path.join(root, 'scripts/cloudflare/changed-apps.mjs');
@@ -51,8 +51,7 @@ test('workflow and subdomain script changes deploy every app', () => {
   for (const f of [
     '.github/workflows/deploy-cloudflare-pages.yml',
     '.github/workflows/app-build.yml',
-    'scripts/cloudflare/bridge.mjs',
-    'scripts/cloudflare/migrate-receiver/receiver.mjs',
+    'scripts/cloudflare/subdomain.mjs',
   ]) {
     assert.deepEqual(changedApps([f, 'apps/couch/src/App.tsx'], readText), APPS, f);
   }
@@ -61,13 +60,13 @@ test('workflow and subdomain script changes deploy every app', () => {
 test('changes to tests under scripts/cloudflare deploy nothing on their own', () => {
   assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs'], readText), []);
   assert.deepEqual(
-    changedApps(['scripts/cloudflare/bridge.test.mjs', 'scripts/cloudflare/changed-apps.test.mjs', 'scripts/cloudflare/migrate-receiver.test.mjs'], readText),
+    changedApps(['scripts/cloudflare/changed-apps.test.mjs'], readText),
     [],
   );
   assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'apps/loft/src/App.tsx'], readText), ['loft']);
   // Other files under scripts/cloudflare still deploy every app.
-  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'scripts/cloudflare/bridge.mjs'], readText), APPS);
-  assert.deepEqual(changedApps(['scripts/cloudflare/bridge/page.mjs'], readText), APPS);
+  assert.deepEqual(changedApps(['scripts/cloudflare/subdomain.test.mjs', 'scripts/cloudflare/subdomain.mjs'], readText), APPS);
+  assert.deepEqual(changedApps(['scripts/cloudflare/ensure-project.mjs'], readText), APPS);
 });
 
 test('validateApps keeps known names in order and rejects anything else', () => {
@@ -91,19 +90,46 @@ function run(args, env = {}) {
   return { stdout, outputs };
 }
 
-test('plan without a usable base deploys every app', () => {
+test('plan without a usable base deploys every app and the portal', () => {
   for (const base of ['', '0000000000000000000000000000000000000000', 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef']) {
     const { outputs } = run(['plan', '--base', base, '--head', 'HEAD']);
-    assert.equal(outputs, `apps=${JSON.stringify(APPS)}\nhas-apps=true\n`, base);
+    assert.equal(outputs, `apps=${JSON.stringify(APPS)}\nhas-apps=true\nportal=true\ndeploy=true\n`, base);
   }
 });
 
 test('plan diffs a real base commit', () => {
   const { outputs } = run(['plan', '--base', 'HEAD', '--head', 'HEAD']);
-  assert.equal(outputs, 'apps=[]\nhas-apps=false\n');
+  assert.match(outputs, /^portal=false$/m);
+  assert.match(outputs, /^deploy=false$/m);
+  assert.equal(outputs, 'apps=[]\nhas-apps=false\nportal=false\ndeploy=false\n');
 });
 
 test('names prints the validated apps and fails on an unknown one', () => {
   assert.equal(run(['names'], { APPS: '["turn","bleat"]' }).stdout, 'bleat\nturn\n');
   assert.throws(() => run(['names'], { APPS: '["evil"]' }));
+});
+
+// ---- Portal (#228) ----
+
+test('portal files, tile files, and the deploy files deploy the portal', () => {
+  for (const f of [
+    'apps/portal/src/main.ts',
+    'apps/portal/public/_redirects',
+    'apps/couch/portal.json',
+    'apps/turn/public/favicon.svg',
+    '.github/workflows/deploy-cloudflare-pages.yml',
+    '.github/workflows/app-build.yml',
+    'scripts/cloudflare/changed-apps.mjs',
+  ]) {
+    assert.equal(portalChanged([f], readRepo), true, f);
+  }
+  const portalPin = pinnedSnapshot('portal', readRepo);
+  assert.ok(portalPin.startsWith('packages/shared/published/'), portalPin);
+  assert.equal(portalChanged([portalPin + '/dist/index.js'], readRepo), true);
+});
+
+test('app source changes and Cloudflare tests alone do not deploy the portal', () => {
+  for (const f of ['apps/couch/src/App.tsx', 'apps/turn/public/sw.js', 'scripts/cloudflare/subdomain.test.mjs', 'docs/BOT_GUIDE.md']) {
+    assert.equal(portalChanged([f], readRepo), false, f);
+  }
 });

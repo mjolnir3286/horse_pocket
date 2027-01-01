@@ -49,8 +49,7 @@ A calculator that needs its own screen uses `kind: 'custom'` with a `view` name:
 
 IndexedDB `jockey_data`: `fields` (last calculator, angle unit, history, form inputs), `sites`, `satellites`,
 `links`, and `achievements`. Azimuth and Elevation and Link Budget share the sites and satellites. Backups are
-`hp-jockey-YYYY-MM-DD.json`. A change to the saved shape needs a new `DATA_VERSION` in `src/lib/data.ts` and
-the matching entry in `scripts/cloudflare/bridge.mjs`.
+`hp-jockey-YYYY-MM-DD.json`. A change to the saved shape needs a new `DATA_VERSION` in `src/lib/data.ts`.
 
 ## Notes on the values
 
@@ -82,7 +81,7 @@ the matching entry in `scripts/cloudflare/bridge.mjs`.
   - Fuel economy: 1 mpg (US) = 1.609344 km / 3.785411784 L, 1 mpg (UK) = 1.609344 km / 4.54609 L, L/100 km = 100 / (km/L). Zero is rejected.
   - Energy: 1 cal = 4.184 J (thermochemical), 1 kcal = 4184 J, 1 Wh = 3600 J, 1 BTU = 1055.05585262 J (International Table). Power: 1 hp (mechanical) = 745.69987158227022 W, 1 BTU/h = 1 BTU / 3600 s.
   - Reset form clears only the current category's inputs and stays in that category.
-  - Speed keeps the Speed Conversion factors. Saved Speed Conversion inputs (`inputs.speed`) move to `inputs.converter` with `category: 'speed'`, and a saved `lastCalc` of `speed` becomes `converter` on Speed. `DATA_VERSION` is 2. Jockey launched on its own subdomain and has no entry in `scripts/cloudflare/bridge.mjs`.
+  - Speed keeps the Speed Conversion factors. Saved Speed Conversion inputs (`inputs.speed`) move to `inputs.converter` with `category: 'speed'`, and a saved `lastCalc` of `speed` becomes `converter` on Speed. `DATA_VERSION` is 2.
 - Date & Time (`src/lib/datetime.ts`) counts calendar days in UTC, so daylight saving never changes a count. Time zones use `Intl.DateTimeFormat` with the zone, which handles daylight saving. A wall time skipped by a clock change uses the time just after the jump; a repeated wall time uses the first (daylight time) occurrence, or the second when the DST switch is off. The date-time group is DDHHMMZ MON YY in UTC.
 - Coordinate Converter (`src/lib/coords.ts`) uses the WGS84 ellipsoid and the standard Transverse Mercator series for UTM, with the Norway (zone 32V) and Svalbard (31X, 33X, 35X, 37X) zone exceptions. MGRS output is 10 digits (1 m); input takes 2 to 10 digits and returns the centre of the square. Outside 80°S to 84°N, MGRS is reported as not available (no UPS). Checked against GeographicLib (the Python `mgrs` package 1.7.1) and MGRS for JavaScript 2.2.0, which agreed on every test point, including Norway, Svalbard, the equator, the date line and the southern hemisphere.
 - Coordinate Converter map (`src/components/WorldMap.tsx`, `src/lib/worldMapData.ts`): bundled Natural Earth 1:110m land and admin 0 boundary lines, simplified, in an equirectangular projection. Natural Earth data is public domain: https://www.naturalearthdata.com/ (GeoJSON from https://github.com/nvkelso/natural-earth-vector). Coordinate input masks and pasted positions are in `src/lib/coordInput.ts`. MGRS zone numbers are written without a leading zero.

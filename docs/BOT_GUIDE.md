@@ -29,41 +29,20 @@ icons and service worker cache bumps (`pwa-icons-and-cache`) live under
 - `apps/handkerchief/` — Handkerchief, a cozy room designer, PWA at `handkerchief.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.34.0. Fully offline. Start screen, then Room, Studio, and Creations tabs. Pure logic is in `src/lib/` with tests; see the app README.
 - `apps/vibeco/` — VibeCo Dev, an idle studio game, PWA at `vibeco.horsepocket.com` (React 19, Vite 8) on `@hp/shared` 0.34.0. Fully offline (CSP `connect-src 'self'`). A CRT title screen, then Terminal, Upgrades, Portal, Bots and Menu. Game rules are pure functions in `src/lib/`. It bundles the other apps' and the Portal's own icons at build time (`src/lib/icons.ts`). See its README.
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of TMDB reads (Couch) and USDA FoodData Central reads (Shed, `/usda/` routes) so the keys never ship in the public site, plus Loft's Open Library (`/openlibrary/...`) and Couch's TVmaze (`/tvmaze/...`) JSON reads (#259, keyless; not live until the relay is deployed). It also serves public daily lists from the `HP_DATA` Workers KV namespace: `GET /data/couch/upcoming-releases.json` and `GET /data/loft/open-library-lists.json`, cached at the edge for 1 hour. Its address is `https://relay.horsepocket.com`; the old `https://couch-relay.mjolnir3286.workers.dev` address was turned off on 2026-12-16 (`workers_dev = false`). #199 (not deployed until Kale OKs it) adds an optional `packageWeight` to the trimmed USDA food shape and caches a `/usda/upc` not-found at the edge for 6 hours (stored as a 200 marker entry, still answered as 404), so repeat scans of a code USDA lacks don't call USDA; USDA errors and 429s stay uncached.
-- `.github/workflows/deploy.yml` — builds the apps (reusing unchanged ones) and publishes one GitHub Pages artifact.
 - `.github/workflows/pr-checks.yml` — on every PR into `next` and every push to `next`: builds and tests only the changed apps, then reports the required check "Build and test apps".
-- `.github/workflows/app-build.yml` — the reusable per-app build both of those call (see "CI and deploy per app" below).
+- `.github/workflows/app-build.yml` — the reusable per-app build that PR checks and the Cloudflare deploy call (see "CI and deploy per app" below).
 - `.github/ci-apps.json` and `scripts/ci/` — the list of apps and the script that decides what changed.
 - `scripts/release/` — the auditor's release script (`plan`, `prepare`, `publish`, `tag`, `merge-back`) and its tests. See "Release batches" in `docs/auditor.md`.
 - `.github/workflows/deploy-cloudflare-pages.yml` — builds the apps that changed for their subdomains and deploys them to Cloudflare Pages at `<app>.horsepocket.com` (see "Cloudflare Pages subdomains" below).
-- `.github/workflows/collect.yml` — runs daily at 12:00 UTC (7:00 AM America/New_York). Couch's collector commits `apps/couch/public/data/upcoming-releases.json` when it changes. The same workflow then runs Loft's collector, which commits `apps/loft/public/data/open-library-lists.json` when a list was fetched. A failed Loft step does not block the Couch commit. Either change calls deploy.
+- `.github/workflows/collect.yml` — runs daily at 12:00 UTC (7:00 AM America/New_York). Couch's collector commits `apps/couch/public/data/upcoming-releases.json` when it changes. The same workflow then runs Loft's collector, which commits `apps/loft/public/data/open-library-lists.json` when a list was fetched. A failed Loft step does not block the Couch commit. Either change is committed to `main`.
 
 Each app has its own `package.json` and lockfile. The Portal's Vite base is `/`, and every other app's is `/<name>/`. Each app's `BASE_PATH` in `src/config/site.ts` and the paths in its `public/manifest.webmanifest` must match its base. Build output: `dist/` in every app. Those folders are gitignored.
 
 ## Build and deploy
 
-A push to `main` (or a manual / `workflow_call` run) deploys. Each app is built by `app-build.yml` (Node 22, `npm ci`, tests, `npm run build`), and then `scripts/ci/apps.mjs assemble` builds one folder from the per-app outputs:
+A push to `main` runs `deploy-cloudflare-pages.yml`, which builds the portal and the apps that changed and deploys each to its own Cloudflare Pages project (see "Cloudflare Pages hosting" below). Each app is built by `app-build.yml` (Node 22, `npm ci`, tests, `npm run build`).
 
-- `apps/portal/dist/` → `www/`
-- `apps/couch/dist/` → `www/couch/`
-- `apps/wad/dist/` → `www/wad/`
-- `apps/shed/dist/` → `www/shed/`
-- `apps/loft/dist/` → `www/loft/`
-- `apps/turn/dist/` → `www/turn/`
-- `apps/stall/dist/` → `www/stall/`
-- `apps/bleat/dist/` → `www/bleat/`
-- `apps/leaf/dist/` → `www/leaf/`
-- `apps/pffft/dist/` → `www/pffft/`
-- `apps/tencryption/dist/` → `www/tencryption/`
-- `apps/sift/dist/` → `www/sift/`
-- `apps/stable/dist/` → `www/stable/`
-- `apps/founding/dist/` → `www/founding/`
-- `apps/jockey/dist/` → `www/jockey/`, then removed by `bridge.mjs` because the app is subdomain-only
-- `apps/handkerchief/dist/` → `www/handkerchief/`, then removed by `bridge.mjs` because the app is subdomain-only
-- `apps/vibeco/dist/` → `www/vibeco/`, then removed by `bridge.mjs` because the app is subdomain-only
-
-The root `www/` folder is the Pages artifact, not a source tree.
-
-To add an app: create `apps/<name>/` with Vite `base: '/<name>/'`; give it a `portal.json` (see `templates/app/portal.json`) and a `public/favicon.svg`, which the Portal picks up on its next build; add the app to `.github/ci-apps.json` (name, path, and `site` folder; an app with no tests sets `"test": null`). That one entry covers PR checks and the deploy. Follow the design and menu patterns below.
+To add an app: create `apps/<name>/` with Vite `base: '/<name>/'`; give it a `portal.json` (see `templates/app/portal.json`) and a `public/favicon.svg`, which the Portal picks up on its next build; add the app to `.github/ci-apps.json` (name, path, and `site` folder; an app with no tests sets `"test": null`). That one entry covers PR checks; the Cloudflare deploy also lists each app (see `docs/cloudflare-pages.md`). Follow the design and menu patterns below.
 
 ### CI and deploy per app (#161)
 
@@ -71,19 +50,18 @@ Each app builds on its own, so a change to one app doesn't rebuild the others.
 
 - **An app's inputs** are its own folder, every `file:` dependency in its `package.json` (the frozen `packages/shared/published/<version>/` snapshot it pins), and the CI files listed under `globalInputs` in `.github/ci-apps.json` (the workflows and `scripts/ci/`). An app can add more with an optional `extraInputs` list in `.github/ci-apps.json` (for example `"extraInputs": ["packages/shared/src"]`). Couch, Shed, and Loft list `packages/shared/src`, because their tests import the live shared source. Founding, Jockey, and Turn list `scripts/cloudflare`, which their `vite.config.ts` imports. Those extra paths count for PR checks and for the deploy cache key. Changing an unpinned snapshot, or shared source for an app without that entry, changes no app until an app bumps its pin; `shared.yml` tests shared on its own. Renamed files are not hidden: a file moved from one app to another selects both. A docs-only change builds no app.
 - **PR checks** (`pr-checks.yml`): the `changes` job lists the apps whose inputs changed (`scripts/ci/apps.mjs changed`), the `apps` matrix builds and tests only those, and `build-and-test` is always run. It carries the exact name "Build and test apps", which the ruleset requires, passes when the app jobs passed or were skipped, and fails when any failed or was cancelled. Never add a `paths` filter to `pr-checks.yml`. If the base commit can't be found, every app is built.
-- **Deploy** (`deploy.yml`): Pages takes a single artifact, so each deploy still publishes the whole site. Every app goes through `app-build.yml` with a cache key (a hash of its folder, its pinned snapshot, the CI files, and the commands). A hit reuses the last output, which was only cached after its tests and build passed. A miss installs, tests, and builds. Then `assemble` copies the outputs into `www/` and fails if any app's output is missing or has no `index.html`, so a partial site is never published. Caches are scoped to the branch that made them, and a lost cache only costs a rebuild.
 - **`app-build.yml`** is a `workflow_call` workflow. Inputs: `app-path` (required), `node-version` (22), `install-command` (`npm ci`), `test-command` (`npm test`), `build-command` (`npm run build`), `output-dir` (`dist`), `artifact-name` (uploads the output when set), `cache-key` (reuse built output when set), `ref`, and `files-cache-path` / `files-cache-key` (keep a folder of pinned downloads in the Actions cache; set from an app's `filesCache` in `.github/ci-apps.json`, which Bleat uses for its model files). An empty command skips that step. The inputs are documented at the top of the file. A native Android build can call it with its own commands and output folder, or add inputs such as a Java version.
 - **Workflow changes** are reviewed by Prok Cop. Don't change repo Actions, ruleset, or security settings from a PR.
 
 The relay is deployed by `.github/workflows/deploy-relay.yml` when a push to `main` changes `apps/couch-relay/` or that workflow. It runs the relay's tests, then runs `wrangler deploy` from `apps/couch-relay/` in the `cloudflare-pages` environment after Kale approves. It deploys after the batch reaches `main`, so an app change that depends on a relay change publishes in a later batch.
 
-### Cloudflare Pages subdomains (#228)
+### Cloudflare Pages hosting (#228)
 
-All 15 apps are hosted on Cloudflare Pages, each on its own subdomain, `<app>.horsepocket.com`. The portal stays on GitHub Pages at `horsepocket.com`. Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them. Its `plan` job uses `scripts/cloudflare/changed-apps.mjs` to list the apps that changed (an app's folder, or the published `@hp/shared` snapshot it pins; a change to the workflow, `app-build.yml`, or `scripts/cloudflare/` selects all 15, and a missing base commit does too). It builds only those with `HP_SUBDOMAIN=1` and deploys only those to the `hp-<app>` Pages projects once a reviewer approves the `cloudflare-pages` environment, which holds the token. When no app changed, the build and deploy jobs are skipped, so no approval is asked for.
+The portal and all 16 apps are hosted on Cloudflare Pages: the portal at `horsepocket.com` (project `hp-portal`) and each app on its own subdomain, `<app>.horsepocket.com` (project `hp-<app>`). Full notes are in [cloudflare-pages.md](cloudflare-pages.md). `deploy-cloudflare-pages.yml` runs on a push to `main` that touches what goes into them. Its `plan` job uses `scripts/cloudflare/changed-apps.mjs` to list the apps that changed (an app's folder, or the published `@hp/shared` snapshot it pins; a change to the workflow, `app-build.yml`, or `scripts/cloudflare/` selects all 16, and a missing base commit does too) and whether the portal changed (its folder, the snapshot it pins, any app's `portal.json` or `public/favicon.svg`, or the deploy files). It builds only those with `HP_SUBDOMAIN=1` for the apps, and deploys only those once a reviewer approves the `cloudflare-pages` environment, which holds the token. When neither an app nor the portal changed, the build and deploy jobs are skipped, so no approval is asked for. `tag-release.yml` tags the batch after a successful "Deploy to Cloudflare Pages" run.
 
-On GitHub Pages, `deploy.yml` runs `scripts/cloudflare/bridge.mjs` after assembling the site: each bridged `/<app>/` path ships a temporary one-time bridge page (from `scripts/cloudflare/bridge/`) in place of the app, keeping the icons and manifest. VibeCo, Jockey, and Handkerchief are listed in `SUBDOMAIN_ONLY` and their folders are deleted from the assembled site, so `horsepocket.com/vibeco/`, `/jockey/`, and `/handkerchief/` return 404. The bridge moves saved data to the subdomain and never deletes the old copy. Its Export uses `BACKUP_LAYOUT` in `bridge.mjs`, so update that when an app's stores or data version change. To roll back, remove the `bridge.mjs` step from `deploy.yml`.
+The portal's `apps/portal/public/_redirects` sends the old `horsepocket.com/<app>/` paths to each app's subdomain with a 301. The temporary bridge pages that used to sit at those paths, and the `/migrate/` receiver on each subdomain, were removed when the bridges were retired.
 
-`scripts/cloudflare/subdomain.mjs` does nothing without `HP_SUBDOMAIN=1`. With it, the build uses `/` as its base, links the portal at `https://horsepocket.com/`, rewrites the manifest and `sw.js` in `dist/` only, and adds `_headers` and `/migrate/`. The receiver in `scripts/cloudflare/migrate-receiver/` takes an app's data only from `https://horsepocket.com` and won't replace saved data unless told to; its messages are described at the top of `receiver.mjs`. It reads each app's `subdomain.json`, so change that file when the app's stores or database version change (the tests in `scripts/cloudflare/` check it).
+`scripts/cloudflare/subdomain.mjs` does nothing without `HP_SUBDOMAIN=1`. With it, the build uses `/` as its base, links the portal at `https://horsepocket.com/`, rewrites the manifest in `dist/` only, and adds `_headers`.
 
 ### Moving the site to another address
 
@@ -180,13 +158,13 @@ There are no accounts. User data stays on the device. Wad, Shed, Loft, and Couch
 
 All apps share one origin (`horsepocket.com`), so storage and caches are shared too. Prefix every `localStorage`/`sessionStorage` key and Cache Storage name with the app's name (`couch_`/`couch-`, `wad_`/`wad-`, `shed_`/`shed-`, `loft_`/`loft-`, `turn_`/`turn-`), and only delete your own prefix in a service worker's `activate` step. Never call `localStorage.clear()` or delete every cache. Each app's menu has **Reset app data** (every app builds its plan with `createResetPlan` from `@hp/shared`; Couch adds its legacy `horse_pocket_*` keys), which clears only that app's keys, caches, and service worker; add any new non-prefixed key to that app's reset plan. Bump the app's `sw.js` cache version when cached files change.
 
-Security: each app's `vite.config.ts` adds a `<meta>` Content-Security-Policy and referrer policy at build time (GitHub Pages can't send headers). If an app needs a new host, add it to that app's CSP and test the built site for violations. External links and `window.open` in Couch go through `safeHttpUrl` from `@hp/shared`. Importers refuse files over the shared cap (`MAX_IMPORT_BYTES`: 50 MB from `@hp/shared` 0.8.0, 5 MB before) and rebuild objects from known fields only.
+Security: each app's `vite.config.ts` adds a `<meta>` Content-Security-Policy and referrer policy at build time (a static host may not send custom headers). If an app needs a new host, add it to that app's CSP and test the built site for violations. External links and `window.open` in Couch go through `safeHttpUrl` from `@hp/shared`. Importers refuse files over the shared cap (`MAX_IMPORT_BYTES`: 50 MB from `@hp/shared` 0.8.0, 5 MB before) and rebuild objects from known fields only.
 
 ## Data and cost
 
 Nothing that costs money. Use free APIs and plans only. Do not scrape sites, and do not do anything that goes against a service's terms. Couch's collector uses the public TVmaze API only, not HTML scraping or publisher feeds (#169). Loft's collector makes two paced Open Library JSON reads a day (recent books and the weekly popular list) and stores cover ids only.
 
-Never put secrets in public code or in GitHub Pages builds. The TMDB token lives only as the Cloudflare Worker secret `TMDB_TOKEN` on `couch-relay` (free plan, 100,000 requests/day). The relay allowlists methods, origins, paths, and query params, and caches successful responses (30 minutes for search, 24 hours for the other allowed routes). Do not add paid Cloudflare features or upgrade the plan. The relay only allows `localhost`/`127.0.0.1` origins when the `ALLOW_LOCAL_ORIGINS` var is `"true"` (local dev only), and returns generic JSON errors instead of TMDB's error bodies.
+Never put secrets in public code or in site builds. The TMDB token lives only as the Cloudflare Worker secret `TMDB_TOKEN` on `couch-relay` (free plan, 100,000 requests/day). The relay allowlists methods, origins, paths, and query params, and caches successful responses (30 minutes for search, 24 hours for the other allowed routes). Do not add paid Cloudflare features or upgrade the plan. The relay only allows `localhost`/`127.0.0.1` origins when the `ALLOW_LOCAL_ORIGINS` var is `"true"` (local dev only), and returns generic JSON errors instead of TMDB's error bodies.
 
 ## Workflow
 

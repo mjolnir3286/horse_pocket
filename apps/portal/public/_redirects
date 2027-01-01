@@ -1,0 +1,34 @@
+# Old GitHub Pages paths (#228): each app now lives on its own subdomain.
+# Pages _redirects can't match a hostname, so the www.horsepocket.com redirect is a Cloudflare redirect rule.
+/bleat https://bleat.horsepocket.com/ 301
+/bleat/* https://bleat.horsepocket.com/ 301
+/couch https://couch.horsepocket.com/ 301
+/couch/* https://couch.horsepocket.com/ 301
+/founding https://founding.horsepocket.com/ 301
+/founding/* https://founding.horsepocket.com/ 301
+/handkerchief https://handkerchief.horsepocket.com/ 301
+/handkerchief/* https://handkerchief.horsepocket.com/ 301
+/jockey https://jockey.horsepocket.com/ 301
+/jockey/* https://jockey.horsepocket.com/ 301
+/leaf https://leaf.horsepocket.com/ 301
+/leaf/* https://leaf.horsepocket.com/ 301
+/loft https://loft.horsepocket.com/ 301
+/loft/* https://loft.horsepocket.com/ 301
+/pffft https://pffft.horsepocket.com/ 301
+/pffft/* https://pffft.horsepocket.com/ 301
+/shed https://shed.horsepocket.com/ 301
+/shed/* https://shed.horsepocket.com/ 301
+/sift https://sift.horsepocket.com/ 301
+/sift/* https://sift.horsepocket.com/ 301
+/stable https://stable.horsepocket.com/ 301
+/stable/* https://stable.horsepocket.com/ 301
+/stall https://stall.horsepocket.com/ 301
+/stall/* https://stall.horsepocket.com/ 301
+/tencryption https://tencryption.horsepocket.com/ 301
+/tencryption/* https://tencryption.horsepocket.com/ 301
+/turn https://turn.horsepocket.com/ 301
+/turn/* https://turn.horsepocket.com/ 301
+/vibeco https://vibeco.horsepocket.com/ 301
+/vibeco/* https://vibeco.horsepocket.com/ 301
+/wad https://wad.horsepocket.com/ 301
+/wad/* https://wad.horsepocket.com/ 301

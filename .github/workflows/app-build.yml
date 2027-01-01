@@ -1,7 +1,7 @@
 name: Build one app
 
 # Reusable workflow (#161). Installs, tests, and builds ONE app folder, and can hand its
-# output on as an artifact. pr-checks.yml and deploy.yml call it once per app from a matrix
+# output on as an artifact. pr-checks.yml and deploy-cloudflare-pages.yml call it once per app from a matrix
 # built by scripts/ci/apps.mjs from .github/ci-apps.json. Later native Android builds can
 # call it the same way, with their own commands and output folder.
 #
@@ -13,8 +13,8 @@ name: Build one app
 #   test-command     Default `npm test`. Empty to skip tests (the portal has none yet).
 #   build-command    Default `npm run build`. Empty for an app that only has tests.
 #   output-dir       Build output folder, relative to app-path. Default dist.
-#   artifact-name    When set, uploads app-path/output-dir under this name (the Pages deploy
-#                    uses site-<app>). Empty uploads nothing.
+#   artifact-name    When set, uploads app-path/output-dir under this name (the Cloudflare deploy
+#                    uses cloudflare-<app>). Empty uploads nothing.
 #   cache-key        When set, the built output is restored from the Actions cache on a hit
 #                    and the install, test, and build steps are skipped. On a miss the app is
 #                    built and the output is cached, but only when every step passed. The key

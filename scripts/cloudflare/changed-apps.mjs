@@ -1,10 +1,11 @@
 // Works out which apps deploy-cloudflare-pages.yml builds and deploys for a push to main, so only
 // the apps that changed are deployed. Plain Node, no dependencies, like scripts/ci/apps.mjs.
 //
-//   node scripts/cloudflare/changed-apps.mjs plan --base <sha> --head <sha>   apps whose inputs changed
+//   node scripts/cloudflare/changed-apps.mjs plan --base <sha> --head <sha>   apps whose inputs changed, and the portal
 //   node scripts/cloudflare/changed-apps.mjs names                           validated app names, one per line
 //
-// `plan` writes the `apps` (JSON array) and `has-apps` (true/false) outputs inside GitHub Actions.
+// `plan` writes the `apps` (JSON array), `has-apps`, `portal`, and `deploy` (true/false) outputs inside GitHub Actions.
+// `deploy` is true when an app or the portal is deployed, so the deploy job runs and asks for approval.
 // `names` reads the APPS environment variable (the `apps` output) and checks every name against the
 // list below before printing it, so nothing unchecked reaches the shell or wrangler.
 import { execFileSync } from 'node:child_process';
@@ -23,6 +24,17 @@ const GLOBAL_INPUTS = [
   '.github/workflows/app-build.yml',
   'scripts/cloudflare',
 ];
+
+// The portal's inputs: its folder, the shared snapshot it pins, every app's portal.json and favicon.svg
+// (its tiles are built from them), and the deploy files.
+export const PORTAL = 'portal';
+const PORTAL_INPUTS = [
+  'apps/portal',
+  '.github/workflows/deploy-cloudflare-pages.yml',
+  '.github/workflows/app-build.yml',
+  'scripts/cloudflare',
+];
+const PORTAL_TILE_INPUT = /^apps\/(?!portal\/)[^/]+\/(portal\.json|public\/favicon\.svg)$/;
 
 const ZERO_SHA = /^0+$/;
 const SHARED_SNAPSHOT = /^packages\/shared\/published\/([^/]+)(?:\/|$)/;
@@ -63,6 +75,18 @@ export function changedApps(changedFiles, readText) {
   );
 }
 
+/** True when the portal should be built and deployed for these changed files. */
+export function portalChanged(changedFiles, readText) {
+  const files = changedFiles.filter((f) => !isCloudflareTest(f));
+  const snapshot = pinnedSnapshot(PORTAL, readText);
+  return files.some(
+    (f) =>
+      PORTAL_INPUTS.some((input) => touches(f, input)) ||
+      PORTAL_TILE_INPUT.test(f) ||
+      (snapshot !== '' && touches(f, snapshot)),
+  );
+}
+
 /** Parses the `apps` output and returns the names, failing on anything that isn't a known app. */
 export function validateApps(json) {
   let list;
@@ -89,15 +113,19 @@ function arg(argv, name) {
   return i === -1 ? undefined : argv[i + 1];
 }
 
-function writeOutputs(apps, reason) {
+function writeOutputs(apps, portal, reason) {
   const json = JSON.stringify(apps);
   console.log(`apps: ${apps.join(', ') || '(none)'}${reason ? ` (${reason})` : ''}`);
+  console.log(`portal: ${portal ? 'deploy' : 'unchanged'}`);
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `apps=${json}\nhas-apps=${apps.length > 0 ? 'true' : 'false'}\n`);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `apps=${json}\nhas-apps=${apps.length > 0 ? 'true' : 'false'}\nportal=${portal ? 'true' : 'false'}\ndeploy=${apps.length > 0 || portal ? 'true' : 'false'}\n`,
+    );
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const list = apps.length ? apps.map((a) => `- \`${a}\``).join('\n') : '_No app changed; nothing to deploy._';
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Apps to deploy${reason ? ` (${reason})` : ''}\n\n${list}\n`);
+    const list = apps.length ? apps.map((a) => `- \`${a}\``).join('\n') : '_No app changed._';
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Apps to deploy${reason ? ` (${reason})` : ''}\n\n${list}\n\nPortal: ${portal ? 'deploy' : 'unchanged'}\n`);
   }
 }
 
@@ -121,11 +149,12 @@ function main(argv) {
       }
     }
     if (files === null) {
-      writeOutputs([...APPS], reason);
+      writeOutputs([...APPS], true, reason);
       return;
     }
     console.log(`${files.length} changed file(s)`);
-    writeOutputs(changedApps(files, (p) => readFileSync(path.join(root, p), 'utf8')), reason);
+    const readText = (p) => readFileSync(path.join(root, p), 'utf8');
+    writeOutputs(changedApps(files, readText), portalChanged(files, readText), reason);
   } else if (command === 'names') {
     for (const app of validateApps(process.env.APPS)) console.log(app);
   } else {

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { affectedApps, assembleSite, cacheKey, filesCacheKey, inputPaths, loadManifest, matrixEntry, pinnedPaths, portalAppInputs } from './apps.mjs';
+import { affectedApps, cacheKey, filesCacheKey, inputPaths, loadManifest, matrixEntry, pinnedPaths, portalAppInputs } from './apps.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = loadManifest(path.join(root, '.github/ci-apps.json'));
@@ -119,39 +119,6 @@ test('the real manifest matches the repo', () => {
   // Every app folder with a package.json is either listed or deliberately absent.
   const listed = manifest.apps.map((a) => a.path);
   for (const dir of ['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'couch-relay']) assert.ok(listed.includes(`apps/${dir}`), dir);
-});
-
-function fakeArtifacts(dir, spec) {
-  for (const [app, fileMap] of Object.entries(spec)) {
-    for (const [f, body] of Object.entries(fileMap)) {
-      mkdirSync(path.dirname(path.join(dir, `site-${app}`, f)), { recursive: true });
-      writeFileSync(path.join(dir, `site-${app}`, f), body);
-    }
-  }
-}
-const full = () => Object.fromEntries(['portal', 'couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf', 'pffft', 'tencryption', 'sift', 'stable', 'founding', 'jockey', 'handkerchief', 'vibeco'].map((n) => [n, { 'index.html': n, 'assets/a.js': n }]));
-
-test('assembleSite puts the portal at the root and every other app in its folder', () => {
-  const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-'));
-  fakeArtifacts(path.join(tmp, 'art'), { ...full(), portal: { 'index.html': 'portal', 'privacy/index.html': 'p', '.nojekyll': '' } });
-  assembleSite(manifest, path.join(tmp, 'art'), path.join(tmp, 'www'));
-  assert.equal(readFileSync(path.join(tmp, 'www/index.html'), 'utf8'), 'portal');
-  assert.ok(existsSync(path.join(tmp, 'www/privacy/index.html')));
-  assert.ok(existsSync(path.join(tmp, 'www/.nojekyll')));
-  for (const n of ['couch', 'wad', 'shed', 'loft', 'turn', 'stall', 'bleat', 'leaf', 'pffft', 'tencryption', 'sift', 'stable', 'founding', 'jockey', 'handkerchief', 'vibeco']) assert.equal(readFileSync(path.join(tmp, `www/${n}/index.html`), 'utf8'), n);
-  assert.ok(!existsSync(path.join(tmp, 'www/couch-relay')));
-});
-
-test('assembleSite refuses to publish a missing, empty, or clashing app', () => {
-  const run = (spec) => {
-    const tmp = mkdtempSync(path.join(tmpdir(), 'hp-ci-'));
-    fakeArtifacts(path.join(tmp, 'art'), spec);
-    return () => assembleSite(manifest, path.join(tmp, 'art'), path.join(tmp, 'www'));
-  };
-  const { shed, ...withoutShed } = full();
-  assert.throws(run(withoutShed), /Missing build output for shed/);
-  assert.throws(run({ ...full(), shed: { 'assets/a.js': 'x' } }), /no index.html/);
-  assert.throws(run({ ...full(), portal: { 'index.html': 'p', 'wad/index.html': 'clash' } }), /would overwrite/);
 });
 
 test('the CLI picks apps from a real git diff and falls back to every app', () => {

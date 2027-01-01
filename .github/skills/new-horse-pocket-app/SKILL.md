@@ -49,7 +49,7 @@ the PR.
 10. Register the app in [`.github/ci-apps.json`](../../../.github/ci-apps.json)
     (name, path, and `site` folder; `"test": null` if it has no tests).
     That one entry covers PR checks and the deploy, so
-    `.github/workflows/deploy.yml` needs no per-app edit. Update
+    `deploy-cloudflare-pages.yml` still needs the new app added (see `docs/cloudflare-pages.md`). Update
     `scripts/ci/apps.test.mjs` if it lists the apps, and run
     `node --test scripts/ci/*.test.mjs`.
 11. Update the repo docs for the new app: the apps table (and app labels) in

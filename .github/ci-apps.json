@@ -9,7 +9,7 @@
   "globalInputs": [
     ".github/ci-apps.json",
     ".github/workflows/app-build.yml",
-    ".github/workflows/deploy.yml",
+    ".github/workflows/deploy-cloudflare-pages.yml",
     ".github/workflows/pr-checks.yml",
     "scripts/ci"
   ],

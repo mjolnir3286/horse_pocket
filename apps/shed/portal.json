@@ -1,7 +1,7 @@
 {
   "id": "shed",
   "name": "Shed",
-  "path": "shed/",
+  "path": "https://shed.horsepocket.com/",
   "blurb": "Track calories, plan meals, journal.",
   "category": "Nutrition & Calories",
   "description": "Scan nutrition labels on your device, work out what you ate, and log calories against a daily target.",

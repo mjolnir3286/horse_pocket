@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2027-01-01b] - 2027-01-01
+
+Couch 0.12.9, Loft 0.11.5. Couch and Loft now load their daily lists from the relay instead of bundled files, and a daily workflow refreshes those lists without commits or deploys.
+
 ### Changed
 
 - Couch and Loft fetch their daily lists from the relay at runtime instead of bundling them (#228). `.github/workflows/refresh-daily-lists.yml` (**Refresh daily lists**) uploads fresh lists to Cloudflare KV without committing to the repo or triggering deploys. No relay deploy is needed.

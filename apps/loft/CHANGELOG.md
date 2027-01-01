@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.5] - 2027-01-01
+
 ### Changed
 
 - Upcoming and Discover now receive their daily lists without needing a new version of the app, and the last lists remain available offline.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.9] - 2027-01-01
+
 ### Changed
 
 - Upcoming now receives its daily list without needing a new version of the app, and the last list remains available offline.

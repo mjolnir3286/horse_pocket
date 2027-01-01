@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2027-01-01d] - 2027-01-01
+
+Wad 0.8.1. Wad: account statement import leaves out deposits; income and taxes come from a pay stub
+
 ## [batch-2027-01-01c] - 2027-01-01
 
 Portal 0.12.6, Couch 0.12.10, Shed 0.18.4, Loft 0.11.6. Every app now has lint, and CI runs fewer duplicate builds: the relay deploys with the apps under one approval, and only apps that changed deploy.

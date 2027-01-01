@@ -284,10 +284,10 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: LoftDa
     void registerServiceWorker(BASE_PATH, { dev: import.meta.env.DEV });
   }, []);
 
-  // Shared Upcoming and Popular lists. One same-origin file; Open Library is the fallback.
+  // Shared Upcoming and Popular lists from the relay; Open Library is the fallback.
   useEffect(() => {
     let cancelled = false;
-    fetch(assetUrl(BASE_PATH, LISTS_FILE))
+    fetch(LISTS_FILE)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
       .then((json: unknown) => {

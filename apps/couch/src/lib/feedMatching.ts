@@ -1,4 +1,4 @@
-import type { UpcomingReleaseLead } from '../types/collector';
+import type { UpcomingReleaseLead } from '../types/dailyLists';
 import {
   computeAvailabilityStatus,
   isEnglishOrMissing,
@@ -7,15 +7,15 @@ import {
   normalizeTitle,
   splitMultiTitle,
   tightNameMatch,
-} from '../../collector/titleUtils';
+} from '../../daily-lists/titleUtils';
 
 /*
- * Matches headline leads (from feedParser.ts) to TVmaze shows. It was the second half of the collector's
+ * Matches headline leads (from feedParser.ts) to TVmaze shows. It was the second half of the daily list script's
  * feed step until the central feeds were removed (#169), and is kept with the same rules for the
  * user-added feeds (#170): a lead survives only if a TVmaze show matches its title tightly and is English
  * (or has no language). A match with a next-episode date makes the lead confirmed.
  * It does no network work: the caller passes `lookup` (one TVmaze single-search, already tight-matched,
- * as `lookupTvMazeShow` in collector/tvmazeClient.ts does).
+ * as `lookupTvMazeShow` in daily-lists/tvmazeClient.ts does).
  */
 
 export type TvmazeMatch = NonNullable<UpcomingReleaseLead['tvmaze']>;

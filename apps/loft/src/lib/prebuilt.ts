@@ -1,6 +1,6 @@
 /**
- * Daily Open Library lists published with Loft (`public/data/open-library-lists.json`).
- * The collector in `collector/` writes the file. The app reads it first and asks Open Library
+ * Daily Open Library lists served by the relay.
+ * The refresh script in `daily-lists/` writes the file. The app reads it first and asks Open Library
  * only when a list is missing or older than LIST_MAX_AGE_MS. Search, author pages,
  * followed-author works, and book details stay live.
  *
@@ -10,12 +10,12 @@
  */
 import { cleanBook, type Book } from './books.ts';
 
-/** Public path under the app base. Vite copies `public/data/` into the build. */
-export const LISTS_FILE = 'data/open-library-lists.json';
+/** Daily lists served by the relay. */
+export const LISTS_FILE = 'https://relay.horsepocket.com/data/loft/open-library-lists.json';
 
 /**
- * How long a collected list may be served before the browser asks Open Library.
- * The collector runs once a day. Seven days still serves the last good file through a few
+ * How long a daily list may be served before the browser asks Open Library.
+ * The refresh runs once a day. Seven days still serves the last good file through a few
  * missed runs, then the live fallback takes over.
  */
 export const LIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -23,11 +23,11 @@ export const LIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** A fetchedAt this far in the future is clock junk, not a fresh list. */
 const FUTURE_SKEW_MS = 5 * 60 * 1000;
 
-/** Cap per list when reading a file, above the collector's request limits (40 and 24). */
+/** Cap per list when reading a file, above the refresh script's request limits (40 and 24). */
 export const LIST_BOOK_CAP = 50;
 
 /**
- * File-level credit, in the same shape as Couch's collector attribution.
+ * File-level credit, in the same shape as Couch's daily list attribution.
  * Open Library's catalog was dedicated to the public domain. The Internet Archive says it
  * asserts no new rights over the database: https://openlibrary.org/developers/licensing
  */
@@ -42,18 +42,18 @@ export interface LoftListsAttribution {
   license: string;
 }
 
-export interface CollectedList {
+export interface DailyList {
   fetchedAt: string;
   books: Book[];
 }
 
 export interface LoftListsFile {
   generatedAt: string;
-  /** Present on files the collector writes. Older or hand-trimmed files may omit it. */
+  /** Present on files the refresh script writes. Older or hand-trimmed files may omit it. */
   attribution?: LoftListsAttribution;
-  upcoming: CollectedList | null;
+  upcoming: DailyList | null;
   /** Weekly Popular list. Daily and monthly are not stored. */
-  popular: CollectedList | null;
+  popular: DailyList | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -64,7 +64,7 @@ function iso(v: unknown): string | null {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function parseList(raw: unknown): CollectedList | null {
+function parseList(raw: unknown): DailyList | null {
   if (!isRecord(raw)) return null;
   const fetchedAt = iso(raw.fetchedAt);
   if (!fetchedAt || !Array.isArray(raw.books)) return null;
@@ -105,7 +105,7 @@ export function parsePrebuiltFile(json: unknown): LoftListsFile | null {
  * The weekly Popular list. A current file stores that list directly. A file from before
  * Discover dropped Daily and Monthly stores `{ daily, weekly, monthly }`; only weekly is kept.
  */
-function parsePopular(raw: unknown): CollectedList | null {
+function parsePopular(raw: unknown): DailyList | null {
   const direct = parseList(raw);
   if (direct) return direct;
   return isRecord(raw) ? parseList(raw.weekly) : null;
@@ -115,7 +115,7 @@ function parsePopular(raw: unknown): CollectedList | null {
  * Books from a list that is still fresh, or null when the caller should ask Open Library.
  * An empty fresh list is returned as-is, so a real empty result does not trigger a live call.
  */
-export function freshBooks(list: CollectedList | null | undefined, now = Date.now()): Book[] | null {
+export function freshBooks(list: DailyList | null | undefined, now = Date.now()): Book[] | null {
   if (!list) return null;
   const fetched = Date.parse(list.fetchedAt);
   if (!Number.isFinite(fetched)) return null;

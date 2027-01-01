@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ExternalLink } from 'lucide-react';
-import type { CollectorOutput, UpcomingReleaseLead } from '../types/collector';
+import type { DailyListsOutput, UpcomingReleaseLead } from '../types/dailyLists';
 import type { PlatformId, StreamingPlatform } from '../types/streaming';
 import { PlatformFilterMenu } from './PlatformFilterMenu';
 import { HideWatchedToggle } from './HideWatchedToggle';
@@ -33,7 +33,8 @@ import { posterUrl } from '../services/tmdb';
 import { formatExactDate } from '../lib/leadDate';
 
 interface UpcomingViewProps {
-  collectorData: CollectorOutput | null;
+  dailyListsData: DailyListsOutput | null;
+  dailyListsUnavailable: boolean;
   platforms: StreamingPlatform[];
   platformsById: Record<PlatformId, StreamingPlatform>;
   isLeadFollowed: (lead: UpcomingReleaseLead) => boolean;
@@ -59,7 +60,8 @@ interface UpcomingViewProps {
 }
 
 export const UpcomingView: React.FC<UpcomingViewProps> = ({
-  collectorData,
+  dailyListsData,
+  dailyListsUnavailable,
   platforms,
   platformsById,
   isLeadFollowed,
@@ -102,8 +104,8 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
   }, [sortKey]);
 
   const leads = useMemo(
-    () => (collectorData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming'),
-    [collectorData]
+    () => (dailyListsData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming'),
+    [dailyListsData]
   );
 
   const statusFilteredLeads = useMemo(() => {
@@ -221,10 +223,10 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
     setSelectedPlatforms(next);
   };
 
-  if (!collectorData && movies.length === 0) {
+  if (!dailyListsData && movies.length === 0) {
     return (
       <div className="panel" style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 24 }}>
-        Loading collected release leads… Run <code>npm run collect</code> to fetch the TVmaze schedule.
+        {dailyListsUnavailable ? 'Release leads are not available right now.' : 'Loading release leads…'}
       </div>
     );
   }
@@ -280,10 +282,10 @@ export const UpcomingView: React.FC<UpcomingViewProps> = ({
       </div>
 
       <div className="section-meta" style={{ marginBottom: 10 }}>
-        {collectorData && (
+        {dailyListsData && (
           <>
             Updated{' '}
-            {new Date(collectorData.generatedAt).toLocaleDateString(undefined, {
+            {new Date(dailyListsData.generatedAt).toLocaleDateString(undefined, {
               month: 'short',
               day: 'numeric',
               year: 'numeric',

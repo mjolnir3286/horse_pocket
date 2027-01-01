@@ -11,7 +11,7 @@ import { AUTHOR_KEY_RE, EDITION_KEY_RE, LIMITS, WORK_KEY_RE, cleanAuthors, clean
  */
 export const RELAY_ORIGIN = 'https://relay.horsepocket.com';
 export const OL_ORIGIN = `${RELAY_ORIGIN}/openlibrary`;
-/** Open Library itself. Only the daily collector (not a user's device) reads it directly. */
+/** Open Library itself. Only the daily list refresh (not a user's device) reads it directly. */
 export const OL_DIRECT_ORIGIN = 'https://openlibrary.org';
 export const COVERS_ORIGIN = 'https://covers.openlibrary.org';
 

@@ -1,0 +1,186 @@
+name: Refresh daily lists
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-daily-lists
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment: daily-lists
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/couch/package-lock.json
+            apps/loft/package-lock.json
+
+      - name: Download previous Couch daily list
+        id: couch-download
+        continue-on-error: true
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HP_DATA_NAMESPACE_ID: ${{ vars.HP_DATA_NAMESPACE_ID }}
+        run: |
+          dir="$RUNNER_TEMP/couch-daily-lists"
+          mkdir -p "$dir"
+          rm -f "$dir/previous.json" "$dir/output.json"
+          status=0
+          code=$(curl -sS -o "$dir/previous.json" -w '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/couch-upcoming-releases.json" \
+            -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN") || status=$?
+          if [ "$status" -eq 0 ] && [ "$code" = 200 ]; then
+            echo "Downloaded the previous Couch daily list."
+          elif [ "$status" -eq 0 ] && [ "$code" = 404 ]; then
+            rm -f "$dir/previous.json"
+            echo "No previous Couch daily list in KV; first run."
+          else
+            rm -f "$dir/previous.json"
+            echo "::error::Could not download the previous Couch daily list (HTTP $code, curl exit $status)."
+            exit 1
+          fi
+
+      - name: Install and refresh Couch daily list
+        id: couch-refresh
+        if: ${{ success() && steps.couch-download.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: apps/couch
+        run: |
+          dir="$RUNNER_TEMP/couch-daily-lists"
+          npm ci
+          npm run refresh-daily-lists -- "$dir/previous.json" "$dir/output.json"
+
+      - name: Upload Couch daily list
+        id: couch-upload
+        if: ${{ success() && steps.couch-download.outcome == 'success' && steps.couch-refresh.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HP_DATA_NAMESPACE_ID: ${{ vars.HP_DATA_NAMESPACE_ID }}
+        run: |
+          dir="$RUNNER_TEMP/couch-daily-lists"
+          upload=$(node -e '
+            const data = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const stale = data.totalRawItems === 0 || data.feedsPolled.every((f) => f.status === "error");
+            console.log(stale ? "no" : "yes");
+          ' "$dir/output.json")
+          if [ "$upload" != yes ]; then
+            echo "Skipping Couch upload: no fresh data."
+            exit 0
+          fi
+          curl --fail-with-body -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/couch-upcoming-releases.json" \
+            -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN" \
+            -H 'Content-Type: application/octet-stream' \
+            --data-binary @"$dir/output.json"
+          echo
+
+      - name: Download previous Loft daily list
+        id: loft-download
+        continue-on-error: true
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HP_DATA_NAMESPACE_ID: ${{ vars.HP_DATA_NAMESPACE_ID }}
+        run: |
+          dir="$RUNNER_TEMP/loft-daily-lists"
+          mkdir -p "$dir"
+          rm -f "$dir/previous.json" "$dir/output.json"
+          status=0
+          code=$(curl -sS -o "$dir/previous.json" -w '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/loft-open-library-lists.json" \
+            -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN") || status=$?
+          if [ "$status" -eq 0 ] && [ "$code" = 200 ]; then
+            echo "Downloaded the previous Loft daily list."
+          elif [ "$status" -eq 0 ] && [ "$code" = 404 ]; then
+            rm -f "$dir/previous.json"
+            echo "No previous Loft daily list in KV; first run."
+          else
+            rm -f "$dir/previous.json"
+            echo "::error::Could not download the previous Loft daily list (HTTP $code, curl exit $status)."
+            exit 1
+          fi
+
+      - name: Install and refresh Loft daily list
+        id: loft-refresh
+        if: ${{ success() && steps.loft-download.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: apps/loft
+        run: |
+          dir="$RUNNER_TEMP/loft-daily-lists"
+          npm ci
+          npm run refresh-daily-lists -- "$dir/previous.json" "$dir/output.json"
+
+      - name: Upload Loft daily list
+        id: loft-upload
+        if: ${{ success() && steps.loft-download.outcome == 'success' && steps.loft-refresh.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HP_DATA_NAMESPACE_ID: ${{ vars.HP_DATA_NAMESPACE_ID }}
+        run: |
+          dir="$RUNNER_TEMP/loft-daily-lists"
+          upload=$(node -e '
+            const fs = require("fs");
+            const [previous, output] = process.argv.slice(1);
+            if (!fs.existsSync(output)) {
+              console.log("no");
+            } else {
+              const data = JSON.parse(fs.readFileSync(output, "utf8"));
+              const prev = fs.existsSync(previous) ? JSON.parse(fs.readFileSync(previous, "utf8")) : null;
+              console.log(prev && data.generatedAt === prev.generatedAt ? "no" : "yes");
+            }
+          ' "$dir/previous.json" "$dir/output.json")
+          if [ "$upload" != yes ]; then
+            echo "Skipping Loft upload: no fresh data."
+            exit 0
+          fi
+          curl --fail-with-body -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/loft-open-library-lists.json" \
+            -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN" \
+            -H 'Content-Type: application/octet-stream' \
+            --data-binary @"$dir/output.json"
+          echo
+
+      - name: Fail if any app failed
+        if: always()
+        env:
+          COUCH_DOWNLOAD: ${{ steps.couch-download.outcome }}
+          COUCH_REFRESH: ${{ steps.couch-refresh.outcome }}
+          COUCH_UPLOAD: ${{ steps.couch-upload.outcome }}
+          LOFT_DOWNLOAD: ${{ steps.loft-download.outcome }}
+          LOFT_REFRESH: ${{ steps.loft-refresh.outcome }}
+          LOFT_UPLOAD: ${{ steps.loft-upload.outcome }}
+        run: |
+          failed=0
+          for app in COUCH LOFT; do
+            for step in DOWNLOAD REFRESH UPLOAD; do
+              name="${app}_${step}"
+              if [ "${!name}" = failure ]; then
+                echo "::error::$app daily list $step failed."
+                failed=1
+              fi
+            done
+          done
+          exit "$failed"

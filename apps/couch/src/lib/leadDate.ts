@@ -1,4 +1,4 @@
-import type { UpcomingReleaseLead } from '../types/collector';
+import type { UpcomingReleaseLead } from '../types/dailyLists';
 
 const MONTHS: Record<string, number> = {
   january: 1,

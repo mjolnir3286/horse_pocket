@@ -1,6 +1,6 @@
 import * as chrono from 'chrono-node';
 import { XMLParser } from 'fast-xml-parser';
-import type { UpcomingReleaseLead } from '../types/collector';
+import type { UpcomingReleaseLead } from '../types/dailyLists';
 import type { PlatformId } from '../types/streaming';
 import {
   computeAvailabilityStatus,
@@ -8,11 +8,11 @@ import {
   leadId,
   polishTitle,
   stripHtml,
-} from '../../collector/titleUtils';
+} from '../../daily-lists/titleUtils';
 
 /*
  * Turns the raw text of an RSS or Atom feed into Upcoming leads. It does no network work: the caller
- * fetches the text (for user-added feeds, through the relay, #170). It was the collector's feed parser
+ * fetches the text (for user-added feeds, through the relay, #170). It was the daily list script's feed parser
  * until the central feeds were removed (#169), and is kept unchanged for the user-configured feeds.
  * Leads that come from here are not matched to TVmaze yet.
  */

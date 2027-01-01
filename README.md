@@ -50,7 +50,7 @@ every Portal tile links straight to its app's subdomain. The old
 ## Repository layout
 
 - `apps/portal/` — portal hub (`/`)
-- `apps/couch/` — Couch PWA (`couch.horsepocket.com`), plus the daily TVmaze collector in `apps/couch/collector/`
+- `apps/couch/` — Couch PWA (`couch.horsepocket.com`), plus the daily TVmaze refresh in `apps/couch/daily-lists/`
 - `apps/couch-relay/` — Cloudflare Worker that forwards an allowlist of API reads for Couch, Shed, and Loft
 - `apps/shed/` — Shed PWA (`shed.horsepocket.com`)
 - `apps/wad/` — Wad PWA (`wad.horsepocket.com`)
@@ -70,7 +70,7 @@ every Portal tile links straight to its app's subdomain. The old
 - `packages/shared/` — shared library (`@hp/shared`). Apps pin a frozen snapshot in `packages/shared/published/<version>/`
 - `.github/workflows/deploy-cloudflare-pages.yml` — builds the portal and each changed app and deploys them to Cloudflare Pages: the portal at `horsepocket.com`, each app at `<app>.horsepocket.com`
 - `.github/workflows/pr-checks.yml`, `app-build.yml` — build and test only the apps that changed
-- `.github/workflows/collect.yml` — runs Couch's Upcoming collector daily at 12:00 UTC (7:00 AM America/New_York)
+- `.github/workflows/refresh-daily-lists.yml` — refreshes the Couch and Loft daily lists in Cloudflare KV daily at 12:00 UTC (7:00 AM America/New_York)
 
 Each app has its own `package.json` and lockfile. There is no root workspace.
 
@@ -129,8 +129,8 @@ cd apps/vibeco && npm ci && npm test && npm run lint && npm run build && npm run
 cd apps/jockey && npm ci && npm test && npm run lint && npm run build && npm run dev
 ```
 
-Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch also has
-`npm run collect` to refresh Upcoming data.
+Dev servers use the app's own path (`/`, `/couch/`, and so on) as the Vite base. Couch and Loft also have
+`npm run refresh-daily-lists` to refresh their daily lists in the system temp directory.
 
 ## Docs and policies
 

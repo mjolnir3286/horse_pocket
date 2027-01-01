@@ -51,9 +51,9 @@ retired (Kale, 2027-01-01).
   required reviewer (Kale). The Cloudflare token is only available to that job's Cloudflare steps.
 - After a successful "Deploy to Cloudflare Pages" run on `main`, `tag-release.yml` tags the batch
   and each app version.
-- The daily collector (`collect.yml`) commits Couch and Loft data to `main` with `GITHUB_TOKEN`,
-  which starts no workflow runs. That data reaches the subdomains with the next deploy that builds
-  Couch or Loft.
+- Refresh daily lists (`refresh-daily-lists.yml`) writes Couch and Loft data to Cloudflare KV in the
+  `daily-lists` environment. It makes no commits and starts no deploys. Couch and Loft fetch the data
+  from the relay at runtime.
 - Custom domains (`horsepocket.com` and `www.horsepocket.com` on `hp-portal`,
   `<app>.horsepocket.com` on `hp-<app>`) are attached by hand in the Cloudflare dashboard. Wait
   until a new domain answers over HTTPS before pointing anything at it.

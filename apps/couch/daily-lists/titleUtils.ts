@@ -1,4 +1,4 @@
-import type { LeadAvailabilityStatus, UpcomingReleaseLead } from '../src/types/collector';
+import type { LeadAvailabilityStatus, UpcomingReleaseLead } from '../src/types/dailyLists';
 
 export function todayIso(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ export function isMatchedLead(lead: { sourceName?: string; tvmaze?: unknown }): 
   return lead.sourceName === SCHEDULE_SOURCE || Boolean(lead.tvmaze);
 }
 
-/** The collected file holds TVmaze schedule leads only; anything from an older source is dropped. */
+/** The daily list holds TVmaze schedule leads only; anything from an older source is dropped. */
 export function onlyScheduleLeads<T extends { sourceName?: string }>(leads: T[]): T[] {
   return leads.filter((l) => l.sourceName === SCHEDULE_SOURCE);
 }

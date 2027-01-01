@@ -106,7 +106,7 @@ import { RelayError, peekWatchOptions, searchCacheKey, searchTitles, type TmdbTi
 import { APP_ID, BASE_PATH, LEGAL_DETAILS, SITE } from './config/site';
 import { HELP } from './config/help';
 import { PLATFORMS } from './data/platforms';
-import type { CollectorOutput, UpcomingReleaseLead } from './types/collector';
+import type { DailyListsOutput, UpcomingReleaseLead } from './types/dailyLists';
 import type { NewEpisodeAlert, PlatformId, StreamingPlatform } from './types/streaming';
 import { setSaveReporter } from './lib/saveReport';
 import { useAutoSave } from './lib/useAutoSave';
@@ -202,7 +202,8 @@ export const App: React.FC = () => {
 const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ database, initial }) => {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const platforms = PLATFORMS;
-  const [collectorData, setCollectorData] = useState<CollectorOutput | null>(null);
+  const [dailyListsData, setDailyListsData] = useState<DailyListsOutput | null>(null);
+  const [dailyListsUnavailable, setDailyListsUnavailable] = useState(false);
   const [upcomingMovies, setUpcomingMovies] = useState<UpcomingMovie[]>([]);
 
   const [queryText, setQueryText] = useState('');
@@ -368,10 +369,13 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   useEffect(() => {
     void registerServiceWorker(BASE_PATH);
-    fetch(assetUrl(import.meta.env.BASE_URL, 'data/upcoming-releases.json'))
-      .then((r) => (r.ok ? (r.json() as Promise<CollectorOutput>) : null))
+    fetch('https://relay.horsepocket.com/data/couch/upcoming-releases.json')
+      .then((r) => (r.ok ? (r.json() as Promise<DailyListsOutput>) : null))
       .catch(() => null)
-      .then((d) => setCollectorData(d));
+      .then((d) => {
+        setDailyListsData(d);
+        setDailyListsUnavailable(!d);
+      });
     void runEpisodeCheck(false);
     void getUpcomingMovies().then(setUpcomingMovies);
     const onVisible = () => {
@@ -822,10 +826,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
 
   const matchedUpcomingLeads = useMemo(
     () => [
-      ...(collectorData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming' && isLeadFollowed(l)),
+      ...(dailyListsData?.leads ?? []).filter((l) => l.availabilityStatus === 'upcoming' && isLeadFollowed(l)),
       ...upcomingMovies.filter((m) => follows.some((f) => f.key === followKey('movie', m.id))),
     ],
-    [collectorData, isLeadFollowed, upcomingMovies, follows]
+    [dailyListsData, isLeadFollowed, upcomingMovies, follows]
   );
   // ---- Watched marks (issue #1) ----
   const refForTitle = (item: DetailItem): WatchedRef =>
@@ -1305,7 +1309,8 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
         {activeTab === 'upcoming' && (
           <UpcomingView
             key={backupGeneration}
-            collectorData={collectorData}
+            dailyListsData={dailyListsData}
+            dailyListsUnavailable={dailyListsUnavailable}
             platforms={platforms}
             platformsById={platformsById}
             isLeadFollowed={isLeadFollowed}

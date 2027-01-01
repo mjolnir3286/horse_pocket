@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { UpcomingReleaseLead } from '../types/collector.ts';
+import type { UpcomingReleaseLead } from '../types/dailyLists.ts';
 import { compareLeadDates, leadSortDate } from './leadDate.ts';
 
 const now = new Date('2026-11-25T12:00:00');

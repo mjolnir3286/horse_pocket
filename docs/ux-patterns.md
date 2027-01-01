@@ -23,7 +23,7 @@ purpose are welcome when noted in the PR.
 - Prefer the shared `AppChrome` for the header, the optional `.header-below`, and the `TabBar`, so they stay in the order `chrome.css` expects (0.28.0, #417).
 - Use `HeaderSearch` in `.header-below` with a specific placeholder for each tab
   (for example `"Search Readlist"`, `"Search upcoming"`, `"Search Platforms"`).
-- When an app has a daily collected list (like Couch and Loft Upcoming), show an
+- When an app has a daily refreshed list (like Couch and Loft Upcoming), show an
   `"Updated <date>"` status line instead of a raw item count.
 
 ## Adding, copying, and deleting

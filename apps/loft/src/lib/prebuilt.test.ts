@@ -136,7 +136,7 @@ test('an older file that stored daily and monthly keeps only the weekly list', (
   assert.equal(raw.includes('Monthly only'), false);
 });
 
-test('file attribution matches the collector credit when it is present', () => {
+test('file attribution matches the daily list credit when it is present', () => {
   const parsed = parsePrebuiltFile(file());
   assert.deepEqual(parsed?.attribution, LOFT_LISTS_ATTRIBUTION);
   assert.match(LOFT_LISTS_ATTRIBUTION.openLibrary, /Open Library/);

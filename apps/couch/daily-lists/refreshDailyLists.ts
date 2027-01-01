@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { COLLECTOR_ATTRIBUTION, type CollectorOutput, type UpcomingReleaseLead } from '../src/types/collector';
+import { DAILY_LISTS_ATTRIBUTION, type DailyListsOutput, type UpcomingReleaseLead } from '../src/types/dailyLists';
 import {
   computeAvailabilityStatus,
   leadId,
@@ -15,26 +16,28 @@ import { fetchTvMazeScheduleLeads } from './tvmazeClient';
 
 async function run() {
   const now = new Date();
-  const feedsPolled: CollectorOutput['feedsPolled'] = [];
+  const feedsPolled: DailyListsOutput['feedsPolled'] = [];
   const candidates: UpcomingReleaseLead[] = [];
 
-  console.log('[collector] Fetching TVmaze web/streaming schedules (global + US, past 7 to next 14 days)…');
+  console.log('[daily-lists] Fetching TVmaze web/streaming schedules (global + US, past 7 to next 14 days)…');
   const tvmaze = await fetchTvMazeScheduleLeads(now, 7, 14);
   feedsPolled.push(...tvmaze.feeds);
   const totalRawItems = tvmaze.rawItemCount;
   const tvmazeScheduleLeadCount = tvmaze.leads.length;
   candidates.push(...tvmaze.leads);
   console.log(
-    `[collector] TVmaze schedule: ${tvmaze.rawItemCount} raw episodes -> ${tvmazeScheduleLeadCount} mapped leads on tracked platforms`
+    `[daily-lists] TVmaze schedule: ${tvmaze.rawItemCount} raw episodes -> ${tvmazeScheduleLeadCount} mapped leads on tracked platforms`
   );
 
-  const publicOut = path.resolve(process.cwd(), 'public/data/upcoming-releases.json');
+  const defaultFile = path.join(os.tmpdir(), 'horsepocket-couch-daily-lists', 'upcoming-releases.json');
+  const previousFile = path.resolve(process.argv[2] ?? defaultFile);
+  const publicOut = path.resolve(process.argv[3] ?? defaultFile);
   const nowIso = now.toISOString();
 
-  // Only TVmaze schedule leads are collected. Leads from publisher feeds in older files are dropped here.
-  const loaded = loadExistingLeads(publicOut, nowIso);
+  // Only TVmaze schedule leads are included. Leads from publisher feeds in older files are dropped here.
+  const loaded = loadExistingLeads(previousFile, nowIso);
   const existingLeads = onlyScheduleLeads(loaded);
-  console.log(`[collector] Dropped ${loaded.length - existingLeads.length} non-TVmaze leads from the existing file`);
+  console.log(`[daily-lists] Dropped ${loaded.length - existingLeads.length} non-TVmaze leads from the existing file`);
 
   const incomingMap = new Map<string, UpcomingReleaseLead>();
   for (const lead of candidates) {
@@ -80,14 +83,14 @@ async function run() {
 
   const beforePrune = allLeads.length;
   allLeads = pruneStaleLeads(allLeads, now, AVAILABLE_NOW_KEEP_DAYS, exemptSources);
-  console.log(`[collector] Pruned ${beforePrune - allLeads.length} expired leads (matched leads expire ${AVAILABLE_NOW_KEEP_DAYS} days after release, or after last mention if undated)`);
+  console.log(`[daily-lists] Pruned ${beforePrune - allLeads.length} expired leads (matched leads expire ${AVAILABLE_NOW_KEEP_DAYS} days after release, or after last mention if undated)`);
   allLeads.sort((a, b) => b.confidenceScore - a.confidenceScore);
   const upcomingCount = allLeads.filter((l) => l.availabilityStatus === 'upcoming').length;
   const availableNowCount = allLeads.filter((l) => l.availabilityStatus === 'available-now').length;
 
-  const output: CollectorOutput = {
+  const output: DailyListsOutput = {
     generatedAt: nowIso,
-    attribution: COLLECTOR_ATTRIBUTION,
+    attribution: DAILY_LISTS_ATTRIBUTION,
     feedsPolled,
     totalRawItems,
     totalLeads: allLeads.length,
@@ -99,16 +102,10 @@ async function run() {
   fs.mkdirSync(path.dirname(publicOut), { recursive: true });
   fs.writeFileSync(publicOut, JSON.stringify(output, null, 2));
 
-  const wwwDir = path.resolve(process.cwd(), 'www/data');
-  if (fs.existsSync(path.resolve(process.cwd(), 'www'))) {
-    fs.mkdirSync(wwwDir, { recursive: true });
-    fs.writeFileSync(path.join(wwwDir, 'upcoming-releases.json'), JSON.stringify(output, null, 2));
-  }
-
   const confirmedCount = allLeads.filter((l) => l.confirmationStatus === 'confirmed').length;
 
   console.log(
-    `[collector] Done. TVmaze schedule leads=${tvmazeScheduleLeadCount} (raw episodes=${tvmaze.rawItemCount}); merged historical total=${allLeads.length} (${upcomingCount} upcoming, ${availableNowCount} available now, ${confirmedCount} confirmed) -> ${publicOut}`
+    `[daily-lists] Done. TVmaze schedule leads=${tvmazeScheduleLeadCount} (raw episodes=${tvmaze.rawItemCount}); merged historical total=${allLeads.length} (${upcomingCount} upcoming, ${availableNowCount} available now, ${confirmedCount} confirmed) -> ${publicOut}`
   );
   for (const l of allLeads.slice(0, 12)) {
     console.log(
@@ -120,7 +117,7 @@ async function run() {
 function loadExistingLeads(filePath: string, nowIso: string): UpcomingReleaseLead[] {
   if (!fs.existsSync(filePath)) return [];
   try {
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<CollectorOutput>;
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<DailyListsOutput>;
     const leads = Array.isArray(parsed.leads) ? parsed.leads : [];
     return leads.map((lead) => {
       const cleanedTitle = polishTitle(lead.showTitle || '');
@@ -147,12 +144,12 @@ function loadExistingLeads(filePath: string, nowIso: string): UpcomingReleaseLea
       } as UpcomingReleaseLead;
     });
   } catch (err) {
-    console.warn('[collector] Could not read existing leads file:', (err as Error).message);
+    console.warn('[daily-lists] Could not read existing leads file:', (err as Error).message);
     return [];
   }
 }
 
 run().catch((err) => {
-  console.error('[collector] Fatal error:', err);
+  console.error('[daily-lists] Fatal error:', err);
   process.exit(1);
 });

@@ -1,4 +1,4 @@
-import type { UpcomingReleaseLead } from '../src/types/collector';
+import type { UpcomingReleaseLead } from '../src/types/dailyLists';
 import type { PlatformId } from '../src/types/streaming';
 import { computeAvailabilityStatus, isEnglishOrMissing, leadId, polishTitle, SCHEDULE_SOURCE, tightNameMatch } from './titleUtils';
 

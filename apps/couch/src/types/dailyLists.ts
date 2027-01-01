@@ -33,20 +33,20 @@ export interface UpcomingReleaseLead {
 }
 
 /** File-level credit written into upcoming-releases.json. Optional when reading older files. */
-export const COLLECTOR_ATTRIBUTION = {
+export const DAILY_LISTS_ATTRIBUTION = {
   tvmaze: 'Show data from TVmaze (https://www.tvmaze.com), licensed CC BY-SA',
   license: 'https://creativecommons.org/licenses/by-sa/4.0/',
 } as const;
 
-export interface CollectorAttribution {
+export interface DailyListsAttribution {
   tvmaze: string;
   license: string;
 }
 
-export interface CollectorOutput {
+export interface DailyListsOutput {
   generatedAt: string;
   /** Present on files written after the TVmaze credit was added; older files omit it. */
-  attribution?: CollectorAttribution;
+  attribution?: DailyListsAttribution;
   feedsPolled: Array<{ name: string; url: string; status: 'ok' | 'error'; itemCount: number }>;
   totalRawItems: number;
   totalLeads: number;

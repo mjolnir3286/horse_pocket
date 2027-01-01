@@ -1,5 +1,5 @@
 /* Couch Service Worker: static assets, upcoming JSON, and relay/TVmaze/image caching. */
-const SHELL_CACHE = 'couch-shell-v70';
+const SHELL_CACHE = 'couch-shell-v71';
 const RELAY_CACHE = 'couch-relay-v1';
 // TVmaze responses only; the Upcoming file has its own cache so it is never evicted by TVmaze calls.
 const DATA_CACHE = 'couch-data-v2';
@@ -7,7 +7,6 @@ const UPCOMING_CACHE = 'couch-upcoming-v1';
 const IMAGE_CACHE = 'couch-images-v1';
 const RELAY_MAX = 80;
 const DATA_MAX = 60;
-const UPCOMING_MAX = 2;
 const IMAGE_MAX = 60;
 const BASE = self.registration.scope;
 const RELAY_HOST = 'relay.horsepocket.com';
@@ -63,7 +62,7 @@ function isAsset(url) {
 }
 
 function isUpcoming(url) {
-  return url.origin === self.location.origin && url.pathname.endsWith('upcoming-releases.json');
+  return url.href === 'https://relay.horsepocket.com/data/couch/upcoming-releases.json';
 }
 
 async function putCapped(cacheName, request, response, maxEntries) {
@@ -129,10 +128,30 @@ async function networkFirst(event, cacheName) {
   }
 }
 
+async function networkFirstLists(event, cacheName) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await fetch(event.request);
+    if (res && res.ok) {
+      event.waitUntil(cache.put(event.request.url, res.clone()));
+      return res;
+    }
+    return (await cache.match(event.request.url)) || res;
+  } catch (err) {
+    const cached = await cache.match(event.request.url);
+    if (cached) return cached;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
+  if (isUpcoming(url)) {
+    event.respondWith(networkFirstLists(event, UPCOMING_CACHE));
+    return;
+  }
   if (url.hostname === RELAY_HOST) {
     event.respondWith(staleWhileRevalidate(event, RELAY_CACHE, RELAY_MAX, 1800));
     return;
@@ -147,10 +166,6 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
-  if (isUpcoming(url)) {
-    event.respondWith(staleWhileRevalidate(event, UPCOMING_CACHE, UPCOMING_MAX, 6 * 60 * 60));
-    return;
-  }
   if (url.pathname.endsWith('/sw.js')) return; // the browser handles worker updates itself
   if (isAsset(url) || url.pathname.endsWith('.webmanifest') || url.pathname.endsWith('.svg') || url.pathname.endsWith('.png')) {
     event.respondWith(cacheFirst(event, SHELL_CACHE, 40));

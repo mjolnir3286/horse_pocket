@@ -244,8 +244,19 @@ test('portal tile inputs are each published app portal.json and favicon.svg', ()
   assert.ok(!inputPaths(manifest, couch, read).some((p) => p.endsWith('/portal.json')));
 });
 
-test("changing another app's portal.json or favicon.svg affects the portal and that app", () => {
-  for (const f of ['apps/couch/portal.json', 'apps/bleat/public/favicon.svg', 'apps/turn/portal.json', 'apps/wad/public/favicon.svg']) {
+test("changing an app's portal.json affects the portal and that app", () => {
+  for (const f of ['apps/couch/portal.json', 'apps/turn/portal.json']) {
+    assert.deepEqual(names([f]).sort(), ['portal', f.split('/')[1]].sort(), f);
+  }
+});
+
+test('changing a test file still selects that app for PR checks', () => {
+  assert.deepEqual(names(['apps/tencryption/src/lib/app.test.ts']), ['tencryption']);
+  assert.deepEqual(names(['apps/portal/test/customize.test.ts']), ['portal']);
+});
+
+test("changing an app's favicon.svg affects the portal and that app", () => {
+  for (const f of ['apps/bleat/public/favicon.svg', 'apps/wad/public/favicon.svg']) {
     const got = names([f]).sort();
     assert.ok(got.includes('portal'), f);
     assert.deepEqual(got, ['portal', f.split('/')[1]].sort(), f);

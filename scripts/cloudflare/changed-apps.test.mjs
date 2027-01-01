@@ -133,3 +133,30 @@ test('app source changes and Cloudflare tests alone do not deploy the portal', (
     assert.equal(portalChanged([f], readRepo), false, f);
   }
 });
+
+test("an app's portal.json deploys only the portal, while its favicon.svg deploys both", () => {
+  const tiles = APPS.map((app) => 'apps/' + app + '/portal.json');
+  assert.deepEqual(changedApps(tiles, readText), []);
+  assert.equal(portalChanged(tiles, readText), true);
+  assert.deepEqual(changedApps(['apps/couch/portal.json', 'apps/couch/src/App.tsx'], readText), ['couch']);
+  assert.deepEqual(changedApps(['apps/couch/src/portal.json'], readText), ['couch']);
+  assert.deepEqual(changedApps(['apps/turn/public/favicon.svg'], readText), ['turn']);
+  assert.equal(portalChanged(['apps/turn/public/favicon.svg'], readText), true);
+});
+
+test('test-only files do not deploy an app or the portal', () => {
+  for (const f of [
+    'apps/tencryption/src/lib/app.test.ts',
+    'apps/couch/src/lib/cache.spec.ts',
+    'apps/portal/test/customize.test.ts',
+    'apps/shed/test-browser/entry.ts',
+    'apps/loft/src/lib/fixtures/search-dune.json',
+    'apps/turn/src/lib/testRandom.ts',
+  ]) {
+    assert.deepEqual(changedApps([f], readText), [], f);
+  }
+  assert.equal(portalChanged(['apps/portal/test/customize.test.ts'], readText), false);
+  assert.deepEqual(changedApps(['apps/tencryption/src/lib/app.test.ts', 'apps/tencryption/src/lib/app.ts'], readText), ['tencryption']);
+  assert.deepEqual(changedApps(['apps/shed/src/lib/foodSearchMock.ts'], readText), ['shed']);
+  assert.equal(portalChanged(['apps/portal/src/main.ts'], readText), true);
+});

@@ -44,6 +44,19 @@ const touches = (file, input) => file === input || file.startsWith(`${input}/`);
 // Tests under scripts/cloudflare only run in CI and aren't part of any deploy, so changing them alone deploys nothing.
 const isCloudflareTest = (file) => file.startsWith('scripts/cloudflare/') && file.endsWith('.test.mjs');
 
+// Files that exist only for tests, so users never receive them. Proven by the repo:
+// no app code imports a *.test.* file, every app tsconfig excludes src/**/*.test.ts,
+// apps/portal/test and apps/*/test-browser are used only by tests, Loft's
+// src/lib/fixtures is read only by tests, and Turn's src/lib/testRandom.ts is
+// imported only by tests and excluded from its tsconfig.
+const TEST_ONLY = [
+  /\.(test|spec)\.[^/]+$/,
+  /^apps\/[^/]+\/(test|tests|__tests__|test-browser)\//,
+  /^apps\/loft\/src\/lib\/fixtures\//,
+  /^apps\/turn\/src\/lib\/testRandom\.ts$/,
+];
+export const isTestOnly = (file) => TEST_ONLY.some((re) => re.test(file));
+
 /** The published @hp/shared snapshot folder an app pins, e.g. packages/shared/published/0.29.2, or ''. */
 export function pinnedSnapshot(app, readText) {
   let pkg;
@@ -70,7 +83,8 @@ export function changedApps(changedFiles, readText) {
   );
   return APPS.filter(
     (app) =>
-      files.some((f) => touches(f, `apps/${app}`)) ||
+      // portal.json only builds the app's Portal tile; portalChanged() picks it up.
+      files.some((f) => touches(f, `apps/${app}`) && f !== `apps/${app}/portal.json` && !isTestOnly(f)) ||
       (snapshots.size > 0 && snapshots.has(pinnedSnapshot(app, readText))),
   );
 }
@@ -81,7 +95,7 @@ export function portalChanged(changedFiles, readText) {
   const snapshot = pinnedSnapshot(PORTAL, readText);
   return files.some(
     (f) =>
-      PORTAL_INPUTS.some((input) => touches(f, input)) ||
+      (PORTAL_INPUTS.some((input) => touches(f, input)) && !isTestOnly(f)) ||
       PORTAL_TILE_INPUT.test(f) ||
       (snapshot !== '' && touches(f, snapshot)),
   );

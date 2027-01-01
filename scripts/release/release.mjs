@@ -88,6 +88,19 @@ const CI_SAFE = [
 ];
 export const isCiSafe = (file) => CI_SAFE.some((re) => re.test(file));
 
+// Files that exist only for tests, so users never receive them. Proven by the repo:
+// no app code imports a *.test.* file, every app tsconfig excludes src/**/*.test.ts,
+// apps/portal/test and apps/*/test-browser are used only by tests, Loft's
+// src/lib/fixtures is read only by tests, and Turn's src/lib/testRandom.ts is
+// imported only by tests and excluded from its tsconfig.
+const TEST_ONLY = [
+  /\.(test|spec)\.[^/]+$/,
+  /^apps\/[^/]+\/(test|tests|__tests__|test-browser)\//,
+  /^apps\/loft\/src\/lib\/fixtures\//,
+  /^apps\/turn\/src\/lib\/testRandom\.ts$/,
+];
+export const isTestOnly = (file) => TEST_ONLY.some((re) => re.test(file));
+
 const PACKAGE_FILE = /^apps\/[^/]+\/package(-lock)?\.json$/;
 
 /** True when two package.json (or lockfile) texts differ only in the version fields. */
@@ -222,7 +235,13 @@ function gather(head) {
   const apps = manifest.apps
     .filter((app) => app.site !== null)
     .map((app) => {
-      const changed = files.filter((f) => f.startsWith(`${app.path}/`) && !/\/(CHANGELOG|README)\.md$/.test(f));
+      const changed = files.filter((f) => {
+        // Test-only files are not shipped, so they are not a release change.
+        if (isTestOnly(f)) return false;
+        // Only the portal reads apps/<app>/portal.json, to build that app's tile.
+        if (/^apps\/(?!portal\/)[^/]+\/portal\.json$/.test(f)) return app.name === 'portal';
+        return f.startsWith(`${app.path}/`) && !/\/(CHANGELOG|README)\.md$/.test(f);
+      });
       // Dependency updates alone rebuild the app but don't get a version of their own.
       const depsOnly = changed.length > 0 && changed.every((f) => /\/package(-lock)?\.json$/.test(f));
       const shippedRe = new RegExp(`^${app.path}/(src/|public/|index\\.html$|vite\\.config\\.ts$)`);

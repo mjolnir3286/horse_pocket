@@ -70,6 +70,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Re-seed when the profile is replaced from outside (e.g. backup import).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setAge(show(profile.age));
     setHeightCm(show(profile.heightCm));
     setFt(profile.heightCm ? String(cmToFtIn(profile.heightCm).ft) : '');

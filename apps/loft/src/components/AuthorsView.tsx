@@ -69,6 +69,7 @@ export function AuthorsView({
   const [hits, setHits] = useState<Hits>({ status: 'idle', data: [] });
   // A load that failed is tried again the next time the Authors tab is opened, not again while it stays open.
   const latestStatus = useRef(latest.status);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   latestStatus.current = latest.status;
   useEffect(() => {
     if ((latestStatus.current === 'idle' || latestStatus.current === 'error') && follows.length > 0) onLoad();
@@ -83,6 +84,7 @@ export function AuthorsView({
   // Online author search (Followed only off), through the same paced, cached client as Discover.
   useEffect(() => {
     if (followedOnly || !authorSearch) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setHits({ status: 'idle', data: [] });
       onSearchingChange(false);
       return;
@@ -269,6 +271,7 @@ function AuthorBooksSheet({
     const url = authorsWorksUrl([author.key], year);
     if (!url) return;
     const ctrl = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setOwn({ status: 'loading', data: [] });
     getJson(url, TTL.upcoming, parseSearchResponse, ctrl.signal)
       .then((data) => setOwn({ status: 'done', data }))

@@ -303,6 +303,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
 
   // Plans from before the last planned day are dropped without a prompt.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setPlan((list) => dropOlderThanPending(list, today));
   }, [plan, today]);
 

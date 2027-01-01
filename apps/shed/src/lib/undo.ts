@@ -14,7 +14,7 @@ export function captureAt<T extends { id: string }>(list: readonly T[], id: stri
 
 /** Puts back planned items that were removed, each in its old spot, skipping any that are back already. */
 export function restoreManyAt<T extends { id: string }>(list: readonly T[], removed: readonly { item: T; index: number }[]): T[] {
-  let next = [...list];
+  const next = [...list];
   for (const { item, index } of [...removed].sort((a, b) => a.index - b.index)) {
     if (next.some((x) => x.id === item.id)) continue;
     next.splice(Math.max(0, Math.min(index, next.length)), 0, item);

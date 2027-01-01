@@ -55,6 +55,7 @@ export const WatchNext: React.FC<WatchNextProps> = ({ sources, isWatched, isFoll
   useEffect(() => {
     // Stay collapsed; if already loaded this session, keep the results for the next expand.
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (allCached) setLists(cachedLists);
   }, [allCached, cachedLists, open]);
 

@@ -80,7 +80,8 @@ import {
 import { getLatestAiredEpisode, getShowEpisodeRefs, peekShowEpisodeRefs, type TvmazeEpisode } from './services/tvmaze';
 import { UpcomingView } from './components/UpcomingView';
 import { getUpcomingMovies, type UpcomingMovie } from './lib/upcomingMovies';
-import { readWelcomeDismissed, WelcomeModal } from './components/WelcomeModal';
+import { WelcomeModal } from './components/WelcomeModal';
+import { readWelcomeDismissed } from './lib/welcome';
 import { WatchlistView } from './components/WatchlistView';
 import type { TitleListActions } from './components/TitleActionsMenu';
 import {
@@ -230,8 +231,10 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [alertsRange, setAlertsRange] = useState<AlertsRange>(readAlertsRange);
   const alertsRangeRef = useRef(alertsRange);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   alertsRangeRef.current = alertsRange;
   const alertsRef = useRef(alerts);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   alertsRef.current = alerts;
   const deletedIdsRef = useRef<string[]>(readDeletedAlertIds());
   const { install, installed } = useInstallPrompt(SITE.fullName);
@@ -254,6 +257,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const [backupGeneration, setBackupGeneration] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const followsRef = useRef(follows);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   followsRef.current = follows;
   const checkingRef = useRef(false);
   const [checkRequest, setCheckRequest] = useState(0);
@@ -268,6 +272,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   // Custom watchlists (#444). Saved after follows, so another tab never reads a list ahead of its titles.
   const [lists, setLists] = useState<NamedList[]>(initial.lists);
   const listsRef = useRef(lists);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   listsRef.current = lists;
   useAutoSave(lists, (v) => saveLists(database, v));
   const [activeListId, setActiveListId] = useState<string>(ALL_LISTS);
@@ -289,6 +294,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   useEffect(() => exitSelection(), [activeTab, activeListId, exitSelection]);
   useEffect(() => exitDiscoverSelection(), [activeTab, exitDiscoverSelection]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setListSheet((current) => (current?.fromSelection && !selecting ? null : current));
   }, [selecting]);
   const activeList = lists.find((list) => list.id === activeListId);
@@ -498,6 +504,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
   const followsByKey = useMemo(() => new Map(follows.map((f) => [f.key, f])), [follows]);
 
   const followedLeadNamesRef = useRef(followedLeadNames);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   followedLeadNamesRef.current = followedLeadNames;
 
   /** An Undo toast that puts removed Watchlist items and list places back where they were. */
@@ -689,6 +696,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
       if (refs) ready[id] = refs;
       else missing.push(id);
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (Object.keys(ready).length) setFollowEpisodes((prev) => ({ ...prev, ...ready }));
     // Then one TVmaze call at a time, paced like checkFollowedShows (well under 20 calls / 10 s).
     void (async () => {
@@ -1028,6 +1036,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
     discoverSelect.selectedIds.map((key) => discoverTitlesRef.current.get(key)).filter((t): t is TmdbTitle => !!t);
   const discoverTitleWatched = (t: TmdbTitle) => isTmdbCaughtUp(t);
   const allDiscoverSelectedWatched =
+    // eslint-disable-next-line react-hooks/refs -- reads titles remembered from earlier renders for bulk selection
     discoverSelect.count > 0 && discoverSelectedTitles().length > 0 && discoverSelectedTitles().every(discoverTitleWatched);
   /** Bulk watched on Discover: unsaved titles are saved to the Watchlist first, like the ⋮ menu. */
   const toggleDiscoverSelectedWatched = () => {
@@ -1282,6 +1291,7 @@ const MainApp: React.FC<{ database: AppDatabase; initial: CouchLists }> = ({ dat
                   <div className="panel empty-panel">No matches. Check the spelling or try another title.</div>
                 ) : (
                   <div className="card-grid">
+                    {/* eslint-disable-next-line react-hooks/refs -- records displayed titles so Discover selection can save them */}
                     {visibleResults.map((item) => {
                       const key = followKey(item.mediaType, item.id);
                       return (

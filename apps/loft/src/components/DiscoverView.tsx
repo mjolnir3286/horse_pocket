@@ -63,6 +63,7 @@ export function DiscoverView({
     if (submitted || listsFile === undefined) return;
     const fromFile = listsFile && popularFromFile(listsFile) === 'file' ? freshBooks(listsFile.popular) : null;
     if (fromFile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setPopular({ status: 'done', data: fromFile });
       return;
     }
@@ -80,6 +81,7 @@ export function DiscoverView({
   useEffect(() => {
     ctrlRef.current?.abort();
     if (!submitted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setResults({ status: 'idle', data: [] });
       setAuthors([]);
       onSearchingChange(false);

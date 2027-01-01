@@ -179,6 +179,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const totals = servings != null ? scaleNutrients(per, servings) : null;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (mode === 'grams' && !servingGrams) setMode('servings');
   }, [mode, servingGrams]);
 

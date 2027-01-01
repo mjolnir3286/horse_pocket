@@ -51,6 +51,7 @@ export function UpcomingView({
   // A load that failed is tried again the next time this list is opened (the tab or the filter is entered), but not
   // again and again while it stays open, so a failing request can't loop.
   const followedStatus = useRef(followedWorks.status);
+  // eslint-disable-next-line react-hooks/refs -- keeps the ref current for callbacks that need the latest value
   followedStatus.current = followedWorks.status;
   useEffect(() => {
     if (followedMode && (followedStatus.current === 'idle' || followedStatus.current === 'error') && follows.length > 0) onLoadFollowed();

@@ -43,7 +43,7 @@ export function tightNameMatch(a: string, b: string): boolean {
 /** Quoted phrases in a headline, e.g. 'Stick,' 'Being Heumann' -> ["Stick", "Being Heumann"]. */
 export function extractQuotedTitles(headline: string): string[] {
   const out: string[] = [];
-  const re = /(?:^|[\s(\[:])[‘'“"]([^’'"”]{2,55})[’'"”](?=$|[\s,.;:!?)\]])/g;
+  const re = /(?:^|[\s([[:])[‘'“"]([^’'"”]{2,55})[’'"”](?=$|[\s,.;:!?)\]])/g;
   for (const m of headline.matchAll(re)) {
     const t = polishTitle(m[1].trim().replace(/[,;:]+$/g, ''));
     if (t.length >= 2 && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t);

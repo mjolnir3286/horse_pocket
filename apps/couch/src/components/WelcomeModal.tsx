@@ -2,16 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Bookmark, Clapperboard, Layers, Search } from 'lucide-react';
 import { ModalSheet, type NotificationSupportState } from '@hp/shared';
 import { SITE } from '../config/site';
-
-export const WELCOME_DISMISSED_KEY = 'horse_pocket_welcome_dismissed_v1';
-
-export function readWelcomeDismissed(): boolean {
-  try {
-    return localStorage.getItem(WELCOME_DISMISSED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
+import { WELCOME_DISMISSED_KEY } from '../lib/welcome';
 
 function writeWelcomeDismissed(dismissed: boolean) {
   try {
@@ -50,6 +41,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
       setDontShowAgain(true);
       dontShowAgainRef.current = true;
     }

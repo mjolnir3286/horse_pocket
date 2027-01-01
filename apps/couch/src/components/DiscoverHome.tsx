@@ -84,10 +84,12 @@ const TitleRowSection: React.FC<RowProps> = ({ id, heading, label, peek, fetchRo
 
   // Reload when the row's query changes (All / Shows / Movies).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setTitles(peek());
   }, [peek]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     if (near && titles === undefined && !loading) load();
   }, [near, titles, loading, load]);
 

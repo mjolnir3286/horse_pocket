@@ -184,7 +184,11 @@ export function mergeFoods(foods: readonly FoodItem[], imported: readonly Shared
     getId: (f) => f.id,
     getKey: foodKey,
     getImportKey: foodKey,
-    createItem: ({ servings: _servings, ...entry }: SharedFood & { servings?: number }, id) => ({ ...entry, id, createdAt: now.toISOString(), lastUsedAt: now.toISOString() }),
+    createItem: (food: SharedFood & { servings?: number }, id) => {
+      const entry = { ...food };
+      delete entry.servings;
+      return { ...entry, id, createdAt: now.toISOString(), lastUsedAt: now.toISOString() };
+    },
   });
   // New foods go on top, newest first, like a food added by hand.
   const idByKey = new Map(merged.items.map((f) => [foodKey(f), f.id]));

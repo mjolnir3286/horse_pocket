@@ -58,12 +58,13 @@ function periodLabel(period: JournalPeriod, anchor: string, today: string): stri
 /** The Journal tab: Day, Week, and Month views of every entry, with type filters and an At a glance summary. */
 export const JournalView: React.FC<JournalViewProps> = ({ today, filter, onFilterChange, entries, index, jumpTo, onOpen, query }) => {
   const [period, setPeriod] = useState<JournalPeriod>('day');
+  const [anchor, setAnchor] = useState(jumpTo?.day ?? today);
   useEffect(() => {
     if (!jumpTo) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setAnchor(jumpTo.day);
     setPeriod('day');
   }, [jumpTo]);
-  const [anchor, setAnchor] = useState(jumpTo?.day ?? today);
   const [glanceOpen, setGlanceOpen] = useState(false);
   const searching = query.trim() !== '';
 

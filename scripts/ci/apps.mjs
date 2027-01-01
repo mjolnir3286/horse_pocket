@@ -3,14 +3,13 @@
 // `changes` job can run it before anything is installed.
 //
 //   node scripts/ci/apps.mjs changed --base <sha> --head <sha>   apps whose inputs changed
-//   node scripts/ci/apps.mjs all [--keys]                        every app (deploy; --keys adds cache keys)
-//   node scripts/ci/apps.mjs assemble --artifacts <dir> --out <dir>   build the Pages site folder
+//   node scripts/ci/apps.mjs all [--keys]                        every app (--keys adds cache keys)
 //
 // `changed` and `all` print the matrix and, inside GitHub Actions, write the `matrix`
 // and `any` outputs.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -126,25 +125,6 @@ export function matrixEntry(manifest, app, key = '', readText = null) {
   };
 }
 
-/**
- * Copy each app's built output into the Pages folder. The root app (site '') goes first so
- * the others land inside it. Throws instead of publishing a site with a missing or empty app.
- */
-export function assembleSite(manifest, artifactsDir, outDir) {
-  const apps = manifest.apps.filter((a) => a.site !== null).sort((a, b) => a.site.length - b.site.length);
-  if (!apps.some((a) => a.site === '')) throw new Error('No app is published at the site root.');
-  mkdirSync(outDir, { recursive: true });
-  for (const app of apps) {
-    const src = path.join(artifactsDir, `site-${app.name}`);
-    if (!existsSync(src) || !statSync(src).isDirectory()) throw new Error(`Missing build output for ${app.name}: ${src}`);
-    if (!existsSync(path.join(src, 'index.html'))) throw new Error(`Build output for ${app.name} has no index.html`);
-    const dest = path.join(outDir, app.site);
-    if (app.site !== '' && existsSync(dest)) throw new Error(`${dest} already exists; ${app.name} would overwrite it`);
-    cpSync(src, dest, { recursive: true });
-  }
-  return apps.map((a) => a.name);
-}
-
 // ---- CLI ----
 
 function git(root, ...args) {
@@ -203,11 +183,8 @@ function main(argv) {
     };
     const apps = manifest.apps.filter((a) => !argv.includes('--deploy') || a.site !== null);
     writeOutputs(apps.map((a) => matrixEntry(manifest, a, keys ? cacheKey(manifest, a, readText, objectHash) : '', readText)), 'all apps');
-  } else if (command === 'assemble') {
-    const names = assembleSite(manifest, arg(argv, '--artifacts'), arg(argv, '--out'));
-    console.log(`Assembled ${names.join(', ')} into ${arg(argv, '--out')}`);
   } else {
-    console.error('Usage: apps.mjs changed|all|assemble ...');
+    console.error('Usage: apps.mjs changed|all ...');
     process.exit(2);
   }
 }

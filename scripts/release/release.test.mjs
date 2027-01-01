@@ -55,7 +55,7 @@ test('isCiSafe allows docs, versions and collector data, and nothing shipped', (
   for (const f of ['CHANGELOG.md', 'docs/auditor.md', 'apps/shed/CHANGELOG.md', 'apps/couch/public/data/upcoming-releases.json']) {
     assert.ok(isCiSafe(f), f);
   }
-  for (const f of ['apps/shed/package.json', 'apps/loft/package-lock.json', 'apps/shed/src/App.tsx', 'apps/shed/HELP.md', 'apps/shed/public/sw.js', '.github/workflows/deploy.yml', 'packages/shared/src/index.ts', 'apps/couch-relay/src/worker.js']) {
+  for (const f of ['apps/shed/package.json', 'apps/loft/package-lock.json', 'apps/shed/src/App.tsx', 'apps/shed/HELP.md', 'apps/shed/public/sw.js', '.github/workflows/deploy-cloudflare-pages.yml', 'packages/shared/src/index.ts', 'apps/couch-relay/src/worker.js']) {
     assert.ok(!isCiSafe(f), f);
   }
 });

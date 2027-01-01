@@ -13,6 +13,7 @@ the session.
 - `main` is the live site. A push to `main` runs "Deploy to Cloudflare Pages"
   (`.github/workflows/deploy-cloudflare-pages.yml`), which builds the portal
   and the apps that changed from `main` and deploys them to Cloudflare Pages,
+  after deploying the relay if it changed,
   after Kale approves the `cloudflare-pages` environment. A push that touches
   none of their files does not deploy.
 - The "Protect main" and "Protect next" rulesets block deletion and
@@ -70,7 +71,8 @@ the session.
 6. **Record it.** Add a line under `[Unreleased]` in the root `CHANGELOG.md`
    and in each reverted app's `CHANGELOG.md`, saying which batch was reverted.
 7. **Open a PR into `next`**, titled as a revert of the batch, and let CI
-   ("Build and test apps") pass. Build the reverted apps locally and check
+   ("Build and test apps") pass. Build the reverted apps locally with
+   `HP_SUBDOMAIN=1 npm run build` and check
    them with saved data shaped like a user's (see below).
 8. **Merge and publish as a new batch.** After Kale approves, merge the PR
    into `next`, then publish `next` with the usual release steps in
@@ -113,9 +115,10 @@ the session.
   old Deploy run could put an old build back for a while, but `main` would
   still hold the bad batch, and the next publish would deploy it again. Use
   the revert above.
-- **Relay (Cloudflare).** The relay deploys separately through Grok Bot, and
-  the repo documents no relay rollback. If the bad batch changed
-  `apps/couch-relay/`, ask Grok Bot. Relay changes are additive by default,
-  so the newer relay usually still works with the older apps.
+- **Relay (Cloudflare).** The relay deploys through "Deploy to Cloudflare
+  Pages", before the apps. If the reverted changes include `apps/couch-relay/`,
+  the rollback's publish deploys the restored relay first. Relay changes are
+  additive by default, so the newer relay usually still works with the older
+  apps.
 - **Tags.** `batch-2026-12-13c` has a changelog heading but no batch tag, so
   use the changelog heading's commit if a needed tag is missing.

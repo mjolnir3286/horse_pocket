@@ -244,9 +244,10 @@ routes use it. Tests use a made-up value and never call USDA.
 
 ## Deploy
 
-`.github/workflows/deploy-relay.yml` runs when a push to `main` changes `apps/couch-relay/` or the workflow
-itself. It runs the relay's tests, then runs `wrangler deploy` from `apps/couch-relay` in the `cloudflare-pages`
-environment. That environment waits for Kale's approval, and its `CLOUDFLARE_API_TOKEN` and
+`.github/workflows/deploy-cloudflare-pages.yml` deploys the relay when a push to `main` changes `apps/couch-relay/`,
+except its `README.md`, `CHANGELOG.md` and test files. It runs the relay's tests, then runs `wrangler deploy` from
+`apps/couch-relay` in the `cloudflare-pages` environment, before deploying the apps and the portal in the same job.
+That environment waits for one approval from Kale, and its `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID` secrets are given only to the deploy step. The token needs permission to deploy Workers
 as well as Pages. Set `HP_DATA`'s namespace ID in `wrangler.toml` before deploying.
 
@@ -260,6 +261,6 @@ Several apps may use this relay, so a change must not break any live one.
 - **Additive by default.** Existing apps keep working. If a breaking change is needed, flag it to Kale.
 - **Keep each app's allowed origins and paths separate.** Add a new app's entries without widening another's.
 - **Say in the PR** whether a deploy is needed, and which apps use the changed behavior.
-- **Deploy order.** The relay deploys after the batch reaches `main`, when Kale approves the Deploy relay workflow. A relay change that an app depends on must be live before the batch that publishes that app change.
+- **Deploy order.** After the batch reaches `main` and Kale approves the Deploy to Cloudflare Pages run, the relay deploys before the apps. A relay change and an app change that depends on it can publish in the same batch. If the relay deploy fails, the apps and portal don't deploy.
 - **Free plan only.** The 100,000 requests/day cap is shared by every app.
 - **Every route shares the rate limit** (see "Rate limit"). A new route needs no extra wiring, but check that its normal use stays under the limits, or give it a `weight`.

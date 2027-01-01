@@ -60,8 +60,8 @@ test('changing the pin in an app package.json affects that app', () => {
   assert.deepEqual(names(['apps/shed/package.json']), ['shed']);
 });
 
-test('workflow and script changes rebuild every app', () => {
-  for (const f of ['.github/workflows/app-build.yml', '.github/workflows/pr-checks.yml', '.github/ci-apps.json', 'scripts/ci/apps.mjs']) {
+test('build workflow and CI manifest changes rebuild every app', () => {
+  for (const f of ['.github/workflows/app-build.yml', '.github/workflows/pr-checks.yml', '.github/ci-apps.json']) {
     assert.equal(names([f]).length, manifest.apps.length, f);
   }
   assert.deepEqual(names(['.github/workflows/refresh-daily-lists.yml', '.github/workflows/shared.yml']), []);
@@ -70,10 +70,8 @@ test('workflow and script changes rebuild every app', () => {
 test('live shared source affects the apps whose tests import it, and no others', () => {
   assert.deepEqual(names(['packages/shared/src/core/migrate.ts']).sort(), ['couch', 'loft', 'shed']);
   for (const app of manifest.apps) {
-    // Every app lists scripts/cloudflare, which its vite.config.ts imports (#228). Couch, Loft, and
-    // Shed also list the live shared source their tests import.
+    // Couch, Loft, and Shed list the live shared source their tests import.
     const expected = ['couch', 'loft', 'shed'].includes(app.name) ? ['packages/shared/src'] : [];
-    if (!['portal', 'couch-relay'].includes(app.name)) expected.push('scripts/cloudflare');
     assert.deepEqual(app.extraInputs, expected, app.name);
   }
   // Every app whose test files import the live shared source must list it.
@@ -299,4 +297,57 @@ test('every published app except the portal has a portal.json and favicon.svg (r
     const meta = JSON.parse(readFileSync(path.join(root, app.path, 'portal.json'), 'utf8'));
     assert.equal(meta.id, app.name);
   }
+});
+
+test('root script changes select no app, and still select apps whose own files changed', () => {
+  for (const f of ['scripts/ci/apps.mjs', 'scripts/release/release.mjs', 'scripts/cloudflare/subdomain.mjs', 'scripts/cloudflare/subdomain.test.mjs']) {
+    assert.deepEqual(names([f]), [], f);
+  }
+  assert.deepEqual(names(['scripts/cloudflare/subdomain.mjs', 'apps/wad/src/App.tsx']), ['wad']);
+  assert.deepEqual(names(['apps/wad/scripts/model.mjs']), ['wad']);
+  const prChecks = readFileSync(path.join(root, '.github/workflows/pr-checks.yml'), 'utf8');
+  assert.match(prChecks, /node --test scripts\/ci\/\*\.test\.mjs scripts\/release\/\*\.test\.mjs scripts\/cloudflare\/\*\.test\.mjs/);
+});
+
+test("an app's README and CHANGELOG select no app for PR checks", () => {
+  for (const app of manifest.apps) {
+    assert.deepEqual(names([app.path + '/README.md', app.path + '/CHANGELOG.md']), [], app.name);
+  }
+  assert.deepEqual(names(['apps/wad/README.md', 'apps/wad/src/App.tsx']), ['wad']);
+  assert.deepEqual(names(['apps/wad/public/README.md']), ['wad']);
+});
+
+test('PR checks build the same way as the deploy, and the portal runs its tests', () => {
+  for (const app of manifest.apps) {
+    const expected = app.name === 'portal' ? 'npm run build' : app.site === null ? '' : 'HP_SUBDOMAIN=1 npm run build';
+    assert.equal(app.build, expected, app.name);
+  }
+  assert.equal(manifest.apps.find((a) => a.name === 'portal').test, 'npm test');
+});
+
+test('checks run only on pull requests, and lint runs only in PR checks when the app has a lint script', () => {
+  const readWorkflow = (name) => readFileSync(path.join(root, '.github/workflows', name), 'utf8');
+  for (const name of ['pr-checks.yml', 'shared.yml']) {
+    const text = readWorkflow(name);
+    const triggers = text.slice(text.indexOf('\non:\n'), text.indexOf('\npermissions:'));
+    assert.match(triggers, /^  pull_request:/m, name);
+    assert.doesNotMatch(triggers, /^  push:/m, name);
+  }
+  assert.match(readWorkflow('pr-checks.yml'), /^      lint: true$/m);
+  assert.doesNotMatch(readWorkflow('deploy-cloudflare-pages.yml'), /^      lint: true$/m);
+  const build = readWorkflow('app-build.yml');
+  const start = build.indexOf('      - name: Lint');
+  const end = build.indexOf('      - name: Test');
+  assert.ok(start >= 0 && end > start);
+  const step = build.slice(start, end);
+  const body = step.slice(step.indexOf('        run: |') + '        run: |'.length)
+    .split('\n').map((line) => line.replace(/^          /, '')).join('\n');
+  const dir = mkdtempSync(path.join(tmpdir(), 'hp-lint-'));
+  for (const [scripts, hasLint] of [[{}, false], [{ lint: 'node -e "console.log(12345)"' }, true]]) {
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts }));
+    const result = execFileSync('bash', ['-c', body + '\n'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.equal(result.includes('No lint script'), !hasLint);
+  }
+  writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { lint: 'node -e "process.exit(3)"' } }));
+  assert.throws(() => execFileSync('bash', ['-c', body], { cwd: dir, encoding: 'utf8', stdio: 'pipe' }));
 });

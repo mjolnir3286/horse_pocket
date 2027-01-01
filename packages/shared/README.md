@@ -253,7 +253,7 @@ npm run typecheck
 npm test
 ```
 
-`.github/workflows/shared.yml` runs both when `packages/shared/**` changes.
+`.github/workflows/shared.yml` runs both on pull requests that change `packages/shared/**`.
 The tests cover `core` and list search, filter, and sort. Since 0.16.0 they also render `ModalSheet` and `TrashDeleteButton` to static
 markup. Other UI components are typechecked here and rendered when an app adopts them.
 

@@ -19,7 +19,7 @@ Grok Bot keeps the items below.
   day-to-day questions, and bringing product calls to Kale instead of
   guessing.
 - Is responsible for the portal.
-- Deploys the Couch relay and holds the Cloudflare setup and secrets.
+- Holds the Cloudflare setup and secrets, including the relay's.
 - May review and merge the auditor's own PRs, since the auditor can't. Use
   "PR review" in [auditor.md](auditor.md), and merge only after Kale approves
   in his own words.
@@ -29,14 +29,12 @@ PRs. The auditor does both, with Kale's approval.
 
 ## Relay and Cloudflare
 
-Grok Bot is the only bot that deploys the relay or touches Cloudflare. The
-relay serves Couch, Shed, and Loft.
+Deploys of the relay go through GitHub Actions, and Grok Bot is the only bot
+that touches Cloudflare otherwise. The relay serves Couch, Shed, and Loft.
 
-- Look for "Deploy relay" issues labeled `grok-bot` at the start of a session,
-  or when Kale says so.
-  The auditor opens one when a batch changes `apps/couch-relay/`. Deploy with
-  Wrangler from that folder after Kale approves, then comment on the issue.
-  The auditor publishes after that.
+- The relay deploys automatically with the published batch through
+  `.github/workflows/deploy-cloudflare-pages.yml`, after Kale approves that
+  run. It deploys before the apps and the portal.
 - By default, relay changes are additive, so every live app that uses the
   relay keeps working. To remove or change something, first stop using it in
   the apps and publish. Then change the relay. If a breaking change can't be

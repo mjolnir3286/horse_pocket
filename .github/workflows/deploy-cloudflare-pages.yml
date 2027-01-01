@@ -1,16 +1,19 @@
 name: Deploy to Cloudflare Pages
 
 # Each app at <app>.horsepocket.com, and the portal at horsepocket.com, on Cloudflare Pages (#228).
+# The relay Worker (apps/couch-relay) deploys first, in the same deploy job and under the same approval.
 # The portal's old /<app>/ paths redirect to the subdomains (apps/portal/public/_redirects).
 #
-# Runs only on a push to main. The deploy job uses the cloudflare-pages
+# Runs on a push to main, or by hand to redeploy every app and the portal (for example after changing
+# the shared headers in scripts/cloudflare/subdomain.mjs). The deploy job uses the cloudflare-pages
 # environment, which is limited to main and waits for a required reviewer. Its secrets reach only
-# the two steps that talk to Cloudflare.
+# the steps that talk to Cloudflare.
 #
-# Only what changed is built and deployed: `plan` lists the apps and whether the portal changed
+# Only what changed is built and deployed: `plan` lists the apps, the portal and the relay
 # with scripts/cloudflare/changed-apps.mjs (an app's folder, the shared snapshot it pins, the
-# portal's files and tile files, or the deploy files). When nothing changed, the build and deploy
-# jobs are skipped, so no approval is asked for.
+# portal's files and tile files, or the relay's files). Changes to scripts or workflows take effect
+# at the next deploy of each app. When nothing changed, the build and deploy jobs are skipped,
+# so no approval is asked for.
 on:
   push:
     branches: [main]
@@ -37,9 +40,14 @@ on:
       - 'apps/vibeco/**'
       - 'apps/wad/**'
       - 'packages/shared/published/**'
-      - 'scripts/cloudflare/**'
-      - '.github/workflows/app-build.yml'
-      - '.github/workflows/deploy-cloudflare-pages.yml'
+      - 'apps/couch-relay/**'
+  workflow_dispatch:
+    inputs:
+      redeploy-all:
+        description: 'Redeploy every app and the portal'
+        required: true
+        type: boolean
+        default: true
 permissions:
   contents: read
 
@@ -55,6 +63,7 @@ jobs:
       apps: ${{ steps.plan.outputs.apps }}
       has-apps: ${{ steps.plan.outputs.has-apps }}
       portal: ${{ steps.plan.outputs.portal }}
+      relay: ${{ steps.plan.outputs.relay }}
       deploy: ${{ steps.plan.outputs.deploy }}
     steps:
       - name: Checkout
@@ -71,7 +80,33 @@ jobs:
         id: plan
         env:
           BASE: ${{ github.event.before }}
-        run: node scripts/cloudflare/changed-apps.mjs plan --base "$BASE" --head "$GITHUB_SHA"
+          REDEPLOY_ALL: ${{ inputs.redeploy-all }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = 'workflow_dispatch' ]; then
+            if [ "$REDEPLOY_ALL" = 'true' ]; then
+              node scripts/cloudflare/changed-apps.mjs plan --all
+            else
+              node scripts/cloudflare/changed-apps.mjs plan --none
+            fi
+          else
+            node scripts/cloudflare/changed-apps.mjs plan --base "$BASE" --head "$GITHUB_SHA"
+          fi
+
+  relay-test:
+    name: Test relay
+    needs: plan
+    if: needs.plan.outputs.relay == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Test
+        working-directory: apps/couch-relay
+        run: npm test
 
   apps:
     name: App ${{ matrix.name }}
@@ -98,12 +133,14 @@ jobs:
 
   deploy:
     name: Deploy to Cloudflare Pages
-    needs: [plan, apps, portal]
-    # A skipped build is fine (nothing of that kind changed); a failed or cancelled one is not.
+    needs: [plan, relay-test, apps, portal]
+    # A skipped build or relay test is fine (nothing of that kind changed); a failed or cancelled one is not.
     if: >-
       always() && needs.plan.result == 'success' && needs.plan.outputs.deploy == 'true' &&
       (needs.apps.result == 'success' || needs.apps.result == 'skipped') &&
-      (needs.portal.result == 'success' || needs.portal.result == 'skipped')
+      (needs.portal.result == 'success' || needs.portal.result == 'skipped') &&
+      ((needs.plan.outputs.relay == 'true' && needs.relay-test.result == 'success') ||
+       (needs.plan.outputs.relay != 'true' && needs.relay-test.result == 'skipped'))
     runs-on: ubuntu-latest
     environment: cloudflare-pages
     steps:
@@ -113,6 +150,18 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # Installed before any step that has the token.
+      - name: Install Wrangler
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler" wrangler@4.176.0
+      - name: Deploy relay
+        if: needs.plan.outputs.relay == 'true'
+        working-directory: apps/couch-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy
+
       # Only the planned apps were built, so only their artifacts are downloaded. Each one is
       # downloaded by name into its own folder, which keeps the layout the same whether one app
       # or all 16 are deployed.
@@ -218,9 +267,6 @@ jobs:
         with:
           name: cloudflare-portal
           path: cloudflare/portal
-      # Installed before any step that has the token.
-      - name: Install Wrangler
-        run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler" wrangler@4.176.0
       - name: Create missing Pages projects
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

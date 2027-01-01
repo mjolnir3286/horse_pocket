@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { LOFT_LISTS_ATTRIBUTION, parsePrebuiltFile } from '../src/lib/prebuilt.ts';
-import { OL_USER_AGENT, REQUEST_GAP_MS, collectLists, listRequestPlan, type ListKind } from './collect.ts';
+import { OL_USER_AGENT, REQUEST_GAP_MS, refreshLists, listRequestPlan, type ListKind } from './refresh.ts';
 
 const searchFixture = JSON.parse(readFileSync(new URL('../src/lib/fixtures/search-dune.json', import.meta.url), 'utf8')) as unknown;
 const trendingFixture = JSON.parse(readFileSync(new URL('../src/lib/fixtures/trending-weekly.json', import.meta.url), 'utf8')) as unknown;
@@ -38,7 +40,7 @@ function previousFile() {
   });
 }
 
-test('the collector identifies itself with the public repo contact and no personal email', () => {
+test('the daily list script identifies itself with the public repo contact and no personal email', () => {
   assert.equal(OL_USER_AGENT, 'HorsePocket/1.0 (+https://github.com/mjolnir3286/horse_pocket)');
   assert.equal(OL_USER_AGENT.includes('@'), false);
   assert.equal(REQUEST_GAP_MS >= 1000, true);
@@ -69,7 +71,7 @@ test('one daily run makes two Open Library reads and does not plan search, autho
 
 test('requests are paced, and a failed or empty read keeps the last good list', async () => {
   const log: string[] = [];
-  const result = await collectLists({
+  const result = await refreshLists({
     now: NOW,
     previous: previousFile(),
     sleep: async (ms) => {
@@ -99,7 +101,7 @@ test('requests are paced, and a failed or empty read keeps the last good list', 
 });
 
 test('when every fetch fails, the result says not to overwrite the file', async () => {
-  const result = await collectLists({
+  const result = await refreshLists({
     now: NOW,
     previous: previousFile(),
     fetchJson: async () => {
@@ -109,7 +111,7 @@ test('when every fetch fails, the result says not to overwrite the file', async 
   assert.equal(result.file, null);
   assert.equal(result.requests.length, 2);
 
-  const firstRun = await collectLists({
+  const firstRun = await refreshLists({
     now: NOW,
     previous: null,
     fetchJson: async () => ({ docs: [], works: [] }),
@@ -118,7 +120,7 @@ test('when every fetch fails, the result says not to overwrite the file', async 
 });
 
 test('a written file round-trips, credits Open Library, and stores cover ids only', async () => {
-  const result = await collectLists({
+  const result = await refreshLists({
     now: NOW,
     previous: null,
     year: 2026,
@@ -148,21 +150,58 @@ test('a written file round-trips, credits Open Library, and stores cover ids onl
   assert.deepEqual(parsed?.attribution, LOFT_LISTS_ATTRIBUTION);
 });
 
-test('the published lists file credits Open Library and stores cover ids only', () => {
-  const path = join(dirname(fileURLToPath(import.meta.url)), '../public/data/open-library-lists.json');
-  const raw = readFileSync(path, 'utf8');
-  assert.equal(raw.includes('covers.openlibrary.org'), false);
-  assert.equal(raw.includes('@'), false);
-  const data = JSON.parse(raw) as { fetches?: unknown };
-  const parsed = parsePrebuiltFile(data);
-  assert.ok(parsed);
-  assert.equal(typeof parsed.generatedAt, 'string');
-  assert.deepEqual(parsed.attribution, LOFT_LISTS_ATTRIBUTION);
-  assert.ok(parsed.upcoming && parsed.upcoming.books.length > 0);
-  assert.ok(parsed.popular && parsed.popular.books.length > 0);
-  assert.equal(raw.includes('"daily"'), false);
-  assert.equal(raw.includes('"monthly"'), false);
-  assert.equal(Array.isArray(data.fetches) && data.fetches.length === 2, true);
+test('the refreshed lists file credits Open Library and stores cover ids only', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loft-daily-lists-'));
+  try {
+    const previous = join(dir, 'previous.json');
+    const output = join(dir, 'output.json');
+    const mock = join(dir, 'mock.mjs');
+    writeFileSync(mock, [
+      'import { readFileSync } from "node:fs";',
+      'const originalTimeout = globalThis.setTimeout;',
+      'globalThis.setTimeout = (fn, ms, ...args) => originalTimeout(fn, 0, ...args);',
+      'globalThis.fetch = async (input) => {',
+      '  const url = String(input);',
+      '  if (!url.startsWith("https://openlibrary.org/")) throw new Error("Unexpected URL: " + url);',
+      '  if (process.env.MOCK_OPEN_LIBRARY_FAIL) return new Response("{}", { status: 503 });',
+      '  const fixture = url.includes("/trending/") ? "trending-weekly.json" : "search-dune.json";',
+      '  return new Response(readFileSync(new URL(' + JSON.stringify(new URL('../src/lib/fixtures/', import.meta.url).href) + ' + fixture)));',
+      '};',
+    ].join('\n'));
+    const script = fileURLToPath(new URL('./refreshDailyLists.ts', import.meta.url));
+    const run = (fail: boolean) => spawnSync(process.execPath, [
+      '--import', pathToFileURL(mock).href, '--experimental-strip-types', script, previous, output,
+    ], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 30000,
+      env: { ...process.env, MOCK_OPEN_LIBRARY_FAIL: fail ? '1' : '' },
+    });
+
+    writeFileSync(previous, JSON.stringify(previousFile()));
+    const failed = run(true);
+    assert.equal(failed.status, 0, failed.stdout + failed.stderr);
+    assert.equal(existsSync(output), false);
+
+    const first = run(false);
+    assert.equal(first.status, 0, first.stdout + first.stderr);
+    assert.equal(existsSync(join(dir, 'public')), false);
+    const raw = readFileSync(output, 'utf8');
+    assert.equal(raw.includes('covers.openlibrary.org'), false);
+    assert.equal(raw.includes('@'), false);
+    const data = JSON.parse(raw) as { fetches?: unknown };
+    const parsed = parsePrebuiltFile(data);
+    assert.ok(parsed);
+    assert.equal(typeof parsed.generatedAt, 'string');
+    assert.deepEqual(parsed.attribution, LOFT_LISTS_ATTRIBUTION);
+    assert.ok(parsed.upcoming && parsed.upcoming.books.length > 0);
+    assert.ok(parsed.popular && parsed.popular.books.length > 0);
+    assert.equal(raw.includes('"daily"'), false);
+    assert.equal(raw.includes('"monthly"'), false);
+    assert.equal(Array.isArray(data.fetches) && data.fetches.length === 2, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('list kinds stay Upcoming and the weekly Popular list', () => {

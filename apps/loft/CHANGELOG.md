@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upcoming and Discover now receive their daily lists without needing a new version of the app, and the last lists remain available offline.
+- Upcoming and Discover fetch their daily lists from the relay at runtime instead of a bundled file (#228). The service worker tries the network first and keeps the last successful response for offline use. Service worker shell cache `loft-shell-v39` to `loft-shell-v40`.
+- The daily refresh script is now `npm run refresh-daily-lists` (`daily-lists/refreshDailyLists.ts`), with previous and output paths passed as arguments.
+
+
 ## [0.11.4] - 2026-12-24
 
 ### Changed

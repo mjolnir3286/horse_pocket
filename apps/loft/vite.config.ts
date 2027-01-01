@@ -10,8 +10,8 @@ import subdomain from './subdomain.json' with { type: 'json' };
  * approval first. Loft calls Open Library's public JSON APIs through the Horse Pocket relay (no key, #259) for search,
  * authors, book details, and when the daily lists file is missing or stale. Covers come from the
  * Covers API. Most covers redirect to the Internet Archive, so img-src also allows archive.org and
- * *.us.archive.org (approved in #19). connect-src is the relay only. The daily file is
- * same-origin.
+ * *.us.archive.org (approved in #19). connect-src is the relay only. The daily lists also
+ * come from the relay.
  */
 const CSP = [
   "default-src 'self'",

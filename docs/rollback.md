@@ -19,12 +19,11 @@ the session.
   non-fast-forward pushes. So **never rewind, reset or force-push `main` or
   `next`**. A rollback is always a new commit on top.
 - `main` moves by the auditor's approved publish, which fast-forwards it
-  from `next` (`release.mjs publish`), plus the daily collector's data
-  commits. `next` takes changes by PR.
+  from `next` (`release.mjs publish`). `next` takes changes by PR.
 - Each published batch is tagged `batch-YYYY-MM-DD` (with a letter suffix for
   more than one a day). The root `CHANGELOG.md` lists each batch.
-- The daily collectors commit data to `main` between batches, so `main` can
-  be a few data commits ahead of the last batch tag.
+- The daily lists live in Cloudflare KV, not in the repo. Reverting code does not change the lists
+  stored there.
 
 ## Steps
 
@@ -46,9 +45,9 @@ the session.
 
    - For a merge commit (`prepare` sometimes adds "Merge main into next
      before the batch"), add `-m 1`.
-   - Leave collector data commits alone. If a revert touches
-     `apps/couch/public/data/` or `apps/loft/public/data/`, keep the current
-     data.
+   - Leave earlier daily list data commits alone. If a revert touches
+     the old `apps/couch/public/data/` or `apps/loft/public/data/` files, use
+     the current lists from Cloudflare KV.
    - Expect conflicts in `CHANGELOG.md` files, versions and `public/sw.js`,
      because the release commit folds and bumps them. Resolve them with the
      next two steps. Leave out the release commit itself

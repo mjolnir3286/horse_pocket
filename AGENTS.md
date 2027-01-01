@@ -15,7 +15,8 @@ See also:
   local build commands.
 - [`.github/workflows/`](.github/workflows/): `deploy-cloudflare-pages.yml`
   deploys the portal and the apps to Cloudflare Pages on a push to `main`;
-  `collect.yml` runs Couch's daily Upcoming collector.
+  `refresh-daily-lists.yml` refreshes the
+  Couch and Loft daily lists in Cloudflare KV.
 - [`apps/couch-relay/README.md`](apps/couch-relay/README.md): the relay.
 - Role playbooks: [docs/team-lead.md](docs/team-lead.md) and
   [docs/auditor.md](docs/auditor.md).
@@ -177,7 +178,7 @@ branches from an earlier session.
   reviewed.
 - **Publishing.** Only the auditor publishes, one fast-forward of `main` from
   `next` per approved batch. Afterwards `main` is merged back into `next` only
-  if it has commits `next` lacks (the daily collector commits to `main`). See "Release batches" in
+  if it has commits `next` lacks (for example, earlier daily list commits to `main`). See "Release batches" in
   [docs/auditor.md](docs/auditor.md).
 - Labels:
   - Bot labels mean "assigned to": `grok-bot`, `trot-tot`, `crok-pot`,

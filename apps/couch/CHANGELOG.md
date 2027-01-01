@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Upcoming now receives its daily list without needing a new version of the app, and the last list remains available offline.
+- Upcoming fetches its daily list from the relay at runtime instead of a bundled file (#228). The service worker tries the network first and keeps the last successful response for offline use. Service worker shell cache `couch-shell-v70` to `couch-shell-v71`.
+- The daily refresh script is now `npm run refresh-daily-lists` (`daily-lists/refreshDailyLists.ts`), with previous and output paths passed as arguments.
+
+
 ## [0.12.8] - 2026-12-24
 
 ### Changed

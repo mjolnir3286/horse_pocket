@@ -128,25 +128,9 @@ storage. If it is ever recreated, put the new ID in `wrangler.toml` and in the `
 
 ### Fill KV the first time
 
-Upload the current files with a Cloudflare API token that has **Workers KV Storage Edit**, from the repository
-root:
-
-```bash
-for app in couch loft; do
-  if [ "$app" = couch ]; then
-    key=couch-upcoming-releases.json
-    file=apps/couch/public/data/upcoming-releases.json
-  else
-    key=loft-open-library-lists.json
-    file=apps/loft/public/data/open-library-lists.json
-  fi
-  curl --fail-with-body -X PUT \
-    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$HP_DATA_NAMESPACE_ID/values/$key" \
-    -H "Authorization: Bearer $CLOUDFLARE_KV_TOKEN" \
-    -H 'Content-Type: application/octet-stream' \
-    --data-binary "@$file"
-done
-```
+The first run of the [Refresh daily lists](../../.github/workflows/refresh-daily-lists.yml) workflow fills KV.
+Once the workflow is on `main`, run it by hand from the Actions tab or wait for its daily run at 12:00 UTC.
+A missing key is treated as the first run, so the refresh scripts start without a previous list.
 
 Check both routes with an allowed `Origin` header (a request without one gets 403), for example:
 

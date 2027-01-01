@@ -64,7 +64,7 @@ test('workflow and script changes rebuild every app', () => {
   for (const f of ['.github/workflows/app-build.yml', '.github/workflows/pr-checks.yml', '.github/ci-apps.json', 'scripts/ci/apps.mjs']) {
     assert.equal(names([f]).length, manifest.apps.length, f);
   }
-  assert.deepEqual(names(['.github/workflows/collect.yml', '.github/workflows/shared.yml']), []);
+  assert.deepEqual(names(['.github/workflows/refresh-daily-lists.yml', '.github/workflows/shared.yml']), []);
 });
 
 test('live shared source affects the apps whose tests import it, and no others', () => {

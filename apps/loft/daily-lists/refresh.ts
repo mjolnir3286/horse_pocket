@@ -7,12 +7,12 @@
 import type { Book } from '../src/lib/books.ts';
 import { OL_DIRECT_ORIGIN, OL_ORIGIN, parseSearchResponse, parseTrendingResponse, recentBooksUrl, trendingUrl } from '../src/lib/openLibrary.ts';
 
-// The collector runs on GitHub's servers, not on a user's device, so it reads Open Library directly
+// The daily list script runs on GitHub's servers, not on a user's device, so it reads Open Library directly
 // instead of through the relay that the app uses (#259).
 const direct = (url: string) => OL_DIRECT_ORIGIN + url.slice(OL_ORIGIN.length);
-import { LOFT_LISTS_ATTRIBUTION, type CollectedList, type LoftListsFile } from '../src/lib/prebuilt.ts';
+import { LOFT_LISTS_ATTRIBUTION, type DailyList, type LoftListsFile } from '../src/lib/prebuilt.ts';
 
-/** Same public contact as Couch's collector. No personal email. */
+/** Same public contact as Couch's daily list script. No personal email. */
 export const OL_USER_AGENT = 'HorsePocket/1.0 (+https://github.com/mjolnir3286/horse_pocket)';
 
 /** Stay at or under Open Library's unidentified limit of one request per second. */
@@ -36,13 +36,13 @@ export interface ListFetch {
   bookCount: number;
 }
 
-export interface CollectedFile extends LoftListsFile {
+export interface DailyListsFile extends LoftListsFile {
   fetches: ListFetch[];
 }
 
-export interface CollectResult {
+export interface RefreshResult {
   /** Null means do not replace the file on disk. */
-  file: CollectedFile | null;
+  file: DailyListsFile | null;
   requests: string[];
 }
 
@@ -63,7 +63,7 @@ function emptyFile(nowIso: string): LoftListsFile {
   };
 }
 
-function cloneList(list: CollectedList | null): CollectedList | null {
+function cloneList(list: DailyList | null): DailyList | null {
   return list ? structuredClone(list) : null;
 }
 
@@ -77,11 +77,11 @@ function cloneFile(previous: LoftListsFile | null, nowIso: string): LoftListsFil
   };
 }
 
-function getSlot(file: LoftListsFile, kind: ListKind): CollectedList | null {
+function getSlot(file: LoftListsFile, kind: ListKind): DailyList | null {
   return kind === 'upcoming' ? file.upcoming : file.popular;
 }
 
-function setSlot(file: LoftListsFile, kind: ListKind, value: CollectedList): void {
+function setSlot(file: LoftListsFile, kind: ListKind, value: DailyList): void {
   if (kind === 'upcoming') file.upcoming = value;
   else file.popular = value;
 }
@@ -94,7 +94,7 @@ function parseKind(kind: ListKind, json: unknown): Book[] {
   return books.slice(0, cap);
 }
 
-function keptOrError(previous: CollectedList | null): 'kept' | 'error' {
+function keptOrError(previous: DailyList | null): 'kept' | 'error' {
   return previous && previous.books.length > 0 ? 'kept' : 'error';
 }
 
@@ -102,14 +102,14 @@ function keptOrError(previous: CollectedList | null): 'kept' | 'error' {
  * Fetches the four lists. `fetchJson` throws on HTTP errors. An empty parsed list is treated
  * as a failed read so a bad response cannot replace a good list with nothing.
  */
-export async function collectLists(opts: {
+export async function refreshLists(opts: {
   now: Date;
   previous: LoftListsFile | null;
   fetchJson: (url: string) => Promise<unknown>;
   sleep?: (ms: number) => Promise<void>;
   gapMs?: number;
   year?: number;
-}): Promise<CollectResult> {
+}): Promise<RefreshResult> {
   const year = opts.year ?? opts.now.getUTCFullYear();
   const plan = listRequestPlan(year);
   const gap = opts.gapMs ?? REQUEST_GAP_MS;

@@ -1,5 +1,5 @@
 import { RELAY_URL } from '../config/relay';
-import type { UpcomingReleaseLead } from '../types/collector';
+import type { UpcomingReleaseLead } from '../types/dailyLists';
 import { cacheGet, cacheSet } from './cache';
 import { leadSortDate } from './leadDate';
 

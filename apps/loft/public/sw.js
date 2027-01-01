@@ -2,20 +2,17 @@
  * Loft's service worker (from the app template). PREFIX must match APP_ID in src/config/site.ts.
  *   - app shell precached; HTML network-first with a cached fallback (works offline)
  *   - hashed /assets/ files cache-first
- *   - the daily lists file is stale-while-revalidate in its own cache, so a new collect
- *     is not stuck behind the shell cache
+ *   - the daily lists from the relay are network-first in their own cache, with the
+ *     last successful response as the offline fallback
  * Bump the shell and asset suffixes when those shipped files change.
- * The lists JSON changes every collect; it has its own cache and does not need a shell bump.
+ * The lists JSON changes with every refresh; it has its own cache and does not need a shell bump.
  * Only this app's caches (prefix `<PREFIX>-`) are ever deleted.
  */
 const PREFIX = 'loft';
-const SHELL_CACHE = `${PREFIX}-shell-v39`;
+const SHELL_CACHE = `${PREFIX}-shell-v40`;
 const ASSET_CACHE = `${PREFIX}-assets-v2`;
 const LISTS_CACHE = `${PREFIX}-lists-v1`;
 const ASSET_MAX = 60;
-const LISTS_MAX = 2;
-/** Serve a cached lists file for up to six hours, then refresh it in the background. */
-const LISTS_FRESH_SECONDS = 6 * 60 * 60;
 const BASE = self.registration.scope;
 
 const SHELL_ASSETS = [
@@ -60,7 +57,7 @@ self.addEventListener('activate', (event) => {
 const sameOrigin = (url) => url.origin === self.location.origin && url.href.startsWith(BASE);
 const isHtml = (req, url) => req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
 const isAsset = (url) => url.pathname.includes('/assets/');
-const isLists = (url) => sameOrigin(url) && url.pathname.endsWith('/data/open-library-lists.json');
+const isLists = (url) => url.href === 'https://relay.horsepocket.com/data/loft/open-library-lists.json';
 
 async function cacheFirst(event, cacheName, maxEntries) {
   const cached = await caches.match(event.request);
@@ -79,40 +76,20 @@ async function cacheFirst(event, cacheName, maxEntries) {
   return res;
 }
 
-function isFresh(response, fallbackSeconds) {
-  const ctrl = response.headers.get('Cache-Control') || '';
-  const maxAge = /max-age=(\d+)/i.exec(ctrl);
-  const ageHdr = response.headers.get('Date');
-  const seconds = maxAge ? Number(maxAge[1]) : fallbackSeconds;
-  if (!ageHdr || !Number.isFinite(seconds)) return false;
-  const born = new Date(ageHdr).getTime();
-  return Number.isFinite(born) && Date.now() - born < seconds * 1000;
-}
-
-/** Cached lists file when we have one. A stale copy is returned immediately and refreshed behind it. */
-async function staleWhileRevalidate(event, cacheName, maxEntries, freshSeconds) {
+async function networkFirstLists(event, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(event.request);
-  const fetchAndStore = fetch(event.request)
-    .then((res) => {
-      if (res && res.ok) {
-        const copy = res.clone();
-        event.waitUntil(
-          cache.put(event.request, copy).then(async () => {
-            const keys = await cache.keys();
-            if (keys.length > maxEntries) await cache.delete(keys[0]);
-          })
-        );
-      }
+  try {
+    const res = await fetch(event.request);
+    if (res && res.ok) {
+      event.waitUntil(cache.put(event.request.url, res.clone()));
       return res;
-    })
-    .catch(() => cached);
-  if (cached && isFresh(cached, freshSeconds)) return cached;
-  if (cached) {
-    event.waitUntil(fetchAndStore);
-    return cached;
+    }
+    return (await cache.match(event.request.url)) || res;
+  } catch (err) {
+    const cached = await cache.match(event.request.url);
+    if (cached) return cached;
+    throw err;
   }
-  return fetchAndStore;
 }
 
 async function networkFirstHtml(event) {
@@ -133,11 +110,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (isLists(url)) {
+    event.respondWith(networkFirstLists(event, LISTS_CACHE));
+    return;
+  }
   if (!sameOrigin(url)) return;
   if (isHtml(req, url)) {
     event.respondWith(networkFirstHtml(event));
-  } else if (isLists(url)) {
-    event.respondWith(staleWhileRevalidate(event, LISTS_CACHE, LISTS_MAX, LISTS_FRESH_SECONDS));
   } else if (isAsset(url)) {
     event.respondWith(cacheFirst(event, ASSET_CACHE, ASSET_MAX));
   } else {

@@ -55,7 +55,7 @@ This repo uses a trunk-style flow with a staging branch:
 | `feature/<name>` | Optional, for a change that needs several pull requests. Sub-PRs target this branch; it merges to `next` only when the whole feature is complete. |
 
 After a batch is published, `main` is merged back into `next` only if it has
-commits `next` lacks (the daily collectors commit to `main`). Otherwise there
+commits `next` lacks (for example, earlier daily list commits to `main`). Otherwise there
 is nothing to merge.
 
 ### Branch names

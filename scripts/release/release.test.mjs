@@ -51,7 +51,7 @@ test('nextBatchName picks the first free suffix', () => {
   assert.equal(nextBatchName('2026-12-09', ['batch-2026-12-09', 'batch-2026-12-09b']), 'batch-2026-12-09c');
 });
 
-test('isCiSafe allows docs, versions and collector data, and nothing shipped', () => {
+test('isCiSafe allows docs, versions and old daily list data, and nothing shipped', () => {
   for (const f of ['CHANGELOG.md', 'docs/auditor.md', 'apps/shed/CHANGELOG.md', 'apps/couch/public/data/upcoming-releases.json']) {
     assert.ok(isCiSafe(f), f);
   }
@@ -142,11 +142,11 @@ function scratch() {
   g(work, 'push', 'origin', 'HEAD:main');
   g(work, 'checkout', '-b', 'next');
   g(work, 'push', 'origin', 'next');
-  // main gets a daily-collector style commit
+  // main gets a daily-list style commit
   g(work, 'checkout', 'main');
   put('apps/couch/public/data/upcoming-releases.json', '{"n":1}\n');
   g(work, 'add', '-A');
-  g(work, 'commit', '-m', 'chore: update daily collector data');
+  g(work, 'commit', '-m', 'chore: update daily list data');
   g(work, 'push', 'origin', 'main');
   // next gets a feature with a changelog entry
   g(work, 'checkout', 'next');
@@ -229,14 +229,14 @@ test('prepare refuses a dependency change on main, and accepts a version-only bu
 
 test('merge-back merges main into next only when main has commits next lacks', () => {
   const s = scratch();
-  // The scratch main starts one collector commit ahead of next.
+  // The scratch main starts one daily list commit ahead of next.
   const first = s.release('merge-back');
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /merged 1 commit/);
   const none = s.release('merge-back');
   assert.equal(none.status, 0, none.stderr);
   assert.match(none.stdout, /skipped/);
-  s.onMain(() => s.put('apps/couch/public/data/upcoming-releases.json', '{"n":2}\n'), 'chore: update daily collector data');
+  s.onMain(() => s.put('apps/couch/public/data/upcoming-releases.json', '{"n":2}\n'), 'chore: update daily list data');
   const r = s.release('merge-back');
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /merged 1 commit/);
@@ -251,7 +251,7 @@ test('tag --auto tags the release commit even after later commits, and tags only
   const release = s.g('rev-parse', 'HEAD');
   s.put('apps/couch/public/data/upcoming-releases.json', '{"n":3}\n');
   s.g('add', '-A');
-  s.g('commit', '-m', 'chore: update daily collector data');
+  s.g('commit', '-m', 'chore: update daily list data');
   const later = s.g('rev-parse', 'HEAD');
   const first = s.release('tag', '--auto', '--sha', later);
   assert.equal(first.status, 0, first.stderr);

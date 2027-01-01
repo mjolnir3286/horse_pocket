@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { UpcomingReleaseLead } from '../types/collector';
+import type { UpcomingReleaseLead } from '../types/dailyLists';
 import {
   filterUpcomingByType,
   freshUpcomingMovies,

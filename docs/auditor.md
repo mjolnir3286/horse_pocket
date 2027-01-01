@@ -53,8 +53,8 @@ Run this when Kale opens a session:
 3. Read what changed since last time: merged and open PRs, new issues, and new
    comments on issues you touched.
 4. Check CI on `next` and `main` (the "PR checks" workflow runs on every push
-   to `next`), and whether `main` is ahead of `next` (the collector commits
-   there).
+   to `next`), and whether `main` is ahead of `next` (for example, from earlier daily list
+   commits).
 5. Give Kale a few lines: what changed, what needs him, what looks wrong. List
    PRs that are reviewed and waiting for his approval.
 
@@ -188,7 +188,7 @@ review would not reach:
   serve more than one app, so check that each app's origins and paths are
   separate. Read the code. Ask Grok Bot for Cloudflare plan and usage figures.
   The free-plan cap is shared by every app that uses the relay.
-- Collector and client pacing against TVmaze. No scraping.
+- Daily list refresh and client pacing against TVmaze. No scraping.
 - Workflow concurrency groups.
 - Which repo settings are off (see Limits). Flag, do not change.
 
@@ -222,7 +222,7 @@ the auditor's own workflow changes. Keep:
 - least-privilege `permissions`, and actions pinned to SHAs
 - `concurrency` groups on deploys
 - the `paths` filter on `deploy-cloudflare-pages.yml`, so publishes that change nothing deployed don't ask for an approval
-- the collector on its daily schedule
+- Refresh daily lists on its daily schedule
 
 A workflow change that is only on `next` does not run on a schedule until it
 reaches `main`. When CI fails, find the cause, report it, and fix forward.
@@ -243,7 +243,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    commits since `main`, the apps that changed and the version each will get,
    relay changes, CSP hosts added, a service worker cache that wasn't bumped,
    changelog gaps, and whether the green "PR checks" run still covers the
-   exact commit (only docs, changelogs, version-only bumps and collector data may
+   exact commit (only docs, changelogs, version-only bumps and the old daily list files may
    follow it; anything else needs a hand rebuild: `npm ci`, tests and
    `npm run build` in each app the deploy builds). It exits 1 on blockers.
    `apps/<app>/portal.json` counts only as a change to the portal, which builds
@@ -264,7 +264,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    is enough once he has seen the plan). Not another bot's relay of it, and
    not an earlier session.
 4. **Prepare.** `node scripts/release/release.mjs prepare --summary "<plain
-   sentence>"`. It fast-forwards `next`, merges `main` in (collector commits),
+   sentence>"`. It fast-forwards `next`, merges `main` in if it is ahead,
    bumps each changed app's version (minor with `### Added`, else patch;
    `--bump app=minor` overrides), folds the changelogs, and commits. Review
    `git show` before pushing.
@@ -276,7 +276,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    (`paths-ignore`), so there is nothing to approve.
 6. **Tag.** Automatic. When the Deploy run on `main` succeeds,
    `.github/workflows/tag-release.yml` runs `release.mjs tag --auto`, which
-   tags the release commit (not a later collector commit) with the batch and
+   tags the release commit (not a later commit on `main`) with the batch and
    each published app version, and skips tags that exist. Kale's approval of
    the Deploy run is the approval; tagging labels a commit that is already
    live and publishes nothing. Check that the tags exist before step 7. If the
@@ -294,7 +294,7 @@ checkout of the repo; it never force-pushes and never touches the relay.
    live apps on his phone. State plainly what I couldn't check.
 
 `prepare` merges `main` into `next` before the fast-forward, so the merge back
-is usually a no-op. It matters only when the collector commits to `main`
+is usually a no-op. It matters only when something else commits to `main`
 between `publish` and the next `prepare`. `prepare` refuses to run twice (a batch heading
 not yet on `main`, or HEAD already a release commit), and it blocks when
 `main` carries anything beyond data, docs and version bumps. A change to

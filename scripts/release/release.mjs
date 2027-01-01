@@ -17,7 +17,7 @@
 //       argument (the Deploy run is the approval), no Deploy lookup, no merge-back.
 //   node scripts/release/release.mjs merge-back
 //       Merge origin/main into `next` and push it, only when main has commits next lacks
-//       (the daily collector commits to main).
+//       (for example, earlier daily list commits to main).
 //
 // Nothing here replaces Kale's approval. `publish` needs his quoted words, and the Deploy run
 // still waits for his approval on the GitHub website. `tag` only labels a commit that is already
@@ -78,7 +78,7 @@ export function nextBatchName(date, existingTags) {
   throw new Error(`No free batch name left for ${date}`);
 }
 
-/** Files a hand rebuild would not need to cover: docs, changelogs, version bumps, and the daily collector data. */
+/** Files a hand rebuild would not need to cover: docs, changelogs, version bumps, and the old daily list data. */
 const CI_SAFE = [
   /^[^/]+\.md$/,
   /^docs\//,
@@ -284,7 +284,7 @@ function report(data, args) {
   const blockers = [];
   out.push(`Batch since main: ${data.prs.length} commit(s)`);
   for (const s of data.prs) out.push(`  - ${s}`);
-  if (data.mainAhead) out.push(`origin/main is ahead of ${data.head} (collector commits); prepare merges it in.`);
+  if (data.mainAhead) out.push(`origin/main is ahead of ${data.head} (other commits); prepare merges it in.`);
   if (data.mainUnsafe.length) blockers.push(`main has changes beyond data, docs and versions: ${data.mainUnsafe.slice(0, 8).join(', ')}`);
   out.push('Apps:');
   for (const app of data.apps) {
@@ -438,7 +438,7 @@ function tag(args) {
     fetchAll();
   }
   const tip = git('rev-parse', auto ? args.sha : 'origin/main');
-  // Tag the release commit itself, so a collector commit landing after it changes nothing.
+  // Tag the release commit itself, so another commit landing after it changes nothing.
   const { batch, commit } = batchCommit(tip);
   if (!auto) {
     const deploys = [...new Set([commit, tip])].flatMap((sha) => runConclusions(sha, DEPLOY) ?? []);

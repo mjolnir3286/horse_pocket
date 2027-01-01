@@ -3,9 +3,14 @@
  * Pure TypeScript so `node --test` can run it.
  */
 import { shiftDay, startOfWeek } from './dates.ts';
-import { sumNutrients } from './nutrition.ts';
-import type { DaySummary } from './plan.ts';
+import { sumNutrients, type Nutrients } from './nutrition.ts';
 import type { LogEntry } from './storage.ts';
+
+export interface DaySummary {
+  kcal: number;
+  count: number;
+  nutrients: Nutrients;
+}
 
 /** The log grouped by day. Built once per change, so showing a day or week never scans the whole log. */
 export function indexLogByDate(log: LogEntry[]): Map<string, LogEntry[]> {
@@ -26,7 +31,7 @@ export function entriesForDay(index: Map<string, LogEntry[]>, date: string): Log
 export interface HistoryBounds {
   /** First day History can show: the first logged day, or today when nothing is logged. */
   minDay: string;
-  /** Last day History can show: today. Planned days are in Plan. */
+  /** Last day History can show: today. */
   maxDay: string;
   minWeekStart: string;
   maxWeekStart: string;

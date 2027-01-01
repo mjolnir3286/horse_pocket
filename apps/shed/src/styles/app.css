@@ -1261,6 +1261,11 @@ select.input {
 }
 
 /* ---------- Journal ---------- */
+.journal-form .field.grow,
+.edit-entry-form .field.grow {
+  flex: none;
+}
+
 .journal-form {
   display: flex;
   flex-direction: column;
@@ -1432,11 +1437,14 @@ select.input {
   max-width: 100%;
 }
 
-.view.journal-view {
+.view.journal-view,
+.view.history-view,
+.view.today-view {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   max-width: 760px;
+  margin-inline: auto;
 }
 
 .journal-view .entry-list {
@@ -1956,3 +1964,97 @@ select.input {
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
+
+/* ---------- #530 redesign ---------- */
+.jr-hue {
+  background: hsl(var(--jr-h) 78% 64%);
+}
+@media (prefers-color-scheme: light) {
+  .jr-hue {
+    background: hsl(var(--jr-h) 72% 38%);
+  }
+}
+
+.summary-compact {
+  padding: 10px 12px 8px;
+}
+.summary-compact-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.summary-compact-line {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+}
+.summary-thin,
+.water-thin-bar {
+  height: 6px;
+  margin-top: 6px;
+}
+.macro-stack {
+  display: flex;
+  height: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--subtle-fill);
+  margin-top: 10px;
+}
+.macro-seg {
+  display: block;
+  height: 100%;
+}
+.macro-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.macro-legend-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+}
+.macro-legend-protein { text-align: left; }
+.macro-legend-carbs { text-align: center; }
+.macro-legend-fat { text-align: right; }
+.meal-card-compact { margin-top: 8px; }
+.meal-card-compact .meal-toggle { min-height: 38px; }
+.meal-card-compact .day-row { min-height: 40px; }
+.meal-card-compact .entry-name { font-weight: 400; }
+.water-row-compact .water-row { align-items: center; }
+.water-amount-btn {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+.water-step { min-width: 44px; }
+.water-total-input { width: 5.5rem; }
+.food-day-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--subtle-fill);
+  overflow: hidden;
+}
+.food-day-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.profile-graph svg {
+  width: 100%;
+  height: 140px;
+  display: block;
+}
+.today-view > .meal-card-compact + .meal-card-compact { margin-top: 8px; }
+.title-suggest-field { position: relative; }

@@ -13,7 +13,7 @@ export const SITE = {
   /** The full name for the About title and the install texts: "<App> from Horse Pocket" (#160). */
   fullName: 'Shed from Horse Pocket',
   description:
-    'Shed helps you track what you eat, calories, and other nutrition. Add foods by scanning labels or barcodes, searching the name, or manually. The journal lets you log thoughts, medications, and more.',
+    'Shed helps you track what you eat, calories, and other nutrition. Add foods by scanning labels or barcodes, searching the name, or manually. The journal lets you log your own entry types.',
   portalName: 'Horse Pocket',
   portalUrl: '../',
   makerName: 'Horse Pocket',

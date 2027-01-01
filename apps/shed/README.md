@@ -16,18 +16,19 @@ npm run dev     # uses the sample food search, not the live relay
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Shell with the History, Plan, Journal and Profile tabs, the floating add button, side menu (with Saved foods and Meals, #444), Help, About, legal notice, backup and Reset. |
-| `src/components/` | The tab views, add and edit sheets, camera scanner and water card. |
-| `src/lib/` | Logic with tests: label parsing, energy targets, history, plan, journal, food search and cache, storage. |
+| `src/App.tsx` | Shell with the Today, Journal, History and Profile tabs, the floating add button, side menu (with Saved foods, Meals, and Journal types), Help, About, legal notice, backup and Reset. |
+| `src/components/` | The tab views, add and edit sheets, camera scanner, water row, and journal type manager. |
+| `src/lib/` | Logic with tests: label parsing, energy targets, history, journal types, food search and cache, storage. |
 | `src/config/` | Credits, Help icons, food search relay, and camera scan limits. |
 | `scripts/copy-ocr-assets.mjs` | Copies the Tesseract.js worker, cores and English model into `public/ocr/` (gitignored). |
 
 ## Data and network
 
-- The `shed_data` IndexedDB database (`src/lib/persist.ts`). The add button position
-  (`shed_add_button_v1`) and food search cache stay in `localStorage`; neither is backed up.
+- The `shed_data` IndexedDB database (`src/lib/persist.ts`), version 4. Stores include journal types, title colors, and profile history. The old `plan` store is emptied on upgrade.
+- The add button position (`shed_add_button_v1`) and food search cache stay in `localStorage`; neither is backed up.
 - Label photos are read on the device. Food search by name or barcode goes to USDA FoodData Central
   through the [couch-relay](../couch-relay/README.md) `/usda/` routes.
+- Backup data version 2. Older backups migrate journal kinds into presets and ignore plan data.
 
 See the Shed entry in [`docs/BOT_GUIDE.md`](../../docs/BOT_GUIDE.md) for design detail. Bump
 `shed-shell-vN` in `public/sw.js` when shipped files change.

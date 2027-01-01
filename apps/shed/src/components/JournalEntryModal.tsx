@@ -1,14 +1,15 @@
 import React, { useId, useState } from 'react';
-import { Repeat2 } from 'lucide-react';
+import { Eraser, Repeat2, Save } from 'lucide-react';
 import { FullScreenView, TrashDeleteButton } from '@hp/shared';
-import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
+import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { newId } from '@hp/shared/ids';
 import { formatDay } from '../lib/dates';
 import { JournalFields } from './JournalFields';
 
 interface JournalEntryModalProps {
   entry: JournalEntry;
-  /** For a medication: "last taken 5 hours ago". Shown under the title. */
+  type: JournalType | undefined;
+  types: readonly JournalType[];
   note?: string | null;
   today: string;
   onClose: () => void;
@@ -19,7 +20,18 @@ interface JournalEntryModalProps {
 }
 
 /** Shows and edits one journal entry, including its exact date and time. */
-export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
+export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
+  entry,
+  type,
+  types,
+  note,
+  today,
+  onClose,
+  onSave,
+  onLogAgain,
+  onDelete,
+  restoreFocusRef,
+}) => {
   const formId = useId();
   const [form, setForm] = useState<JournalForm>(() => formFromJournalEntry(entry));
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +43,17 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const result = applyJournalForm(form, entry, newId);
+    const result = applyJournalForm(form, entry, newId, types);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     onSave(result.entry);
+  };
+
+  const clear = () => {
+    setForm({ typeId: form.typeId, title: '', values: {}, when: form.when });
+    setError(null);
   };
 
   return (
@@ -47,6 +64,16 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
       title="Journal entry"
       className="edit-entry-view"
       restoreFocusRef={restoreFocusRef}
+      headerActions={
+        <>
+          <button type="button" className="ghost-btn icon-btn" aria-label="Clear form" title="Clear form" onClick={clear}>
+            <Eraser size={18} aria-hidden="true" />
+          </button>
+          <button type="submit" form={formId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
+            <Save size={18} aria-hidden="true" />
+          </button>
+        </>
+      }
       footer={
         <div className="hp-form-actions">
           <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
@@ -64,14 +91,18 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
       }
     >
       {note && <p className="muted small journal-note">{note}</p>}
+      {type ? (
         <form id={formId} className="edit-entry-form" onSubmit={submit} noValidate>
-          <JournalFields form={form} onChange={patch} />
+          <JournalFields form={form} type={type} onChange={patch} />
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
         </form>
+      ) : (
+        <p className="muted">This entry's type is no longer available.</p>
+      )}
     </FullScreenView>
   );
 };

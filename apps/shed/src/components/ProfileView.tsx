@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Info } from 'lucide-react';
+import { ChevronDown, Info } from 'lucide-react';
 import {
   ACTIVITY_LEVELS,
   cmToFtIn,
@@ -17,17 +17,17 @@ import {
   type Units,
 } from '../lib/energy';
 import { SITE } from '../config/site';
-import { fromUnit, MAX_GOAL_FL_OZ, toUnit, unitLabel, type WaterSettings, type WaterUnit } from '../lib/water';
+import { MAX_GOAL_FL_OZ, type WaterSettings } from '../lib/water';
+import type { ProfilePoint } from '../lib/profileHistory';
 import { Segmented } from './Segmented';
 
 interface ProfileViewProps {
   profile: Profile;
   onChange: (p: Profile) => void;
+  onCommit: () => void;
   waterSettings: WaterSettings;
   onWaterSettingsChange: (s: WaterSettings) => void;
-  /** The add button was dragged somewhere other than its default spot. */
-  addButtonMoved: boolean;
-  onResetAddButton: () => void;
+  history: readonly ProfilePoint[];
 }
 
 const toNum = (s: string): number | null => {
@@ -37,38 +37,53 @@ const toNum = (s: string): number | null => {
 const show = (n: number | null, digits = 0): string =>
   n == null ? '' : String(Math.round(n * 10 ** digits) / 10 ** digits);
 
-export const ProfileView: React.FC<ProfileViewProps> = ({
-  profile,
-  onChange,
-  waterSettings,
-  onWaterSettingsChange,
-  addButtonMoved,
-  onResetAddButton,
-}) => {
-  const imperial = profile.units === 'imperial';
-  const [waterGoal, setWaterGoal] = useState(
-    waterSettings.goalFlOz == null ? '' : show(toUnit(waterSettings.goalFlOz, waterSettings.unit), 2)
+function HistoryGraph({ points, imperial }: { points: readonly ProfilePoint[]; imperial: boolean }) {
+  if (points.length === 0) return <p className="muted">Edits on this tab will show up here.</p>;
+  const weights = points.map((p) => p.weightKg).filter((n): n is number => n != null);
+  const targets = points.map((p) => p.target).filter((n): n is number => n != null);
+  const wMin = weights.length ? Math.min(...weights) : 0;
+  const wMax = weights.length ? Math.max(...weights) : 1;
+  const tMin = targets.length ? Math.min(...targets) : 0;
+  const tMax = targets.length ? Math.max(...targets) : 1;
+  const x = (i: number) => (points.length === 1 ? 50 : (i / (points.length - 1)) * 100);
+  const yW = (v: number) => 90 - ((v - wMin) / Math.max(0.1, wMax - wMin)) * 80;
+  const yT = (v: number) => 90 - ((v - tMin) / Math.max(1, tMax - tMin)) * 80;
+  const wPath = points
+    .map((p, i) => (p.weightKg == null ? null : `${x(i)},${yW(p.weightKg)}`))
+    .filter(Boolean)
+    .join(' ');
+  const tPath = points
+    .map((p, i) => (p.target == null ? null : `${x(i)},${yT(p.target)}`))
+    .filter(Boolean)
+    .join(' ');
+  const last = points[points.length - 1];
+  return (
+    <div className="profile-graph">
+      <svg viewBox="0 0 100 100" role="img" aria-label="Weight and calorie target over time">
+        {wPath && <polyline fill="none" stroke="var(--accent)" strokeWidth="1.5" points={wPath} />}
+        {tPath && <polyline fill="none" stroke="var(--jr-med-1)" strokeWidth="1.5" points={tPath} />}
+      </svg>
+      <p className="muted small">
+        Weight {last.weightKg == null ? '–' : imperial ? `${Math.round(kgToLb(last.weightKg))} lb` : `${last.weightKg} kg`}
+        {' · '}
+        Target {last.target == null ? '–' : `${last.target.toLocaleString()} kcal`}
+      </p>
+    </div>
   );
-  const updateWater = (patch: Partial<WaterSettings>) => onWaterSettingsChange({ ...waterSettings, ...patch });
-  const setWaterUnit = (unit: WaterUnit) => {
-    updateWater({ unit });
-    setWaterGoal(waterSettings.goalFlOz == null ? '' : show(toUnit(waterSettings.goalFlOz, unit), 2));
-  };
-  const onWaterGoal = (text: string) => {
-    setWaterGoal(text);
-    const n = toNum(text);
-    updateWater({ goalFlOz: n != null && n > 0 ? Math.min(MAX_GOAL_FL_OZ, fromUnit(n, waterSettings.unit)) : null });
-  };
-  // Text state so people can type freely; synced into the profile as numbers.
+}
+
+export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onCommit, waterSettings, onWaterSettingsChange, history }) => {
+  const filled = profile.age != null && profile.heightCm != null && profile.weightKg != null;
+  const [aboutOpen, setAboutOpen] = useState(!filled);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const imperial = profile.units === 'imperial';
+  const [waterGoal, setWaterGoal] = useState(waterSettings.goalFlOz == null ? '' : String(waterSettings.goalFlOz));
   const [age, setAge] = useState(show(profile.age));
   const [heightCm, setHeightCm] = useState(show(profile.heightCm));
   const [ft, setFt] = useState(profile.heightCm ? String(cmToFtIn(profile.heightCm).ft) : '');
   const [inch, setInch] = useState(profile.heightCm ? String(cmToFtIn(profile.heightCm).inch) : '');
-  const [weight, setWeight] = useState(
-    profile.weightKg == null ? '' : imperial ? show(kgToLb(profile.weightKg)) : show(profile.weightKg, 1)
-  );
+  const [weight, setWeight] = useState(profile.weightKg == null ? '' : imperial ? show(kgToLb(profile.weightKg)) : show(profile.weightKg, 1));
 
-  // Re-seed when the profile is replaced from outside (e.g. backup import).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- preserves existing state synchronization and its timing
     setAge(show(profile.age));
@@ -76,15 +91,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setFt(profile.heightCm ? String(cmToFtIn(profile.heightCm).ft) : '');
     setInch(profile.heightCm ? String(cmToFtIn(profile.heightCm).inch) : '');
     setWeight(profile.weightKg == null ? '' : profile.units === 'imperial' ? show(kgToLb(profile.weightKg)) : show(profile.weightKg, 1));
-    // only when units or the stored identity changes, not on every keystroke
+    setWaterGoal(waterSettings.goalFlOz == null ? '' : String(waterSettings.goalFlOz));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.units]);
+  }, [profile.units, waterSettings.goalFlOz]);
 
   const update = (patch: Partial<Profile>) => onChange({ ...profile, ...patch });
   const energy = computeEnergy(profile);
-
-  const setUnits = (u: Units) => update({ units: u });
-
+  const onWaterGoal = (text: string) => {
+    setWaterGoal(text);
+    const n = toNum(text);
+    onWaterSettingsChange({ goalFlOz: n != null && n > 0 ? Math.min(MAX_GOAL_FL_OZ, n) : null });
+  };
   const onHeightImperial = (nextFt: string, nextIn: string) => {
     setFt(nextFt);
     setInch(nextIn);
@@ -94,142 +111,129 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="view">
+    <div className="view" onBlur={onCommit}>
       <h2 className="view-title">Profile</h2>
 
       <section className="card form-card" aria-labelledby="profile-body">
-        <div className="card-head">
-          <h3 id="profile-body" className="card-title">
+        <button type="button" className="summary-toggle meal-toggle" aria-expanded={aboutOpen} onClick={() => setAboutOpen((o) => !o)}>
+          <span id="profile-body" className="card-title">
             About you
-          </h3>
-          <Segmented<Units>
-            label="Units"
-            hideLabel
-            value={profile.units}
-            onChange={setUnits}
-            options={[
-              { value: 'imperial', label: 'lb / ft' },
-              { value: 'metric', label: 'kg / cm' },
-            ]}
-          />
-        </div>
-
-        <Segmented<Sex>
-          label="Sex (used by the formula)"
-          value={profile.sex}
-          onChange={(sex) => update({ sex })}
-          options={[
-            { value: 'female', label: 'Female' },
-            { value: 'male', label: 'Male' },
-          ]}
-        />
-
-        <div className="field-row">
-          <label className="field">
-            <span className="field-label">Age</span>
-            <input
-              className="input"
-              inputMode="numeric"
-              value={age}
-              placeholder="years"
-              onChange={(e) => {
-                setAge(e.target.value);
-                update({ age: toNum(e.target.value) });
-              }}
-            />
-          </label>
-
-          {imperial ? (
-            <div className="field">
-              <span className="field-label" id="height-label">
-                Height
-              </span>
-              <div className="input-pair" role="group" aria-labelledby="height-label">
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  aria-label="Feet"
-                  placeholder="ft"
-                  value={ft}
-                  onChange={(e) => onHeightImperial(e.target.value, inch)}
-                />
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  aria-label="Inches"
-                  placeholder="in"
-                  value={inch}
-                  onChange={(e) => onHeightImperial(ft, e.target.value)}
-                />
-              </div>
-            </div>
-          ) : (
-            <label className="field">
-              <span className="field-label">Height (cm)</span>
-              <input
-                className="input"
-                inputMode="decimal"
-                placeholder="cm"
-                value={heightCm}
-                onChange={(e) => {
-                  setHeightCm(e.target.value);
-                  update({ heightCm: toNum(e.target.value) });
-                }}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${aboutOpen ? 'is-open' : ''}`} />
+        </button>
+        {aboutOpen && (
+          <>
+            <div className="card-head">
+              <Segmented<Units>
+                label="Units"
+                hideLabel
+                value={profile.units}
+                onChange={(units) => update({ units })}
+                options={[
+                  { value: 'imperial', label: 'lb / ft' },
+                  { value: 'metric', label: 'kg / cm' },
+                ]}
               />
-            </label>
-          )}
-
-          <label className="field">
-            <span className="field-label">Weight ({imperial ? 'lb' : 'kg'})</span>
-            <input
-              className="input"
-              inputMode="decimal"
-              placeholder={imperial ? 'lb' : 'kg'}
-              value={weight}
-              onChange={(e) => {
-                setWeight(e.target.value);
-                const n = toNum(e.target.value);
-                update({ weightKg: n == null ? null : Math.round((imperial ? lbToKg(n) : n) * 10) / 10 });
-              }}
+            </div>
+            <Segmented<Sex>
+              label="Sex (used by the formula)"
+              value={profile.sex}
+              onChange={(sex) => update({ sex })}
+              options={[
+                { value: 'female', label: 'Female' },
+                { value: 'male', label: 'Male' },
+              ]}
             />
-          </label>
-        </div>
-
-        <label className="field">
-          <span className="field-label">Activity level</span>
-          <select
-            className="input"
-            value={profile.activity}
-            onChange={(e) => update({ activity: e.target.value as Activity })}
-          >
-            {ACTIVITY_LEVELS.map((a) => (
-              <option key={a.key} value={a.key}>
-                {a.label} — {a.detail}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <Segmented<Goal>
-          label="Goal"
-          value={profile.goal}
-          onChange={(goal) => update({ goal })}
-          options={[
-            { value: 'lose', label: 'Lose' },
-            { value: 'maintain', label: 'Maintain' },
-            { value: 'gain', label: 'Gain' },
-          ]}
-        />
-        {profile.goal !== 'maintain' && (
-          <Segmented<Pace>
-            label="Pace"
-            value={profile.pace}
-            onChange={(pace) => update({ pace })}
-            options={[
-              { value: 'gentle', label: profile.goal === 'lose' ? 'Gentle (−250/day)' : 'Gentle (+250/day)' },
-              { value: 'steady', label: profile.goal === 'lose' ? 'Steady (−500/day)' : 'Steady (+500/day)' },
-            ]}
-          />
+            <div className="field-row">
+              <label className="field">
+                <span className="field-label">Age</span>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  value={age}
+                  placeholder="years"
+                  onChange={(e) => {
+                    setAge(e.target.value);
+                    update({ age: toNum(e.target.value) });
+                  }}
+                />
+              </label>
+              {imperial ? (
+                <div className="field">
+                  <span className="field-label" id="height-label">
+                    Height
+                  </span>
+                  <div className="input-pair" role="group" aria-labelledby="height-label">
+                    <input className="input" inputMode="numeric" aria-label="Feet" placeholder="ft" value={ft} onChange={(e) => onHeightImperial(e.target.value, inch)} />
+                    <input className="input" inputMode="numeric" aria-label="Inches" placeholder="in" value={inch} onChange={(e) => onHeightImperial(ft, e.target.value)} />
+                  </div>
+                </div>
+              ) : (
+                <label className="field">
+                  <span className="field-label">Height (cm)</span>
+                  <input
+                    className="input"
+                    inputMode="decimal"
+                    placeholder="cm"
+                    value={heightCm}
+                    onChange={(e) => {
+                      setHeightCm(e.target.value);
+                      update({ heightCm: toNum(e.target.value) });
+                    }}
+                  />
+                </label>
+              )}
+              <label className="field">
+                <span className="field-label">Weight ({imperial ? 'lb' : 'kg'})</span>
+                <input
+                  className="input"
+                  inputMode="decimal"
+                  placeholder={imperial ? 'lb' : 'kg'}
+                  value={weight}
+                  onChange={(e) => {
+                    setWeight(e.target.value);
+                    const n = toNum(e.target.value);
+                    update({ weightKg: n == null ? null : Math.round((imperial ? lbToKg(n) : n) * 10) / 10 });
+                  }}
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="field-label">Activity level</span>
+              <select className="input" value={profile.activity} onChange={(e) => update({ activity: e.target.value as Activity })}>
+                {ACTIVITY_LEVELS.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.label} — {a.detail}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Segmented<Goal>
+              label="Goal"
+              value={profile.goal}
+              onChange={(goal) => update({ goal })}
+              options={[
+                { value: 'lose', label: 'Lose' },
+                { value: 'maintain', label: 'Maintain' },
+                { value: 'gain', label: 'Gain' },
+              ]}
+            />
+            {profile.goal !== 'maintain' && (
+              <Segmented<Pace>
+                label="Pace"
+                value={profile.pace}
+                onChange={(pace) => update({ pace })}
+                options={[
+                  { value: 'gentle', label: profile.goal === 'lose' ? 'Gentle (−250/day)' : 'Gentle (+250/day)' },
+                  { value: 'steady', label: profile.goal === 'lose' ? 'Steady (−500/day)' : 'Steady (+500/day)' },
+                ]}
+              />
+            )}
+            <label className="field">
+              <span className="field-label">Water target (fl oz, optional)</span>
+              <input className="input" inputMode="numeric" placeholder="e.g. 64" value={waterGoal} onChange={(e) => onWaterGoal(e.target.value.replace(/[^\d]/g, '').slice(0, 3))} />
+            </label>
+          </>
         )}
       </section>
 
@@ -261,14 +265,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </dl>
             {energy.limitedBy === 'deficit-cap' && (
               <p className="note">
-                <Info size={14} aria-hidden="true" /> Deficit capped at {Math.round(MAX_DEFICIT_SHARE * 100)}% below
-                maintenance.
+                <Info size={14} aria-hidden="true" /> Deficit capped at {Math.round(MAX_DEFICIT_SHARE * 100)}% below maintenance.
               </p>
             )}
             {energy.limitedBy === 'floor' && (
               <p className="note">
-                <Info size={14} aria-hidden="true" /> Target kept at or above {MIN_TARGET[profile.sex].toLocaleString()} kcal,
-                a common minimum without medical supervision.
+                <Info size={14} aria-hidden="true" /> Target kept at or above {MIN_TARGET[profile.sex].toLocaleString()} kcal, a common minimum without medical supervision.
               </p>
             )}
           </>
@@ -278,46 +280,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <p className="disclaimer">{SITE.disclaimer}</p>
       </section>
 
-      <section className="card form-card" aria-labelledby="profile-water">
-        <h3 id="profile-water" className="card-title">
-          Water
-        </h3>
-        <label className="check-field">
-          <input type="checkbox" checked={waterSettings.show} onChange={(e) => updateWater({ show: e.target.checked })} />
-          <span>Show the water counter on History</span>
-        </label>
-        <Segmented<WaterUnit>
-          label="Water unit"
-          value={waterSettings.unit}
-          onChange={setWaterUnit}
-          options={[
-            { value: 'cups', label: 'Cups' },
-            { value: 'floz', label: 'fl oz' },
-          ]}
-        />
-        <label className="field">
-          <span className="field-label">Daily goal ({unitLabel(waterSettings.unit)}, optional)</span>
-          <input
-            className="input"
-            inputMode="decimal"
-            placeholder={waterSettings.unit === 'cups' ? 'e.g. 8' : 'e.g. 64'}
-            value={waterGoal}
-            onChange={(e) => onWaterGoal(e.target.value)}
-          />
-        </label>
-        <p className="muted">One tap is 1 cup, or 4 fl oz. A cup is 8 fl oz. Water does not change your calories.</p>
-      </section>
-
-      <section className="card form-card" aria-labelledby="profile-add-button">
-        <h3 id="profile-add-button" className="card-title">
-          Add button
-        </h3>
-        <p className="muted">
-          Press and hold the + button, then drag it where you want it. It snaps to the left or right edge and stays there on this device.
-        </p>
-        <button type="button" className="secondary-btn" disabled={!addButtonMoved} onClick={onResetAddButton}>
-          Reset position
+      <section className="card" aria-labelledby="profile-history">
+        <button type="button" className="summary-toggle meal-toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen((o) => !o)}>
+          <span id="profile-history" className="card-title">
+            History over time
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${historyOpen ? 'is-open' : ''}`} />
         </button>
+        {historyOpen && <HistoryGraph points={history} imperial={imperial} />}
       </section>
     </div>
   );

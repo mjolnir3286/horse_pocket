@@ -1,34 +1,26 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { TITLE_MAX, type JournalEntry } from '../lib/journal';
-import { buildMedSuggestions, matchMedSuggestions, medSuggestionCountText, type MedSuggestion } from '../lib/medSuggestions';
+import { TITLE_MAX, type JournalEntry, type JournalType } from '../lib/journal';
+import { buildTitleSuggestions, matchTitleSuggestions, medSuggestionCountText, type TitleSuggestion } from '../lib/medSuggestions';
 
-interface MedNameFieldProps {
+interface TitleFieldProps {
   value: string;
-  /** Journal entries already saved on this device. The suggestions are built from these. */
+  type: JournalType;
   entries: readonly JournalEntry[];
   onChange: (title: string) => void;
-  /** A suggestion was picked: fill the name and that medication's most recent non-empty dose. */
-  onPick: (suggestion: MedSuggestion) => void;
-  /** The Dose field, placed beside the name; the list spans the full row under both. */
-  doseField: React.ReactNode;
+  onPick: (suggestion: TitleSuggestion) => void;
 }
 
-/**
- * The Medication name field with an in-app list of medications logged before (#194).
- * A combobox: Down/Up move through the list, Enter picks, Escape closes the list only.
- * Not the browser's <datalist>, and autocomplete is off.
- */
-export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onChange, onPick, doseField }) => {
+/** Title field with suggestions for a tracked type. Picking one fills that title's most recent field values. */
+export const TitleField: React.FC<TitleFieldProps> = ({ value, type, entries, onChange, onPick }) => {
   const id = useId();
   const listId = `${id}-list`;
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const all = useMemo(() => buildMedSuggestions(entries), [entries]);
-  /** The list only opens while the user is typing here, or presses Down in it. */
+  const all = useMemo(() => buildTitleSuggestions(entries, type), [entries, type]);
   const [typing, setTyping] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const suggestions = useMemo(() => (typing ? matchMedSuggestions(all, value) : []), [all, typing, value]);
+  const suggestions = useMemo(() => (typing ? matchTitleSuggestions(all, value) : []), [all, typing, value]);
   const open = suggestions.length > 0;
   const activeIndex = active < suggestions.length ? active : -1;
   const optionId = (i: number) => `${id}-opt-${i}`;
@@ -38,7 +30,6 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
 
-  // Tapping or clicking elsewhere closes the list.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -56,7 +47,7 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
     setActive(-1);
   };
 
-  const pick = (s: MedSuggestion) => {
+  const pick = (s: TitleSuggestion) => {
     onPick(s);
     close();
     inputRef.current?.focus();
@@ -64,7 +55,7 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const list = typing ? suggestions : matchMedSuggestions(all, value);
+      const list = typing ? suggestions : matchTitleSuggestions(all, value);
       if (list.length === 0) return;
       event.preventDefault();
       setTyping(true);
@@ -79,7 +70,6 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
       return;
     }
     if (event.key === 'Escape' && open) {
-      // Close only the list; the Add sheet's Escape-to-close listens on the document.
       event.preventDefault();
       event.stopPropagation();
       event.nativeEvent.stopImmediatePropagation();
@@ -89,15 +79,11 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
     if (event.key === 'Tab' && open) close();
   };
 
-  const label = (
-    <label className="field-label med-name-label" htmlFor={`${id}-input`}>
-      Medication name
-    </label>
-  );
-
   return (
-    <div className="field grow med-name-field" ref={wrapRef}>
-      {label}
+    <div className="field title-suggest-field" ref={wrapRef}>
+      <label className="field-label med-name-label" htmlFor={`${id}-input`}>
+        Title
+      </label>
       <input
         ref={inputRef}
         id={`${id}-input`}
@@ -118,16 +104,14 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
         onKeyDown={onKeyDown}
         onBlur={(e) => {
           const next = e.relatedTarget as Node | null;
-          // Moving into Dose or anywhere else closes the list; the options themselves keep focus here.
           if (next !== inputRef.current && !document.getElementById(listId)?.contains(next)) close();
         }}
       />
-      {doseField}
       <p className="visually-hidden" role="status" aria-live="polite">
         {medSuggestionCountText(suggestions.length)}
       </p>
       {open && (
-        <ul id={listId} className="med-suggest-list" role="listbox" aria-label="Medications logged before">
+        <ul id={listId} className="med-suggest-list" role="listbox" aria-label="Titles logged before">
           {suggestions.map((s, i) => (
             <li
               key={s.key}
@@ -135,12 +119,10 @@ export const MedNameField: React.FC<MedNameFieldProps> = ({ value, entries, onCh
               role="option"
               aria-selected={i === activeIndex}
               className={`med-suggest-option ${i === activeIndex ? 'is-active' : ''}`}
-              // Keep focus in the input so the list stays open until the tap lands.
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => pick(s)}
             >
               <span className="med-suggest-name">{s.name}</span>
-              {s.dose && <span className="med-suggest-dose">{s.dose}</span>}
             </li>
           ))}
         </ul>

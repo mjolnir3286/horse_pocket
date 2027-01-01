@@ -1,9 +1,10 @@
 /**
- * The Journal tab's period views (Day, Week, Month), the colors, and the At a glance summary.
+ * History's period views (Day, Week, Month), calendar dots, and At a glance.
  * Pure TypeScript so `node --test` can run it.
  */
 import { dayKey, parseDayKey, shiftDay, startOfWeek, weekDays } from './dates.ts';
-import { medKey, type JournalEntry, type JournalKind } from './journal.ts';
+import { medKey, type JournalEntry, type JournalType, type TitleColor } from './journal.ts';
+import type { LogEntry } from './storage.ts';
 
 export type JournalPeriod = 'day' | 'week' | 'month';
 
@@ -12,28 +13,6 @@ export const JOURNAL_PERIODS: { key: JournalPeriod; label: string }[] = [
   { key: 'week', label: 'Week' },
   { key: 'month', label: 'Month' },
 ];
-
-/** How many colors the medication palette has. The colors themselves are CSS (`.jr-med-0` to `.jr-med-7`). */
-export const MED_PALETTE_SIZE = 8;
-
-/**
- * A medication's color slot, from a hash of its lowercased, trimmed name. Nothing is stored, so
- * the same name always gets the same color. Two names can share a slot; names are always shown.
- */
-export function medColorIndex(name: string): number {
-  let h = 0x811c9dc5;
-  for (const ch of medKey(name)) {
-    h ^= ch.codePointAt(0)!;
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0) % MED_PALETTE_SIZE;
-}
-
-/** The CSS class for an entry's dot or swatch. Thoughts and notes have their own colors, outside the palette. */
-export function colorClass(entry: Pick<JournalEntry, 'kind' | 'title'>): string {
-  if (entry.kind === 'medication') return `jr-med-${medColorIndex(entry.title)}`;
-  return entry.kind === 'thoughts' ? 'jr-thoughts' : 'jr-note';
-}
 
 const daysInMonth = (key: string): number => {
   const d = parseDayKey(key);
@@ -75,71 +54,130 @@ export function monthGrid(anchor: string): (string | null)[][] {
 export function entriesForDays(
   index: Map<string, JournalEntry[]>,
   days: readonly string[],
-  filter: readonly JournalKind[]
+  filter: readonly string[]
 ): JournalEntry[] {
   const out: JournalEntry[] = [];
   for (const day of days) {
-    for (const entry of index.get(day) ?? []) if (filter.includes(entry.kind)) out.push(entry);
+    for (const entry of index.get(day) ?? []) if (filter.includes(entry.typeId)) out.push(entry);
   }
   return out;
 }
 
 /** Turn one type on or off. The last one on stays on, so the tab never goes blank. */
-export function toggleKind(filter: readonly JournalKind[], kind: JournalKind): JournalKind[] {
-  if (!filter.includes(kind)) return [...filter, kind];
-  return filter.length > 1 ? filter.filter((k) => k !== kind) : [...filter];
+export function toggleKind(filter: readonly string[], typeId: string): string[] {
+  if (!filter.includes(typeId)) return [...filter, typeId];
+  return filter.length > 1 ? filter.filter((k) => k !== typeId) : [...filter];
 }
 
-export interface MedicationRow {
-  /** Lowercased, trimmed name. */
+export interface GlanceRow {
   key: string;
-  /** The name as written on the latest entry. */
   name: string;
-  /** Times logged in the period. */
   count: number;
-  /** The latest entry for this medication, in any period. */
-  last: JournalEntry;
-}
-
-export interface Glance {
-  medications: MedicationRow[];
-  thoughts: number;
-  notes: number;
+  lastAt: string;
+  hue: number | null;
 }
 
 /**
- * The At a glance numbers: one row per medication logged in the period (most often first), and a
- * count each for thoughts and notes. `last` comes from every entry, so it can be before the period.
+ * At a glance is only for tracked types: one row per title, last logged and count in the period.
+ * Untracked types do not appear.
  */
-export function glance(periodEntries: readonly JournalEntry[], allEntries: readonly JournalEntry[]): Glance {
-  const counts = new Map<string, number>();
-  let thoughts = 0;
-  let notes = 0;
+export function glance(
+  periodEntries: readonly JournalEntry[],
+  allEntries: readonly JournalEntry[],
+  types: readonly JournalType[],
+  titleColors: readonly TitleColor[]
+): GlanceRow[] {
+  const tracked = new Set(types.filter((t) => t.trackByTitle).map((t) => t.id));
+  const counts = new Map<string, { typeId: string; key: string; count: number }>();
   for (const e of periodEntries) {
-    if (e.kind === 'thoughts') thoughts += 1;
-    else if (e.kind === 'note') notes += 1;
-    else counts.set(medKey(e.title), (counts.get(medKey(e.title)) ?? 0) + 1);
+    if (!tracked.has(e.typeId)) continue;
+    const key = medKey(e.title);
+    if (!key) continue;
+    const id = `${e.typeId}:${key}`;
+    const prev = counts.get(id);
+    counts.set(id, { typeId: e.typeId, key, count: (prev?.count ?? 0) + 1 });
   }
   const latest = new Map<string, JournalEntry>();
   for (const e of allEntries) {
-    if (e.kind !== 'medication') continue;
-    const k = medKey(e.title);
-    if (!counts.has(k)) continue;
-    const prev = latest.get(k);
-    if (!prev || e.at > prev.at) latest.set(k, e);
+    if (!tracked.has(e.typeId)) continue;
+    const id = `${e.typeId}:${medKey(e.title)}`;
+    if (!counts.has(id)) continue;
+    const prev = latest.get(id);
+    if (!prev || e.at > prev.at) latest.set(id, e);
   }
-  const medications = [...counts.entries()]
-    .map(([key, count]) => ({ key, name: latest.get(key)!.title, count, last: latest.get(key)! }))
+  return [...counts.entries()]
+    .map(([id, row]) => {
+      const last = latest.get(id)!;
+      const hue = titleColors.find((c) => c.typeId === row.typeId && c.key === row.key)?.hue ?? null;
+      return { key: id, name: last.title, count: row.count, lastAt: last.at, hue };
+    })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  return { medications, thoughts, notes };
 }
 
-/** A short spoken summary of one day for a calendar cell, such as "2 medication, 1 note". */
-export function daySummaryText(entries: readonly JournalEntry[]): string {
-  const n = (kind: JournalKind) => entries.filter((e) => e.kind === kind).length;
-  const parts: string[] = [];
-  if (n('medication')) parts.push(`${n('medication')} medication`);
-  if (n('thoughts')) parts.push(`${n('thoughts')} ${n('thoughts') === 1 ? 'thought' : 'thoughts'}`);
-  if (n('note')) parts.push(`${n('note')} ${n('note') === 1 ? 'note' : 'notes'}`);
-  return parts.join(', ');
+/** Food At a glance: most-eaten foods in the period, with when each was last eaten. */
+export function foodGlance(periodEntries: readonly LogEntry[], allLog: readonly LogEntry[]): { name: string; count: number; lastDate: string }[] {
+  const counts = new Map<string, number>();
+  for (const e of periodEntries) {
+    const key = e.name.trim().toLowerCase();
+    if (!key) continue;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const latest = new Map<string, LogEntry>();
+  for (const e of allLog) {
+    const key = e.name.trim().toLowerCase();
+    if (!counts.has(key)) continue;
+    const prev = latest.get(key);
+    if (!prev || e.createdAt > prev.createdAt) latest.set(key, e);
+  }
+  return [...counts.entries()]
+    .map(([key, count]) => {
+      const last = latest.get(key)!;
+      return { name: last.name, count, lastDate: last.date };
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** Calendar dots: one per type when several types show; one per title when a single tracked type is selected. */
+export function dayDots(
+  entries: readonly JournalEntry[],
+  types: readonly JournalType[],
+  titleColors: readonly TitleColor[],
+  filter: readonly string[]
+): { key: string; hue: number }[] {
+  if (filter.length === 1) {
+    const type = types.find((t) => t.id === filter[0]);
+    if (type?.trackByTitle) {
+      const seen = new Set<string>();
+      const dots: { key: string; hue: number }[] = [];
+      for (const e of entries) {
+        const key = medKey(e.title);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const hue = titleColors.find((c) => c.typeId === type.id && c.key === key)?.hue ?? type.hue;
+        dots.push({ key, hue });
+      }
+      return dots;
+    }
+  }
+  const seen = new Set<string>();
+  const dots: { key: string; hue: number }[] = [];
+  for (const e of entries) {
+    if (seen.has(e.typeId)) continue;
+    seen.add(e.typeId);
+    const type = types.find((t) => t.id === e.typeId);
+    dots.push({ key: e.typeId, hue: type?.hue ?? 200 });
+  }
+  return dots;
+}
+
+/** A short spoken summary of one day for a calendar cell. */
+export function daySummaryText(entries: readonly JournalEntry[], types: readonly JournalType[]): string {
+  const counts = new Map<string, number>();
+  for (const e of entries) counts.set(e.typeId, (counts.get(e.typeId) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([id, n]) => {
+      const name = types.find((t) => t.id === id)?.name ?? 'entry';
+      return `${n} ${name.toLowerCase()}`;
+    })
+    .join(', ');
 }

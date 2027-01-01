@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Custom journal types with named fields (short text, long text, number, choice, mood). Medication, Thoughts, and Note are editable presets. Journal types live in the side menu.
+- Today tab for the current day's food, with a compact calorie summary, a water row in fl oz, and collapsed meal cards.
+- History has Food and Journal views for day, week, and month, plus At a glance.
+- Profile saves a history point when an edit is committed, and graphs weight and calorie target over time.
+
+### Changed
+
+- Tabs are Today, Journal, History, and Profile. Plan and meal planning are removed. Plan data is deleted on upgrade, and older backups ignore it.
+- Water is always shown in fl oz. The cups setting, hide-water setting, water target card, and add-button position card are removed. The water target is an optional field in About you. Daily water and the target cap at 999 fl oz.
+- Medication title colors are stored the first time a title is logged, instead of a hash into 8 slots.
+- IndexedDB `shed_data` version 4. Backup data version 2. Service worker shell cache `shed-shell-v58` to `shed-shell-v59`.
+
 ## [0.18.4] - 2027-01-01
 
 ### Changed

@@ -43,20 +43,6 @@ export interface LogEntry {
   createdAt: string;
 }
 
-export interface PlanEntry {
-  id: string;
-  /** Local day, YYYY-MM-DD. */
-  date: string;
-  meal: Meal;
-  foodId: string | null;
-  name: string;
-  servings: number;
-  amountText: string;
-  /** Copied totals for the planned amount so editing/deleting a saved food won't alter plans. */
-  nutrients: Nutrients;
-  createdAt: string;
-}
-
 /** The localStorage keys older versions saved to. Only the one-time move to IndexedDB reads them (see persist.ts). */
 export const LEGACY_KEYS = {
   profile: 'shed_profile_v1',
@@ -144,25 +130,9 @@ function cleanMealEntry(v: unknown): LogEntry | null {
 }
 
 export const cleanEntry = (v: unknown): LogEntry | null => cleanMealEntry(v);
-export const cleanPlanEntry = (v: unknown): PlanEntry | null => cleanMealEntry(v);
 
 export const cleanList = <T,>(v: unknown, clean: (x: unknown) => T | null): T[] =>
   Array.isArray(v) ? v.map(clean).filter((x): x is T => x !== null) : [];
-
-/** Build a log entry from a planned item without mutating the plan. */
-export function logEntryFromPlan(item: PlanEntry, targetDate: string = item.date, now: Date = new Date()): LogEntry {
-  return {
-    id: newId(),
-    date: targetDate,
-    meal: item.meal,
-    foodId: item.foodId,
-    name: item.name,
-    servings: item.servings,
-    amountText: item.amountText,
-    nutrients: { ...item.nutrients },
-    createdAt: now.toISOString(),
-  };
-}
 
 /** Meal that fits the current time, used as the default when adding food. */
 export function mealForNow(date: Date = new Date()): Meal {

@@ -95,12 +95,12 @@ test('lists come back in a stable order even though the database returns them by
 
 test('water and the journal are saved as records plus their settings and load back whole', async () => {
   const db = new FakeDatabase();
-  await saveWater(db, { settings: { unit: 'floz', goalFlOz: 64, show: true, collapsed: true }, days: [{ date: '2026-12-02', flOz: 16 }, { date: '2026-12-01', flOz: 8 }] });
-  await saveJournal(db, { ...emptyJournal(), filter: ['note'] });
+  await saveWater(db, { settings: { goalFlOz: 64 }, days: [{ date: '2026-12-02', flOz: 16 }, { date: '2026-12-01', flOz: 8 }] });
+  await saveJournal(db, { ...emptyJournal(), filter: ['preset-note'] });
   const data = await loadShedData(db);
-  assert.equal(data.water.settings.unit, 'floz');
+  assert.equal(data.water.settings.goalFlOz, 64);
   assert.deepEqual(data.water.days.map((d) => d.date), ['2026-12-01', '2026-12-02']);
-  assert.deepEqual(data.journal.filter, ['note']);
+  assert.deepEqual(data.journal.filter, ['preset-note']);
 });
 
 test('the move copies every old key, rebuilt and counted, then removes them', async () => {

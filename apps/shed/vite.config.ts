@@ -52,6 +52,7 @@ const HELP_ICON_NAMES = [
   'Keyboard',
   'Lightbulb',
   'Minus',
+  'NotebookPen',
   'Pill',
   'Plus',
   'Repeat2',

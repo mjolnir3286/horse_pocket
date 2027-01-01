@@ -1,237 +1,477 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, CopyPlus, Plus, Target } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, CopyPlus } from 'lucide-react';
 import type { EnergyResult } from '../lib/energy';
-import { sumNutrients, type Nutrients } from '../lib/nutrition';
-import { MEALS, type LogEntry, type Meal } from '../lib/storage';
-import { formatDay, formatLongDay } from '../lib/dates';
-import type { HistoryBounds } from '../lib/history';
-import type { DaySummary } from '../lib/plan';
-import type { PlanEntry } from '../lib/storage';
-import type { WaterSettings } from '../lib/water';
-import { HistoryStrip } from './HistoryStrip';
-import { foodRow, isCardOpen, type DayCardKey, type OpenCards } from '../lib/dayCards';
-import { PlanPrompt } from './PlanPrompt';
-import { WaterCard } from './WaterCard';
+import { sumNutrients } from '../lib/nutrition';
+import { MEALS, type LogEntry } from '../lib/storage';
+import { foodRow } from '../lib/dayCards';
+import { dayOfMonth, formatDay, formatLongDay, formatWeekRange, parseDayKey, shortWeekday, startOfWeek } from '../lib/dates';
+import { entriesForDay, indexLogByDate, type HistoryBounds } from '../lib/history';
+import {
+  dayDots,
+  daySummaryText,
+  entriesForDays,
+  foodGlance,
+  glance,
+  JOURNAL_PERIODS,
+  monthGrid,
+  periodDays,
+  stepAnchor,
+  toggleKind,
+  type JournalPeriod,
+} from '../lib/journalView';
+import { journalRow } from '../lib/dayCards';
+import { lastLoggedNote, lastTakenLabel, type JournalEntry, type JournalType, type TitleColor } from '../lib/journal';
+import { WaterRow } from './WaterRow';
+import { Segmented } from './Segmented';
+import type { WaterDay } from '../lib/water';
+import { waterFor } from '../lib/water';
+
+const WEEKDAY_HEADS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fmt = (n: number | null, digits = 0) => (n == null ? '–' : n.toLocaleString(undefined, { maximumFractionDigits: digits }));
 
 interface HistoryViewProps {
   today: string;
   date: string;
   onDateChange: (date: string) => void;
-  onStepWeek: (deltaWeeks: number) => void;
   bounds: HistoryBounds;
-  /** Totals for the days of the shown week only. */
-  weekSummaries: Map<string, DaySummary>;
-  entries: LogEntry[];
+  log: LogEntry[];
   energy: EnergyResult | null;
-  water: { settings: WaterSettings; flOz: number };
+  waterDays: WaterDay[];
+  waterGoal: number | null;
   onWaterAdjust: (deltaFlOz: number) => void;
-  onWaterToggleCollapsed: () => void;
-  onAddToMeal: (meal: Meal) => void;
-  onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
+  onWaterSet: (flOz: number) => void;
+  onAddToMeal: (meal: LogEntry['meal']) => void;
+  onEditFood: (entry: LogEntry, trigger: HTMLElement) => void;
   onCopyToToday: (entry: LogEntry) => void;
-  onOpenProfile: () => void;
-  /** Planned meals from the last past planned day, still waiting for an answer. */
-  pendingPlan: { day: string; items: PlanEntry[] } | null;
-  onLogPendingPlan: (items: PlanEntry[]) => void;
-  onDismissPendingPlan: () => void;
+  journalTypes: readonly JournalType[];
+  titleColors: readonly TitleColor[];
+  journalFilter: readonly string[];
+  onJournalFilter: (filter: string[]) => void;
+  journalEntries: readonly JournalEntry[];
+  journalIndex: Map<string, JournalEntry[]>;
+  onOpenJournal: (entry: JournalEntry, trigger: HTMLElement) => void;
 }
 
-const fmt = (n: number | null, digits = 0) =>
-  n == null ? '–' : n.toLocaleString(undefined, { maximumFractionDigits: digits });
+export const HistoryView: React.FC<HistoryViewProps> = (props) => {
+  const [mode, setMode] = useState<'food' | 'journal'>('food');
+  const [period, setPeriod] = useState<JournalPeriod>('month');
+  const [anchor, setAnchor] = useState(props.date);
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [openMeal, setOpenMeal] = useState<string | null>(null);
+  const [glanceOpen, setGlanceOpen] = useState(false);
+  const logIndex = useMemo(() => indexLogByDate(props.log), [props.log]);
+  const days = useMemo(() => periodDays(period, anchor), [period, anchor]);
+  const target = props.energy?.target ?? null;
 
-export function MacroSummary({ totals }: { totals: Nutrients }) {
-  const p = totals.protein ?? 0;
-  const c = totals.carbs ?? 0;
-  const f = totals.fat ?? 0;
-  const kcal = p * 4 + c * 4 + f * 9;
-  const pct = (v: number) => (kcal > 0 ? Math.round((v / kcal) * 100) : 0);
-  const items = [
-    { key: 'protein', label: 'Protein', grams: p, share: pct(p * 4) },
-    { key: 'carbs', label: 'Carbs', grams: c, share: pct(c * 4) },
-    { key: 'fat', label: 'Fat', grams: f, share: pct(f * 9) },
-  ];
+  const periodLabel =
+    period === 'day' ? formatDay(anchor, props.today) : period === 'week' ? formatWeekRange(startOfWeek(anchor), props.today) : parseDayKey(anchor).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  const foodPeriodEntries = days.flatMap((d) => entriesForDay(logIndex, d));
+  const journalShown = entriesForDays(props.journalIndex, days, props.journalFilter);
+
   return (
-    <div className="macro-grid">
-      {items.map((m) => (
-        <div key={m.key} className={`macro-cell macro-${m.key}`}>
-          <span className="macro-label">{m.label}</span>
-          <span className="macro-value">{fmt(m.grams, 1)} g</span>
-          <span className="macro-share" aria-label={`${m.share} percent of calories from ${m.label.toLowerCase()}`}>
-            {m.share}%
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export const HistoryView: React.FC<HistoryViewProps> = ({
-  today,
-  date,
-  onDateChange,
-  onStepWeek,
-  bounds,
-  weekSummaries,
-  entries,
-  energy,
-  water,
-  onWaterAdjust,
-  onWaterToggleCollapsed,
-  onAddToMeal,
-  onEdit,
-  onCopyToToday,
-  onOpenProfile,
-  pendingPlan,
-  onLogPendingPlan,
-  onDismissPendingPlan,
-}) => {
-  const isToday = date === today;
-  const [openCards, setOpenCards] = useState<OpenCards>({});
-  const toggleCard = (key: DayCardKey) => setOpenCards((o) => ({ ...o, [key]: !isCardOpen(o, key, false) }));
-  const totals = useMemo(() => sumNutrients(entries.map((e) => e.nutrients)), [entries]);
-  const eaten = totals.calories ?? 0;
-  const target = energy?.target ?? null;
-  const remaining = target != null ? target - eaten : null;
-  const progress = target ? Math.min(1, eaten / target) : 0;
-  const over = remaining != null && remaining < 0;
-  return (
-    <div className="view">
-      {pendingPlan && (
-        <PlanPrompt today={today} day={pendingPlan.day} items={pendingPlan.items} onLog={onLogPendingPlan} onDismiss={onDismissPendingPlan} />
-      )}
-
-      <HistoryStrip
-        today={today}
-        date={date}
-        bounds={bounds}
-        summaries={weekSummaries}
-        target={target}
-        onSelect={onDateChange}
-        onStepWeek={onStepWeek}
+    <div className="view history-view">
+      <h2 className="view-title">History</h2>
+      <Segmented<'food' | 'journal'>
+        label="History"
+        hideLabel
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'food', label: 'Food' },
+          { value: 'journal', label: 'Journal' },
+        ]}
       />
-
-      <div className="history-day-head">
-        <h2 className="day-title" aria-live="polite">
-          {formatDay(date, today)}
-        </h2>
-        {formatDay(date, today) !== formatLongDay(date, today) && <span className="muted small">{formatLongDay(date, today)}</span>}
+      <Segmented<JournalPeriod>
+        label="View"
+        hideLabel
+        value={period}
+        onChange={setPeriod}
+        options={JOURNAL_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
+      />
+      <div className="jr-nav">
+        <button type="button" className="secondary-btn icon-btn" aria-label={`Previous ${period}`} onClick={() => setAnchor(stepAnchor(period, anchor, -1))}>
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+        <h3 className="jr-nav-title" aria-live="polite">
+          {periodLabel}
+        </h3>
+        <button type="button" className="secondary-btn icon-btn" aria-label={`Next ${period}`} onClick={() => setAnchor(stepAnchor(period, anchor, 1))}>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+        <button type="button" className="secondary-btn" disabled={days.includes(props.today)} onClick={() => setAnchor(props.today)}>
+          Today
+        </button>
       </div>
 
-      <section className="card summary-card" aria-label="Calories">
-        <div className="summary-top">
-          <div>
-            <p className="summary-kicker">Eaten</p>
-            <p className="summary-big">
-              {fmt(eaten)} <span className="summary-unit">kcal</span>
-            </p>
+      {mode === 'food' && period === 'month' && (
+        <section className="card jr-month" aria-label={periodLabel}>
+          <div className="jr-grid jr-grid-head" aria-hidden="true">
+            {WEEKDAY_HEADS.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
           </div>
-          {target != null ? (
-            <div className="summary-right">
-              <p className="summary-kicker">{over ? 'Over' : 'Left'}</p>
-              <p className={`summary-big ${over ? 'is-over' : ''}`}>{fmt(Math.abs(remaining!))}</p>
-              <p className="summary-target">of {fmt(target)} target</p>
+          {monthGrid(anchor).map((row, i) => (
+            <div key={i} className="jr-grid">
+              {row.map((day, j) => {
+                if (!day) return <span key={j} className="jr-cell is-blank" aria-hidden="true" />;
+                const list = entriesForDay(logIndex, day);
+                const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
+                const fill = target ? Math.min(100, (kcal / target) * 100) : list.length ? 100 : 0;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={`jr-cell ${day === props.today ? 'is-today' : ''}`}
+                    aria-label={`${formatLongDay(day, props.today)}: ${list.length ? `${Math.round(kcal)} kcal` : 'no food'}`}
+                    onClick={() => {
+                      setAnchor(day);
+                      setPeriod('day');
+                      props.onDateChange(day);
+                    }}
+                  >
+                    <span className="jr-cell-num">{dayOfMonth(day)}</span>
+                    {list.length > 0 && (
+                      <span className="food-day-bar" aria-hidden="true">
+                        <span className="food-day-fill" style={{ width: `${fill}%` }} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          ) : (
-            <button type="button" className="secondary-btn" onClick={onOpenProfile}>
-              <Target size={15} aria-hidden="true" />
-              Set a target
-            </button>
+          ))}
+        </section>
+      )}
+
+      {mode === 'food' && period === 'week' && (
+        <section className="card" aria-label="This week">
+          <ul className="jr-week">
+            {days.map((day) => {
+              const list = entriesForDay(logIndex, day);
+              const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
+              const fill = target ? Math.min(100, (kcal / (target || 1)) * 100) : list.length ? 100 : 0;
+              const open = openDay === day;
+              return (
+                <li key={day}>
+                  <button type="button" className={`jr-week-row ${day === props.today ? 'is-today' : ''}`} aria-expanded={open} onClick={() => setOpenDay(open ? null : day)}>
+                    <span className="jr-week-day">
+                      {shortWeekday(day)} {dayOfMonth(day)}
+                    </span>
+                    {list.length > 0 && (
+                      <span className="food-day-bar" aria-hidden="true">
+                        <span className="food-day-fill" style={{ width: `${fill}%` }} />
+                      </span>
+                    )}
+                    <span className="muted small">{list.length ? `${fmt(kcal)} kcal` : ''}</span>
+                  </button>
+                  {open &&
+                    MEALS.map((meal) => {
+                      const mealList = list.filter((e) => e.meal === meal.key);
+                      const mealOpen = openMeal === `${day}:${meal.key}`;
+                      return (
+                        <div key={meal.key} className="history-meal-block">
+                          <button type="button" className="jr-week-row" onClick={() => setOpenMeal(mealOpen ? null : `${day}:${meal.key}`)}>
+                            {meal.label}
+                          </button>
+                          {mealOpen &&
+                            (mealList.length === 0 ? (
+                              <p className="meal-empty">Nothing logged.</p>
+                            ) : (
+                              <ul className="entry-list">
+                                {mealList.map((e) => (
+                                  <li key={e.id} className="entry-row">
+                                    <button type="button" className="entry-main entry-edit day-row" onClick={(ev) => props.onEditFood(e, ev.currentTarget)}>
+                                      <span className="entry-name">{e.name}</span>
+                                      <span className="entry-kcal">{foodRow(e).calories}</span>
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ))}
+                        </div>
+                      );
+                    })}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {mode === 'food' && period === 'day' && (
+        <FoodDay
+          today={props.today}
+          date={anchor}
+          entries={entriesForDay(logIndex, anchor)}
+          energy={props.energy}
+          waterFlOz={waterFor(props.waterDays, anchor)}
+          waterGoal={props.waterGoal}
+          onWaterAdjust={props.onWaterAdjust}
+          onWaterSet={props.onWaterSet}
+          onEdit={props.onEditFood}
+          onCopyToToday={props.onCopyToToday}
+          onAddToMeal={props.onAddToMeal}
+          onDateChange={(d) => {
+            setAnchor(d);
+            props.onDateChange(d);
+          }}
+        />
+      )}
+
+      {mode === 'journal' && (
+        <>
+          <div className="chip-row" role="group" aria-label="Show these types">
+            {props.journalTypes.map((k) => {
+              const on = props.journalFilter.includes(k.id);
+              return (
+                <button
+                  key={k.id}
+                  type="button"
+                  className={`chip jr-chip ${on ? 'is-active' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => props.onJournalFilter(toggleKind(props.journalFilter, k.id))}
+                >
+                  {k.name}
+                </button>
+              );
+            })}
+          </div>
+          {period === 'month' && (
+            <section className="card jr-month" aria-label={periodLabel}>
+              <div className="jr-grid jr-grid-head" aria-hidden="true">
+                {WEEKDAY_HEADS.map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </div>
+              {monthGrid(anchor).map((row, i) => (
+                <div key={i} className="jr-grid">
+                  {row.map((day, j) => {
+                    if (!day) return <span key={j} className="jr-cell is-blank" aria-hidden="true" />;
+                    const list = entriesForDays(props.journalIndex, [day], props.journalFilter);
+                    const dots = dayDots(list, props.journalTypes, props.titleColors, props.journalFilter);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        className={`jr-cell ${day === props.today ? 'is-today' : ''}`}
+                        aria-label={`${formatLongDay(day, props.today)}: ${daySummaryText(list, props.journalTypes) || 'no entries'}`}
+                        onClick={() => {
+                          setAnchor(day);
+                          setPeriod('day');
+                        }}
+                      >
+                        <span className="jr-cell-num">{dayOfMonth(day)}</span>
+                        <span className="jr-dots" aria-hidden="true">
+                          {dots.map((d) => (
+                            <span key={d.key} className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(d.hue) }} />
+                          ))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </section>
           )}
+          {period === 'week' && (
+            <section className="card" aria-label="This week">
+              <ul className="jr-week">
+                {days.map((day) => {
+                  const list = entriesForDays(props.journalIndex, [day], props.journalFilter);
+                  return (
+                    <li key={day}>
+                      <div className={`jr-week-row ${day === props.today ? 'is-today' : ''}`}>
+                        <span className="jr-week-day">
+                          {shortWeekday(day)} {dayOfMonth(day)}
+                        </span>
+                      </div>
+                      {list.map((e) => {
+                        const type = props.journalTypes.find((t) => t.id === e.typeId);
+                        const r = journalRow(e, type);
+                        const hue = type?.hue ?? 200;
+                        return (
+                          <button key={e.id} type="button" className="entry-main entry-edit day-row journal-row" onClick={(ev) => props.onOpenJournal(e, ev.currentTarget)}>
+                            <span className="journal-row-line">
+                              <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(hue) }} aria-hidden="true" />
+                              <span className="entry-name">
+                                {r.title} · {type?.name}
+                              </span>
+                              <span className="journal-time">{r.time}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {period === 'day' && (
+            <section className="card" aria-label={`Entries for ${formatLongDay(anchor, props.today)}`}>
+              {journalShown.length === 0 ? (
+                <p className="meal-empty">No entries.</p>
+              ) : (
+                <ul className="entry-list">
+                  {journalShown.map((e) => {
+                    const type = props.journalTypes.find((t) => t.id === e.typeId);
+                    const r = journalRow(e, type);
+                    return (
+                      <li key={e.id} className="entry-row">
+                        <button type="button" className="entry-main entry-edit day-row journal-row" onClick={(ev) => props.onOpenJournal(e, ev.currentTarget)}>
+                          <span className="journal-row-line">
+                            <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(type?.hue ?? 200) }} aria-hidden="true" />
+                            <span className="entry-name">
+                              {r.mood && <span aria-hidden="true">{r.mood} </span>}
+                              {r.title}
+                            </span>
+                            <span className="journal-time">{r.time}</span>
+                          </span>
+                          {lastLoggedNote(e, props.journalEntries, type) && <span className="muted small">{lastLoggedNote(e, props.journalEntries, type)}</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+        </>
+      )}
+
+      <section className="card meal-card" aria-labelledby="glance-title">
+        <div className="meal-head">
+          <h3 className="meal-heading">
+            <button type="button" className="summary-toggle meal-toggle" aria-expanded={glanceOpen} onClick={() => setGlanceOpen((o) => !o)}>
+              <span id="glance-title" className="meal-title">
+                At a glance
+              </span>
+              <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${glanceOpen ? 'is-open' : ''}`} />
+            </button>
+          </h3>
         </div>
-        {target != null && (
-          <div
-            className={`progress ${over ? 'is-over' : ''}`}
-            role="progressbar"
-            aria-label="Calories eaten against target"
-            aria-valuemin={0}
-            aria-valuemax={target}
-            aria-valuenow={Math.round(eaten)}
-          >
-            <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
+        {glanceOpen && (
+          <div id="glance-body">
+            {mode === 'food' ? (
+              foodGlance(foodPeriodEntries, props.log).length === 0 ? (
+                <p className="meal-empty">Nothing in this {period}.</p>
+              ) : (
+                <ul className="jr-glance">
+                  {foodGlance(foodPeriodEntries, props.log).map((row) => (
+                    <li key={row.name}>
+                      <span className="jr-glance-name">{row.name}</span>
+                      <span className="muted small">
+                        {row.count} {row.count === 1 ? 'time' : 'times'} · last eaten {formatDay(row.lastDate, props.today)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : glance(journalShown, props.journalEntries, props.journalTypes, props.titleColors).length === 0 ? (
+              <p className="meal-empty">Nothing in this {period}.</p>
+            ) : (
+              <ul className="jr-glance">
+                {glance(journalShown, props.journalEntries, props.journalTypes, props.titleColors).map((m) => (
+                  <li key={m.key}>
+                    <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(m.hue ?? 200) }} aria-hidden="true" />
+                    <span className="jr-glance-name">{m.name}</span>
+                    <span className="muted small">
+                      {m.count} {m.count === 1 ? 'time' : 'times'} · last logged {lastTakenLabel(m.lastAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
-        <MacroSummary totals={totals} />
+      </section>
+    </div>
+  );
+};
+
+function FoodDay({
+  today,
+  date,
+  entries,
+  energy,
+  waterFlOz,
+  waterGoal,
+  onWaterAdjust,
+  onWaterSet,
+  onEdit,
+  onCopyToToday,
+  onAddToMeal,
+}: {
+  today: string;
+  date: string;
+  entries: LogEntry[];
+  energy: EnergyResult | null;
+  waterFlOz: number;
+  waterGoal: number | null;
+  onWaterAdjust: (delta: number) => void;
+  onWaterSet: (n: number) => void;
+  onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
+  onCopyToToday: (entry: LogEntry) => void;
+  onAddToMeal: (meal: LogEntry['meal']) => void;
+  onDateChange: (d: string) => void;
+}) {
+  const totals = sumNutrients(entries.map((e) => e.nutrients));
+  const eaten = totals.calories ?? 0;
+  const target = energy?.target ?? null;
+  const isToday = date === today;
+  return (
+    <>
+      <section className="card summary-card" aria-label="Calories">
+        <p className="summary-big">
+          {fmt(eaten)} <span className="summary-unit">kcal</span>
+          {target != null && <span className="summary-target"> of {fmt(target)} target</span>}
+        </p>
+        <p className="summary-extra">
+          Protein {fmt(totals.protein, 1)} g · Carbs {fmt(totals.carbs, 1)} g · Fat {fmt(totals.fat, 1)} g
+        </p>
         <p className="summary-extra">
           Fiber {fmt(totals.fiber, 1)} g · Sugars {fmt(totals.sugar, 1)} g · Sodium {fmt(totals.sodium)} mg
         </p>
       </section>
-
-      {water.settings.show && (
-        <WaterCard settings={water.settings} flOz={water.flOz} onAdjust={onWaterAdjust} onToggleCollapsed={onWaterToggleCollapsed} />
-      )}
-
+      <WaterRow
+        flOz={waterFlOz}
+        goalFlOz={waterGoal}
+        onAdjust={onWaterAdjust}
+        onSetTotal={onWaterSet}
+      />
       {MEALS.map((meal) => {
-          const list = entries.filter((e) => e.meal === meal.key);
-          const kcal = list.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
-          const open = isCardOpen(openCards, meal.key, false);
-          const listId = `meal-list-${meal.key}`;
-          return (
-            <section key={meal.key} className="card meal-card" aria-labelledby={`meal-${meal.key}`}>
-              <div className="meal-head">
-                <h3 className="meal-heading">
-                  <button
-                    type="button"
-                    className="summary-toggle meal-toggle"
-                    aria-expanded={open}
-                    aria-controls={listId}
-                    onClick={() => toggleCard(meal.key)}
-                  >
-                    <span id={`meal-${meal.key}`} className="meal-title">
-                      {meal.label}
-                    </span>
-                    <span className="meal-kcal">{list.length > 0 ? `${fmt(kcal)} kcal` : ''}</span>
-                    <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${open ? 'is-open' : ''}`} />
-                  </button>
-                </h3>
-                <button
-                  type="button"
-                  className="secondary-btn icon-btn"
-                  aria-label={`Add food to ${meal.label}`}
-                  onClick={() => onAddToMeal(meal.key)}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                </button>
-              </div>
-              {open && (
-                <div id={listId}>
-                  {list.length === 0 ? (
-                    <p className="meal-empty">Nothing logged.</p>
-                  ) : (
-                    <ul className="entry-list">
-                      {list.map((e) => {
-                        const row = foodRow(e);
-                        return (
-                          <li key={e.id} className="entry-row">
-                            <button
-                              type="button"
-                              className="entry-main entry-edit day-row"
-                              aria-label={`Open ${e.name}, ${row.calories} kcal`}
-                              onClick={(ev) => onEdit(e, ev.currentTarget)}
-                            >
-                              <span className="entry-name">{row.name}</span>
-                              <span className="entry-kcal">{row.calories}</span>
-                            </button>
-                            {!isToday && (
-                              <button
-                                type="button"
-                                className="ghost-btn icon-btn"
-                                aria-label={`Add ${e.name} to today`}
-                                title="Add to today"
-                                onClick={() => onCopyToToday(e)}
-                              >
-                                <CopyPlus size={16} aria-hidden="true" />
-                              </button>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </section>
-          );
-        })}
-    </div>
+        const list = entries.filter((e) => e.meal === meal.key);
+        return (
+          <section key={meal.key} className="card meal-card" aria-label={meal.label}>
+            <div className="meal-head">
+              <h3 className="meal-title">{meal.label}</h3>
+              <button type="button" className="secondary-btn" onClick={() => onAddToMeal(meal.key)}>
+                Add
+              </button>
+            </div>
+            {list.length === 0 ? (
+              <p className="meal-empty">Nothing logged.</p>
+            ) : (
+              <ul className="entry-list">
+                {list.map((e) => (
+                  <li key={e.id} className="entry-row">
+                    <button type="button" className="entry-main entry-edit day-row" onClick={(ev) => onEdit(e, ev.currentTarget)}>
+                      <span className="entry-name">{foodRow(e).name}</span>
+                      <span className="entry-kcal">{foodRow(e).calories}</span>
+                    </button>
+                    {!isToday && (
+                      <button type="button" className="ghost-btn icon-btn" aria-label={`Add ${e.name} to today`} onClick={() => onCopyToToday(e)}>
+                        <CopyPlus size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </>
   );
-};
+}

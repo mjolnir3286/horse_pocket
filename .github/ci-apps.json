@@ -118,7 +118,7 @@
     {
       "name": "couch-relay",
       "path": "apps/couch-relay",
-      "install": null,
+      "install": "npm ci",
       "build": null,
       "site": null
     }

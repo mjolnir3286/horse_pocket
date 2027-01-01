@@ -119,17 +119,12 @@ as the other routes. Successful responses are cached at the edge and in the brow
 (`Cache-Control: public, max-age=3600`). If a key is missing or empty, or KV can't be read, the answer is
 `503 {"error":"Data unavailable"}`, which is not cached.
 
-### Create the KV namespace
+### KV namespace
 
-Create one namespace, with Kale's approval, before the first deploy that includes these routes:
-
-- In the Cloudflare dashboard, open **Workers KV**, select **Create instance**, name it `couch-relay-HP_DATA`,
-  and copy its ID.
-- Or, in `apps/couch-relay`, run `npx wrangler kv namespace create HP_DATA`.
-
-In `apps/couch-relay/wrangler.toml`, replace `REPLACE_WITH_HP_DATA_KV_NAMESPACE_ID` under `[[kv_namespaces]]`
-(`binding = "HP_DATA"`) with that ID, and commit the change through a pull request. No preview namespace is
-needed; `wrangler dev` uses local storage.
+The namespace is `couch-relay-HP_DATA` (ID `b0b5f1b8c19f4d81b168356bf2761d74`, created 2027-01-01), bound as
+`HP_DATA` under `[[kv_namespaces]]` in `wrangler.toml`. No preview namespace is needed; `wrangler dev` uses local
+storage. If it is ever recreated, put the new ID in `wrangler.toml` and in the `daily-lists` environment's
+`HP_DATA_NAMESPACE_ID` variable through a pull request.
 
 ### Fill KV the first time
 

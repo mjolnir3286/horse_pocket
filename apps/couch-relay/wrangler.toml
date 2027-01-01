@@ -13,7 +13,7 @@ workers_dev = false
 # (see "Daily lists" in README.md).
 [[kv_namespaces]]
 binding = "HP_DATA"
-id = "REPLACE_WITH_HP_DATA_KV_NAMESPACE_ID"
+id = "b0b5f1b8c19f4d81b168356bf2761d74"
 
 # Per-client rate limit (Workers Rate Limiting binding, free plan, no extra cost).
 # Limits are per client IP and per Cloudflare location, and approximate. Both must pass.

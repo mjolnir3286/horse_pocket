@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ConfirmSheet, FullScreenView, TrashDeleteButton } from '@hp/shared';
-import { Palette, Pencil, Plus } from 'lucide-react';
+import { ConfirmSheet, FullScreenView, ReorderableList, TrashDeleteButton } from '@hp/shared';
+import { Check, Palette, Pencil, Plus, Save } from 'lucide-react';
 import { HUE_PALETTE, hueCss, nextUnusedHue, parseHue } from '../lib/colors';
 import {
   FIELD_KINDS,
   addField,
+  countedFields,
+  MAX_CUSTOM_FIELDS,
   assignMissingTitleColors,
   countFieldValues,
   deleteField,
@@ -39,6 +41,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
   const [newTypeHue, setNewTypeHue] = useState<string | null>(null);
   const [newColorOpen, setNewColorOpen] = useState(false);
   const [colorPick, setColorPick] = useState<string | null>(null);
+  const [addingField, setAddingField] = useState(false);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldKind, setNewFieldKind] = useState<FieldKind>('short');
   const [choiceDrafts, setChoiceDrafts] = useState<Record<string, string>>({});
@@ -134,22 +137,30 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             </div>
           )}
         </div>
-        <ul className="hp-item-manager-list hp-tag-manager-list">
-          {journal.types.map((type) => (
-            <li key={type.id} className="hp-item-manager-row hp-tag-manager-row">
+        <ReorderableList
+          label="Journal types"
+          items={journal.types}
+          getId={(type) => type.id}
+          onReorder={(types) => applyTypes(types.map((t, i) => ({ ...t, order: i })))}
+          renderRow={(type, reordering) => (
+            <div className="hp-item-manager-row hp-tag-manager-row">
               <div className="hp-item-manager-line hp-tag-manager-line">
                 <span className="hp-tag-manager-dot" style={{ background: hueCss(type.hue) }} aria-hidden="true" />
                 <span className="hp-tag-manager-name">{type.name}</span>
                 <span className="muted small hp-item-manager-count">{journal.entries.filter((e) => e.typeId === type.id).length}</span>
-                <button type="button" className="ghost-btn icon-btn" aria-label={`Edit ${type.name}`} title="Edit" onClick={() => setEditing(type)}>
-                  <Pencil size={17} aria-hidden="true" />
-                </button>
-                <button type="button" className={`ghost-btn icon-btn hp-tag-manager-color-btn${colorPick === type.id ? ' active' : ''}`} aria-label={`Color of ${type.name}`} title="Color" aria-expanded={colorPick === type.id} onClick={() => setColorPick(colorPick === type.id ? null : type.id)}>
-                  <Palette size={17} aria-hidden="true" />
-                </button>
-                <TrashDeleteButton className="row-delete" label={`Delete ${type.name}`} disabled={journal.types.length <= 1} onClick={() => journal.types.length > 1 && setPendingType(type)} />
+                {!reordering && (
+                  <>
+                    <button type="button" className="ghost-btn icon-btn" aria-label={`Edit ${type.name}`} title="Edit" onClick={() => setEditing(type)}>
+                      <Pencil size={17} aria-hidden="true" />
+                    </button>
+                    <button type="button" className={`ghost-btn icon-btn hp-tag-manager-color-btn${colorPick === type.id ? ' active' : ''}`} aria-label={`Color of ${type.name}`} title="Color" aria-expanded={colorPick === type.id} onClick={() => setColorPick(colorPick === type.id ? null : type.id)}>
+                      <Palette size={17} aria-hidden="true" />
+                    </button>
+                    <TrashDeleteButton className="row-delete" label={`Delete ${type.name}`} disabled={journal.types.length <= 1} onClick={() => journal.types.length > 1 && setPendingType(type)} />
+                  </>
+                )}
               </div>
-              {colorPick === type.id && (
+              {!reordering && colorPick === type.id && (
                 <div className="hp-tag-swatches" role="group" aria-label={`Color of ${type.name}`}>
                   {colorOptions.map((c) => (
                     <button
@@ -166,19 +177,38 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                   ))}
                 </div>
               )}
-            </li>
-          ))}
-        </ul>
+            </div>
+          )}
+        />
       </FullScreenView>
 
       {open && liveEditing && (
         <FullScreenView
           open
           onClose={() => setEditing(null)}
-          kicker={liveEditing.name}
-          title="Fields"
+          title={liveEditing.name}
           className="hp-item-manager hp-item-manager-full"
           layout="chrome"
+          headerActions={
+            <button
+              type="button"
+              className="ghost-btn icon-btn"
+              aria-label="Save"
+              title="Save"
+              onClick={() => {
+                const draft = typeNameDrafts[liveEditing.id] ?? liveEditing.name;
+                let types = renameType(journal.types, liveEditing.id, draft);
+                for (const field of liveEditing.fields) {
+                  const name = fieldNameDrafts[field.id];
+                  if (name != null) types = renameField(types, liveEditing.id, field.id, name);
+                }
+                applyTypes(types);
+                setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
+              }}
+            >
+              <Save size={18} aria-hidden="true" />
+            </button>
+          }
         >
           <label className="field">
             <span className="field-label">Name</span>
@@ -195,60 +225,99 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
               }}
             />
           </label>
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={liveEditing.trackByTitle}
-              onChange={(e) => {
-                const next = { ...liveEditing, trackByTitle: e.target.checked };
-                const types = journal.types.map((t) => (t.id === next.id ? next : t));
-                const titleColors = next.trackByTitle ? assignMissingTitleColors(types, journal.entries, journal.titleColors) : journal.titleColors;
-                setEditing(next);
-                applyTypes(types, { titleColors });
-              }}
-            />
-            <span>Track by title</span>
-          </label>
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={liveEditing.logAgain}
-              onChange={(e) => {
-                const next = { ...liveEditing, logAgain: e.target.checked };
-                setEditing(next);
-                applyTypes(journal.types.map((t) => (t.id === next.id ? next : t)));
-              }}
-            />
-            <span>Log again</span>
-          </label>
-          <div className="field-row">
-            <input className="input" placeholder="New field" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)} />
-            <select className="input" value={newFieldKind} onChange={(e) => setNewFieldKind(e.target.value as FieldKind)} aria-label="Field kind">
-              {FIELD_KINDS.map((k) => (
-                <option key={k.key} value={k.key}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="secondary-btn hp-item-manager-add-btn"
-              onClick={() => {
-                const name = newFieldName.trim();
-                if (!name) return;
-                const field: JournalField = { id: newId(), name, kind: newFieldKind, options: [] };
-                const types = addField(journal.types, liveEditing.id, field);
-                applyTypes(types);
-                setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
-                setNewFieldName('');
-              }}
-            >
-              <Plus size={16} aria-hidden="true" /> Add
-            </button>
+          <div className="type-switch-row">
+            <span>At-a-glance tracking</span>
+            <label className="macro-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={liveEditing.trackByTitle}
+                aria-label="At-a-glance tracking"
+                onChange={(e) => {
+                  const next = { ...liveEditing, trackByTitle: e.target.checked };
+                  const types = journal.types.map((t) => (t.id === next.id ? next : t));
+                  const titleColors = next.trackByTitle ? assignMissingTitleColors(types, journal.entries, journal.titleColors) : journal.titleColors;
+                  setEditing(next);
+                  applyTypes(types, { titleColors });
+                }}
+              />
+            </label>
           </div>
-          <ul className="hp-item-manager-list">
-            {liveEditing.fields.map((field) => (
-              <li key={field.id} className="journal-field-block">
+          <div className="type-switch-row">
+            <span>Log again quick action</span>
+            <label className="macro-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={liveEditing.logAgain}
+                aria-label="Log again quick action"
+                onChange={(e) => {
+                  const next = { ...liveEditing, logAgain: e.target.checked };
+                  setEditing(next);
+                  applyTypes(journal.types.map((t) => (t.id === next.id ? next : t)));
+                }}
+              />
+            </label>
+          </div>
+          <ReorderableList
+            label="Fields"
+            toolbar={(reorderButton) => (
+              <>
+              <div className="fields-section-head">
+                <h3 className="card-title">Fields</h3>
+                <button
+                  type="button"
+                  className="ghost-btn icon-btn"
+                  aria-label="Add field"
+                  title="Add field"
+                  disabled={countedFields(liveEditing.fields) >= MAX_CUSTOM_FIELDS}
+                  onClick={() => setAddingField(true)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                </button>
+                {reorderButton}
+              </div>
+          {addingField && (
+            <div className="field-add-row">
+              <input className="input" placeholder="New field" aria-label="New field" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)} />
+              <select className="input" value={newFieldKind} onChange={(e) => setNewFieldKind(e.target.value as FieldKind)} aria-label="Field kind">
+                {FIELD_KINDS.map((k) => (
+                  <option key={k.key} value={k.key}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="ghost-btn icon-btn"
+                aria-label="Confirm field"
+                title="Confirm field"
+                onClick={() => {
+                  const name = newFieldName.trim();
+                  if (!name) return;
+                  const field: JournalField = { id: newId(), name, kind: newFieldKind, options: [] };
+                  const types = addField(journal.types, liveEditing.id, field);
+                  applyTypes(types);
+                  setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
+                  setNewFieldName('');
+                  setAddingField(false);
+                }}
+              >
+                <Check size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+              </>
+            )}
+            items={liveEditing.fields}
+            getId={(field) => field.id}
+            onReorder={(fields) => {
+              const types = journal.types.map((t) => (t.id === liveEditing.id ? { ...t, fields } : t));
+              applyTypes(types);
+              setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
+            }}
+            renderRow={(field, reordering) => (
+              <div className="journal-field-block">
                 <div className="hp-item-manager-row">
                 <input
                   className="input"
@@ -268,7 +337,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                   }}
                 />
                 <span className="muted small journal-field-kind">{FIELD_KINDS.find((k) => k.key === field.kind)?.label}</span>
-                <TrashDeleteButton label={`Delete ${field.name}`} onClick={() => setPendingField({ type: liveEditing, field })} />
+                {!reordering && <TrashDeleteButton label={`Delete ${field.name}`} onClick={() => setPendingField({ type: liveEditing, field })} />}
                 </div>
                 {field.kind === 'choice' && (
                   <div className="choice-editor">
@@ -320,9 +389,9 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                     </button>
                   </div>
                 )}
-              </li>
-            ))}
-          </ul>
+              </div>
+            )}
+          />
         </FullScreenView>
       )}
 

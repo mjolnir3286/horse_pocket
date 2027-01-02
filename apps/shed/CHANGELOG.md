@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Journal field kind Section, a named divider with no stored value. A type can have at most 10 fields besides sections.
+- Journal types and a type's fields can be reordered. The saved type order is used in the add picker, the History Types menu, and At a glance.
+
+### Changed
+
+- Today’s macro bar spans the card, and Today cards share one gap.
+- History week rows show a chevron, the week title drops the current year, and the date picker’s Today button uses the normal small-button style.
+- Profile’s calorie goal and daily target are one card.
+- The journal type editor uses the type name as its title, switch rows for At-a-glance tracking and Log again, and a compact add-field row.
+- Number and choice fields on the journal form can share a row. All eight mood buttons fit on one row.
+- The add-to-journal picker uses full-width rows with a chevron.
 - Custom journal types with named fields (short text, long text, number, choice, mood). Medication, Thoughts, and Note are editable presets. Journal types live in the side menu.
 - Today tab for the current day's food, with a compact calorie summary, a water row in fl oz, and collapsed meal cards.
 - History has Food and Journal views for day, week, and month, plus At a glance.

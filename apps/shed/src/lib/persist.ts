@@ -108,7 +108,7 @@ export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
   // Plan data is deleted silently so nothing orphaned stays in storage (#530).
   if (plan.length > 0) await db.saveCollection(STORES.plan, [], id);
   // Persist migrated journal types and title colors, and rewritten entries, once.
-  if (needsJournalRewrite(journalEntries, journalTypes, journal) || journalFilter.typesReady !== true) {
+  if (needsJournalRewrite(journalEntries, journalTypes, journal) || journalFilter.typesReady !== true || journal.types.some((t, i) => t.order !== i)) {
     await saveJournal(db, journal);
   }
   return data;
@@ -170,7 +170,7 @@ export async function saveWater(db: ShedDatabase, water: WaterData): Promise<boo
 export async function saveJournal(db: ShedDatabase, journal: JournalData): Promise<boolean> {
   const results = await Promise.all([
     db.saveCollection<JournalEntry>(STORES.journal, journal.entries, id),
-    db.saveCollection<JournalType>(STORES.journalTypes, journal.types, id),
+    db.saveCollection<JournalType>(STORES.journalTypes, journal.types.map((t, i) => ({ ...t, order: i })), id),
     db.saveCollection<TitleColor>(STORES.titleColors, journal.titleColors, id),
     db.saveFields(STORES.journalFilter, { ...journalFilterFields(journal.filter), typesReady: true }),
   ]);

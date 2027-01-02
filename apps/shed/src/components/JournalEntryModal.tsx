@@ -116,6 +116,13 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
       ) : (
         <dl className="journal-detail-fields">
           {type.fields.map((field) => {
+            if (field.kind === 'section') {
+              return (
+                <div key={field.id} className="journal-section">
+                  <span>{field.name}</span>
+                </div>
+              );
+            }
             const value = entry.values[field.id] ?? '';
             if (!value) return null;
             return (

@@ -2726,6 +2726,30 @@ body:has(.hp-list-picker) .hp-selection-bar {
   outline-offset: 2px;
 }
 
+/* Reorderable list (0.35.0). */
+.hp-reorder-head {
+  display: flex;
+  justify-content: flex-end;
+}
+.hp-reorder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hp-reorder-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hp-reorder-body {
+  flex: 1;
+  min-width: 0;
+}
+.hp-reorder-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
 /* Compact checkbox filter menu (0.34.1), from Couch's Platforms control. */
 .platform-filter {
   position: relative;

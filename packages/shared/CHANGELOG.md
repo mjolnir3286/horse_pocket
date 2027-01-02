@@ -11,6 +11,11 @@ until they are ready to upgrade. Breaking changes require a major bump.
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-02
+
+### Added
+- `ReorderableList`: rows reorder by pointer drag or by Arrow Up/Down on a focused handle. The header button enters reorder mode and becomes a check to leave it.
+
 ## [0.34.1] - 2027-01-02
 
 ### Added

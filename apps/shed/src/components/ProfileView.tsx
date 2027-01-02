@@ -21,7 +21,7 @@ import {
 import { MAX_GOAL_FL_OZ, type WaterSettings } from '../lib/water';
 import type { ProfilePoint } from '../lib/profileHistory';
 import type { LogEntry } from '../lib/storage';
-import { kcalByDay, monthDayKeys, monthLabel, rollingAverage, shiftMonth, weightSeries } from '../lib/profileGraphs';
+import { kcalByDay, lastDayWithData, monthDayKeys, monthLabel, monthTickDays, rollingAverage, shiftMonth, weightSeries } from '../lib/profileGraphs';
 import { Segmented } from './Segmented';
 
 interface ProfileViewProps {
@@ -180,6 +180,7 @@ function MonthGraphs({
   history,
   target,
   imperial,
+  today,
 }: {
   month: string;
   onMonth: (month: string) => void;
@@ -187,10 +188,13 @@ function MonthGraphs({
   history: readonly ProfilePoint[];
   target: number | null;
   imperial: boolean;
+  today: string;
 }) {
   const days = monthDayKeys(month);
   const kcal = kcalByDay(log, days);
-  const avg = rollingAverage(log, days);
+  const through = days.includes(today) ? today : lastDayWithData(log, days);
+  const avg = rollingAverage(log, days, through);
+  const ticks = monthTickDays(days);
   const weights = weightSeries(history, days);
   const kcalMax = Math.max(target ?? 0, ...kcal, ...avg.map((n) => n ?? 0), 1);
   const wVals = weights.map((p) => (imperial ? kgToLb(p.weightKg) : p.weightKg));
@@ -227,19 +231,27 @@ function MonthGraphs({
         ))}
         {avgPath && <polyline fill="none" stroke="var(--text)" strokeWidth="1.2" points={avgPath} />}
         {target != null && <line x1="28" x2="298" y1={yK(target)} y2={yK(target)} stroke="var(--text-muted)" strokeDasharray="3 3" strokeWidth="1" />}
-        <text x="28" y="66" className="graph-axis">{days[0].slice(8)}</text>
-        <text x="286" y="66" className="graph-axis">{days[days.length - 1].slice(8)}</text>
+        {ticks.map((day) => (
+          <g key={day}>
+            <line x1={xDay(day)} x2={xDay(day)} y1="10" y2="52" stroke="var(--border)" strokeWidth="0.6" />
+            <text x={xDay(day)} y="66" textAnchor="middle" className="graph-axis">{day.slice(8)}</text>
+          </g>
+        ))}
       </svg>
       <p className="muted small graph-caption">Weight</p>
       <svg className="profile-mini-graph" viewBox="0 0 320 70" role="img" aria-label="Weight">
         <text x="2" y="14" className="graph-axis">{Math.round(wMax)}</text>
         {wMax !== wMin && <text x="2" y="52" className="graph-axis">{Math.round(wMin)}</text>}
         {wPath && <polyline fill="none" stroke="var(--accent)" strokeWidth="1.5" points={wPath} />}
-        {weights.map((p) => (
-          <circle key={`${p.day}-${p.weightKg}`} cx={xDay(p.day)} cy={yW(imperial ? kgToLb(p.weightKg) : p.weightKg)} r="2.2" fill="var(--accent)" />
+        {weights.filter((p) => p.recorded).map((p) => (
+          <circle key={`${p.day}-${p.weightKg}`} cx={xDay(p.day)} cy={yW(imperial ? kgToLb(p.weightKg) : p.weightKg)} r="3" fill="var(--accent)" />
         ))}
-        <text x="28" y="66" className="graph-axis">{days[0].slice(8)}</text>
-        <text x="286" y="66" className="graph-axis">{days[days.length - 1].slice(8)}</text>
+        {ticks.map((day) => (
+          <g key={day}>
+            <line x1={xDay(day)} x2={xDay(day)} y1="10" y2="52" stroke="var(--border)" strokeWidth="0.6" />
+            <text x={xDay(day)} y="66" textAnchor="middle" className="graph-axis">{day.slice(8)}</text>
+          </g>
+        ))}
       </svg>
     </div>
   );
@@ -349,90 +361,78 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onC
         )}
       </section>
 
-      <section className="card form-card profile-compact" aria-label="Calorie goal">
-            <Segmented<GoalMode>
-              label="Calorie goal"
-              hideLabel
-              value={profile.goalMode}
-              onChange={(goalMode) => update({ goalMode })}
+      <section className="card result-card result-compact" aria-labelledby="profile-result" aria-live="polite">
+        <div className="target-card-head">
+          <h3 id="profile-result" className="card-title">
+            Your daily target
+          </h3>
+          <Segmented<GoalMode>
+            label="Calorie goal"
+            hideLabel
+            value={profile.goalMode}
+            onChange={(goalMode) => update({ goalMode })}
+            options={[
+              { value: 'calculated', label: 'Calculated' },
+              { value: 'custom', label: 'Custom' },
+            ]}
+          />
+        </div>
+        {!custom && (
+          <>
+            <label className="field">
+              <span className="field-label">Activity level</span>
+              <select className="input" value={profile.activity} onChange={(e) => update({ activity: e.target.value as Activity })}>
+                {ACTIVITY_LEVELS.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.label} — {a.detail}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Segmented<Goal>
+              label="Goal"
+              value={profile.goal}
+              onChange={(goal) => update({ goal })}
               options={[
-                { value: 'calculated', label: 'Calculated' },
-                { value: 'custom', label: 'Custom' },
+                { value: 'lose', label: 'Lose' },
+                { value: 'maintain', label: 'Maintain' },
+                { value: 'gain', label: 'Gain' },
               ]}
             />
-            {!custom && (
-              <>
-                <label className="field">
-                  <span className="field-label">Activity level</span>
-                  <select className="input" value={profile.activity} onChange={(e) => update({ activity: e.target.value as Activity })}>
-                    {ACTIVITY_LEVELS.map((a) => (
-                      <option key={a.key} value={a.key}>
-                        {a.label} — {a.detail}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Segmented<Goal>
-                  label="Goal"
-                  value={profile.goal}
-                  onChange={(goal) => update({ goal })}
-                  options={[
-                    { value: 'lose', label: 'Lose' },
-                    { value: 'maintain', label: 'Maintain' },
-                    { value: 'gain', label: 'Gain' },
-                  ]}
-                />
-                {profile.goal !== 'maintain' && (
-                  <Segmented<Pace>
-                    label="Pace"
-                    value={profile.pace}
-                    onChange={(pace) => update({ pace })}
-                    options={[
-                      { value: 'gentle', label: profile.goal === 'lose' ? 'Gentle (−250/day)' : 'Gentle (+250/day)' },
-                      { value: 'steady', label: profile.goal === 'lose' ? 'Steady (−500/day)' : 'Steady (+500/day)' },
-                    ]}
-                  />
-                )}
-              </>
-            )}
-            {custom && (
-              <UnitField
-                label="Calorie target"
-                unit="kcal"
-                inputMode="numeric"
-                value={customTarget}
-                onChange={(v) => {
-                  const next = v.replace(/[^\d]/g, '');
-                  setCustomTarget(next);
-                  update({ customTarget: next === '' ? null : Number(next) });
-                }}
+            {profile.goal !== 'maintain' && (
+              <Segmented<Pace>
+                label="Pace"
+                value={profile.pace}
+                onChange={(pace) => update({ pace })}
+                options={[
+                  { value: 'gentle', label: profile.goal === 'lose' ? 'Gentle (−250/day)' : 'Gentle (+250/day)' },
+                  { value: 'steady', label: profile.goal === 'lose' ? 'Steady (−500/day)' : 'Steady (+500/day)' },
+                ]}
               />
             )}
-      </section>
-
-      <section className="card result-card result-compact" aria-labelledby="profile-result" aria-live="polite">
-        <h3 id="profile-result" className="card-title">
-          Your daily target
-        </h3>
-        {custom && (profile.customTarget == null || profile.customTarget <= 0) ? (
-          filled ? (
-            <p className="result-big">
-              — <span className="summary-unit">kcal / day</span>
-            </p>
-          ) : (
-            <p className="muted">Enter your age, height, and weight to see your target.</p>
-          )
+          </>
+        )}
+        {custom ? (
+          <UnitField
+            label="Calorie target"
+            unit="kcal"
+            inputMode="numeric"
+            value={customTarget}
+            onChange={(v) => {
+              const next = v.replace(/[^\d]/g, '');
+              setCustomTarget(next);
+              update({ customTarget: next === '' ? null : Number(next) });
+            }}
+          />
         ) : energy ? (
           <>
             <p className="result-big">
               {energy.target.toLocaleString()} <span className="summary-unit">kcal / day</span>
             </p>
-            {!custom && (
-              <p className="muted small">
-                BMR {energy.bmr.toLocaleString()} · Maintenance {energy.tdee.toLocaleString()} · Goal {energy.adjustment > 0 ? '+' : energy.adjustment < 0 ? '−' : ''}
-                {Math.abs(energy.adjustment).toLocaleString()}
-              </p>
-            )}
+            <p className="muted small">
+              BMR {energy.bmr.toLocaleString()} · Maintenance {energy.tdee.toLocaleString()} · Goal {energy.adjustment > 0 ? '+' : energy.adjustment < 0 ? '−' : ''}
+              {Math.abs(energy.adjustment).toLocaleString()}
+            </p>
             {energy.limitedBy === 'deficit-cap' && (
               <p className="note">
                 <Info size={14} aria-hidden="true" /> Deficit capped at {Math.round(MAX_DEFICIT_SHARE * 100)}% below maintenance.
@@ -457,7 +457,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onC
           </span>
           <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${historyOpen ? 'is-open' : ''}`} />
         </button>
-        {historyOpen && <MonthGraphs month={month} onMonth={setMonth} log={log} history={history} target={energy?.target ?? null} imperial={imperial} />}
+        {historyOpen && <MonthGraphs month={month} onMonth={setMonth} log={log} history={history} target={energy?.target ?? null} imperial={imperial} today={today} />}
       </section>
     </div>
   );

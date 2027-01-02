@@ -21,7 +21,9 @@ import {
   renameType,
 } from './journal.ts';
 import { mealDotSlots } from './history.ts';
-import { rollingAverage } from './profileGraphs.ts';
+import { lastDayWithData, monthTickDays, rollingAverage } from './profileGraphs.ts';
+import { formatWeekRange } from './dates.ts';
+import { addField, countedFields, MAX_CUSTOM_FIELDS, sortTypes } from './journal.ts';
 import { loadShedData, saveJournal, STORES, type ShedDatabase } from './persist.ts';
 import { cleanWater, MAX_DAY_FL_OZ } from './water.ts';
 import { buildTitleSuggestions } from './medSuggestions.ts';
@@ -252,6 +254,73 @@ test('a 7-day rolling average uses the six days before each date', () => {
   const log = [food('2026-12-01', 700), food('2026-12-07', 700)];
   const avg = rollingAverage(log, ['2026-12-07']);
   assert.equal(avg[0], 200);
+});
+
+test('week range drops the current year and shows the year only on a crossing end date', () => {
+  const current = formatWeekRange('2027-01-03', '2027-01-02');
+  assert.equal(current.includes('2027'), false);
+  const crossing = formatWeekRange('2026-12-27', '2027-01-02');
+  assert.equal(crossing.includes('2026'), false);
+  assert.equal(crossing.endsWith('2027'), true);
+  const past = formatWeekRange('2026-12-20', '2027-01-02');
+  assert.equal(past.includes('2026 –'), false);
+  assert.match(past, /26, 2026$/);
+  assert.equal(past.includes('day:'), false);
+});
+
+test('rolling average stops after the cutoff day', () => {
+  const food = (date: string, calories: number): LogEntry => ({
+    id: date,
+    date,
+    meal: 'lunch',
+    foodId: null,
+    name: 'x',
+    servings: 1,
+    amountText: '',
+    nutrients: { ...emptyNutrients(), calories },
+    createdAt: `${date}T12:00:00.000Z`,
+  });
+  const log = [food('2026-12-01', 700), food('2026-12-07', 700)];
+  const avg = rollingAverage(log, ['2026-12-07', '2026-12-08'], '2026-12-07');
+  assert.equal(avg[0], 200);
+  assert.equal(avg[1], null);
+  assert.equal(lastDayWithData(log, ['2026-12-01', '2026-12-07', '2026-12-08']), '2026-12-07');
+  assert.deepEqual(monthTickDays(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29', '2026-12-31']), [
+    '2026-12-01',
+    '2026-12-08',
+    '2026-12-15',
+    '2026-12-22',
+    '2026-12-29',
+    '2026-12-31',
+  ]);
+});
+
+test('section fields store no value and do not count toward the 10 field cap', () => {
+  const section = { id: 's', name: 'Vitals', kind: 'section' as const, options: [] };
+  assert.equal(cleanFieldValue(section, 'nope'), '');
+  let types = presetTypes();
+  const typeId = types[0].id;
+  for (let i = 0; i < MAX_CUSTOM_FIELDS; i += 1) {
+    types = addField(types, typeId, { id: `f${i}`, name: `F${i}`, kind: 'number', options: [] });
+  }
+  types = addField(types, typeId, { id: 'extra', name: 'Extra', kind: 'number', options: [] });
+  types = addField(types, typeId, section);
+  const fields = types.find((t) => t.id === typeId)!.fields;
+  assert.equal(countedFields(fields), MAX_CUSTOM_FIELDS);
+  assert.equal(fields.some((f) => f.id === 'extra'), false);
+  assert.equal(fields.some((f) => f.id === 's'), true);
+});
+
+test('types without a saved order start as presets first', () => {
+  const types = sortTypes([
+    { id: 'custom', name: 'Custom', builtIn: false, trackByTitle: false, logAgain: false, hue: 10, fields: [] },
+    { id: PRESET_NOTE, name: 'Note', builtIn: true, trackByTitle: false, logAgain: false, hue: 20, fields: [] },
+    { id: PRESET_MEDICATION, name: 'Medication', builtIn: true, trackByTitle: true, logAgain: true, hue: 30, fields: [] },
+  ]);
+  assert.deepEqual(
+    types.map((t) => t.id),
+    [PRESET_MEDICATION, PRESET_NOTE, 'custom']
+  );
 });
 
 test('Clear on the type filter returns every type', () => {

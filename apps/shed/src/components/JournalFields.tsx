@@ -17,7 +17,7 @@ const setValue = (form: JournalForm, fieldId: string, value: string): Partial<Jo
 export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChange, journalEntries }) => {
   const moodName = useId();
   return (
-    <>
+    <div className="journal-form-fields">
       {type.trackByTitle && journalEntries ? (
         <TitleField
           value={form.title}
@@ -46,6 +46,13 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChan
 
       {type.fields.map((field) => {
         const value = form.values[field.id] ?? '';
+        if (field.kind === 'section') {
+          return (
+            <div key={field.id} className="journal-section">
+              <span>{field.name}</span>
+            </div>
+          );
+        }
         if (field.kind === 'mood') {
           return (
             <fieldset key={field.id} className="mood-field">
@@ -83,10 +90,11 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChan
           );
         }
         if (field.kind === 'choice') {
+          const longest = Math.max(1, ...field.options.map((opt) => opt.length), value.length);
           return (
-            <label key={field.id} className="field">
+            <label key={field.id} className="field journal-field-compact">
               <span className="field-label">{field.name}</span>
-              <select className="input" value={value} onChange={(e) => onChange(setValue(form, field.id, e.target.value))}>
+              <select className="input" style={{ width: `${longest + 3}ch` }} value={value} onChange={(e) => onChange(setValue(form, field.id, e.target.value))}>
                 <option value=""> </option>
                 {value && !field.options.includes(value) && <option value={value}>{value}</option>}
                 {field.options.map((opt) => (
@@ -99,7 +107,7 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChan
           );
         }
         return (
-          <label key={field.id} className="field">
+          <label key={field.id} className={`field${field.kind === 'number' ? ' journal-field-compact' : ''}`}>
             <span className="field-label">{field.name}</span>
             <input
               className="input"
@@ -115,6 +123,6 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChan
           </label>
         );
       })}
-    </>
+    </div>
   );
 };

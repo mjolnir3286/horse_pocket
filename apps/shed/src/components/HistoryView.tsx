@@ -180,6 +180,7 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                       </span>
                     )}
                     <span className="muted small jr-week-kcal">{list.length ? `${fmt(kcal)} kcal` : '0 kcal'}</span>
+                    <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${open ? 'is-open' : ''}`} />
                   </button>
                   {open && list.length === 0 && <p className="meal-empty">No meals logged</p>}
                   {open && list.length > 0 &&

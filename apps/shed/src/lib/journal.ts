@@ -8,7 +8,7 @@
 import { dayKey } from './dates.ts';
 import { PRESET_HUES, cleanHue, nextUnusedHue } from './colors.ts';
 
-export type FieldKind = 'short' | 'long' | 'number' | 'choice' | 'mood';
+export type FieldKind = 'short' | 'long' | 'number' | 'choice' | 'mood' | 'section';
 
 export const FIELD_KINDS: { key: FieldKind; label: string }[] = [
   { key: 'short', label: 'Short text' },
@@ -16,7 +16,14 @@ export const FIELD_KINDS: { key: FieldKind; label: string }[] = [
   { key: 'number', label: 'Number' },
   { key: 'choice', label: 'Choice' },
   { key: 'mood', label: 'Mood' },
+  { key: 'section', label: 'Section' },
 ];
+
+export const MAX_CUSTOM_FIELDS = 10;
+
+export function countedFields(fields: readonly JournalField[]): number {
+  return fields.filter((f) => f.kind !== 'section').length;
+}
 
 /** Emoji for Mood fields. Stored as the emoji itself, and anything not in this list is dropped. */
 export const MOODS: { emoji: string; label: string }[] = [
@@ -70,6 +77,8 @@ export interface JournalType {
   logAgain: boolean;
   /** Stored hue. */
   hue: number;
+  /** Display order. Missing on older saves; load fills it in. */
+  order?: number;
   fields: JournalField[];
 }
 
@@ -125,6 +134,7 @@ export function presetTypes(): JournalType[] {
     {
       id: PRESET_MEDICATION,
       name: 'Medication',
+      order: 0,
       builtIn: true,
       trackByTitle: true,
       logAgain: true,
@@ -134,6 +144,7 @@ export function presetTypes(): JournalType[] {
     {
       id: PRESET_THOUGHTS,
       name: 'Thoughts',
+      order: 1,
       builtIn: true,
       trackByTitle: false,
       logAgain: false,
@@ -146,6 +157,7 @@ export function presetTypes(): JournalType[] {
     {
       id: PRESET_NOTE,
       name: 'Note',
+      order: 2,
       builtIn: true,
       trackByTitle: false,
       logAgain: false,
@@ -210,6 +222,7 @@ export function cleanType(v: unknown): JournalType | null {
     trackByTitle: o.trackByTitle === true,
     logAgain: typeof o.logAgain === 'boolean' ? o.logAgain : str(o.id) === PRESET_MEDICATION,
     hue,
+    ...(typeof o.order === 'number' && Number.isFinite(o.order) ? { order: o.order } : {}),
     fields,
   };
 }
@@ -274,6 +287,7 @@ export function cleanFieldValue(field: JournalField, raw: unknown): string {
     return str(raw).trim().slice(0, CHOICE_MAX);
   }
   if (field.kind === 'short') return str(raw).trim().slice(0, SHORT_MAX);
+  if (field.kind === 'section') return '';
   return str(raw).slice(0, TEXT_MAX);
 }
 
@@ -316,7 +330,7 @@ export function cleanJournalEntry(v: unknown, types: readonly JournalType[] = pr
 export function canSaveEntry(type: JournalType, title: string, values: Record<string, string>): boolean {
   if (type.trackByTitle) return title.trim() !== '';
   if (title.trim()) return true;
-  return type.fields.some((f) => (values[f.id] ?? '').trim() !== '');
+  return type.fields.some((f) => f.kind !== 'section' && (values[f.id] ?? '').trim() !== '');
 }
 
 export function cleanTitleColor(v: unknown): TitleColor | null {
@@ -374,7 +388,22 @@ function cleanTypes(raw: unknown): JournalType[] {
       if (types.length >= MAX_TYPES) break;
     }
   }
-  return types;
+  return sortTypes(types);
+}
+
+/** Saved order when every type has one; otherwise presets first, then the rest in the given order. */
+export function sortTypes(types: JournalType[]): JournalType[] {
+  if (types.length > 0 && types.every((t) => typeof t.order === 'number')) {
+    return [...types].sort((a, b) => (a.order! - b.order!) || (a.id < b.id ? -1 : 1));
+  }
+  const presetOrder = [PRESET_MEDICATION, PRESET_THOUGHTS, PRESET_NOTE];
+  const presets = presetOrder.map((id) => types.find((t) => t.id === id)).filter((t): t is JournalType => Boolean(t));
+  const rest = types.filter((t) => !presetOrder.includes(t.id));
+  return [...presets, ...rest].map((t, i) => ({ ...t, order: i }));
+}
+
+export function withTypeOrder(types: readonly JournalType[]): JournalType[] {
+  return types.map((t, i) => ({ ...t, order: i }));
 }
 
 /** Rebuilds the whole Journal from known fields. Old backups without types are migrated to presets. */
@@ -602,7 +631,11 @@ export function renameField(types: readonly JournalType[], typeId: string, field
 }
 
 export function addField(types: readonly JournalType[], typeId: string, field: JournalField): JournalType[] {
-  return types.map((t) => (t.id === typeId && t.fields.length < MAX_FIELDS ? { ...t, fields: [...t.fields, field] } : t));
+  return types.map((t) => {
+    if (t.id !== typeId || t.fields.length >= MAX_FIELDS) return t;
+    if (field.kind !== 'section' && countedFields(t.fields) >= MAX_CUSTOM_FIELDS) return t;
+    return { ...t, fields: [...t.fields, field] };
+  });
 }
 
 /** Remove a field and strip its values from that type's entries. Field ids on other fields stay. */

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Eraser, NotebookPen, Save, Utensils, X } from 'lucide-react';
+import { ChevronRight, Eraser, NotebookPen, Save, Utensils, X } from 'lucide-react';
 import { FullScreenView, ModalSheet, useBodyScrollLock } from '@hp/shared';
 import { emptyJournalForm, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import type { FoodItem, LogEntry, Meal } from '../lib/storage';
@@ -117,6 +117,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({
               >
                 <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(k.hue) }} aria-hidden="true" />
                 <span>{k.name}</span>
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </li>
           ))}

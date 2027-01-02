@@ -81,17 +81,15 @@ export function formatWeekRange(weekStart: string, today: string = dayKey()): st
   const e = parseDayKey(shiftDay(weekStart, 6));
   const todayYear = parseDayKey(today).getFullYear();
   const sameMonth = s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth();
-  const showYear = s.getFullYear() !== todayYear || e.getFullYear() !== todayYear;
+  const crossesYears = s.getFullYear() !== e.getFullYear();
+  const bothCurrentYear = s.getFullYear() === todayYear && e.getFullYear() === todayYear;
+  const showYear = crossesYears || !bothCurrentYear;
   const startText = s.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
-    ...(showYear && s.getFullYear() !== e.getFullYear() ? { year: 'numeric' } : {}),
   });
   const endText = sameMonth
-    ? e.toLocaleDateString(undefined, {
-        day: 'numeric',
-        ...(showYear ? { year: 'numeric' } : {}),
-      })
+    ? `${e.getDate()}${showYear ? `, ${e.getFullYear()}` : ''}`
     : e.toLocaleDateString(undefined, {
         month: 'short',
         day: 'numeric',

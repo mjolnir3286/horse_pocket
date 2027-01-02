@@ -47,7 +47,7 @@ test('log again on a journal entry keeps the content and sets the time to now', 
   assert.ok(e);
   const form = journalFormAgain(e, new Date(2026, 11, 2, 9, 5));
   assert.equal(form.title, 'Zinc');
-  assert.equal(form.dose, '10 mg');
+  assert.equal(form.values['preset-medication-dose'], '10 mg');
   assert.equal(form.when, '2026-12-02T09:05');
 });
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeEnergy, mifflinStJeor, DEFAULT_PROFILE, cmToFtIn, ftInToCm, kgToLb, lbToKg, type Profile } from './energy.ts';
+import { cleanMacroSplit, computeEnergy, mifflinStJeor, moveMacroHandle, DEFAULT_PROFILE, cmToFtIn, ftInToCm, kgToLb, lbToKg, type Profile } from './energy.ts';
 import { scaleNutrients, servingsFromAmount, sumNutrients, emptyNutrients } from './nutrition.ts';
 
 test('Mifflin-St Jeor reference values', () => {
@@ -49,6 +49,21 @@ test('never suggests a surplus when trying to lose', () => {
 
 test('incomplete profile returns null', () => {
   assert.equal(computeEnergy(DEFAULT_PROFILE), null);
+});
+
+test('a custom calorie goal is the daily target and is kept when switching back', () => {
+  const custom = computeEnergy({ ...base, goalMode: 'custom', customTarget: 1800 })!;
+  assert.equal(custom.target, 1800);
+  const calculated = computeEnergy({ ...base, goalMode: 'calculated', customTarget: 1800 })!;
+  assert.equal(calculated.target, Math.round((1648.75 * 1.55) / 10) * 10);
+});
+
+test('macro handles stay on whole percents and always sum to 100', () => {
+  const start = { protein: 30, carbs: 40, fat: 30 };
+  const moved = moveMacroHandle(start, 0, 1);
+  assert.deepEqual(moved, { protein: 31, carbs: 39, fat: 30 });
+  assert.equal(moved.protein + moved.carbs + moved.fat, 100);
+  assert.deepEqual(cleanMacroSplit(30, 40, 30), start);
 });
 
 test('unit conversions round-trip', () => {

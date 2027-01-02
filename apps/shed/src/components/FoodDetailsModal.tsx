@@ -3,7 +3,7 @@ import { ChevronLeft, ListPlus, Pencil, Plus, Salad, Tag, Utensils } from 'lucid
 import { DetailRow, DetailSection, DetailSections, ModalSheet, SectionHeadAction, TrashDeleteButton, type NamedList } from '@hp/shared';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
 import { MEALS, type FoodItem, type Meal } from '../lib/storage';
-import { foodTypeLabel, mealTagLabel, type FoodTags } from '../lib/tags';
+import { mealTagLabel, type FoodTags } from '../lib/tags';
 import { barcodeFromField } from '../lib/foodBarcode';
 import { mealSlotLabel, servingsIn, slotOf } from '../lib/meals';
 import { dayKey, formatDay } from '../lib/dates';
@@ -146,8 +146,6 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({
             {servingText}
             {' · '}
             {mealTagLabel(tags.meal)}
-            {' · '}
-            {foodTypeLabel(tags.type)}
           </p>
           <DetailSections>
             <DetailSection
@@ -168,11 +166,10 @@ export const FoodDetailsModal: React.FC<FoodDetailsModalProps> = ({
             <DetailSection
               icon={<Tag size={17} />}
               title="Tags & barcode"
-              count={3 + (food.barcode ? 1 : 0)}
+              count={2 + (food.barcode ? 1 : 0)}
               action={<SectionHeadAction label="Edit tags & barcode" icon={<Pencil size={16} aria-hidden="true" />} onClick={() => setMode('edit')} />}
             >
               <DetailRow label="Meal type">{mealTagLabel(tags.meal)}</DetailRow>
-              <DetailRow label="Food type">{foodTypeLabel(tags.type)}</DetailRow>
               <DetailRow label="Barcode">{food.barcode || '–'}</DetailRow>
               <DetailRow label="Last added">{formatDay(dayKey(new Date(food.lastUsedAt)), today)}</DetailRow>
             </DetailSection>

@@ -31,9 +31,9 @@ test('Shed stays neutral about food: nothing in the list is about amounts, goals
 });
 
 test('Dear Diary is for a thought, Meds Logged for a medication, and a note earns neither', () => {
-  assert.equal(journalAchievement('thoughts'), ACH.dearDiary);
-  assert.equal(journalAchievement('medication'), ACH.medsLogged);
-  assert.equal(journalAchievement('note'), null);
+  assert.equal(journalAchievement('preset-thoughts'), ACH.dearDiary);
+  assert.equal(journalAchievement('preset-medication'), ACH.medsLogged);
+  assert.equal(journalAchievement('preset-note'), null);
 });
 
 test('Hydrated needs water added, not taken away', () => {
@@ -136,7 +136,7 @@ function installFakeIndexedDb(existing: { name: string; version: number; stores:
 }
 
 test('upgrading Shed from database version 2 to 3 adds the meals store and keeps every saved record (#444)', async () => {
-  assert.equal(DB_VERSION, 3);
+  assert.equal(DB_VERSION, 4);
   const v2Stores = Object.fromEntries(Object.values(STORES).filter((s) => s !== STORES.meals).map((s) => [s, {}])) as Record<string, Record<string, unknown>>;
   v2Stores[STORES.foods] = { f1: { id: 'f1', name: 'Apple' } };
   v2Stores[STORES.log] = { l1: { id: 'l1', name: 'Apple' }, l2: { id: 'l2', name: 'Apple' } };
@@ -145,7 +145,7 @@ test('upgrading Shed from database version 2 to 3 adds the meals store and keeps
   try {
     const db = await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION });
     const rec = dbs.get('shed_data')!;
-    assert.equal(rec.version, 3);
+    assert.equal(rec.version, 4);
     assert.ok(rec.stores.has(STORES.meals), 'the meals store was created');
     assert.equal(rec.stores.get(STORES.meals)!.size, 0);
     assert.ok(rec.stores.has(ACHIEVEMENTS_STORE), 'the achievements store is kept');
@@ -159,12 +159,12 @@ test('upgrading Shed from database version 2 to 3 adds the meals store and keeps
   }
 });
 
-test('a fresh install at version 3 gets every store, achievements and meals included', async () => {
+test('a fresh install at version 4 gets every store, achievements and meals included', async () => {
   const dbs = installFakeIndexedDb({ name: 'other', version: 1, stores: {} });
   try {
     (await openAppDatabase({ appId: 'shed', stores: STORE_NAMES, version: DB_VERSION })).close();
     const rec = dbs.get('shed_data')!;
-    assert.equal(rec.version, 3);
+    assert.equal(rec.version, 4);
     for (const s of STORE_NAMES) assert.ok(rec.stores.has(s), s);
   } finally {
     delete (globalThis as { indexedDB?: unknown }).indexedDB;

@@ -1,12 +1,12 @@
 /**
- * What History's meal cards and the Journal's day list show. The meal cards start collapsed, and a row is
+ * What Today's meal cards and journal rows show. The meal cards start collapsed, and a row is
  * a short line: a food is a name and calories, a journal entry is a title and a time. Pure TypeScript so
  * `node --test` can run it.
  */
-import { formatClock, JOURNAL_KINDS, type JournalEntry } from './journal.ts';
+import { formatClock, moodOf, shortPreview, type JournalEntry, type JournalType } from './journal.ts';
 import type { LogEntry } from './storage.ts';
 
-/** Meal cards start collapsed every time History opens. */
+/** Meal cards start collapsed every time Today opens. */
 export const CARDS_START_OPEN = false;
 
 export type DayCardKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
@@ -33,20 +33,18 @@ export const foodRow = (e: LogEntry): FoodRow => ({
 });
 
 export interface JournalRow {
-  /** The entry's title, or its template name when it has none. */
   title: string;
   mood: string;
-  /** Time of day only: History already shows the day. */
+  preview: string;
   time: string;
-  medication: boolean;
 }
 
-export const journalRow = (e: JournalEntry): JournalRow => {
+export const journalRow = (e: JournalEntry, type: JournalType | undefined): JournalRow => {
   const at = new Date(e.at);
   return {
-    title: e.title || (JOURNAL_KINDS.find((k) => k.key === e.kind)?.label ?? 'Note'),
-    mood: e.mood,
+    title: e.title || type?.name || 'Entry',
+    mood: moodOf(e, type),
+    preview: shortPreview(e, type),
     time: formatClock(at, at),
-    medication: e.kind === 'medication',
   };
 };

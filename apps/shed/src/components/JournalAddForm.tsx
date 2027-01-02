@@ -1,22 +1,32 @@
-import React, { useState } from 'react';
-import { applyJournalForm, JOURNAL_KINDS, type JournalEntry, type JournalForm } from '../lib/journal';
+import React, { useEffect, useState } from 'react';
+import { applyJournalForm, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { newId } from '@hp/shared/ids';
 import { JournalFields } from './JournalFields';
 
 interface JournalAddFormProps {
-  /** The entry type picked in the journal type chooser, or the filled-in form from Log again. */
   initial: JournalForm;
-  /** Saved journal entries, for medication name suggestions (#194). */
+  type: JournalType;
+  types: readonly JournalType[];
   journalEntries: readonly JournalEntry[];
   onAdd: (entry: JournalEntry) => void;
-  /** `id` of the form, so the full-screen view's pinned Add button can submit it (#404). */
   formId?: string;
+  clearRef?: React.MutableRefObject<(() => void) | null>;
 }
 
-/** Add a journal entry form. The type is picked beforehand in the Add to journal popup. The time starts at now. */
-export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, journalEntries, onAdd, formId }) => {
+export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, type, types, journalEntries, onAdd, formId, clearRef }) => {
   const [form, setForm] = useState<JournalForm>(initial);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!clearRef) return;
+    clearRef.current = () => {
+      setForm({ typeId: initial.typeId, title: '', values: {}, when: form.when });
+      setError(null);
+    };
+    return () => {
+      clearRef.current = null;
+    };
+  }, [clearRef, form.when, initial.typeId]);
 
   const patch = (next: Partial<JournalForm>) => {
     setForm((f) => ({ ...f, ...next }));
@@ -25,7 +35,7 @@ export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, journal
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const result = applyJournalForm(form, null, newId);
+    const result = applyJournalForm(form, null, newId, types);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -34,10 +44,9 @@ export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, journal
   };
 
   return (
-    <section className="card journal-card" aria-label={`New ${JOURNAL_KINDS.find((k) => k.key === form.kind)?.label.toLowerCase()} entry`}>
-      <p className="muted small">Saved on this device only. Journal entries never change your calories.</p>
+    <section className="card journal-card" aria-label={`New ${type.name.toLowerCase()} entry`}>
       <form id={formId} className="journal-form" onSubmit={submit} noValidate>
-        <JournalFields form={form} onChange={patch} hideKind medEntries={journalEntries} />
+        <JournalFields form={form} type={type} onChange={patch} journalEntries={journalEntries} />
         {error && (
           <p className="form-error" role="alert">
             {error}

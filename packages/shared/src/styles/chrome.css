@@ -2725,3 +2725,135 @@ body:has(.hp-list-picker) .hp-selection-bar {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Reorderable list (0.35.0). */
+.hp-reorder-head {
+  display: flex;
+  justify-content: flex-end;
+}
+.hp-reorder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hp-reorder-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hp-reorder-body {
+  flex: 1;
+  min-width: 0;
+}
+.hp-reorder-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Compact checkbox filter menu (0.34.1), from Couch's Platforms control. */
+.platform-filter {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+}
+.platform-filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.platform-filter-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform-filter-button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--chip-active-text);
+}
+.platform-filter-menu {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(100vw - 32px, 320px);
+  max-height: min(60vh, 420px);
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+.platform-filter-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.platform-filter-menu-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.platform-filter-menu-actions {
+  display: flex;
+  gap: 4px;
+}
+.platform-filter-menu-actions .text-btn {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 1px 6px;
+}
+.platform-filter-menu-actions .text-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.platform-filter-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.platform-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.platform-filter-item:hover,
+.platform-filter-item:focus-within {
+  background: var(--subtle-fill-hover);
+}
+.platform-filter-item input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.platform-filter-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+.platform-filter-item .muted {
+  margin-left: auto;
+}

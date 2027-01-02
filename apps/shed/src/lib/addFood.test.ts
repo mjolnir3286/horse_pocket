@@ -32,10 +32,12 @@ test('Add to journal picks the type in a short popup, then the form is full-scre
   assert.match(src, /onClick=\{\(\) => onStep\(\{ step: 'journal-type' \}\)\}/);
   assert.match(src, /title=\{TITLES\['journal-type'\]\}[\s\S]*?dismissStyle="x"/);
   // Picking a type opens the full-screen form, which returns to the type chooser when it came from there.
-  assert.match(src, /onStep\(\{ step: 'journal', initial: emptyJournalForm\(k\.key as JournalKind\), back: true \}\)/);
+  assert.match(src, /onStep\(\{ step: 'journal', initial: emptyJournalForm\(k\.id\), back: true \}\)/);
   assert.match(src, /const leaveJournal = flow\.back \? \(\) => onStep\(\{ step: 'journal-type' \}\) : onClose;/);
   // Back on the type chooser returns to the Add chooser; the X closes the whole sheet.
   assert.match(src, /onClose=\{\(\) => \(inPopState \? onStep\(\{ step: 'choose' \}\) : onClose\(\)\)\}/);
-  // Cancel on Add food is pinned in the full-screen view's footer and closes the flow.
-  assert.match(src, /className="secondary-btn" onClick=\{onClose\}>\s*Cancel/);
+  // Add food uses header save and cancel icons, with no footer Cancel / Add.
+  assert.match(src, /aria-label="Save"/);
+  assert.match(src, /aria-label="Cancel"/);
+  assert.doesNotMatch(src, /Add to ' \+ foodMealLabel/);
 });

@@ -1,14 +1,16 @@
 import React, { useId, useState } from 'react';
-import { Repeat2 } from 'lucide-react';
-import { FullScreenView, TrashDeleteButton } from '@hp/shared';
-import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm } from '../lib/journal';
+import { Eraser, Pencil, Repeat2, Save, Trash2, X } from 'lucide-react';
+import { ActionMenu, FullScreenView } from '@hp/shared';
+import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { newId } from '@hp/shared/ids';
 import { formatDay } from '../lib/dates';
 import { JournalFields } from './JournalFields';
+import { LinkedText } from './LinkedText';
 
 interface JournalEntryModalProps {
   entry: JournalEntry;
-  /** For a medication: "last taken 5 hours ago". Shown under the title. */
+  type: JournalType | undefined;
+  types: readonly JournalType[];
   note?: string | null;
   today: string;
   onClose: () => void;
@@ -18,9 +20,21 @@ interface JournalEntryModalProps {
   restoreFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-/** Shows and edits one journal entry, including its exact date and time. */
-export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, note, today, onClose, onSave, onLogAgain, onDelete, restoreFocusRef }) => {
+/** Shows one journal entry, with tappable URL values, then the same edit form as elsewhere. */
+export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
+  entry,
+  type,
+  types,
+  note,
+  today,
+  onClose,
+  onSave,
+  onLogAgain,
+  onDelete,
+  restoreFocusRef,
+}) => {
   const formId = useId();
+  const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<JournalForm>(() => formFromJournalEntry(entry));
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +45,7 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const result = applyJournalForm(form, entry, newId);
+    const result = applyJournalForm(form, entry, newId, types);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -39,39 +53,87 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({ entry, not
     onSave(result.entry);
   };
 
+  const clear = () => {
+    setForm({ typeId: form.typeId, title: '', values: {}, when: form.when });
+    setError(null);
+  };
+
+  const cancelEdit = () => {
+    setForm(formFromJournalEntry(entry));
+    setError(null);
+    setEditing(false);
+  };
+
   return (
     <FullScreenView
       open
-      onClose={onClose}
+      onClose={editing ? cancelEdit : onClose}
       kicker={formatDay(entry.date, today)}
-      title="Journal entry"
+      title={entry.title || type?.name || 'Journal entry'}
       className="edit-entry-view"
       restoreFocusRef={restoreFocusRef}
-      footer={
-        <div className="hp-form-actions">
-          <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
-          <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
-            <Repeat2 size={16} aria-hidden="true" /> Log again
-          </button>
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" form={formId} className="primary-btn">
-            Save
-          </button>
-        </div>
+      headerActions={
+        editing ? (
+          <>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Clear form" title="Clear form" onClick={clear}>
+              <Eraser size={18} aria-hidden="true" />
+            </button>
+            <button type="submit" form={formId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
+              <Save size={18} aria-hidden="true" />
+            </button>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Cancel" title="Cancel" onClick={cancelEdit}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Edit journal entry" title="Edit" onClick={() => setEditing(true)}>
+              <Pencil size={18} aria-hidden="true" />
+            </button>
+            <ActionMenu
+              label="More actions"
+              items={[
+                ...(type?.logAgain ? [{ label: 'Log again', icon: Repeat2, onSelect: () => onLogAgain(entry) }] : []),
+                { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(entry) },
+              ]}
+            />
+          </>
+        )
       }
     >
       {note && <p className="muted small journal-note">{note}</p>}
+      {!type ? (
+        <p className="muted">This entry's type is no longer available.</p>
+      ) : editing ? (
         <form id={formId} className="edit-entry-form" onSubmit={submit} noValidate>
-          <JournalFields form={form} onChange={patch} />
+          <JournalFields form={form} type={type} onChange={patch} />
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
         </form>
+      ) : (
+        <dl className="journal-detail-fields">
+          {type.fields.map((field) => {
+            if (field.kind === 'section') {
+              return (
+                <div key={field.id} className="journal-section">
+                  <span>{field.name}</span>
+                </div>
+              );
+            }
+            const value = entry.values[field.id] ?? '';
+            if (!value) return null;
+            return (
+              <div key={field.id}>
+                <dt>{field.name}</dt>
+                <dd>{field.kind === 'short' || field.kind === 'long' ? <LinkedText value={value} /> : value}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
     </FullScreenView>
   );
 };

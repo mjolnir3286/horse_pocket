@@ -142,7 +142,9 @@ Watchlist" when you pass `Watchlist`.
 
 `SortSelect` and `FilterChips` take the options for that screen. `ListControls` lays
 chips on the left and the sort menu on the right. `pickOption` keeps a saved value only
-when it is one of those options.
+when it is one of those options. `PlatformFilterMenu` (0.34.1) is the compact checkbox
+menu Couch uses for platforms; pass `noun` to reuse it for another list.
+`ReorderableList` (0.35.0) reorders rows by pointer drag or by Arrow Up/Down on the handle.
 
 ```tsx
 import {

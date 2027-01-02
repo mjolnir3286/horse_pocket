@@ -3,9 +3,14 @@
  * Pure TypeScript so `node --test` can run it.
  */
 import { shiftDay, startOfWeek } from './dates.ts';
-import { sumNutrients } from './nutrition.ts';
-import type { DaySummary } from './plan.ts';
-import type { LogEntry } from './storage.ts';
+import { sumNutrients, type Nutrients } from './nutrition.ts';
+import { MEALS, type LogEntry } from './storage.ts';
+
+export interface DaySummary {
+  kcal: number;
+  count: number;
+  nutrients: Nutrients;
+}
 
 /** The log grouped by day. Built once per change, so showing a day or week never scans the whole log. */
 export function indexLogByDate(log: LogEntry[]): Map<string, LogEntry[]> {
@@ -26,7 +31,7 @@ export function entriesForDay(index: Map<string, LogEntry[]>, date: string): Log
 export interface HistoryBounds {
   /** First day History can show: the first logged day, or today when nothing is logged. */
   minDay: string;
-  /** Last day History can show: today. Planned days are in Plan. */
+  /** Last day History can show: today. */
   maxDay: string;
   minWeekStart: string;
   maxWeekStart: string;
@@ -51,6 +56,11 @@ export function summarizeWeek(index: Map<string, LogEntry[]>, weekStart: string)
     out.set(day, { kcal: nutrients.calories ?? 0, count: entries.length, nutrients });
   }
   return out;
+}
+
+/** Four fixed meal-dot slots: Breakfast, Lunch, Dinner, Snacks. Empty slots stay blank. */
+export function mealDotSlots(entries: readonly Pick<LogEntry, 'meal'>[]): boolean[] {
+  return MEALS.map((meal) => entries.some((e) => e.meal === meal.key));
 }
 
 /** Move a week back or forward, keeping the weekday and staying inside History. */

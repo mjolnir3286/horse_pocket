@@ -9,6 +9,8 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+- Shared 0.34.1: `PlatformFilterMenu` moved from Couch so Couch and Shed can share it.
+
 ## [batch-2027-01-01d] - 2027-01-01
 
 Wad 0.8.1. Wad: account statement import leaves out deposits; income and taxes come from a pay stub

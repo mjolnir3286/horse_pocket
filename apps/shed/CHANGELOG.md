@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Journal field kind Section, a named divider with no stored value. A type can have at most 10 fields besides sections.
+- Journal types and a type's fields can be reordered. The saved type order is used in the add picker, the History Types menu, and At a glance.
+
+### Changed
+
+- Today’s macro bar spans the card, and Today cards share one gap.
+- History week rows show a chevron, the week title drops the current year, and the date picker’s Today button uses the normal small-button style.
+- Profile’s calorie goal and daily target are one card.
+- The journal type editor uses the type name as its title, switch rows for At-a-glance tracking and Log again, and a compact add-field row.
+- Number and choice fields on the journal form can share a row. All eight mood buttons fit on one row.
+- The add-to-journal picker uses full-width rows with a chevron.
+- Custom journal types with named fields (short text, long text, number, choice, mood). Medication, Thoughts, and Note are editable presets. Journal types live in the side menu.
+- Today tab for the current day's food, with a compact calorie summary, a water row in fl oz, and collapsed meal cards.
+- History has Food and Journal views for day, week, and month, plus At a glance.
+- Profile saves a history point when an edit is committed, and graphs weight and calorie target over time.
+- Custom calorie goal, optional macro targets, and month graphs for calories and weight.
+
+### Changed
+
+- Tabs are Today, Journal, History, and Profile. Plan and meal planning are removed. Plan data is deleted on upgrade, and older backups ignore it.
+- Water is always shown in fl oz. The cups setting, hide-water setting, water target card, and add-button position card are removed. The water target is an optional field in About you. Daily water and the target cap at 999 fl oz.
+- Medication title colors are stored the first time a title is logged, instead of a hash into 8 slots.
+- IndexedDB `shed_data` version 4, including `subdomain.json`. Backup data version 2. Service worker shell cache `shed-shell-v58` to `shed-shell-v64`.
+- Food type tags are removed. Meal tags stay.
+- The last journal type cannot be deleted, and an empty type list is no longer replaced with the presets.
+- Review fixes: History Food Day uses the day being viewed, journal entry details show tappable links, Journal types keep the app chrome, and Food At a glance shows the top 10 foods.
+- Re-review fixes: the Today calorie bar fills, Journal type rows sit on one line, type and field names keep spaces while typing, removed choice values stay on existing entries, and Cancel on an existing entry returns to its details.
+
 ## [0.18.4] - 2027-01-01
 
 ### Changed

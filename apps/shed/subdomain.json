@@ -3,7 +3,7 @@
   "appName": "Shed",
   "appUrl": "https://shed.horsepocket.com/",
   "dbName": "shed_data",
-  "dbVersion": 3,
+  "dbVersion": 4,
   "stores": [
     "_meta",
     "profile",
@@ -15,6 +15,9 @@
     "journal",
     "journal_filter",
     "meals",
+    "journal_types",
+    "title_colors",
+    "profile_history",
     "achievements"
   ],
   "localStoragePrefix": "shed_"

@@ -6,7 +6,7 @@
  * Achievements are local and not in backups. They live in their own `achievements` store, and Shed stays
  * neutral about food: nothing here rewards eating more or less, or hitting a calorie goal.
  */
-import type { JournalKind } from './journal.ts';
+import { PRESET_MEDICATION, PRESET_THOUGHTS } from './journal.ts';
 
 /** The shared module's store name (`ACHIEVEMENTS_STORE`). A test checks the two match. */
 export const ACHIEVEMENTS_STORE_NAME = 'achievements';
@@ -46,10 +46,13 @@ export const SHED_ACHIEVEMENTS: readonly ShedAchievement[] = [
   { id: ACH.loggedIn, name: 'Logged In', hint: `Logged ${LOGGED_IN_COUNT} foods.` },
 ];
 
-/** A journal entry earns Dear Diary (a thought) or Meds Logged (a medication). A note earns neither. */
-export function journalAchievement(kind: JournalKind): string | null {
-  if (kind === 'thoughts') return ACH.dearDiary;
-  if (kind === 'medication') return ACH.medsLogged;
+/**
+ * A journal entry earns Dear Diary (the Thoughts preset) or Meds Logged (the Medication preset).
+ * If the user deletes that preset, the achievement just stops progressing.
+ */
+export function journalAchievement(typeId: string): string | null {
+  if (typeId === PRESET_THOUGHTS) return ACH.dearDiary;
+  if (typeId === PRESET_MEDICATION) return ACH.medsLogged;
   return null;
 }
 

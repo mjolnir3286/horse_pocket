@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE, type Profile } from './energy.ts';
+import { cleanMacroSplit, DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { newId } from '@hp/shared/ids';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 import { cleanTags, type StoredTags } from './tags.ts';
@@ -23,7 +23,7 @@ export interface FoodItem {
   per: Nutrients;
   createdAt: string;
   lastUsedAt: string;
-  /** Meal type and food type. Optional: a food saved before tags existed has none, and they are guessed when read. */
+  /** Meal tag. Optional: a food saved before tags existed has none, and the meal is filled in when read. */
   tags?: StoredTags;
   /** Product barcode in the normalized form (`normalizeBarcode`), 8-14 digits. Optional: foods saved before #196, or by hand with the field cleared, have none. */
   barcode?: string;
@@ -39,20 +39,6 @@ export interface LogEntry {
   servings: number;
   amountText: string;
   /** Totals for the amount eaten. */
-  nutrients: Nutrients;
-  createdAt: string;
-}
-
-export interface PlanEntry {
-  id: string;
-  /** Local day, YYYY-MM-DD. */
-  date: string;
-  meal: Meal;
-  foodId: string | null;
-  name: string;
-  servings: number;
-  amountText: string;
-  /** Copied totals for the planned amount so editing/deleting a saved food won't alter plans. */
   nutrients: Nutrients;
   createdAt: string;
 }
@@ -95,6 +81,13 @@ export function cleanProfile(v: unknown): Profile {
     activity: pick(o.activity, ['sedentary', 'light', 'moderate', 'active', 'very'] as const, DEFAULT_PROFILE.activity),
     goal: pick(o.goal, ['maintain', 'lose', 'gain'] as const, DEFAULT_PROFILE.goal),
     pace: pick(o.pace, ['gentle', 'steady'] as const, DEFAULT_PROFILE.pace),
+    goalMode: pick(o.goalMode, ['calculated', 'custom'] as const, DEFAULT_PROFILE.goalMode),
+    customTarget: num(o.customTarget),
+    macrosOn: o.macrosOn === true,
+    ...(() => {
+      const split = cleanMacroSplit(o.macroProtein, o.macroCarbs, o.macroFat);
+      return { macroProtein: split.protein, macroCarbs: split.carbs, macroFat: split.fat };
+    })(),
   };
 }
 
@@ -144,25 +137,9 @@ function cleanMealEntry(v: unknown): LogEntry | null {
 }
 
 export const cleanEntry = (v: unknown): LogEntry | null => cleanMealEntry(v);
-export const cleanPlanEntry = (v: unknown): PlanEntry | null => cleanMealEntry(v);
 
 export const cleanList = <T,>(v: unknown, clean: (x: unknown) => T | null): T[] =>
   Array.isArray(v) ? v.map(clean).filter((x): x is T => x !== null) : [];
-
-/** Build a log entry from a planned item without mutating the plan. */
-export function logEntryFromPlan(item: PlanEntry, targetDate: string = item.date, now: Date = new Date()): LogEntry {
-  return {
-    id: newId(),
-    date: targetDate,
-    meal: item.meal,
-    foodId: item.foodId,
-    name: item.name,
-    servings: item.servings,
-    amountText: item.amountText,
-    nutrients: { ...item.nutrients },
-    createdAt: now.toISOString(),
-  };
-}
 
 /** Meal that fits the current time, used as the default when adding food. */
 export function mealForNow(date: Date = new Date()): Meal {

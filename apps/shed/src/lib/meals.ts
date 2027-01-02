@@ -18,7 +18,7 @@ import {
 } from '@hp/shared/lists';
 import { newId } from '@hp/shared/ids';
 import { formatAmount, scaleNutrients, sumNutrients } from './nutrition.ts';
-import { MEALS, cleanFood, mealForNow, type FoodItem, type LogEntry, type Meal, type PlanEntry } from './storage.ts';
+import { MEALS, cleanFood, mealForNow, type FoodItem, type LogEntry, type Meal } from './storage.ts';
 
 /** What a meal file is for; only a Shed meal file imports as a meal. */
 export const MEAL_LIST_TYPE = 'meal';
@@ -80,22 +80,6 @@ export function logEntriesForMeal(meal: NamedList, foods: readonly FoodItem[], d
   });
 }
 
-/** Plan entries for every food in a saved meal, for `date` under `slot`, each with its servings in the meal. Foods no longer saved are skipped. */
-export function planItemsForMeal(meal: NamedList, foods: readonly FoodItem[], date: string, slot: Meal): Omit<PlanEntry, 'id' | 'createdAt'>[] {
-  return foodsInMeal(meal, foods).map((food) => {
-    const servings = servingsIn(meal, food.id);
-    return {
-      date,
-      meal: slot,
-      foodId: food.id,
-      name: food.name,
-      servings,
-      amountText: formatAmount(servings, 'servings'),
-      nutrients: scaleNutrients(food.per, servings),
-    };
-  });
-}
-
 /** A saved meal's totals, using each food's servings in the meal. */
 export function mealTotals(meal: NamedList, foods: readonly FoodItem[]) {
   const items = foodsInMeal(meal, foods);
@@ -103,20 +87,6 @@ export function mealTotals(meal: NamedList, foods: readonly FoodItem[]) {
 }
 
 const foldName = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-/**
- * Saved meals for Plan's Meals list: those in `slot` first, then the rest, each group by name.
- * `query` keeps meals whose name contains it.
- */
-export function planMealChoices(meals: readonly NamedList[], slot: Meal, query: string): { inSlot: NamedList[]; other: NamedList[] } {
-  const needle = foldName(query.trim());
-  const byName = (a: NamedList, b: NamedList) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-  const matching = meals.filter((m) => !needle || foldName(m.name).includes(needle));
-  return {
-    inSlot: matching.filter((m) => slotOf(m) === slot).sort(byName),
-    other: matching.filter((m) => slotOf(m) !== slot).sort(byName),
-  };
-}
 
 /** Saved foods a meal doesn't have yet, most recently used first, optionally filtered by name. */
 export function foodsNotInMeal(meal: NamedList, foods: readonly FoodItem[], query: string): FoodItem[] {

@@ -33,7 +33,7 @@ test('Shed: old settings documents move to field records; two stale pages keep b
     await a.ev(`(async () => {
       const db = await ${OPEN};
       await db.saveDoc('profile', ${P});
-      await db.saveDoc('water_settings', { unit: 'cups', goalFlOz: null, show: true, collapsed: false });
+      await db.saveDoc('water_settings', { goalFlOz: null });
       await db.saveDoc('journal_filter', { filter: ['note', 'thoughts', 'medication'] });
       db.close();
     })()`);
@@ -48,8 +48,8 @@ test('Shed: old settings documents move to field records; two stale pages keep b
     })()`);
     assert.deepEqual(moved.results, ['moved', 'moved', 'moved']);
     assert.deepEqual(moved.data.profile, JSON.parse(P), 'profile loads back the same');
-    assert.deepEqual(moved.data.water.settings, { unit: 'cups', goalFlOz: null, show: true, collapsed: false });
-    assert.deepEqual([...moved.data.journal.filter].sort(), ['medication', 'note', 'thoughts']);
+    assert.deepEqual(moved.data.water.settings, { goalFlOz: null });
+    assert.deepEqual([...(moved.data.journal.filter as string[])].sort(), ['preset-medication', 'preset-note', 'preset-thoughts']);
     assert.deepEqual(moved.old, [null, null, null], 'old documents removed after the check');
 
     const b = await browser.newPage();
@@ -66,18 +66,18 @@ test('Shed: old settings documents move to field records; two stale pages keep b
     assert.deepEqual(await a.ev(load), JSON.parse(P));
     assert.deepEqual(await b.ev(load), JSON.parse(P));
 
-    // Page A changes the age. Page B, still on the old copy, changes the height and collapses water.
+    // Page A changes the age. Page B, still on the old copy, changes the height and the water target.
     await a.ev(`(async () => hp.persist.saveProfile(db, { ...data.profile, age: 41 }))()`);
     await b.ev(`(async () => {
       await hp.persist.saveProfile(db, { ...data.profile, heightCm: 180 });
-      return hp.persist.saveWater(db, { ...data.water, settings: { ...data.water.settings, collapsed: true } });
+      return hp.persist.saveWater(db, { ...data.water, settings: { ...data.water.settings, goalFlOz: 64 } });
     })()`);
-    const after = await a.ev<{ profile: { age: number; heightCm: number }; water: { settings: { collapsed: boolean } } }>(
+    const after = await a.ev<{ profile: { age: number; heightCm: number }; water: { settings: { goalFlOz: number | null } } }>(
       `(async () => { const fresh = await ${OPEN}; const d = await hp.persist.loadShedData(fresh); fresh.close(); return d; })()`
     );
     assert.equal(after.profile.age, 41, "page A's change kept");
     assert.equal(after.profile.heightCm, 180, "page B's change kept");
-    assert.equal(after.water.settings.collapsed, true);
+    assert.equal(after.water.settings.goalFlOz, 64);
 
     // Each page hears the other's saves, so it can reload.
     for (let i = 0; i < 40; i++) {

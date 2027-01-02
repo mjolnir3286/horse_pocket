@@ -5,27 +5,27 @@
  *
  * Stores: `profile`, `water_settings` and `journal_filter` hold field records, one record per value
  * (#152), so two tabs changing different values keep both. `foods`, `log`,
- * `plan`, `water_days` (keyed by date) and `journal` hold one record per item. A collection comes
+ * `water_days` (keyed by date), `journal`, `journal_types`, `title_colors` and `profile_history`
+ * hold one record per item. The old `plan` store is emptied on upgrade. A collection comes
  * back in id order, so every list is sorted again on load.
  */
 import type { Profile } from './energy.ts';
-import { cleanJournal, type JournalData, type JournalEntry } from './journal.ts';
+import { cleanJournal, type JournalData, type JournalEntry, type JournalType, type TitleColor } from './journal.ts';
 import { cleanWater, type WaterData, type WaterDay } from './water.ts';
 import {
   cleanEntry,
   cleanFood,
   cleanList,
-  cleanPlanEntry,
   cleanProfile,
   LEGACY_KEYS,
   type FoodItem,
   type LogEntry,
-  type PlanEntry,
 } from './storage.ts';
 import type { ShedData } from './backup.ts';
 import { ACHIEVEMENTS_STORE_NAME } from './achievements.ts';
 import { cleanMeals } from './meals.ts';
 import type { NamedList } from '@hp/shared/lists';
+import { cleanProfileHistory, type ProfilePoint } from './profileHistory.ts';
 
 export const STORES = {
   profile: 'profile',
@@ -37,14 +37,17 @@ export const STORES = {
   journal: 'journal',
   journalFilter: 'journal_filter',
   meals: 'meals',
+  journalTypes: 'journal_types',
+  titleColors: 'title_colors',
+  profileHistory: 'profile_history',
 } as const;
 
 /**
- * The database version. 2 adds the `achievements` store (#128). 3 adds the `meals` store (#444). The shared `openAppDatabase` only creates
- * stores that are missing and never deletes any, so moving from 1 to 2 keeps every saved record.
- * Raise it again only when a store is added.
+ * The database version. 2 adds the `achievements` store (#128). 3 adds the `meals` store (#444).
+ * 4 adds journal types, title colors and profile history (#530). The shared `openAppDatabase` only creates
+ * stores that are missing and never deletes any, so moving from 3 to 4 keeps every saved record.
  */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 /** Every store Shed's database holds. The achievements store is not part of `STORES`: it is never loaded into app data or backed up. */
 export const STORE_NAMES: readonly string[] = [...Object.values(STORES), ACHIEVEMENTS_STORE_NAME];
@@ -71,28 +74,50 @@ const id = (item: { id: string }) => item.id;
 const dateKey = (day: WaterDay) => day.date;
 
 export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
-  const [profile, foods, log, plan, waterDays, waterSettings, journalEntries, journalFilter, meals] = await Promise.all([
-    db.loadFields(STORES.profile),
-    db.loadCollection<unknown>(STORES.foods),
-    db.loadCollection<unknown>(STORES.log),
-    db.loadCollection<unknown>(STORES.plan),
-    db.loadCollection<unknown>(STORES.waterDays),
-    db.loadFields(STORES.waterSettings),
-    db.loadCollection<unknown>(STORES.journal),
-    db.loadFields(STORES.journalFilter),
-    db.loadFields(STORES.meals),
-  ]);
+  const [profile, foods, log, plan, waterDays, waterSettings, journalEntries, journalFilter, meals, journalTypes, titleColors, profileHistory] =
+    await Promise.all([
+      db.loadFields(STORES.profile),
+      db.loadCollection<unknown>(STORES.foods),
+      db.loadCollection<unknown>(STORES.log),
+      db.loadCollection<unknown>(STORES.plan),
+      db.loadCollection<unknown>(STORES.waterDays),
+      db.loadFields(STORES.waterSettings),
+      db.loadCollection<unknown>(STORES.journal),
+      db.loadFields(STORES.journalFilter),
+      db.loadFields(STORES.meals),
+      db.loadCollection<unknown>(STORES.journalTypes),
+      db.loadCollection<unknown>(STORES.titleColors),
+      db.loadCollection<unknown>(STORES.profileHistory),
+    ]);
   const cleanFoods = sortFoods(cleanList(foods, cleanFood));
-  return {
+  const journal = cleanJournal({
+    ...(journalFilter.typesReady === true || journalTypes.length > 0 ? { types: journalTypes } : {}),
+    titleColors,
+    filter: journalFilterOf(journalFilter),
+    entries: journalEntries,
+  });
+  const data: ShedData = {
     profile: cleanProfile(oldDocOrFields(profile)),
     foods: cleanFoods,
-    // Meals are kept as one field record (`meals`), which keeps their order, like Loft's lists (#444).
     meals: cleanMeals(meals.meals, cleanFoods.map((f) => f.id)),
     log: sortOldestFirst(cleanList(log, cleanEntry)),
-    plan: sortOldestFirst(cleanList(plan, cleanPlanEntry)),
     water: cleanWater({ settings: oldDocOrFields(waterSettings), days: waterDays }),
-    journal: cleanJournal({ filter: journalFilterOf(journalFilter), entries: journalEntries }),
+    journal,
+    profileHistory: cleanProfileHistory(profileHistory),
   };
+  // Plan data is deleted silently so nothing orphaned stays in storage (#530).
+  if (plan.length > 0) await db.saveCollection(STORES.plan, [], id);
+  // Persist migrated journal types and title colors, and rewritten entries, once.
+  if (needsJournalRewrite(journalEntries, journalTypes, journal) || journalFilter.typesReady !== true || journal.types.some((t, i) => t.order !== i)) {
+    await saveJournal(db, journal);
+  }
+  return data;
+}
+
+function needsJournalRewrite(rawEntries: unknown[], rawTypes: unknown[], journal: JournalData): boolean {
+  if (rawEntries.some((e) => e && typeof e === 'object' && 'kind' in (e as object) && !('typeId' in (e as object)))) return true;
+  if (rawTypes.length === 0 && journal.types.length > 0 && rawEntries.length > 0) return true;
+  return false;
 }
 
 /**
@@ -123,14 +148,16 @@ function journalFilterOf(fields: Record<string, unknown>): unknown {
 export const profileFields = (profile: Profile): Record<string, unknown> => ({ ...profile });
 /** Water settings as field records, one record per value. */
 export const waterSettingsFields = (settings: WaterData['settings']): Record<string, unknown> => ({ ...settings });
-/** The journal filter as one field record. */
+/** The journal filter as one field record. `typesReady` is set only after types have been saved. */
 export const journalFilterFields = (filter: JournalData['filter']): Record<string, unknown> => ({ filter: [...filter] });
 
 export const saveProfile = (db: ShedDatabase, profile: Profile) => db.saveFields(STORES.profile, profileFields(profile));
 export const saveFoods = (db: ShedDatabase, foods: readonly FoodItem[]) => db.saveCollection(STORES.foods, foods, id);
 export const saveMeals = (db: ShedDatabase, meals: readonly NamedList[]) => db.saveFields(STORES.meals, { meals: [...meals] });
 export const saveLog = (db: ShedDatabase, log: readonly LogEntry[]) => db.saveCollection(STORES.log, log, id);
-export const savePlan = (db: ShedDatabase, plan: readonly PlanEntry[]) => db.saveCollection(STORES.plan, plan, id);
+export const savePlan = (db: ShedDatabase, plan: readonly { id: string }[]) => db.saveCollection(STORES.plan, plan, id);
+export const saveProfileHistory = (db: ShedDatabase, points: readonly ProfilePoint[]) =>
+  db.saveCollection(STORES.profileHistory, points, id);
 
 export async function saveWater(db: ShedDatabase, water: WaterData): Promise<boolean> {
   const results = await Promise.all([
@@ -143,7 +170,9 @@ export async function saveWater(db: ShedDatabase, water: WaterData): Promise<boo
 export async function saveJournal(db: ShedDatabase, journal: JournalData): Promise<boolean> {
   const results = await Promise.all([
     db.saveCollection<JournalEntry>(STORES.journal, journal.entries, id),
-    db.saveFields(STORES.journalFilter, journalFilterFields(journal.filter)),
+    db.saveCollection<JournalType>(STORES.journalTypes, journal.types.map((t, i) => ({ ...t, order: i })), id),
+    db.saveCollection<TitleColor>(STORES.titleColors, journal.titleColors, id),
+    db.saveFields(STORES.journalFilter, { ...journalFilterFields(journal.filter), typesReady: true }),
   ]);
   return results.every(Boolean);
 }
@@ -167,6 +196,7 @@ function parse(raw: string | undefined): unknown {
  * Writes what older versions saved in localStorage into the database, rebuilt from known fields.
  * Returns how many records each store should hold, for the move's check. Throws if a write fails.
  * A key that is missing or unreadable moves nothing: the old version would have ignored it too.
+ * Plan data is not copied: it is dropped on upgrade.
  */
 export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<string, string>>): Promise<Record<string, number>> {
   const expected: Record<string, number> = {};
@@ -175,14 +205,12 @@ export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<stri
   };
   const profile = parse(old[LEGACY_KEYS.profile]);
   if (profile !== undefined) {
-    // The three settings are written as the old documents; the one-time move that follows turns them into field records.
     check(await db.saveDoc(STORES.profile, cleanProfile(profile)));
     expected[STORES.profile] = 1;
   }
   const collections = [
     { key: LEGACY_KEYS.foods, store: STORES.foods, clean: cleanFood },
     { key: LEGACY_KEYS.log, store: STORES.log, clean: cleanEntry },
-    { key: LEGACY_KEYS.plan, store: STORES.plan, clean: cleanPlanEntry },
   ];
   for (const { key, store, clean } of collections) {
     const raw = parse(old[key]);
@@ -190,6 +218,11 @@ export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<stri
     const items = cleanList<{ id: string }>(raw, clean);
     check(await db.saveCollection(store, items, id));
     expected[store] = uniqueCount(items, id);
+  }
+  // Older versions stored plans. They are not moved.
+  if (old[LEGACY_KEYS.plan] !== undefined) {
+    check(await db.saveCollection(STORES.plan, [], id));
+    expected[STORES.plan] = 0;
   }
   const water = parse(old[LEGACY_KEYS.water]);
   if (water !== undefined) {
@@ -203,8 +236,12 @@ export async function copyLegacyData(db: ShedDatabase, old: Readonly<Record<stri
   if (journal !== undefined) {
     const clean = cleanJournal(journal);
     check(await db.saveCollection<JournalEntry>(STORES.journal, clean.entries, id));
+    check(await db.saveCollection<JournalType>(STORES.journalTypes, clean.types, id));
+    check(await db.saveCollection<TitleColor>(STORES.titleColors, clean.titleColors, id));
     check(await db.saveDoc(STORES.journalFilter, { filter: clean.filter }));
     expected[STORES.journal] = clean.entries.length;
+    expected[STORES.journalTypes] = clean.types.length;
+    expected[STORES.titleColors] = clean.titleColors.length;
     expected[STORES.journalFilter] = 1;
   }
   return expected;

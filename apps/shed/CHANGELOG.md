@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Tabs are Today, Journal, History, and Profile. Plan and meal planning are removed. Plan data is deleted on upgrade, and older backups ignore it.
 - Water is always shown in fl oz. The cups setting, hide-water setting, water target card, and add-button position card are removed. The water target is an optional field in About you. Daily water and the target cap at 999 fl oz.
 - Medication title colors are stored the first time a title is logged, instead of a hash into 8 slots.
-- IndexedDB `shed_data` version 4, including `subdomain.json`. Backup data version 2. Service worker shell cache `shed-shell-v58` to `shed-shell-v63`.
+- IndexedDB `shed_data` version 4, including `subdomain.json`. Backup data version 2. Service worker shell cache `shed-shell-v58` to `shed-shell-v64`.
 - Food type tags are removed. Meal tags stay.
 - The last journal type cannot be deleted, and an empty type list is no longer replaced with the presets.
 - Review fixes: History Food Day uses the day being viewed, journal entry details show tappable links, Journal types keep the app chrome, and Food At a glance shows the top 10 foods.

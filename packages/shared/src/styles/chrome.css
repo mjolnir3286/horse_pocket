@@ -2795,7 +2795,7 @@ body:has(.hp-list-picker) .hp-selection-bar {
   color: var(--text-muted);
   font-size: 0.75rem;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 1px 6px;
 }
 .platform-filter-menu-actions .text-btn:disabled {
   opacity: 0.45;

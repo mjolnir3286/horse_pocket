@@ -39,7 +39,6 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
   const [newTypeHue, setNewTypeHue] = useState<string | null>(null);
   const [newColorOpen, setNewColorOpen] = useState(false);
   const [colorPick, setColorPick] = useState<string | null>(null);
-  const [renamingType, setRenamingType] = useState<string | null>(null);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldKind, setNewFieldKind] = useState<FieldKind>('short');
   const [choiceDrafts, setChoiceDrafts] = useState<Record<string, string>>({});
@@ -140,21 +139,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             <li key={type.id} className="hp-item-manager-row hp-tag-manager-row">
               <div className="hp-item-manager-line hp-tag-manager-line">
                 <span className="hp-tag-manager-dot" style={{ background: hueCss(type.hue) }} aria-hidden="true" />
-                {renamingType === type.id ? (
-                  <input
-                    className="input"
-                    value={typeNameDrafts[type.id] ?? type.name}
-                    aria-label={`Rename ${type.name}`}
-                    onChange={(e) => setTypeNameDrafts((d) => ({ ...d, [type.id]: e.target.value }))}
-                    onBlur={() => {
-                      const draft = typeNameDrafts[type.id] ?? type.name;
-                      applyTypes(renameType(journal.types, type.id, draft));
-                      setRenamingType(null);
-                    }}
-                  />
-                ) : (
-                  <span className="hp-tag-manager-name">{type.name}</span>
-                )}
+                <span className="hp-tag-manager-name">{type.name}</span>
                 <span className="muted small hp-item-manager-count">{journal.entries.filter((e) => e.typeId === type.id).length}</span>
                 <button type="button" className="ghost-btn icon-btn" aria-label={`Edit ${type.name}`} title="Edit" onClick={() => setEditing(type)}>
                   <Pencil size={17} aria-hidden="true" />

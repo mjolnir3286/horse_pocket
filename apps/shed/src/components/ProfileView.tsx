@@ -105,7 +105,7 @@ function MacroTargets({ profile, onChange }: { profile: Profile; onChange: (p: P
             role="switch"
             checked={profile.macrosOn}
             aria-label="Macro targets"
-            onChange={(e) => onChange(e.target.checked ? { macrosOn: true, macroProtein: 30, macroCarbs: 40, macroFat: 30 } : { macrosOn: false })}
+            onChange={(e) => onChange({ macrosOn: e.target.checked })}
           />
         </label>
       </div>
@@ -150,9 +150,23 @@ function MacroTargets({ profile, onChange }: { profile: Profile; onChange: (p: P
               }}
             />
           </div>
-          <p className="macro-target-legend">
-            Protein {split.protein}% · Carbs {split.carbs}% · Fat {split.fat}%
-          </p>
+          <div className="macro-legend macro-target-legend">
+            <div className="macro-legend-col macro-legend-protein">
+              <span>
+                <span className="jr-dot" style={{ background: 'var(--jr-med-0)' }} aria-hidden="true" /> Protein {split.protein}%
+              </span>
+            </div>
+            <div className="macro-legend-col macro-legend-carbs">
+              <span>
+                <span className="jr-dot" style={{ background: 'var(--jr-med-1)' }} aria-hidden="true" /> Carbs {split.carbs}%
+              </span>
+            </div>
+            <div className="macro-legend-col macro-legend-fat">
+              <span>
+                <span className="jr-dot" style={{ background: 'var(--jr-med-2)' }} aria-hidden="true" /> Fat {split.fat}%
+              </span>
+            </div>
+          </div>
         </>
       )}
     </div>
@@ -340,14 +354,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onC
               label="Calorie goal"
               hideLabel
               value={profile.goalMode}
-              onChange={(goalMode) => {
-                if (goalMode === 'custom' && profile.customTarget == null && energy) {
-                  setCustomTarget(String(energy.target));
-                  update({ goalMode, customTarget: energy.target });
-                  return;
-                }
-                update({ goalMode });
-              }}
+              onChange={(goalMode) => update({ goalMode })}
               options={[
                 { value: 'calculated', label: 'Calculated' },
                 { value: 'custom', label: 'Custom' },
@@ -407,7 +414,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onC
         <h3 id="profile-result" className="card-title">
           Your daily target
         </h3>
-        {energy ? (
+        {custom && (profile.customTarget == null || profile.customTarget <= 0) ? (
+          filled ? (
+            <p className="result-big">
+              — <span className="summary-unit">kcal / day</span>
+            </p>
+          ) : (
+            <p className="muted">Enter your age, height, and weight to see your target.</p>
+          )
+        ) : energy ? (
           <>
             <p className="result-big">
               {energy.target.toLocaleString()} <span className="summary-unit">kcal / day</span>
@@ -430,7 +445,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ profile, onChange, onC
             )}
           </>
         ) : (
-          <p className="muted">{custom ? 'Enter a calorie target.' : 'Enter your age, height, and weight to see your target.'}</p>
+          <p className="muted">Enter your age, height, and weight to see your target.</p>
         )}
         <MacroTargets profile={profile} onChange={update} />
       </section>

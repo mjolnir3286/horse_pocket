@@ -23,7 +23,7 @@ export interface FoodItem {
   per: Nutrients;
   createdAt: string;
   lastUsedAt: string;
-  /** Meal type and food type. Optional: a food saved before tags existed has none, and they are guessed when read. */
+  /** Meal tag. Optional: a food saved before tags existed has none, and the meal is filled in when read. */
   tags?: StoredTags;
   /** Product barcode in the normalized form (`normalizeBarcode`), 8-14 digits. Optional: foods saved before #196, or by hand with the field cleared, have none. */
   barcode?: string;

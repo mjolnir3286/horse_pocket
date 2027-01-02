@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Eraser, NotebookPen, Save, Utensils } from 'lucide-react';
+import { Eraser, NotebookPen, Save, Utensils, X } from 'lucide-react';
 import { FullScreenView, ModalSheet, useBodyScrollLock } from '@hp/shared';
 import { emptyJournalForm, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
-import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
+import type { FoodItem, LogEntry, Meal } from '../lib/storage';
 import { AddView, type AddInitial, type AddPayload } from './AddView';
 import { JournalAddForm } from './JournalAddForm';
 
@@ -62,10 +62,8 @@ export const AddSheet: React.FC<AddSheetProps> = ({
   const foodFormId = useId();
   const journalFormId = useId();
   const journalClearRef = useRef<(() => void) | null>(null);
+  const foodClearRef = useRef<(() => void) | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const startMeal = flow.step === 'food' ? (flow.initial?.meal ?? flow.meal ?? defaultMeal) : defaultMeal;
-  const [foodMealLabel, setFoodMealLabel] = useState(() => MEALS.find((m) => m.key === startMeal)?.label ?? '');
-  const [logToDay, setLogToDay] = useState(true);
   useBodyScrollLock(true);
 
   useEffect(() => {
@@ -109,20 +107,21 @@ export const AddSheet: React.FC<AddSheetProps> = ({
         className="add-sheet"
         restoreFocusRef={restoreFocusRef}
       >
-        <div className="add-choices" role="group" aria-label="Type of entry">
+        <ul className="journal-type-pick">
           {journalTypes.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              className="card add-choice"
-              onClick={() => onStep({ step: 'journal', initial: emptyJournalForm(k.id), back: true })}
-            >
-              <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(k.hue) }} aria-hidden="true" />
-              <span>{k.name}</span>
-            </button>
+            <li key={k.id}>
+              <button
+                type="button"
+                className="journal-type-pick-row"
+                onClick={() => onStep({ step: 'journal', initial: emptyJournalForm(k.id), back: true })}
+              >
+                <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(k.hue) }} aria-hidden="true" />
+                <span>{k.name}</span>
+              </button>
+            </li>
           ))}
-        </div>
-        <button type="button" className="secondary-btn" onClick={() => onStep({ step: 'choose' })}>
+        </ul>
+        <button type="button" className="secondary-btn journal-type-back" onClick={() => onStep({ step: 'choose' })}>
           Back
         </button>
       </ModalSheet>
@@ -138,22 +137,23 @@ export const AddSheet: React.FC<AddSheetProps> = ({
         title={TITLES.food}
         className="add-food-view"
         restoreFocusRef={restoreFocusRef}
-        footer={
-          <div className="hp-form-actions">
-            <span className="hp-form-spacer" />
-            <button type="button" className="secondary-btn" onClick={onClose}>
-              Cancel
+        headerActions={
+          <>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Clear form" title="Clear form" onClick={() => foodClearRef.current?.()}>
+              <Eraser size={18} aria-hidden="true" />
             </button>
-            <button type="submit" form={foodFormId} className="primary-btn">
-              {logToDay ? 'Add to ' + foodMealLabel : 'Save food'}
+            <button type="submit" form={foodFormId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
+              <Save size={18} aria-hidden="true" />
             </button>
-          </div>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Cancel" title="Cancel" onClick={onClose}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </>
         }
       >
         <AddView
           formId={foodFormId}
-          onMealLabelChange={setFoodMealLabel}
-          onLogToDayChange={setLogToDay}
+          clearRef={foodClearRef}
           today={today}
           defaultMeal={flow.meal ?? defaultMeal}
           initialDate={flow.date}
@@ -187,21 +187,10 @@ export const AddSheet: React.FC<AddSheetProps> = ({
           <button type="submit" form={journalFormId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
             <Save size={18} aria-hidden="true" />
           </button>
-          <button type="button" className="ghost-btn" aria-label="Cancel" title="Cancel" onClick={leaveJournal}>
-            Cancel
+          <button type="button" className="ghost-btn icon-btn" aria-label="Cancel" title="Cancel" onClick={leaveJournal}>
+            <X size={18} aria-hidden="true" />
           </button>
         </>
-      }
-      footer={
-        <div className="hp-form-actions">
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={leaveJournal}>
-            Cancel
-          </button>
-          <button type="submit" form={journalFormId} className="primary-btn">
-            Add
-          </button>
-        </div>
       }
     >
       {type ? (

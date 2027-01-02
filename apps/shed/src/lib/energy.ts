@@ -3,6 +3,7 @@ export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'very';
 export type Goal = 'maintain' | 'lose' | 'gain';
 export type Pace = 'gentle' | 'steady';
 export type Units = 'imperial' | 'metric';
+export type GoalMode = 'calculated' | 'custom';
 
 export interface Profile {
   units: Units;
@@ -13,6 +14,12 @@ export interface Profile {
   activity: Activity;
   goal: Goal;
   pace: Pace;
+  goalMode: GoalMode;
+  customTarget: number | null;
+  macrosOn: boolean;
+  macroProtein: number;
+  macroCarbs: number;
+  macroFat: number;
 }
 
 export const ACTIVITY_LEVELS: { key: Activity; label: string; detail: string; factor: number }[] = [
@@ -44,6 +51,12 @@ export const DEFAULT_PROFILE: Profile = {
   activity: 'light',
   goal: 'maintain',
   pace: 'gentle',
+  goalMode: 'calculated',
+  customTarget: null,
+  macrosOn: false,
+  macroProtein: 30,
+  macroCarbs: 40,
+  macroFat: 30,
 };
 
 /** Mifflin-St Jeor resting energy, kcal/day. */
@@ -70,8 +83,50 @@ export function profileComplete(p: Profile): boolean {
   );
 }
 
+/** Whole-percent macro split that always sums to 100. */
+export function cleanMacroSplit(protein: unknown, carbs: unknown, fat: unknown): { protein: number; carbs: number; fat: number } {
+  const n = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback);
+  const p = Math.min(100, Math.max(0, n(protein, 30)));
+  let c = Math.min(100, Math.max(0, n(carbs, 40)));
+  let f = Math.min(100, Math.max(0, n(fat, 30)));
+  const sum = p + c + f;
+  if (sum !== 100) {
+    f = Math.max(0, 100 - p - c);
+    if (p + c + f !== 100) c = Math.max(0, 100 - p - f);
+  }
+  return { protein: p, carbs: c, fat: f };
+}
+
+/** Move one boundary by whole percents. `which` 0 is Protein|Carbs, 1 is Carbs|Fat. */
+export function moveMacroHandle(
+  split: { protein: number; carbs: number; fat: number },
+  which: 0 | 1,
+  delta: number
+): { protein: number; carbs: number; fat: number } {
+  if (which === 0) {
+    const protein = Math.min(split.protein + split.carbs, Math.max(0, split.protein + delta));
+    return { protein, carbs: split.protein + split.carbs - protein, fat: split.fat };
+  }
+  const fat = Math.min(split.carbs + split.fat, Math.max(0, split.fat - delta));
+  return { protein: split.protein, carbs: split.carbs + split.fat - fat, fat };
+}
+
 export function computeEnergy(p: Profile): EnergyResult | null {
+  if (p.goalMode === 'custom' && p.customTarget != null && p.customTarget > 0) {
+    const calculated = profileComplete(p) ? computeCalculated(p) : null;
+    return {
+      bmr: calculated?.bmr ?? 0,
+      tdee: calculated?.tdee ?? 0,
+      target: Math.round(p.customTarget),
+      adjustment: 0,
+      limitedBy: null,
+    };
+  }
   if (!profileComplete(p)) return null;
+  return computeCalculated(p);
+}
+
+function computeCalculated(p: Profile): EnergyResult {
   const bmr = mifflinStJeor(p.sex, p.weightKg!, p.heightCm!, p.age!);
   const factor = ACTIVITY_LEVELS.find((a) => a.key === p.activity)?.factor ?? 1.2;
   const tdee = bmr * factor;

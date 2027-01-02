@@ -45,7 +45,6 @@ export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, type, t
 
   return (
     <section className="card journal-card" aria-label={`New ${type.name.toLowerCase()} entry`}>
-      <p className="muted small">Saved on this device only. Journal entries never change your calories.</p>
       <form id={formId} className="journal-form" onSubmit={submit} noValidate>
         <JournalFields form={form} type={type} onChange={patch} journalEntries={journalEntries} />
         {error && (

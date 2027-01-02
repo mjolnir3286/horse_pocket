@@ -12,7 +12,8 @@ interface WaterRowProps {
 export const WaterRow: React.FC<WaterRowProps> = ({ flOz, goalFlOz, onAdjust, onSetTotal }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const amount = goalFlOz != null ? `${formatWater(flOz).replace(' fl oz', '')} / ${formatWater(goalFlOz)}` : formatWater(flOz);
+  const typed = String(Math.round(flOz));
+  const amount = typed;
   const progress = goalFlOz ? Math.min(1, flOz / goalFlOz) : 0;
 
   const commit = () => {
@@ -50,13 +51,14 @@ export const WaterRow: React.FC<WaterRowProps> = ({ flOz, goalFlOz, onAdjust, on
             <button
               type="button"
               className="water-amount-btn"
-              aria-label={`Water ${amount}. Tap to type a total.`}
+              aria-label={`Water ${amount} fl oz. Tap to type a total.`}
               onClick={() => {
-                setDraft(String(Math.round(flOz)));
+                setDraft(typed);
                 setEditing(true);
               }}
             >
-              {amount}
+              <span className="water-amount-box">{amount}</span>
+              {goalFlOz != null ? <span className="water-goal-text"> / {formatWater(goalFlOz)}</span> : <span className="water-goal-text"> fl oz</span>}
             </button>
           )}
           {goalFlOz != null && (
@@ -72,10 +74,10 @@ export const WaterRow: React.FC<WaterRowProps> = ({ flOz, goalFlOz, onAdjust, on
             </div>
           )}
         </div>
-        <button type="button" className="secondary-btn water-step" aria-label="Remove 4 fl oz of water" disabled={flOz <= 0} onClick={() => onAdjust(-WATER_STEP_FL_OZ)}>
+        <button type="button" className="water-step water-step-tonal" aria-label="Remove 4 fl oz of water" disabled={flOz <= 0} onClick={() => onAdjust(-WATER_STEP_FL_OZ)}>
           −4
         </button>
-        <button type="button" className="secondary-btn water-step" aria-label="Add 4 fl oz of water" onClick={() => onAdjust(WATER_STEP_FL_OZ)}>
+        <button type="button" className="water-step water-step-tonal" aria-label="Add 4 fl oz of water" onClick={() => onAdjust(WATER_STEP_FL_OZ)}>
           +4
         </button>
       </div>

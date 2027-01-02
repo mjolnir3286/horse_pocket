@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
-import { Eraser, Pencil, Repeat2, Save } from 'lucide-react';
-import { FullScreenView, TrashDeleteButton } from '@hp/shared';
+import { Eraser, Pencil, Repeat2, Save, Trash2, X } from 'lucide-react';
+import { ActionMenu, FullScreenView } from '@hp/shared';
 import { applyJournalForm, formFromJournalEntry, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { newId } from '@hp/shared/ids';
 import { formatDay } from '../lib/dates';
@@ -58,12 +58,18 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
     setError(null);
   };
 
+  const cancelEdit = () => {
+    setForm(formFromJournalEntry(entry));
+    setError(null);
+    setEditing(false);
+  };
+
   return (
     <FullScreenView
       open
-      onClose={onClose}
+      onClose={editing ? cancelEdit : onClose}
       kicker={formatDay(entry.date, today)}
-      title={editing ? 'Journal entry' : entry.title || type?.name || 'Journal entry'}
+      title={entry.title || type?.name || 'Journal entry'}
       className="edit-entry-view"
       restoreFocusRef={restoreFocusRef}
       headerActions={
@@ -75,43 +81,24 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
             <button type="submit" form={formId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
               <Save size={18} aria-hidden="true" />
             </button>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Cancel" title="Cancel" onClick={cancelEdit}>
+              <X size={18} aria-hidden="true" />
+            </button>
           </>
         ) : (
-          <button type="button" className="ghost-btn icon-btn" aria-label="Edit journal entry" title="Edit" onClick={() => setEditing(true)}>
-            <Pencil size={18} aria-hidden="true" />
-          </button>
-        )
-      }
-      footer={
-        <div className="hp-form-actions">
-          <TrashDeleteButton label="Delete journal entry" onClick={() => onDelete(entry)} />
-          <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
-            <Repeat2 size={16} aria-hidden="true" /> Log again
-          </button>
-          <span className="hp-form-spacer" />
-          {editing ? (
-            <>
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={() => {
-                  setForm(formFromJournalEntry(entry));
-                  setError(null);
-                  setEditing(false);
-                }}
-              >
-                Cancel
-              </button>
-              <button type="submit" form={formId} className="primary-btn">
-                Save
-              </button>
-            </>
-          ) : (
-            <button type="button" className="primary-btn" onClick={() => setEditing(true)}>
-              Edit
+          <>
+            <button type="button" className="ghost-btn icon-btn" aria-label="Edit journal entry" title="Edit" onClick={() => setEditing(true)}>
+              <Pencil size={18} aria-hidden="true" />
             </button>
-          )}
-        </div>
+            <ActionMenu
+              label="More actions"
+              items={[
+                ...(type?.logAgain ? [{ label: 'Log again', icon: Repeat2, onSelect: () => onLogAgain(entry) }] : []),
+                { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(entry) },
+              ]}
+            />
+          </>
+        )
       }
     >
       {note && <p className="muted small journal-note">{note}</p>}
@@ -128,10 +115,6 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
         </form>
       ) : (
         <dl className="journal-detail-fields">
-          <div>
-            <dt>Title</dt>
-            <dd>{entry.title ? <LinkedText value={entry.title} /> : '–'}</dd>
-          </div>
           {type.fields.map((field) => {
             const value = entry.values[field.id] ?? '';
             if (!value) return null;

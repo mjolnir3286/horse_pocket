@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export interface PlatformFilterOption {
@@ -8,7 +8,7 @@ export interface PlatformFilterOption {
   count: number;
 }
 
-interface PlatformFilterMenuProps {
+export interface PlatformFilterMenuProps {
   options: PlatformFilterOption[];
   selectedIds: string[];
   isAll: boolean;
@@ -20,13 +20,19 @@ interface PlatformFilterMenuProps {
   onSelectAll: () => void;
   onSelectMine?: () => void;
   onClear: () => void;
+  /** Button and menu title prefix. Defaults to "Platforms". */
+  noun?: string;
+  /** Hide Select all. Defaults to shown, matching Couch. */
+  showSelectAll?: boolean;
+  /** When set, Clear stays enabled even if the selection is already all. */
+  clearAlways?: boolean;
 }
 
 /**
- * Compact “Platforms: All / N selected” menu with checkboxes.
+ * Compact “Platforms: All / N selected” menu with checkboxes (0.34.1).
  * Existing saved selections stay valid: an empty list still means All.
  */
-export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
+export function PlatformFilterMenu({
   options,
   selectedIds,
   isAll,
@@ -37,7 +43,10 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
   onSelectAll,
   onSelectMine,
   onClear,
-}) => {
+  noun = 'Platforms',
+  showSelectAll = true,
+  clearAlways = false,
+}: PlatformFilterMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -48,12 +57,12 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
   const labelId = useId();
 
   const buttonLabel = isMine
-    ? 'Platforms: Mine'
+    ? `${noun}: Mine`
     : isAll
-    ? 'Platforms: All'
-    : isNone
-      ? 'Platforms: None'
-      : `Platforms: ${selectedIds.length} selected`;
+      ? `${noun}: All`
+      : isNone
+        ? `${noun}: None`
+        : `${noun}: ${selectedIds.length} selected`;
 
   useEffect(() => {
     if (!open) return;
@@ -135,7 +144,7 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
         ref={buttonRef}
         type="button"
         className={`platform-filter-button ${!isAll ? 'active' : ''}`}
-        aria-label={isMine ? 'Platforms: Mine (My services)' : undefined}
+        aria-label={isMine ? `${noun}: Mine (My services)` : undefined}
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={menuId}
@@ -158,7 +167,7 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
         >
           <div className="platform-filter-menu-head">
             <span id={labelId} className="platform-filter-menu-title">
-              Platforms
+              {noun}
             </span>
             <div className="platform-filter-menu-actions">
               {hasMine && onSelectMine && (
@@ -166,27 +175,29 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
                   My services
                 </button>
               )}
-              <button
-                ref={selectAllRef}
-                type="button"
-                className="text-btn"
-                onClick={() => {
-                  onSelectAll();
-                  window.requestAnimationFrame(() => clearRef.current?.focus());
-                }}
-                disabled={isAll}
-              >
-                Select all
-              </button>
+              {showSelectAll && (
+                <button
+                  ref={selectAllRef}
+                  type="button"
+                  className="text-btn"
+                  onClick={() => {
+                    onSelectAll();
+                    window.requestAnimationFrame(() => clearRef.current?.focus());
+                  }}
+                  disabled={isAll}
+                >
+                  Select all
+                </button>
+              )}
               <button
                 ref={clearRef}
                 type="button"
                 className="text-btn"
                 onClick={() => {
                   onClear();
-                  window.requestAnimationFrame(() => selectAllRef.current?.focus());
+                  window.requestAnimationFrame(() => (showSelectAll ? selectAllRef.current : buttonRef.current)?.focus());
                 }}
-                disabled={isNone}
+                disabled={clearAlways ? false : isNone}
               >
                 Clear
               </button>
@@ -215,4 +226,4 @@ export const PlatformFilterMenu: React.FC<PlatformFilterMenuProps> = ({
       )}
     </div>
   );
-};
+}

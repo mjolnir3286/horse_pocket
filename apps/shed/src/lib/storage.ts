@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE, type Profile } from './energy.ts';
+import { cleanMacroSplit, DEFAULT_PROFILE, type Profile } from './energy.ts';
 import { newId } from '@hp/shared/ids';
 import { emptyNutrients, NUTRIENT_KEYS, type Nutrients } from './nutrition.ts';
 import { cleanTags, type StoredTags } from './tags.ts';
@@ -81,6 +81,13 @@ export function cleanProfile(v: unknown): Profile {
     activity: pick(o.activity, ['sedentary', 'light', 'moderate', 'active', 'very'] as const, DEFAULT_PROFILE.activity),
     goal: pick(o.goal, ['maintain', 'lose', 'gain'] as const, DEFAULT_PROFILE.goal),
     pace: pick(o.pace, ['gentle', 'steady'] as const, DEFAULT_PROFILE.pace),
+    goalMode: pick(o.goalMode, ['calculated', 'custom'] as const, DEFAULT_PROFILE.goalMode),
+    customTarget: num(o.customTarget),
+    macrosOn: o.macrosOn === true,
+    ...(() => {
+      const split = cleanMacroSplit(o.macroProtein, o.macroCarbs, o.macroFat);
+      return { macroProtein: split.protein, macroCarbs: split.carbs, macroFat: split.fat };
+    })(),
   };
 }
 

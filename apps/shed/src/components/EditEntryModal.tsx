@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
-import { Repeat2 } from 'lucide-react';
-import { FullScreenView, TrashDeleteButton } from '@hp/shared';
+import { Repeat2, Save, Trash2, X } from 'lucide-react';
+import { ActionMenu, FullScreenView } from '@hp/shared';
 import { applyEdit, formFromEntry, type EditForm } from '../lib/editEntry';
 import { NUTRIENT_FIELDS, type NutrientKey } from '../lib/nutrition';
 import { MEALS, type LogEntry, type Meal } from '../lib/storage';
@@ -42,7 +42,7 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
       setError(result.error);
       return;
     }
-    const tagsChanged = tags && tagDraft && (tags.meal !== tagDraft.meal || tags.type !== tagDraft.type);
+    const tagsChanged = tags && tagDraft && tags.meal !== tagDraft.meal;
     onSave(result.entry, tagsChanged ? tagDraft : undefined);
   };
 
@@ -54,20 +54,22 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({ entry, today, on
       title="Edit food"
       className="edit-entry-view"
       restoreFocusRef={restoreFocusRef}
-      footer={
-        <div className="hp-form-actions">
-          <TrashDeleteButton label={`Delete ${entry.name}`} onClick={() => onDelete(entry)} />
-          <button type="button" className="secondary-btn" onClick={() => onLogAgain(entry)}>
-            <Repeat2 size={16} aria-hidden="true" /> Log again
+      headerActions={
+        <>
+          <button type="submit" form={formId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
+            <Save size={18} aria-hidden="true" />
           </button>
-          <span className="hp-form-spacer" />
-          <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
+          <button type="button" className="ghost-btn icon-btn" aria-label="Cancel" title="Cancel" onClick={onClose}>
+            <X size={18} aria-hidden="true" />
           </button>
-          <button type="submit" form={formId} className="primary-btn">
-            Save
-          </button>
-        </div>
+          <ActionMenu
+            label={`More actions for ${entry.name}`}
+            items={[
+              { label: 'Log again', icon: Repeat2, onSelect: () => onLogAgain(entry) },
+              { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(entry) },
+            ]}
+          />
+        </>
       }
     >
         <form id={formId} className="edit-entry-form" onSubmit={submit} noValidate>

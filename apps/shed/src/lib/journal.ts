@@ -66,6 +66,8 @@ export interface JournalType {
   /** Medication, Thoughts and Note start as presets. Users can still rename, edit or delete them. */
   builtIn: boolean;
   trackByTitle: boolean;
+  /** When on, entries of this type show Log again. */
+  logAgain: boolean;
   /** Stored hue. */
   hue: number;
   fields: JournalField[];
@@ -125,6 +127,7 @@ export function presetTypes(): JournalType[] {
       name: 'Medication',
       builtIn: true,
       trackByTitle: true,
+      logAgain: true,
       hue: PRESET_HUES.medication,
       fields: [{ id: FIELD_MED_DOSE, name: 'Dose', kind: 'short', options: [] }],
     },
@@ -133,6 +136,7 @@ export function presetTypes(): JournalType[] {
       name: 'Thoughts',
       builtIn: true,
       trackByTitle: false,
+      logAgain: false,
       hue: PRESET_HUES.thoughts,
       fields: [
         { id: FIELD_THOUGHTS_MOOD, name: 'Mood', kind: 'mood', options: [] },
@@ -144,6 +148,7 @@ export function presetTypes(): JournalType[] {
       name: 'Note',
       builtIn: true,
       trackByTitle: false,
+      logAgain: false,
       hue: PRESET_HUES.note,
       fields: [{ id: FIELD_NOTE_NOTES, name: 'Notes', kind: 'long', options: [] }],
     },
@@ -203,6 +208,7 @@ export function cleanType(v: unknown): JournalType | null {
     name,
     builtIn: o.builtIn === true,
     trackByTitle: o.trackByTitle === true,
+    logAgain: typeof o.logAgain === 'boolean' ? o.logAgain : str(o.id) === PRESET_MEDICATION,
     hue,
     fields,
   };
@@ -378,8 +384,7 @@ export function cleanJournal(raw: unknown): JournalData {
   const o = raw as Record<string, unknown>;
   const hadTypes = Array.isArray(o.types);
   let types = cleanTypes(o.types);
-  const legacy = Array.isArray(o.entries) && o.entries.some(isLegacyEntry);
-  if (!hadTypes || (types.length === 0 && legacy)) types = presetTypes();
+  if (!hadTypes) types = presetTypes();
   out.types = types;
   if (types.length === 0) {
     out.filter = [];
@@ -490,7 +495,7 @@ export function lastLoggedNote(
 
 /** Kept for older tests: medication "last taken" note. */
 export function lastTakenNote(entry: JournalEntry, entries: readonly JournalEntry[], now: Date = new Date()): string | null {
-  return lastLoggedNote(entry, entries, { id: entry.typeId, name: '', builtIn: false, trackByTitle: entry.typeId === PRESET_MEDICATION, hue: 0, fields: [] }, now);
+  return lastLoggedNote(entry, entries, { id: entry.typeId, name: '', builtIn: false, trackByTitle: entry.typeId === PRESET_MEDICATION, logAgain: entry.typeId === PRESET_MEDICATION, hue: 0, fields: [] }, now);
 }
 
 export function fieldValue(entry: JournalEntry, fieldId: string): string {
@@ -626,6 +631,7 @@ export function deleteType(
   data: JournalData,
   typeId: string
 ): { data: JournalData; removed: number } {
+  if (data.types.length <= 1) return { data, removed: 0 };
   const removed = data.entries.filter((e) => e.typeId === typeId).length;
   const types = data.types.filter((t) => t.id !== typeId);
   const filter = data.filter.filter((id) => id !== typeId);

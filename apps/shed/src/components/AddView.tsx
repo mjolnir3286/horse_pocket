@@ -14,7 +14,7 @@ import {
 import { parseNutritionLabel } from '../lib/parseLabel';
 import { labelScanAchievement } from '../lib/achievements';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
-import { firstMealByFood, guessFoodType, resolveTags, type FoodTags, type FoodType } from '../lib/tags';
+import { firstMealByFood, resolveTags, type FoodTags } from '../lib/tags';
 import { formatDay } from '../lib/dates';
 import { Segmented } from './Segmented';
 import { TagFields } from './TagFields';
@@ -117,6 +117,7 @@ interface AddViewProps {
   onAdd: (payload: AddPayload) => void;
   /** `id` of the form, so the full-screen view's pinned Add button can submit it (#404). */
   formId?: string;
+  clearRef?: React.MutableRefObject<(() => void) | null>;
   /** Tells the full-screen view which meal the pinned Add button names. */
   onMealLabelChange?: (label: string) => void;
   /** Tells the full-screen view whether the pinned button logs or only saves. */
@@ -128,7 +129,7 @@ interface AddViewProps {
   onEarn?: (id: string) => void;
 }
 
-export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, formId, onMealLabelChange, cameraOpen = false, onCameraOpenChange, onEarn, onLogToDayChange }) => {
+export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log, initial, initialDate, onAdd, formId, clearRef, onMealLabelChange, cameraOpen = false, onCameraOpenChange, onEarn, onLogToDayChange }) => {
   /** “Log to day” (#444): on logs the food, off only saves it to Saved foods. */
   const [logToDay, setLogToDay] = useState(true);
   const firstMeals = useMemo(() => firstMealByFood(log), [log]);
@@ -138,7 +139,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
   const date = initialDate ?? today;
   /** Set once the user picks a tag, or a saved food is loaded. Until then the tag follows the meal and the nutrition. */
   const [tagMeal, setTagMeal] = useState<Meal | null>(startTags?.meal ?? null);
-  const [tagType, setTagType] = useState<FoodType | null>(startTags?.type ?? null);
   const [draft, setDraft] = useState<Draft>(() => (initial ? draftFromFood(initial.food) : emptyDraft()));
   const [foodId, setFoodId] = useState<string | null>(initial?.food.id ?? null);
   const [uncertain, setUncertain] = useState<Set<NutrientKey>>(new Set());
@@ -198,7 +198,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     setDraft(emptyDraft());
     setFoodId(null);
     setTagMeal(null);
-    setTagType(null);
     setUncertain(new Set());
     setAmount('1');
     setMode('servings');
@@ -208,6 +207,14 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     setPhotoUrl(null);
   };
+
+  React.useEffect(() => {
+    if (!clearRef) return;
+    clearRef.current = resetForm;
+    return () => {
+      clearRef.current = null;
+    };
+  });
 
   const openCamera = () => setCameraOpen(true);
 
@@ -252,7 +259,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
       if (foodId) {
         setFoodId(null);
         setTagMeal(null);
-        setTagType(null);
       }
       setUncertain(new Set(parsed.uncertain));
       setScan({ kind: 'done', found: parsed.found, uncertain: parsed.uncertain.length, text });
@@ -274,7 +280,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     setDraft(draftFromFood(f));
     setFoodId(f.id);
     setTagMeal(tags.meal);
-    setTagType(tags.type);
     setUncertain(new Set());
     setAmount('1');
     setMode('servings');
@@ -296,7 +301,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     });
     setFoodId(null);
     setTagMeal(null);
-    setTagType(null);
     setUncertain(new Set());
     setAmount('1');
     setMode('servings');
@@ -318,7 +322,7 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
     () => (foodId || draft.name.trim().length < SUGGEST_MIN_LETTERS ? [] : suggestFoods(foods, log, draft.name)),
     [foods, log, foodId, draft.name]
   );
-  const tags: FoodTags = { meal: tagMeal ?? meal, type: tagType ?? guessFoodType(per) };
+  const tags: FoodTags = { meal: tagMeal ?? meal };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -639,7 +643,6 @@ export const AddView: React.FC<AddViewProps> = ({ today, defaultMeal, foods, log
 
           <TagFields value={tags} onChange={(p) => {
             if (p.meal) setTagMeal(p.meal);
-            if (p.type) setTagType(p.type);
           }} />
 
           {initialDate && initialDate !== today && (

@@ -53,4 +53,5 @@ export * from './components/TagManagerSheet.tsx';
 export * from './components/ListFileButtons.tsx';
 export * from './components/SaveShareChooser.tsx';
 export * from './components/ActionMenu.tsx';
+export * from './components/PlatformFilterMenu.tsx';
 export * from './components/DetailCard.tsx';

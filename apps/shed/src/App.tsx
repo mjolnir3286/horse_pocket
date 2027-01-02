@@ -635,6 +635,7 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
               setEditing(entry);
             }}
             onOpenProfile={() => goTab('profile')}
+            macroTargets={profile.macrosOn ? { protein: profile.macroProtein, carbs: profile.macroCarbs, fat: profile.macroFat } : null}
           />
         )}
         {tab === 'history' && (
@@ -689,6 +690,8 @@ function MainApp({ database, initial }: { database: AppDatabase; initial: ShedDa
             waterSettings={water.settings}
             onWaterSettingsChange={handleWaterSettings}
             history={profileHistory}
+            log={log}
+            today={today}
           />
         )}
       </main>

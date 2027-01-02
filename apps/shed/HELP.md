@@ -3,9 +3,9 @@ Expand the sections below for help with how to use this app.
 ## Tabs
 
 - [Apple] **Today**: Today’s food, calories, and water. Meals start closed. Tap a food to open it.
-- [BookOpen] **Journal**: Your journal entries, by date and time. Tap one to edit it.
+- [BookOpen] **Journal**: Your journal entries, by date and time. Tap one to open it.
 - [History] **History**: Food or Journal over a day, week, or month, with At a glance.
-- [UserRound] **Profile**: Height, weight, age, sex, and activity set your daily calorie target. An optional water target is here too.
+- [UserRound] **Profile**: Height, weight, age, and sex set your daily calorie target, or you can enter a custom target. An optional water target is here too.
 
 ## Tips
 
@@ -15,8 +15,8 @@ Expand the sections below for help with how to use this app.
 - [Search] **Search**: The field at the top finds journal entries. Saved foods has its own search.
 - [Camera] **Label scanning**: Lay the package flat, fill the frame with the label, and use bright, even light without glare. Reading happens on your device; the first scan downloads the reader (about 7 MB) to your device. Photos are processed on your device.
 - [Droplets] **Water**: The water row is always on Today. Use −4 and +4, or tap the amount to type a total in fl oz.
-- [NotebookPen] **Journal types**: Journal types in the menu lets you add types, rename them, set a color, and add fields. Track by title groups entries with the same title.
-- [Pill] **Journal**: When a type tracks by title, start typing to reuse a title you’ve logged before. The Journal is a plain record, not medical advice or a reminder.
+- [NotebookPen] **Journal types**: Journal types in the menu lets you add types, set a color, and add fields. Track by title groups entries with the same title. Log again can be turned on for a type.
+- [Pill] **Journal**: When a type tracks by title, start typing to reuse a title you’ve logged before.
 - [Apple] **Saved foods**: Saved foods in the menu lists every food you've added. Open a food's ⋮ menu to add it to a meal, see its details, or delete it. Search finds a saved food by name. Tap a food to see its details: **Log** adds it to today after you pick the meal and servings, the pencil edits it (past log entries stay as they were), and the trash can deletes it. Touch and hold a food to select several. Import adds foods from a saved foods file without replacing anything. Save file saves the whole list, and Share opens the share sheet with it, or saves it where sharing files isn't supported.
 - [Utensils] **Meals**: Meals in the menu groups meals under Breakfast, Lunch, Dinner, and Snacks. Add foods to a meal from Saved foods, or with **Add food** inside a meal. Tap a meal to change servings or remove foods. Log meal adds every food in the meal to your log under that meal.
 - [FileDown] **Back up**: In the menu under Data, Export saves a JSON file and Import restores it. To lock the file, tick **Protect with a password** first. To move a backup to another device, share or save the exported file, then use Import on the other device.

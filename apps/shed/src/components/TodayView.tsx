@@ -16,12 +16,13 @@ interface TodayViewProps {
   onWaterSet: (flOz: number) => void;
   onEdit: (entry: LogEntry, trigger: HTMLElement) => void;
   onOpenProfile: () => void;
+  macroTargets?: { protein: number; carbs: number; fat: number } | null;
 }
 
 const fmt = (n: number | null, digits = 0) =>
   n == null ? '–' : n.toLocaleString(undefined, { maximumFractionDigits: digits });
 
-function MacroBar({ totals }: { totals: Nutrients }) {
+function MacroBar({ totals, targets }: { totals: Nutrients; targets?: { protein: number; carbs: number; fat: number } | null }) {
   const p = totals.protein ?? 0;
   const c = totals.carbs ?? 0;
   const f = totals.fat ?? 0;
@@ -40,6 +41,12 @@ function MacroBar({ totals }: { totals: Nutrients }) {
           items.map((m) => (
             <span key={m.key} className="macro-seg" style={{ width: `${m.share}%`, background: m.color }} />
           ))}
+        {targets && (
+          <>
+            <span className="macro-tick" style={{ left: `${targets.protein}%` }} />
+            <span className="macro-tick" style={{ left: `${targets.protein + targets.carbs}%` }} />
+          </>
+        )}
       </div>
       <div className="macro-legend">
         {items.map((m) => (
@@ -65,6 +72,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onWaterSet,
   onEdit,
   onOpenProfile,
+  macroTargets = null,
 }) => {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [openCards, setOpenCards] = useState<OpenCards>({});
@@ -112,6 +120,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
               <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
             </span>
           )}
+          <MacroBar totals={totals} targets={macroTargets} />
         </button>
         {summaryOpen && (
           <div className="summary-expanded">
@@ -121,10 +130,13 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 Set a target
               </button>
             )}
-            <MacroBar totals={totals} />
-            <p className="summary-extra">
-              Fiber {fmt(totals.fiber, 1)} g · Sugars {fmt(totals.sugar, 1)} g · Sodium {fmt(totals.sodium)} mg
-            </p>
+            <dl className="summary-nutrient-grid">
+              <div><dt>Saturated fat</dt><dd>{fmt(totals.satFat, 1)} g</dd></div>
+              <div><dt>Cholesterol</dt><dd>{fmt(totals.cholesterol)} mg</dd></div>
+              <div><dt>Sodium</dt><dd>{fmt(totals.sodium)} mg</dd></div>
+              <div><dt>Fiber</dt><dd>{fmt(totals.fiber, 1)} g</dd></div>
+              <div><dt>Total sugars</dt><dd>{fmt(totals.sugar, 1)} g</dd></div>
+            </dl>
           </div>
         )}
       </section>

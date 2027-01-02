@@ -78,7 +78,6 @@ export const JournalView: React.FC<JournalViewProps> = ({ today, types, titleCol
           </section>
         ))
       )}
-      <p className="muted small">Entries are saved on this device only, so back them up. They never change your calories. Not medical advice.</p>
     </div>
   );
 };

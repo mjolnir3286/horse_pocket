@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ExternalLink } from 'lucide-react';
 import type { DailyListsOutput, UpcomingReleaseLead } from '../types/dailyLists';
 import type { PlatformId, StreamingPlatform } from '../types/streaming';
-import { PlatformFilterMenu } from './PlatformFilterMenu';
+import { PlatformFilterMenu } from '@hp/shared';
 import { HideWatchedToggle } from './HideWatchedToggle';
 import { WatchlistOnlyToggle } from './WatchlistOnlyToggle';
 import { TitleActionsMenu, type TitleListActions } from './TitleActionsMenu';

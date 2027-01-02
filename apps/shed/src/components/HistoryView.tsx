@@ -21,6 +21,8 @@ import {
 } from '../lib/journalView';
 import { journalRow } from '../lib/dayCards';
 import { lastLoggedNote, lastTakenLabel, type JournalEntry, type JournalType, type TitleColor } from '../lib/journal';
+import { PlatformFilterMenu } from '@hp/shared';
+import { hueCss } from '../lib/colors';
 import { WaterRow } from './WaterRow';
 import { Segmented } from './Segmented';
 import type { WaterDay } from '../lib/water';
@@ -75,24 +77,19 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
 
   return (
     <div className="view history-view">
-      <h2 className="view-title">History</h2>
-      <Segmented<'food' | 'journal'>
-        label="History"
-        hideLabel
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'food', label: 'Food' },
-          { value: 'journal', label: 'Journal' },
-        ]}
-      />
-      <Segmented<JournalPeriod>
-        label="View"
-        hideLabel
-        value={period}
-        onChange={setPeriod}
-        options={JOURNAL_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
-      />
+      <div className="history-title-row">
+        <h2 className="view-title">History</h2>
+        <Segmented<'food' | 'journal'>
+          label="History"
+          hideLabel
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'food', label: 'Food' },
+            { value: 'journal', label: 'Journal' },
+          ]}
+        />
+      </div>
       <div className="jr-nav">
         <button type="button" className="secondary-btn icon-btn" aria-label={`Previous ${period}`} onClick={() => setViewDay(stepAnchor(period, anchor, -1))}>
           <ChevronLeft size={18} aria-hidden="true" />
@@ -103,10 +100,17 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
         <button type="button" className="secondary-btn icon-btn" aria-label={`Next ${period}`} onClick={() => setViewDay(stepAnchor(period, anchor, 1))}>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
-        <button type="button" className="secondary-btn" disabled={days.includes(props.today)} onClick={() => setViewDay(props.today)}>
+        <button type="button" className="jr-nav-today" disabled={days.includes(props.today)} onClick={() => setViewDay(props.today)}>
           Today
         </button>
       </div>
+      <Segmented<JournalPeriod>
+        label="View"
+        hideLabel
+        value={period}
+        onChange={setPeriod}
+        options={JOURNAL_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
+      />
 
       {mode === 'food' && period === 'month' && (
         <section className="card jr-month" aria-label={periodLabel}>
@@ -140,6 +144,14 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                         <span className="food-day-fill" style={{ width: `${fill}%` }} />
                       </span>
                     )}
+                    <span className="meal-dot-slots" aria-hidden="true">
+                      {MEALS.map((meal) => (
+                        <span
+                          key={meal.key}
+                          className={`meal-dot meal-dot-${meal.key}${list.some((e) => e.meal === meal.key) ? '' : ' is-empty'}`}
+                        />
+                      ))}
+                    </span>
                   </button>
                 );
               })}
@@ -167,9 +179,10 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                         <span className="food-day-fill" style={{ width: `${fill}%` }} />
                       </span>
                     )}
-                    <span className="muted small jr-week-kcal">{list.length ? `${fmt(kcal)} kcal` : ''}</span>
+                    <span className="muted small jr-week-kcal">{list.length ? `${fmt(kcal)} kcal` : '0 kcal'}</span>
                   </button>
-                  {open &&
+                  {open && list.length === 0 && <p className="meal-empty">No meals logged</p>}
+                  {open && list.length > 0 &&
                     MEALS.map((meal) => {
                       const mealList = list.filter((e) => e.meal === meal.key);
                       const mealOpen = openMeal === `${day}:${meal.key}`;
@@ -233,22 +246,23 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
 
       {mode === 'journal' && (
         <>
-          <div className="chip-row" role="group" aria-label="Show these types">
-            {props.journalTypes.map((k) => {
-              const on = props.journalFilter.includes(k.id);
-              return (
-                <button
-                  key={k.id}
-                  type="button"
-                  className={`chip jr-chip ${on ? 'is-active' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => props.onJournalFilter(toggleKind(props.journalFilter, k.id))}
-                >
-                  {k.name}
-                </button>
-              );
-            })}
-          </div>
+          <PlatformFilterMenu
+            noun="Types"
+            options={props.journalTypes.map((k) => ({
+              id: k.id,
+              name: k.name,
+              color: hueCss(k.hue),
+              count: props.journalEntries.filter((e) => e.typeId === k.id).length,
+            }))}
+            selectedIds={[...props.journalFilter]}
+            isAll={props.journalFilter.length === props.journalTypes.length}
+            isNone={false}
+            showSelectAll={false}
+            clearAlways
+            onToggle={(id) => props.onJournalFilter(toggleKind(props.journalFilter, id))}
+            onSelectAll={() => props.onJournalFilter(props.journalTypes.map((t) => t.id))}
+            onClear={() => props.onJournalFilter(props.journalTypes.map((t) => t.id))}
+          />
           {period === 'month' && (
             <section className="card jr-month" aria-label={periodLabel}>
               <div className="jr-grid jr-grid-head" aria-hidden="true">
@@ -392,20 +406,33 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                   ))}
                 </ul>
               )
+            ) : !props.journalTypes.some((t) => t.trackByTitle && props.journalFilter.includes(t.id)) ? (
+              <p className="meal-empty">No tracked types selected</p>
             ) : glance(journalShown, props.journalEntries, props.journalTypes, props.titleColors).length === 0 ? (
               <p className="meal-empty">Nothing in this {period}.</p>
             ) : (
-              <ul className="jr-glance">
-                {glance(journalShown, props.journalEntries, props.journalTypes, props.titleColors).map((m) => (
-                  <li key={m.key}>
-                    <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(m.hue ?? 200) }} aria-hidden="true" />
-                    <span className="jr-glance-name">{m.name}</span>
-                    <span className="muted small">
-                      {m.count} {m.count === 1 ? 'time' : 'times'} · last logged {lastTakenLabel(m.lastAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              props.journalTypes
+                .filter((t) => t.trackByTitle && props.journalFilter.includes(t.id))
+                .map((type) => {
+                  const rows = glance(journalShown, props.journalEntries, props.journalTypes, props.titleColors).filter((m) => m.key.startsWith(`${type.id}:`));
+                  if (rows.length === 0) return null;
+                  return (
+                    <div key={type.id} className="jr-glance-group">
+                      <h4 className="jr-glance-heading">{type.name}</h4>
+                      <ul className="jr-glance">
+                        {rows.map((m) => (
+                          <li key={m.key}>
+                            <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(m.hue ?? 200) }} aria-hidden="true" />
+                            <span className="jr-glance-name">{m.name}</span>
+                            <span className="muted small">
+                              {m.count} {m.count === 1 ? 'time' : 'times'} · last logged {lastTakenLabel(m.lastAt)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })
             )}
           </div>
         )}

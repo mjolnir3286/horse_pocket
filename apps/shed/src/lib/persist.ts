@@ -91,7 +91,7 @@ export async function loadShedData(db: ShedDatabase): Promise<ShedData> {
     ]);
   const cleanFoods = sortFoods(cleanList(foods, cleanFood));
   const journal = cleanJournal({
-    ...(journalTypes.length > 0 ? { types: journalTypes } : {}),
+    ...(journalFilter.typesReady === true || journalTypes.length > 0 ? { types: journalTypes } : {}),
     titleColors,
     filter: journalFilterOf(journalFilter),
     entries: journalEntries,
@@ -148,8 +148,8 @@ function journalFilterOf(fields: Record<string, unknown>): unknown {
 export const profileFields = (profile: Profile): Record<string, unknown> => ({ ...profile });
 /** Water settings as field records, one record per value. */
 export const waterSettingsFields = (settings: WaterData['settings']): Record<string, unknown> => ({ ...settings });
-/** The journal filter as one field record. */
-export const journalFilterFields = (filter: JournalData['filter']): Record<string, unknown> => ({ filter: [...filter], typesReady: true });
+/** The journal filter as one field record. `typesReady` is set only after types have been saved. */
+export const journalFilterFields = (filter: JournalData['filter']): Record<string, unknown> => ({ filter: [...filter] });
 
 export const saveProfile = (db: ShedDatabase, profile: Profile) => db.saveFields(STORES.profile, profileFields(profile));
 export const saveFoods = (db: ShedDatabase, foods: readonly FoodItem[]) => db.saveCollection(STORES.foods, foods, id);
@@ -172,7 +172,7 @@ export async function saveJournal(db: ShedDatabase, journal: JournalData): Promi
     db.saveCollection<JournalEntry>(STORES.journal, journal.entries, id),
     db.saveCollection<JournalType>(STORES.journalTypes, journal.types, id),
     db.saveCollection<TitleColor>(STORES.titleColors, journal.titleColors, id),
-    db.saveFields(STORES.journalFilter, journalFilterFields(journal.filter)),
+    db.saveFields(STORES.journalFilter, { ...journalFilterFields(journal.filter), typesReady: true }),
   ]);
   return results.every(Boolean);
 }

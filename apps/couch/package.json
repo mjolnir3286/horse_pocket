@@ -14,7 +14,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@hp/shared": "file:../../packages/shared/published/0.34.0",
+    "@hp/shared": "file:../../packages/shared/published/0.34.1",
     "chrono-node": "^2.10.3",
     "fast-xml-parser": "^5.12.2",
     "lucide-react": "^1.96.0",

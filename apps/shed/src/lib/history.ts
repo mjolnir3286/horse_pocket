@@ -4,7 +4,7 @@
  */
 import { shiftDay, startOfWeek } from './dates.ts';
 import { sumNutrients, type Nutrients } from './nutrition.ts';
-import type { LogEntry } from './storage.ts';
+import { MEALS, type LogEntry } from './storage.ts';
 
 export interface DaySummary {
   kcal: number;
@@ -56,6 +56,11 @@ export function summarizeWeek(index: Map<string, LogEntry[]>, weekStart: string)
     out.set(day, { kcal: nutrients.calories ?? 0, count: entries.length, nutrients });
   }
   return out;
+}
+
+/** Four fixed meal-dot slots: Breakfast, Lunch, Dinner, Snacks. Empty slots stay blank. */
+export function mealDotSlots(entries: readonly Pick<LogEntry, 'meal'>[]): boolean[] {
+  return MEALS.map((meal) => entries.some((e) => e.meal === meal.key));
 }
 
 /** Move a week back or forward, keeping the weekday and staying inside History. */

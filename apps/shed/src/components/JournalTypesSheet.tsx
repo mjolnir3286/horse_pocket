@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ColorSelect, ConfirmSheet, FullScreenView, TrashDeleteButton } from '@hp/shared';
-import { HUE_PALETTE, hueCss, parseHue } from '../lib/colors';
+import { ConfirmSheet, FullScreenView, TrashDeleteButton } from '@hp/shared';
+import { Palette, Pencil, Plus } from 'lucide-react';
+import { HUE_PALETTE, hueCss, nextUnusedHue, parseHue } from '../lib/colors';
 import {
   FIELD_KINDS,
   addField,
@@ -35,7 +36,10 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
   const [pendingType, setPendingType] = useState<JournalType | null>(null);
   const [pendingField, setPendingField] = useState<{ type: JournalType; field: JournalField } | null>(null);
   const [newTypeName, setNewTypeName] = useState('');
-  const [newTypeHue, setNewTypeHue] = useState(String(HUE_PALETTE[0]));
+  const [newTypeHue, setNewTypeHue] = useState<string | null>(null);
+  const [newColorOpen, setNewColorOpen] = useState(false);
+  const [colorPick, setColorPick] = useState<string | null>(null);
+  const [renamingType, setRenamingType] = useState<string | null>(null);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldKind, setNewFieldKind] = useState<FieldKind>('short');
   const [choiceDrafts, setChoiceDrafts] = useState<Record<string, string>>({});
@@ -94,67 +98,89 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
         onClose={closeAll}
         kicker="Menu"
         title="Journal types"
-        className="hp-item-manager hp-item-manager-full"
+        className="hp-item-manager hp-item-manager-full hp-tag-manager"
         layout="chrome"
       >
-        <div className="field-row">
-          <input className="input" placeholder="New type" value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} />
-          <select className="input" aria-label="Type color" value={newTypeHue} onChange={(e) => setNewTypeHue(e.target.value)}>
-            {colorOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => {
-              const name = newTypeName.trim();
-              if (!name) return;
-              if (journal.types.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) return;
-              const hue = parseHue(newTypeHue, HUE_PALETTE[journal.types.length % HUE_PALETTE.length]);
-              const type: JournalType = { id: newId(), name, builtIn: false, trackByTitle: false, hue, fields: [] };
-              onChange({ ...journal, types: [...journal.types, type], filter: [...journal.filter, type.id] });
-              setNewTypeName('');
-            }}
-          >
-            Add
-          </button>
+        <div className="hp-item-manager-add">
+          <div className="hp-item-manager-line">
+            <input className="hp-input" placeholder="New type" aria-label="New type" value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} />
+            <button type="button" className="ghost-btn icon-btn hp-tag-manager-new-color" aria-label="Color of the new type" title="Color" aria-expanded={newColorOpen} onClick={() => setNewColorOpen((v) => !v)}>
+              {newTypeHue ? <span className="hp-tag-manager-dot" style={{ background: hueCss(Number(newTypeHue)) }} /> : <Palette size={18} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn hp-item-manager-add-btn"
+              onClick={() => {
+                const name = newTypeName.trim();
+                if (!name) return;
+                if (journal.types.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) return;
+                const hue = newTypeHue ? parseHue(newTypeHue, nextUnusedHue(journal.types.map((t) => t.hue))) : nextUnusedHue(journal.types.map((t) => t.hue));
+                const type: JournalType = { id: newId(), name, builtIn: false, trackByTitle: false, logAgain: false, hue, fields: [] };
+                onChange({ ...journal, types: [...journal.types, type], filter: [...journal.filter, type.id] });
+                setNewTypeName('');
+                setNewTypeHue(null);
+                setNewColorOpen(false);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" /> Add
+            </button>
+          </div>
+          {newColorOpen && (
+            <div className="hp-tag-manager-new-swatches">
+            <div className="hp-tag-swatches" role="group" aria-label="Color of the new type">
+              {colorOptions.map((c) => (
+                <button key={c.value} type="button" className={`hp-tag-swatch${newTypeHue === c.value ? ' selected' : ''}`} style={{ background: c.color }} aria-label={c.label} onClick={() => { setNewTypeHue(c.value); setNewColorOpen(false); }} />
+              ))}
+            </div>
+            </div>
+          )}
         </div>
-        <ul className="hp-item-manager-list">
+        <ul className="hp-item-manager-list hp-tag-manager-list">
           {journal.types.map((type) => (
-            <li key={type.id} className="hp-item-manager-row">
-              <input
-                className="input"
-                value={typeNameDrafts[type.id] ?? type.name}
-                aria-label={`Rename ${type.name}`}
-                onChange={(e) => setTypeNameDrafts((d) => ({ ...d, [type.id]: e.target.value }))}
-                onBlur={() => {
-                  const draft = typeNameDrafts[type.id] ?? type.name;
-                  const types = renameType(journal.types, type.id, draft);
-                  applyTypes(types);
-                  setTypeNameDrafts((d) => {
-                    const next = { ...d };
-                    delete next[type.id];
-                    return next;
-                  });
-                }}
-              />
-              <ColorSelect
-                value={String(type.hue)}
-                options={
-                  colorOptions.some((o) => o.value === String(type.hue))
-                    ? colorOptions
-                    : [{ value: String(type.hue), label: 'Current color', color: hueCss(type.hue) }, ...colorOptions]
-                }
-                label={`Color for ${type.name}`}
-                onChange={(color) => applyTypes(journal.types.map((t) => (t.id === type.id ? { ...t, hue: parseHue(color, t.hue) } : t)))}
-              />
-              <button type="button" className="ghost-btn" onClick={() => setEditing(type)}>
-                Edit
-              </button>
-              <TrashDeleteButton label={`Delete ${type.name}`} onClick={() => setPendingType(type)} />
+            <li key={type.id} className="hp-item-manager-row hp-tag-manager-row">
+              <div className="hp-item-manager-line hp-tag-manager-line">
+                <span className="hp-tag-manager-dot" style={{ background: hueCss(type.hue) }} aria-hidden="true" />
+                {renamingType === type.id ? (
+                  <input
+                    className="input"
+                    value={typeNameDrafts[type.id] ?? type.name}
+                    aria-label={`Rename ${type.name}`}
+                    onChange={(e) => setTypeNameDrafts((d) => ({ ...d, [type.id]: e.target.value }))}
+                    onBlur={() => {
+                      const draft = typeNameDrafts[type.id] ?? type.name;
+                      applyTypes(renameType(journal.types, type.id, draft));
+                      setRenamingType(null);
+                    }}
+                  />
+                ) : (
+                  <span className="hp-tag-manager-name">{type.name}</span>
+                )}
+                <span className="muted small hp-item-manager-count">{journal.entries.filter((e) => e.typeId === type.id).length}</span>
+                <button type="button" className="ghost-btn icon-btn" aria-label={`Edit ${type.name}`} title="Edit" onClick={() => setEditing(type)}>
+                  <Pencil size={17} aria-hidden="true" />
+                </button>
+                <button type="button" className={`ghost-btn icon-btn hp-tag-manager-color-btn${colorPick === type.id ? ' active' : ''}`} aria-label={`Color of ${type.name}`} title="Color" aria-expanded={colorPick === type.id} onClick={() => setColorPick(colorPick === type.id ? null : type.id)}>
+                  <Palette size={17} aria-hidden="true" />
+                </button>
+                <TrashDeleteButton className="row-delete" label={`Delete ${type.name}`} disabled={journal.types.length <= 1} onClick={() => journal.types.length > 1 && setPendingType(type)} />
+              </div>
+              {colorPick === type.id && (
+                <div className="hp-tag-swatches" role="group" aria-label={`Color of ${type.name}`}>
+                  {colorOptions.map((c) => (
+                    <button
+                      key={c.value}
+                      type="button"
+                      className={`hp-tag-swatch${String(type.hue) === c.value ? ' selected' : ''}`}
+                      style={{ background: c.color }}
+                      aria-label={c.label}
+                      onClick={() => {
+                        applyTypes(journal.types.map((t) => (t.id === type.id ? { ...t, hue: parseHue(c.value, t.hue) } : t)));
+                        setColorPick(null);
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -169,6 +195,21 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
           className="hp-item-manager hp-item-manager-full"
           layout="chrome"
         >
+          <label className="field">
+            <span className="field-label">Name</span>
+            <input
+              className="input"
+              value={typeNameDrafts[liveEditing.id] ?? liveEditing.name}
+              aria-label={`Rename ${liveEditing.name}`}
+              onChange={(e) => setTypeNameDrafts((d) => ({ ...d, [liveEditing.id]: e.target.value }))}
+              onBlur={() => {
+                const draft = typeNameDrafts[liveEditing.id] ?? liveEditing.name;
+                const types = renameType(journal.types, liveEditing.id, draft);
+                applyTypes(types);
+                setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
+              }}
+            />
+          </label>
           <label className="check-field">
             <input
               type="checkbox"
@@ -183,6 +224,18 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             />
             <span>Track by title</span>
           </label>
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={liveEditing.logAgain}
+              onChange={(e) => {
+                const next = { ...liveEditing, logAgain: e.target.checked };
+                setEditing(next);
+                applyTypes(journal.types.map((t) => (t.id === next.id ? next : t)));
+              }}
+            />
+            <span>Log again</span>
+          </label>
           <div className="field-row">
             <input className="input" placeholder="New field" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)} />
             <select className="input" value={newFieldKind} onChange={(e) => setNewFieldKind(e.target.value as FieldKind)} aria-label="Field kind">
@@ -194,7 +247,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             </select>
             <button
               type="button"
-              className="secondary-btn"
+              className="secondary-btn hp-item-manager-add-btn"
               onClick={() => {
                 const name = newFieldName.trim();
                 if (!name) return;
@@ -205,7 +258,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                 setNewFieldName('');
               }}
             >
-              Add field
+              <Plus size={16} aria-hidden="true" /> Add
             </button>
           </div>
           <ul className="hp-item-manager-list">

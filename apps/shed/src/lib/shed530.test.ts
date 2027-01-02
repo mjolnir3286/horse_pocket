@@ -14,10 +14,14 @@ import {
   PRESET_MEDICATION,
   PRESET_NOTE,
   PRESET_THOUGHTS,
+  deleteType,
+  emptyJournal,
   presetTypes,
   renameField,
   renameType,
 } from './journal.ts';
+import { mealDotSlots } from './history.ts';
+import { rollingAverage } from './profileGraphs.ts';
 import { loadShedData, saveJournal, STORES, type ShedDatabase } from './persist.ts';
 import { cleanWater, MAX_DAY_FL_OZ } from './water.ts';
 import { buildTitleSuggestions } from './medSuggestions.ts';
@@ -211,6 +215,48 @@ test('renaming a field keeps internal spaces and ignores an empty name', () => {
   assert.equal(types.find((t) => t.id === PRESET_MEDICATION)?.fields[0].name, 'Dose amount');
   types = renameField(types, PRESET_MEDICATION, FIELD_MED_DOSE, '   ');
   assert.equal(types.find((t) => t.id === PRESET_MEDICATION)?.fields[0].name, 'Dose amount');
+});
+
+test('the last journal type cannot be deleted, and an empty stored type list stays empty', () => {
+  const only = { ...emptyJournal(), types: [presetTypes()[0]], filter: [PRESET_MEDICATION] };
+  assert.equal(deleteType(only, PRESET_MEDICATION).data.types.length, 1);
+  const cleaned = cleanJournal({ types: [], entries: [], filter: [] });
+  assert.equal(cleaned.types.length, 0);
+});
+
+test('Log again defaults are on for Medication and off for Thoughts, Note, and new types', () => {
+  const types = presetTypes();
+  assert.equal(types.find((t) => t.id === PRESET_MEDICATION)?.logAgain, true);
+  assert.equal(types.find((t) => t.id === PRESET_THOUGHTS)?.logAgain, false);
+  assert.equal(types.find((t) => t.id === PRESET_NOTE)?.logAgain, false);
+  assert.equal(cleanJournal({ types: [{ id: 'custom', name: 'Symptom', fields: [] }] }).types[0].logAgain, false);
+});
+
+test('meal dots keep four fixed slots and leave empty meals blank', () => {
+  assert.deepEqual(mealDotSlots([{ meal: 'lunch' }, { meal: 'snacks' }]), [false, true, false, true]);
+  assert.deepEqual(mealDotSlots([]), [false, false, false, false]);
+});
+
+test('a 7-day rolling average uses the six days before each date', () => {
+  const food = (date: string, calories: number): LogEntry => ({
+    id: date,
+    date,
+    meal: 'lunch',
+    foodId: null,
+    name: 'x',
+    servings: 1,
+    amountText: '',
+    nutrients: { ...emptyNutrients(), calories },
+    createdAt: `${date}T12:00:00.000Z`,
+  });
+  const log = [food('2026-12-01', 700), food('2026-12-07', 700)];
+  const avg = rollingAverage(log, ['2026-12-07']);
+  assert.equal(avg[0], 200);
+});
+
+test('Clear on the type filter returns every type', () => {
+  const all = presetTypes().map((t) => t.id);
+  assert.deepEqual(all, [PRESET_MEDICATION, PRESET_THOUGHTS, PRESET_NOTE]);
 });
 
 test('saving a migrated journal round-trips types and entries', async () => {

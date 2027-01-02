@@ -33,7 +33,10 @@ export function kcalByDay(log: readonly LogEntry[], days: readonly string[]): nu
 export function rollingAverage(log: readonly LogEntry[], days: readonly string[], throughDay?: string): (number | null)[] {
   const totals = new Map<string, number>();
   for (const e of log) totals.set(e.date, (totals.get(e.date) ?? 0) + (e.nutrients.calories ?? 0));
+  const logged = new Set(log.map((e) => e.date));
+  const firstLogged = days.find((day) => logged.has(day));
   return days.map((day) => {
+    if (!firstLogged || day < firstLogged) return null;
     if (throughDay && day > throughDay) return null;
     let sum = 0;
     let n = 0;

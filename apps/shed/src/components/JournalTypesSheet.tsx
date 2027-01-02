@@ -339,7 +339,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                 <span className="muted small journal-field-kind">{FIELD_KINDS.find((k) => k.key === field.kind)?.label}</span>
                 {!reordering && <TrashDeleteButton label={`Delete ${field.name}`} onClick={() => setPendingField({ type: liveEditing, field })} />}
                 </div>
-                {field.kind === 'choice' && (
+                {!reordering && field.kind === 'choice' && (
                   <div className="choice-editor">
                     {field.options.map((opt) => (
                       <span key={opt} className="chip">

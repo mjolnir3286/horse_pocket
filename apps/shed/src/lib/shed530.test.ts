@@ -281,9 +281,11 @@ test('rolling average stops after the cutoff day', () => {
     createdAt: `${date}T12:00:00.000Z`,
   });
   const log = [food('2026-12-01', 700), food('2026-12-07', 700)];
-  const avg = rollingAverage(log, ['2026-12-07', '2026-12-08'], '2026-12-07');
-  assert.equal(avg[0], 200);
-  assert.equal(avg[1], null);
+  const avg = rollingAverage(log, ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09'], '2026-12-08');
+  assert.equal(avg[0], null);
+  assert.equal(avg[1], 200);
+  assert.equal(typeof avg[2], 'number');
+  assert.equal(avg[3], null);
   assert.equal(lastDayWithData(log, ['2026-12-01', '2026-12-07', '2026-12-08']), '2026-12-07');
   assert.deepEqual(monthTickDays(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29', '2026-12-31']), [
     '2026-12-01',

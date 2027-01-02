@@ -1,5 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowDownUp, Check, GripVertical } from 'lucide-react';
+import { reorderIndexFromY } from '../reorderIndex.ts';
+
+export { reorderIndexFromY };
 
 export interface ReorderableListProps<T> {
   items: readonly T[];
@@ -25,10 +28,33 @@ function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
 export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, className, toolbar }: ReorderableListProps<T>) {
   const [reordering, setReordering] = useState(false);
   const dragFrom = useRef<number | null>(null);
+  const dragRects = useRef<{ top: number; bottom: number }[]>([]);
+  const listRef = useRef<HTMLUListElement>(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   const move = (from: number, to: number) => {
-    const next = moveItem(items, from, to);
-    if (next.some((item, i) => getId(item) !== getId(items[i]))) onReorder(next);
+    const current = itemsRef.current;
+    const next = moveItem(current, from, to);
+    if (next.some((item, i) => getId(item) !== getId(current[i]))) {
+      itemsRef.current = next;
+      onReorder(next);
+    }
+  };
+
+  const readRects = () => {
+    const rows = listRef.current?.querySelectorAll('.hp-reorder-row');
+    if (!rows) return [];
+    return [...rows].map((row) => {
+      const rect = row.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom };
+    });
+  };
+
+  const indexAt = (clientY: number) => reorderIndexFromY(clientY, dragRects.current);
+
+  const endDrag = () => {
+    dragFrom.current = null;
   };
 
   return (
@@ -48,17 +74,9 @@ export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, 
         );
         return toolbar ? toolbar(button) : <div className="hp-reorder-head">{button}</div>;
       })()}
-      <ul className="hp-reorder-list" aria-label={label}>
+      <ul className="hp-reorder-list" ref={listRef} aria-label={label}>
         {items.map((item, index) => (
-          <li
-            key={getId(item)}
-            className="hp-reorder-row"
-            onPointerEnter={(event) => {
-              if (!reordering || dragFrom.current == null || event.buttons === 0) return;
-              move(dragFrom.current, index);
-              dragFrom.current = index;
-            }}
-          >
+          <li key={getId(item)} className="hp-reorder-row">
             {reordering && (
               <button
                 type="button"
@@ -66,11 +84,18 @@ export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, 
                 aria-label={`Reorder ${label}`}
                 onPointerDown={(event) => {
                   dragFrom.current = index;
+                  dragRects.current = readRects();
                   event.currentTarget.setPointerCapture(event.pointerId);
                 }}
-                onPointerUp={() => {
-                  dragFrom.current = null;
+                onPointerMove={(event) => {
+                  if (dragFrom.current == null) return;
+                  const to = indexAt(event.clientY);
+                  if (to === dragFrom.current) return;
+                  move(dragFrom.current, to);
+                  dragFrom.current = to;
                 }}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowUp') {
                     event.preventDefault();

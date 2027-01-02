@@ -109,7 +109,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
               aria-valuemax={target}
               aria-valuenow={Math.round(eaten)}
             >
-              <span className="progress-fill" style={{ width: `${progress * 100}%` }} />
+              <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
             </span>
           )}
         </button>

@@ -211,6 +211,7 @@
 }
 
 .progress-fill {
+  display: block;
   height: 100%;
   background: var(--accent);
   border-radius: inherit;
@@ -2065,12 +2066,16 @@ select.input {
 .history-meal-toggle { width: 100%; }
 .hp-item-manager-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   margin-top: 8px;
 }
-.hp-item-manager-row .input { flex: 1 1 120px; }
+.hp-item-manager-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .journal-detail-fields { display: grid; gap: 10px; margin: 0; }
 .journal-detail-fields dt { font-weight: 650; }
 .journal-detail-fields dd { margin: 2px 0 0; }

@@ -88,6 +88,7 @@ export const JournalFields: React.FC<JournalFieldsProps> = ({ form, type, onChan
               <span className="field-label">{field.name}</span>
               <select className="input" value={value} onChange={(e) => onChange(setValue(form, field.id, e.target.value))}>
                 <option value=""> </option>
+                {value && !field.options.includes(value) && <option value={value}>{value}</option>}
                 {field.options.map((opt) => (
                   <option key={opt} value={opt}>
                     {opt}

@@ -264,8 +264,8 @@ export function cleanFieldValue(field: JournalField, raw: unknown): string {
     return Number.isFinite(n) ? t.slice(0, SHORT_MAX) : '';
   }
   if (field.kind === 'choice') {
-    const t = str(raw).trim().slice(0, CHOICE_MAX);
-    return field.options.includes(t) ? t : '';
+    // Keep a stored value even after that option is removed. New picks still use the current list.
+    return str(raw).trim().slice(0, CHOICE_MAX);
   }
   if (field.kind === 'short') return str(raw).trim().slice(0, SHORT_MAX);
   return str(raw).slice(0, TEXT_MAX);
@@ -584,6 +584,7 @@ export function applyJournalForm(
 export function renameType(types: readonly JournalType[], id: string, name: string): JournalType[] {
   const next = name.trim().slice(0, TYPE_NAME_MAX);
   if (!next) return [...types];
+  if (types.some((t) => t.id !== id && t.name.trim().toLowerCase() === next.toLowerCase())) return [...types];
   return types.map((t) => (t.id === id ? { ...t, name: next } : t));
 }
 

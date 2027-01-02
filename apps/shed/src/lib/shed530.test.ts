@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { readShedData } from './backup.ts';
 import { foodGlance } from './journalView.ts';
@@ -6,6 +7,7 @@ import type { LogEntry } from './storage.ts';
 import { emptyNutrients } from './nutrition.ts';
 import { nextUnusedHue } from './colors.ts';
 import {
+  cleanFieldValue,
   cleanJournal,
   deleteField,
   FIELD_MED_DOSE,
@@ -175,6 +177,40 @@ test('food at a glance keeps the top 10 and uses the log date for last eaten', (
   assert.equal(rows.length, 10);
   assert.equal(rows[0].name, 'Oats');
   assert.equal(rows[0].lastDate, '2026-12-02');
+});
+
+test('Today calorie progress fill is a block so its width can render', () => {
+  const view = readFileSync(new URL('../components/TodayView.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+  assert.match(view, /<div className="progress-fill" style=\{\{ width: `\$\{progress \* 100\}%` \}\} \/>/);
+  assert.doesNotMatch(view, /<span className="progress-fill"/);
+  assert.match(css, /\.progress-fill \{\n {2}display: block;/);
+});
+
+test('empty or duplicate type names keep the previous name', () => {
+  const types = presetTypes();
+  assert.equal(renameType(types, PRESET_NOTE, '   ').find((t) => t.id === PRESET_NOTE)?.name, 'Note');
+  assert.equal(renameType(types, PRESET_NOTE, 'medication').find((t) => t.id === PRESET_NOTE)?.name, 'Note');
+  assert.equal(renameType(types, PRESET_NOTE, 'Notes').find((t) => t.id === PRESET_NOTE)?.name, 'Notes');
+});
+
+test('a removed choice option stays on existing entries', () => {
+  const field = { id: 'c1', name: 'Pick', kind: 'choice' as const, options: ['Keep'] };
+  assert.equal(cleanFieldValue(field, 'Gone'), 'Gone');
+  const types = presetTypes().map((t) => (t.id === PRESET_NOTE ? { ...t, fields: [field] } : t));
+  const cleaned = cleanJournal({
+    types,
+    entries: [{ id: 'n1', typeId: PRESET_NOTE, title: 'Hi', values: { c1: 'Gone' }, at: '2026-12-01T10:00:00.000Z' }],
+  });
+  assert.equal(cleaned.entries[0].values.c1, 'Gone');
+});
+
+test('renaming a field keeps internal spaces and ignores an empty name', () => {
+  let types = presetTypes();
+  types = renameField(types, PRESET_MEDICATION, FIELD_MED_DOSE, 'Dose amount');
+  assert.equal(types.find((t) => t.id === PRESET_MEDICATION)?.fields[0].name, 'Dose amount');
+  types = renameField(types, PRESET_MEDICATION, FIELD_MED_DOSE, '   ');
+  assert.equal(types.find((t) => t.id === PRESET_MEDICATION)?.fields[0].name, 'Dose amount');
 });
 
 test('saving a migrated journal round-trips types and entries', async () => {

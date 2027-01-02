@@ -91,7 +91,15 @@ export const JournalEntryModal: React.FC<JournalEntryModalProps> = ({
           <span className="hp-form-spacer" />
           {editing ? (
             <>
-              <button type="button" className="secondary-btn" onClick={onClose}>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => {
+                  setForm(formFromJournalEntry(entry));
+                  setError(null);
+                  setEditing(false);
+                }}
+              >
                 Cancel
               </button>
               <button type="submit" form={formId} className="primary-btn">

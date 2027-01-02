@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ConfirmSheet, FullScreenView, TrashDeleteButton } from '@hp/shared';
+import React, { useEffect, useState } from 'react';
+import { ColorSelect, ConfirmSheet, FullScreenView, TrashDeleteButton } from '@hp/shared';
 import { HUE_PALETTE, hueCss, parseHue } from '../lib/colors';
 import {
   FIELD_KINDS,
@@ -9,6 +9,7 @@ import {
   deleteField,
   deleteType,
   renameField,
+  renameType,
   type FieldKind,
   type JournalData,
   type JournalField,
@@ -38,6 +39,8 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldKind, setNewFieldKind] = useState<FieldKind>('short');
   const [choiceDrafts, setChoiceDrafts] = useState<Record<string, string>>({});
+  const [typeNameDrafts, setTypeNameDrafts] = useState<Record<string, string>>({});
+  const [fieldNameDrafts, setFieldNameDrafts] = useState<Record<string, string>>({});
 
   const closeAll = () => {
     setEditing(null);
@@ -46,6 +49,36 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
     onClose();
   };
 
+  const liveEditing = open && editing ? journal.types.find((t) => t.id === editing.id) ?? editing : null;
+
+  useEffect(() => {
+    if (!open || !editing) return;
+    const closeEverything = () => {
+      setEditing(null);
+      setPendingType(null);
+      setPendingField(null);
+      onClose();
+    };
+    const leaveEditor = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return false;
+      if (target.closest('.primary-nav .nav-tab')) return true;
+      const item = target.closest('.drawer-panel .drawer-item, .drawer-panel .drawer-data-btn, .drawer-panel .menu-setting');
+      return Boolean(item && !item.classList.contains('drawer-portal-link'));
+    };
+    const onClick = (event: MouseEvent) => {
+      if (leaveEditor(event.target)) closeEverything();
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.primary-nav')) window.setTimeout(closeEverything, 0);
+    };
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('pointerup', onPointerUp);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [open, editing, onClose]);
+
   const applyTypes = (types: JournalType[], extra: Partial<JournalData> = {}) =>
     onChange({
       ...journal,
@@ -53,8 +86,6 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
       types,
       filter: (extra.filter ?? journal.filter).filter((id) => types.some((t) => t.id === id)),
     });
-
-  const liveEditing = open && editing ? journal.types.find((t) => t.id === editing.id) ?? editing : null;
 
   return (
     <>
@@ -81,6 +112,7 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             onClick={() => {
               const name = newTypeName.trim();
               if (!name) return;
+              if (journal.types.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) return;
               const hue = parseHue(newTypeHue, HUE_PALETTE[journal.types.length % HUE_PALETTE.length]);
               const type: JournalType = { id: newId(), name, builtIn: false, trackByTitle: false, hue, fields: [] };
               onChange({ ...journal, types: [...journal.types, type], filter: [...journal.filter, type.id] });
@@ -95,24 +127,30 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
             <li key={type.id} className="hp-item-manager-row">
               <input
                 className="input"
-                value={type.name}
+                value={typeNameDrafts[type.id] ?? type.name}
                 aria-label={`Rename ${type.name}`}
-                onChange={(e) => applyTypes(journal.types.map((t) => (t.id === type.id ? { ...t, name: e.target.value } : t)))}
+                onChange={(e) => setTypeNameDrafts((d) => ({ ...d, [type.id]: e.target.value }))}
+                onBlur={() => {
+                  const draft = typeNameDrafts[type.id] ?? type.name;
+                  const types = renameType(journal.types, type.id, draft);
+                  applyTypes(types);
+                  setTypeNameDrafts((d) => {
+                    const next = { ...d };
+                    delete next[type.id];
+                    return next;
+                  });
+                }}
               />
-              <select
-                className="input"
-                aria-label={`Color for ${type.name}`}
+              <ColorSelect
                 value={String(type.hue)}
-                onChange={(e) => applyTypes(journal.types.map((t) => (t.id === type.id ? { ...t, hue: parseHue(e.target.value, t.hue) } : t)))}
-              >
-                {!colorOptions.some((o) => o.value === String(type.hue)) && <option value={String(type.hue)}>Current color</option>}
-                {colorOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <span className="jr-dot" style={{ background: hueCss(type.hue) }} aria-hidden="true" />
+                options={
+                  colorOptions.some((o) => o.value === String(type.hue))
+                    ? colorOptions
+                    : [{ value: String(type.hue), label: 'Current color', color: hueCss(type.hue) }, ...colorOptions]
+                }
+                label={`Color for ${type.name}`}
+                onChange={(color) => applyTypes(journal.types.map((t) => (t.id === type.id ? { ...t, hue: parseHue(color, t.hue) } : t)))}
+              />
               <button type="button" className="ghost-btn" onClick={() => setEditing(type)}>
                 Edit
               </button>
@@ -175,12 +213,19 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
               <li key={field.id} className="hp-item-manager-row">
                 <input
                   className="input"
-                  value={field.name}
+                  value={fieldNameDrafts[field.id] ?? field.name}
                   aria-label={`Rename ${field.name}`}
-                  onChange={(e) => {
-                    const types = renameField(journal.types, liveEditing.id, field.id, e.target.value);
+                  onChange={(e) => setFieldNameDrafts((d) => ({ ...d, [field.id]: e.target.value }))}
+                  onBlur={() => {
+                    const draft = fieldNameDrafts[field.id] ?? field.name;
+                    const types = renameField(journal.types, liveEditing.id, field.id, draft);
                     applyTypes(types);
                     setEditing(types.find((t) => t.id === liveEditing.id) ?? null);
+                    setFieldNameDrafts((d) => {
+                      const next = { ...d };
+                      delete next[field.id];
+                      return next;
+                    });
                   }}
                 />
                 <span className="muted small">{FIELD_KINDS.find((k) => k.key === field.kind)?.label}</span>

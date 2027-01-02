@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowDownUp, Check, GripVertical } from 'lucide-react';
-import { reorderIndexFromY } from '../reorderIndex.ts';
+import { draggedRowCenter, reorderIndexFromCenter, reorderSlots } from '../reorderIndex.ts';
 
-export { reorderIndexFromY };
+export { draggedRowCenter, reorderIndexFromCenter, reorderSlots };
 
 export interface ReorderableListProps<T> {
   items: readonly T[];
@@ -28,7 +28,9 @@ function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
 export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, className, toolbar }: ReorderableListProps<T>) {
   const [reordering, setReordering] = useState(false);
   const dragFrom = useRef<number | null>(null);
+  const dragStart = useRef(0);
   const dragRects = useRef<{ top: number; bottom: number }[]>([]);
+  const dragOrder = useRef<number[]>([]);
   const listRef = useRef<HTMLUListElement>(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -38,6 +40,11 @@ export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, 
     const next = moveItem(current, from, to);
     if (next.some((item, i) => getId(item) !== getId(current[i]))) {
       itemsRef.current = next;
+      const order = dragOrder.current;
+      if (order.length === next.length) {
+        const [moved] = order.splice(from, 1);
+        order.splice(to, 0, moved);
+      }
       onReorder(next);
     }
   };
@@ -51,7 +58,10 @@ export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, 
     });
   };
 
-  const indexAt = (clientY: number) => reorderIndexFromY(clientY, dragRects.current);
+  const indexAt = (clientY: number, currentIndex: number) => {
+    const center = draggedRowCenter(clientY, dragStart.current);
+    return reorderIndexFromCenter(center, currentIndex, reorderSlots(dragRects.current, dragOrder.current));
+  };
 
   const endDrag = () => {
     dragFrom.current = null;
@@ -85,11 +95,15 @@ export function ReorderableList<T>({ items, getId, onReorder, renderRow, label, 
                 onPointerDown={(event) => {
                   dragFrom.current = index;
                   dragRects.current = readRects();
+                  dragOrder.current = itemsRef.current.map((_, i) => i);
+                  const rect = dragRects.current[index];
+                  const startCenter = rect ? (rect.top + rect.bottom) / 2 : event.clientY;
+                  dragStart.current = event.clientY - startCenter;
                   event.currentTarget.setPointerCapture(event.pointerId);
                 }}
                 onPointerMove={(event) => {
                   if (dragFrom.current == null) return;
-                  const to = indexAt(event.clientY);
+                  const to = indexAt(event.clientY, dragFrom.current);
                   if (to === dragFrom.current) return;
                   move(dragFrom.current, to);
                   dragFrom.current = to;

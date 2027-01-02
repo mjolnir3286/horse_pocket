@@ -2263,12 +2263,13 @@ select.input {
 .journal-form-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 10px;
+  gap: 8px 6px;
 }
 .journal-form-fields > .field,
 .journal-form-fields > .mood-field { flex: 1 0 100%; }
 .journal-form-fields > .journal-field-compact { flex: 0 1 auto; width: auto; }
-.journal-field-compact input.input { width: calc(6ch + 24px); }
+.journal-field-compact .input { padding-left: 4px; padding-right: 4px; }
+.journal-field-compact input.input { width: calc(6ch + 10px); }
 .journal-section {
   flex: 1 0 100%;
   margin-top: 6px;

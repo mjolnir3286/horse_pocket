@@ -5,10 +5,8 @@
  * (lighter on dark, darker on light), like the existing `--jr-med-*` tokens.
  */
 
-/** Palette larger than the old 8 medication slots. Used for types and for the first titles. */
-export const HUE_PALETTE: readonly number[] = [
-  217, 24, 142, 330, 48, 174, 0, 28, 262, 199, 84, 312, 16, 160, 45, 190,
-];
+/** Palette larger than the old 8 medication slots. Used for types and for the first titles. Sixteen hues, evenly spaced. */
+export const HUE_PALETTE: readonly number[] = Array.from({ length: 16 }, (_, i) => i * 22.5);
 
 export const TYPE_PALETTE_SIZE = HUE_PALETTE.length;
 export const TITLE_PALETTE_SIZE = HUE_PALETTE.length;
@@ -34,9 +32,18 @@ export function cleanHue(v: unknown): number | null {
 }
 
 /** CSS color for a stored hue. Lightness follows the device theme. */
-export function hueCss(hue: number, theme: 'light' | 'dark' = 'dark'): string {
+export function hueCss(hue: number, theme?: 'light' | 'dark'): string {
   const h = clampHue(hue);
-  return theme === 'light' ? `hsl(${h} 72% 38%)` : `hsl(${h} 78% 64%)`;
+  if (theme === 'light') return `hsl(${h} 72% 38%)`;
+  if (theme === 'dark') return `hsl(${h} 78% 64%)`;
+  return `light-dark(hsl(${h} 72% 38%), hsl(${h} 78% 64%))`;
+}
+
+/** Parse a stored hue, including 0. */
+export function parseHue(raw: unknown, fallback: number): number {
+  if (raw == null || raw === '') return fallback;
+  const n = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(n) ? clampHue(n) : fallback;
 }
 
 /**

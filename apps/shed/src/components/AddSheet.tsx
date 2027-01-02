@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useState } from 'react';
-import { NotebookPen, Utensils } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Eraser, NotebookPen, Save, Utensils } from 'lucide-react';
 import { FullScreenView, ModalSheet, useBodyScrollLock } from '@hp/shared';
 import { emptyJournalForm, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { MEALS, type FoodItem, type LogEntry, type Meal } from '../lib/storage';
@@ -61,6 +61,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({
 }) => {
   const foodFormId = useId();
   const journalFormId = useId();
+  const journalClearRef = useRef<(() => void) | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const startMeal = flow.step === 'food' ? (flow.initial?.meal ?? flow.meal ?? defaultMeal) : defaultMeal;
   const [foodMealLabel, setFoodMealLabel] = useState(() => MEALS.find((m) => m.key === startMeal)?.label ?? '');
@@ -175,9 +176,22 @@ export const AddSheet: React.FC<AddSheetProps> = ({
       key={flow.step}
       open
       onClose={leaveJournal}
-      title={TITLES.journal}
+      title={type?.name ?? TITLES.journal}
       className="add-journal-view"
       restoreFocusRef={restoreFocusRef}
+      headerActions={
+        <>
+          <button type="button" className="ghost-btn icon-btn" aria-label="Clear form" title="Clear form" onClick={() => journalClearRef.current?.()}>
+            <Eraser size={18} aria-hidden="true" />
+          </button>
+          <button type="submit" form={journalFormId} className="ghost-btn icon-btn" aria-label="Save" title="Save">
+            <Save size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="ghost-btn" aria-label="Cancel" title="Cancel" onClick={leaveJournal}>
+            Cancel
+          </button>
+        </>
+      }
       footer={
         <div className="hp-form-actions">
           <span className="hp-form-spacer" />
@@ -191,7 +205,7 @@ export const AddSheet: React.FC<AddSheetProps> = ({
       }
     >
       {type ? (
-        <JournalAddForm formId={journalFormId} initial={flow.initial} type={type} types={journalTypes} journalEntries={journalEntries} onAdd={onAddJournal} />
+        <JournalAddForm formId={journalFormId} initial={flow.initial} type={type} types={journalTypes} journalEntries={journalEntries} onAdd={onAddJournal} clearRef={journalClearRef} />
       ) : (
         <p className="muted">Add a journal type first.</p>
       )}

@@ -26,11 +26,12 @@ function MacroBar({ totals }: { totals: Nutrients }) {
   const c = totals.carbs ?? 0;
   const f = totals.fat ?? 0;
   const kcal = p * 4 + c * 4 + f * 9;
-  const pct = (v: number) => (kcal > 0 ? Math.round((v / kcal) * 100) : 0);
+  const pct = (v: number) => (kcal > 0 ? (v / kcal) * 100 : 0);
+  const shown = (v: number) => (kcal > 0 ? Math.round((v / kcal) * 100) : 0);
   const items = [
-    { key: 'protein', label: 'Protein', grams: p, share: pct(p * 4), color: 'var(--jr-med-0)' },
-    { key: 'carbs', label: 'Carbs', grams: c, share: pct(c * 4), color: 'var(--jr-med-1)' },
-    { key: 'fat', label: 'Fat', grams: f, share: pct(f * 9), color: 'var(--jr-med-2)' },
+    { key: 'protein', label: 'Protein', grams: p, share: pct(p * 4), labelShare: shown(p * 4), color: 'var(--jr-med-0)' },
+    { key: 'carbs', label: 'Carbs', grams: c, share: pct(c * 4), labelShare: shown(c * 4), color: 'var(--jr-med-1)' },
+    { key: 'fat', label: 'Fat', grams: f, share: pct(f * 9), labelShare: shown(f * 9), color: 'var(--jr-med-2)' },
   ];
   return (
     <div className="macro-block">
@@ -44,7 +45,7 @@ function MacroBar({ totals }: { totals: Nutrients }) {
         {items.map((m) => (
           <div key={m.key} className={`macro-legend-col macro-legend-${m.key}`}>
             <span>
-              <span className="jr-dot" style={{ background: m.color }} aria-hidden="true" /> {m.label} {m.share}%
+              <span className="jr-dot" style={{ background: m.color }} aria-hidden="true" /> {m.label} {m.labelShare}%
             </span>
             <span>{fmt(m.grams, 1)} g</span>
           </div>
@@ -99,19 +100,19 @@ export const TodayView: React.FC<TodayViewProps> = ({
             )}
           </span>
           <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${summaryOpen ? 'is-open' : ''}`} />
+          {target != null && (
+            <span
+              className={`progress summary-thin ${over ? 'is-over' : ''}`}
+              role="progressbar"
+              aria-label="Calories eaten against target"
+              aria-valuemin={0}
+              aria-valuemax={target}
+              aria-valuenow={Math.round(eaten)}
+            >
+              <span className="progress-fill" style={{ width: `${progress * 100}%` }} />
+            </span>
+          )}
         </button>
-        {target != null && (
-          <div
-            className={`progress summary-thin ${over ? 'is-over' : ''}`}
-            role="progressbar"
-            aria-label="Calories eaten against target"
-            aria-valuemin={0}
-            aria-valuemax={target}
-            aria-valuenow={Math.round(eaten)}
-          >
-            <div className="progress-fill" style={{ width: `${progress * 100}%` }} />
-          </div>
-        )}
         {summaryOpen && (
           <div className="summary-expanded">
             {target == null && (

@@ -33,7 +33,7 @@ export const WaterRow: React.FC<WaterRowProps> = ({ flOz, goalFlOz, onAdjust, on
               aria-label="Water total in fl oz"
               value={draft}
               autoFocus
-              onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ''))}
+              onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, '').slice(0, 3))}
               onBlur={commit}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {

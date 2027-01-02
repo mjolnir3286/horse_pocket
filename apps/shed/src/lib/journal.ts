@@ -293,7 +293,9 @@ export function cleanJournalEntry(v: unknown, types: readonly JournalType[] = pr
   if (!type) return null;
   const title = str(o.title).trim().slice(0, TITLE_MAX);
   const values = cleanValues(valuesRaw, type);
-  if (!canSaveEntry(type, title, values)) return null;
+  // Stored entries stay even if a later field delete left them empty. New saves still use canSaveEntry.
+  const stored = str(o.id).slice(0, 100) !== '';
+  if (!stored && !canSaveEntry(type, title, values)) return null;
   return {
     id: str(o.id).slice(0, 100) || fallbackId(),
     typeId,
@@ -501,8 +503,13 @@ export function moodOf(entry: JournalEntry, type: JournalType | undefined): stri
 }
 
 export function shortPreview(entry: JournalEntry, type: JournalType | undefined): string {
-  const field = type?.fields.find((f) => f.kind === 'short');
-  return field ? fieldValue(entry, field.id) : '';
+  if (!type) return '';
+  for (const field of type.fields) {
+    if (field.kind !== 'short') continue;
+    const value = fieldValue(entry, field.id);
+    if (value) return value;
+  }
+  return '';
 }
 
 /** Text a header search can match on. */

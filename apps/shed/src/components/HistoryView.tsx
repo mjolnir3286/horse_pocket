@@ -63,6 +63,10 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
   const days = useMemo(() => periodDays(period, anchor), [period, anchor]);
   const target = props.energy?.target ?? null;
 
+  const setViewDay = (day: string) => {
+    setAnchor(day);
+    props.onDateChange(day);
+  };
   const periodLabel =
     period === 'day' ? formatDay(anchor, props.today) : period === 'week' ? formatWeekRange(startOfWeek(anchor), props.today) : parseDayKey(anchor).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
@@ -90,16 +94,16 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
         options={JOURNAL_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
       />
       <div className="jr-nav">
-        <button type="button" className="secondary-btn icon-btn" aria-label={`Previous ${period}`} onClick={() => setAnchor(stepAnchor(period, anchor, -1))}>
+        <button type="button" className="secondary-btn icon-btn" aria-label={`Previous ${period}`} onClick={() => setViewDay(stepAnchor(period, anchor, -1))}>
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
         <h3 className="jr-nav-title" aria-live="polite">
           {periodLabel}
         </h3>
-        <button type="button" className="secondary-btn icon-btn" aria-label={`Next ${period}`} onClick={() => setAnchor(stepAnchor(period, anchor, 1))}>
+        <button type="button" className="secondary-btn icon-btn" aria-label={`Next ${period}`} onClick={() => setViewDay(stepAnchor(period, anchor, 1))}>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
-        <button type="button" className="secondary-btn" disabled={days.includes(props.today)} onClick={() => setAnchor(props.today)}>
+        <button type="button" className="secondary-btn" disabled={days.includes(props.today)} onClick={() => setViewDay(props.today)}>
           Today
         </button>
       </div>
@@ -163,16 +167,24 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                         <span className="food-day-fill" style={{ width: `${fill}%` }} />
                       </span>
                     )}
-                    <span className="muted small">{list.length ? `${fmt(kcal)} kcal` : ''}</span>
+                    <span className="muted small jr-week-kcal">{list.length ? `${fmt(kcal)} kcal` : ''}</span>
                   </button>
                   {open &&
                     MEALS.map((meal) => {
                       const mealList = list.filter((e) => e.meal === meal.key);
                       const mealOpen = openMeal === `${day}:${meal.key}`;
+                      const mealKcal = mealList.reduce((s, e) => s + (e.nutrients.calories ?? 0), 0);
                       return (
                         <div key={meal.key} className="history-meal-block">
-                          <button type="button" className="jr-week-row" onClick={() => setOpenMeal(mealOpen ? null : `${day}:${meal.key}`)}>
-                            {meal.label}
+                          <button
+                            type="button"
+                            className="jr-week-row history-meal-toggle"
+                            aria-expanded={mealOpen}
+                            onClick={() => setOpenMeal(mealOpen ? null : `${day}:${meal.key}`)}
+                          >
+                            <span>{meal.label}</span>
+                            <span className="muted small jr-week-kcal">{mealList.length ? `${fmt(mealKcal)} kcal` : ''}</span>
+                            <ChevronDown size={16} aria-hidden="true" className={`summary-chevron ${mealOpen ? 'is-open' : ''}`} />
                           </button>
                           {mealOpen &&
                             (mealList.length === 0 ? (
@@ -289,7 +301,9 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                       {list.map((e) => {
                         const type = props.journalTypes.find((t) => t.id === e.typeId);
                         const r = journalRow(e, type);
-                        const hue = type?.hue ?? 200;
+                        const hue = type?.trackByTitle
+                          ? props.titleColors.find((c) => c.typeId === e.typeId && c.key === e.title.trim().toLowerCase())?.hue ?? type.hue
+                          : type?.hue ?? 200;
                         return (
                           <button key={e.id} type="button" className="entry-main entry-edit day-row journal-row" onClick={(ev) => props.onOpenJournal(e, ev.currentTarget)}>
                             <span className="journal-row-line">
@@ -321,7 +335,17 @@ export const HistoryView: React.FC<HistoryViewProps> = (props) => {
                       <li key={e.id} className="entry-row">
                         <button type="button" className="entry-main entry-edit day-row journal-row" onClick={(ev) => props.onOpenJournal(e, ev.currentTarget)}>
                           <span className="journal-row-line">
-                            <span className="jr-dot jr-hue" style={{ ['--jr-h' as string]: String(type?.hue ?? 200) }} aria-hidden="true" />
+                            <span
+                              className="jr-dot jr-hue"
+                              style={{
+                                ['--jr-h' as string]: String(
+                                  type?.trackByTitle
+                                    ? props.titleColors.find((c) => c.typeId === e.typeId && c.key === e.title.trim().toLowerCase())?.hue ?? type.hue
+                                    : type?.hue ?? 200
+                                ),
+                              }}
+                              aria-hidden="true"
+                            />
                             <span className="entry-name">
                               {r.mood && <span aria-hidden="true">{r.mood} </span>}
                               {r.title}

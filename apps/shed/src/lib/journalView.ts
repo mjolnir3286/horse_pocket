@@ -127,14 +127,15 @@ export function foodGlance(periodEntries: readonly LogEntry[], allLog: readonly 
     const key = e.name.trim().toLowerCase();
     if (!counts.has(key)) continue;
     const prev = latest.get(key);
-    if (!prev || e.createdAt > prev.createdAt) latest.set(key, e);
+    if (!prev || e.date > prev.date || (e.date === prev.date && e.createdAt > prev.createdAt)) latest.set(key, e);
   }
   return [...counts.entries()]
     .map(([key, count]) => {
       const last = latest.get(key)!;
       return { name: last.name, count, lastDate: last.date };
     })
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 10);
 }
 
 /** Calendar dots: one per type when several types show; one per title when a single tracked type is selected. */

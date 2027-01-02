@@ -45,9 +45,9 @@ function HistoryGraph({ points, imperial }: { points: readonly ProfilePoint[]; i
   const wMax = weights.length ? Math.max(...weights) : 1;
   const tMin = targets.length ? Math.min(...targets) : 0;
   const tMax = targets.length ? Math.max(...targets) : 1;
-  const x = (i: number) => (points.length === 1 ? 50 : (i / (points.length - 1)) * 100);
-  const yW = (v: number) => 90 - ((v - wMin) / Math.max(0.1, wMax - wMin)) * 80;
-  const yT = (v: number) => 90 - ((v - tMin) / Math.max(1, tMax - tMin)) * 80;
+  const x = (i: number) => (points.length === 1 ? 160 : 8 + (i / (points.length - 1)) * 304);
+  const yW = (v: number) => (wMax === wMin ? 50 : 90 - ((v - wMin) / (wMax - wMin)) * 80);
+  const yT = (v: number) => (tMax === tMin ? 42 : 90 - ((v - tMin) / (tMax - tMin)) * 80);
   const wPath = points
     .map((p, i) => (p.weightKg == null ? null : `${x(i)},${yW(p.weightKg)}`))
     .filter(Boolean)
@@ -59,14 +59,22 @@ function HistoryGraph({ points, imperial }: { points: readonly ProfilePoint[]; i
   const last = points[points.length - 1];
   return (
     <div className="profile-graph">
-      <svg viewBox="0 0 100 100" role="img" aria-label="Weight and calorie target over time">
+      <svg viewBox="0 0 320 100" role="img" aria-label="Weight and calorie target over time">
         {wPath && <polyline fill="none" stroke="var(--accent)" strokeWidth="1.5" points={wPath} />}
         {tPath && <polyline fill="none" stroke="var(--jr-med-1)" strokeWidth="1.5" points={tPath} />}
+        {points.map((p, i) => (
+          <g key={p.id}>
+            {p.weightKg != null && <circle cx={x(i)} cy={yW(p.weightKg)} r="2.4" fill="var(--accent)" />}
+            {p.target != null && <circle cx={x(i)} cy={yT(p.target)} r="2.4" fill="var(--jr-med-1)" />}
+          </g>
+        ))}
       </svg>
       <p className="muted small">
-        Weight {last.weightKg == null ? '–' : imperial ? `${Math.round(kgToLb(last.weightKg))} lb` : `${last.weightKg} kg`}
+        <span className="jr-dot" style={{ background: 'var(--accent)' }} aria-hidden="true" /> Weight{' '}
+        {last.weightKg == null ? '–' : imperial ? `${Math.round(kgToLb(last.weightKg))} lb` : `${last.weightKg} kg`}
         {' · '}
-        Target {last.target == null ? '–' : `${last.target.toLocaleString()} kcal`}
+        <span className="jr-dot" style={{ background: 'var(--jr-med-1)' }} aria-hidden="true" /> Target{' '}
+        {last.target == null ? '–' : `${last.target.toLocaleString()} kcal`}
       </p>
     </div>
   );

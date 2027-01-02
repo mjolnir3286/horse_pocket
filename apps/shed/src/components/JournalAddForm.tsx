@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { applyJournalForm, type JournalEntry, type JournalForm, type JournalType } from '../lib/journal';
 import { newId } from '@hp/shared/ids';
 import { JournalFields } from './JournalFields';
@@ -10,11 +10,23 @@ interface JournalAddFormProps {
   journalEntries: readonly JournalEntry[];
   onAdd: (entry: JournalEntry) => void;
   formId?: string;
+  clearRef?: React.MutableRefObject<(() => void) | null>;
 }
 
-export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, type, types, journalEntries, onAdd, formId }) => {
+export const JournalAddForm: React.FC<JournalAddFormProps> = ({ initial, type, types, journalEntries, onAdd, formId, clearRef }) => {
   const [form, setForm] = useState<JournalForm>(initial);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!clearRef) return;
+    clearRef.current = () => {
+      setForm({ typeId: initial.typeId, title: '', values: {}, when: form.when });
+      setError(null);
+    };
+    return () => {
+      clearRef.current = null;
+    };
+  }, [clearRef, form.when, initial.typeId]);
 
   const patch = (next: Partial<JournalForm>) => {
     setForm((f) => ({ ...f, ...next }));

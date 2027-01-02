@@ -3,7 +3,6 @@ import { EmptyMatches, applyListQuery } from '@hp/shared';
 import { journalSearchText, lastLoggedNote, type JournalEntry, type JournalType, type TitleColor } from '../lib/journal';
 import { journalRow } from '../lib/dayCards';
 import { formatDay } from '../lib/dates';
-import { LinkedText } from './LinkedText';
 
 interface JournalViewProps {
   today: string;
@@ -54,12 +53,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ today, types, titleCol
             <span className="entry-name">
               {r.mood && <span aria-hidden="true">{r.mood} </span>}
               {r.title}
-              {r.preview && (
-                <span className="muted">
-                  {' '}
-                  · <LinkedText value={r.preview} />
-                </span>
-              )}
+              {r.preview && <span className="muted"> · {r.preview}</span>}
             </span>
             <span className="entry-kcal journal-time">{r.time}</span>
           </span>

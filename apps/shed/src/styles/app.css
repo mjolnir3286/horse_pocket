@@ -1981,8 +1981,12 @@ select.input {
 .summary-compact-toggle {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.summary-compact-toggle .summary-thin {
+  flex: 1 0 100%;
 }
 .summary-compact-line {
   flex: 1;
@@ -1998,7 +2002,7 @@ select.input {
 }
 .macro-stack {
   display: flex;
-  height: 12px;
+  height: 8px;
   border-radius: 8px;
   overflow: hidden;
   background: var(--subtle-fill);
@@ -2056,5 +2060,20 @@ select.input {
   height: 140px;
   display: block;
 }
+.jr-week-kcal { white-space: nowrap; }
+.history-meal-block { padding-left: 12px; }
+.history-meal-toggle { width: 100%; }
+.hp-item-manager-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hp-item-manager-row .input { flex: 1 1 120px; }
+.journal-detail-fields { display: grid; gap: 10px; margin: 0; }
+.journal-detail-fields dt { font-weight: 650; }
+.journal-detail-fields dd { margin: 2px 0 0; }
+.choice-editor { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .today-view > .meal-card-compact + .meal-card-compact { margin-top: 8px; }
 .title-suggest-field { position: relative; }

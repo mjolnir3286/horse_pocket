@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readShedData } from './backup.ts';
+import { foodGlance } from './journalView.ts';
+import type { LogEntry } from './storage.ts';
+import { emptyNutrients } from './nutrition.ts';
 import { nextUnusedHue } from './colors.ts';
 import {
   cleanJournal,
@@ -138,6 +141,40 @@ test('plan data is dropped on load and ignored on import', async () => {
 test('water days above the old cap clamp to 999 on read', () => {
   const w = cleanWater({ days: [{ date: '2026-12-01', flOz: 1500 }] });
   assert.equal(w.days[0].flOz, MAX_DAY_FL_OZ);
+});
+
+test('deleting a field strips values and keeps the entry on reload', () => {
+  const types = presetTypes().map((t) => (t.id === PRESET_NOTE ? { ...t, fields: [] } : t));
+  const cleaned = cleanJournal({
+    types,
+    entries: [{ id: 'n1', typeId: PRESET_NOTE, title: '', values: {}, at: '2026-12-01T10:00:00.000Z' }],
+  });
+  assert.equal(cleaned.entries.length, 1);
+  assert.equal(cleaned.entries[0].id, 'n1');
+  assert.deepEqual(cleaned.entries[0].values, {});
+});
+
+test('food at a glance keeps the top 10 and uses the log date for last eaten', () => {
+  const food = (id: string, name: string, date: string, createdAt: string): LogEntry => ({
+    id,
+    date,
+    meal: 'lunch',
+    foodId: null,
+    name,
+    servings: 1,
+    amountText: '',
+    nutrients: emptyNutrients(),
+    createdAt,
+  });
+  const log = [
+    food('a', 'Oats', '2026-12-01', '2026-12-03T10:00:00.000Z'),
+    food('b', 'Oats', '2026-12-02', '2026-12-02T10:00:00.000Z'),
+    ...Array.from({ length: 11 }, (_, i) => food(`x${i}`, `Food ${i}`, '2026-12-01', `2026-12-01T10:00:0${i % 10}.000Z`)),
+  ];
+  const rows = foodGlance(log, log);
+  assert.equal(rows.length, 10);
+  assert.equal(rows[0].name, 'Oats');
+  assert.equal(rows[0].lastDate, '2026-12-02');
 });
 
 test('saving a migrated journal round-trips types and entries', async () => {

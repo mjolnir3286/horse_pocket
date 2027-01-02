@@ -2079,6 +2079,14 @@ select.input {
 .journal-detail-fields { display: grid; gap: 10px; margin: 0; }
 .journal-detail-fields dt { font-weight: 650; }
 .journal-detail-fields dd { margin: 2px 0 0; }
-.choice-editor { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.journal-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.journal-field-block .hp-item-manager-row { margin-top: 0; }
+.journal-field-kind { white-space: nowrap; flex-shrink: 0; }
+.choice-editor { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .today-view > .meal-card-compact + .meal-card-compact { margin-top: 8px; }
 .title-suggest-field { position: relative; }

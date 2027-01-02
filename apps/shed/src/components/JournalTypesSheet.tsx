@@ -210,7 +210,8 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
           </div>
           <ul className="hp-item-manager-list">
             {liveEditing.fields.map((field) => (
-              <li key={field.id} className="hp-item-manager-row">
+              <li key={field.id} className="journal-field-block">
+                <div className="hp-item-manager-row">
                 <input
                   className="input"
                   value={fieldNameDrafts[field.id] ?? field.name}
@@ -228,8 +229,9 @@ export const JournalTypesSheet: React.FC<JournalTypesSheetProps> = ({ open, jour
                     });
                   }}
                 />
-                <span className="muted small">{FIELD_KINDS.find((k) => k.key === field.kind)?.label}</span>
+                <span className="muted small journal-field-kind">{FIELD_KINDS.find((k) => k.key === field.kind)?.label}</span>
                 <TrashDeleteButton label={`Delete ${field.name}`} onClick={() => setPendingField({ type: liveEditing, field })} />
+                </div>
                 {field.kind === 'choice' && (
                   <div className="choice-editor">
                     {field.options.map((opt) => (

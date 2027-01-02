@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2027-01-02
+
 ### Added
 
 - Journal field kind Section, a named divider with no stored value. A type can have at most 10 fields besides sections.

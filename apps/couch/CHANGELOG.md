@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.11] - 2027-01-02
+
 ### Changed
 
 - Upcoming uses the shared platform filter menu. The filter still works the same way. Service worker shell cache `couch-shell-v72` to `couch-shell-v74`.

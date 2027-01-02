@@ -9,6 +9,10 @@ per app. The shared library is tagged `shared-vX.Y.Z`. Published site batches ar
 
 ## [Unreleased]
 
+## [batch-2027-01-02] - 2027-01-02
+
+Couch 0.12.11, Shed 0.19.0. Shed redesign: custom journal types with reorderable fields and sections, simpler Today, History and Profile screens. Couch filter menu now comes from shared components.
+
 - Shared 0.34.1: `PlatformFilterMenu` moved from Couch so Couch and Shed can share it.
 
 ## [batch-2027-01-01d] - 2027-01-01
